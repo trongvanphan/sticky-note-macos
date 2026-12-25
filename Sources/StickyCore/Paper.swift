@@ -30,6 +30,10 @@ public enum Paper: String, Codable, CaseIterable, Sendable {
         public let background, ink, secondaryInk, highlight: RGB
     }
 
+    /// Real paper: dark ink on white.
+    public static let printed = Tone(
+        background: RGB(0xFFFFFF), ink: RGB(0x1D2126), secondaryInk: RGB(0x545B64), highlight: RGB(0xFFE98A))
+
     public func tone(dark: Bool) -> Tone {
         func tone(_ background: UInt32, _ ink: UInt32, _ secondary: UInt32, _ highlight: UInt32) -> Tone {
             Tone(background: RGB(background), ink: RGB(ink), secondaryInk: RGB(secondary), highlight: RGB(highlight))

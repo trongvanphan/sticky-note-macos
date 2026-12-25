@@ -6,10 +6,12 @@ struct NoteLook: Equatable {
     var paper: Paper = .yellow
     var isDark = false
     var isTranslucent = false
+    /// On a printer's paper instead of the note's own.
+    var isPrinted = false
     var design: TextDesign = .system
     var fontSize: CGFloat = Note.defaultFontSize
 
-    var tone: Paper.Tone { paper.tone(dark: isDark) }
+    var tone: Paper.Tone { isPrinted ? Paper.printed : paper.tone(dark: isDark) }
     var ink: NSColor { NSColor(tone.ink) }
     var secondaryInk: NSColor { NSColor(tone.secondaryInk) }
     var background: NSColor { NSColor(tone.background) }

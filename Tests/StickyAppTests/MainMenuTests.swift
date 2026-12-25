@@ -18,7 +18,7 @@ import Testing
     @Test func everyShortcutOfTheDesignIsInTheMenu() {
         let expected: [(String, Selector)] = [
             ("⌘N", #selector(AppActions.newNote)), ("⌘W", #selector(NoteActions.closeNote)), ("⌘⌫", #selector(NoteActions.deleteNote)),
-            ("⌘B", #selector(NoteActions.toggleBold)), ("⌘I", #selector(NoteActions.toggleItalic)), ("⌘U", #selector(NoteActions.toggleUnderline)),
+            ("⌘P", #selector(NoteActions.printNote)), ("⌘B", #selector(NoteActions.toggleBold)), ("⌘I", #selector(NoteActions.toggleItalic)), ("⌘U", #selector(NoteActions.toggleUnderline)),
             ("⇧⌘X", #selector(NoteActions.toggleStrikethrough)), ("⇧⌘H", #selector(NoteActions.toggleHighlight)),
             ("⇧⌘L", #selector(NoteActions.toggleChecklist)), ("⇧⌘U", #selector(NoteActions.toggleBullets)), ("⌘↩", #selector(NoteActions.toggleDone)),
             ("⌘+", #selector(NoteActions.makeTextBigger)), ("⌘=", #selector(NoteActions.makeTextBigger)),

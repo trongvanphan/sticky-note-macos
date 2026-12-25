@@ -2,7 +2,7 @@ import AppKit
 import StickyCore
 
 /// The writing surface of a note. Holds text and our own style attributes; the look is derived after each edit.
-final class NoteTextView: NSTextView, NSTextStorageDelegate {
+class NoteTextView: NSTextView, NSTextStorageDelegate {
     /// After every change of the text by the user, undo included.
     var onChange: (() -> Void)?
     var onEscape: (() -> Void)?

@@ -60,6 +60,9 @@ enum MainMenu {
         menu.add(L("Close"), #selector(NoteActions.closeNote), "w")
         menu.add(L("Delete"), #selector(NoteActions.deleteNote), "\u{8}")
         menu.addItem(.separator())
+        menu.add(L("Export as PDF…"), #selector(NoteActions.exportNoteAsPDF))
+        menu.add(L("Print…"), #selector(NoteActions.printNote), "p")
+        menu.addItem(.separator())
         menu.add(L("Import…"), #selector(AppActions.importNotes), target: target)
         menu.add(L("Export All Notes…"), #selector(AppActions.exportNotes), target: target)
         return menu

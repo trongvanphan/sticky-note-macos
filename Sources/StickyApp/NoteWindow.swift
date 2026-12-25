@@ -287,6 +287,15 @@ extension NoteWindow: NoteActions {
         store.delete(id)
     }
 
+    func printNote(_ sender: Any?) { printer.askAndPrint() }
+    func exportNoteAsPDF(_ sender: Any?) { printer.askAndExport() }
+    var printer: NotePrinter {
+        textView.commitComposition()
+        let store = store
+        return NotePrinter(note: note ?? Note(), body: textView.content, title: store.title(of: id),
+                           design: textView.look.design) { store.imageURL($0) }
+    }
+
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard let note else { return false }
         func tick(_ on: Bool) { item.state = on ? .on : .off }
@@ -306,6 +315,7 @@ extension NoteWindow: NoteActions {
         case #selector(makeTextSmaller): return note.fontSize > Note.fontSizes.lowerBound
         case #selector(choosePaper): tick(Paper.allCases.firstIndex(of: note.paper) == item.tag); return true
         case #selector(chooseLayer): tick(Layer.allCases.firstIndex(of: note.layer) == item.tag); return true
+        case #selector(printNote), #selector(exportNoteAsPDF): return !textView.string.isEmpty
         case #selector(toggleTranslucent): tick(note.isTranslucent); return true
         case #selector(toggleCollapsed): tick(note.isCollapsed); return true
         default: return super.validateMenuItem(item)

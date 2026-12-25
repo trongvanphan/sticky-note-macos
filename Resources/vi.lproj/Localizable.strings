@@ -67,6 +67,9 @@
 "The folder has no text, Markdown or RTF files with text in them." = "Thư mục không có tệp văn bản, Markdown hoặc RTF nào có nội dung.";
 "Some files could not be read" = "Không đọc được một số tệp";
 "Choose a folder. Every note is written there as a Markdown file." = "Chọn một thư mục. Mỗi ghi chú được ghi vào đó thành một tệp Markdown.";
+"Export as PDF…" = "Xuất thành PDF…";
+"The PDF could not be saved" = "Không lưu được tệp PDF";
+"Print…" = "In…";
 "The notes could not be exported" = "Không xuất được ghi chú";
 
 /* Menus */

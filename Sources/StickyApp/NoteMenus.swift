@@ -66,6 +66,9 @@ extension NoteWindow {
         add(L("Translucent"), #selector(toggleTranslucent(_:)), "t", [.command, .option], to: menu)
         add(L("Collapse"), #selector(toggleCollapsed(_:)), "m", [.command, .shift], to: menu)
         menu.addItem(.separator())
+        add(L("Export as PDF…"), #selector(exportNoteAsPDF(_:)), "", to: menu)
+        add(L("Print…"), #selector(printNote(_:)), "p", to: menu)
+        menu.addItem(.separator())
         add(L("Delete"), #selector(deleteNote(_:)), "\u{8}", to: menu)
         return menu
     }
