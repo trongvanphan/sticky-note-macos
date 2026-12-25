@@ -105,6 +105,8 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
             await Task.yield()
         }
         #expect(home.text(id)?.allSatisfy { $0 == "a" } == true)
+        // The state may still be on its way, and the folder is about to be removed.
+        store.flush()
     }
 
     @Test func aFailedWriteIsReportedOnceAndMadeUpFor() throws {
@@ -248,7 +250,7 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         let id = try #require(store?.notes.first?.id)
         #expect(store?.body(of: id).string == "Phở\nBún")
         #expect(names(in: home.notes) == ["\(id.uuidString).md"])
-        #expect(home.text(id) == "\u{FEFF}Phở\r\nBún", "the bytes are the person's until the note is edited")
+        #expect(try Data(contentsOf: home.file(id, "md")) == Data("\u{FEFF}Phở\r\nBún".utf8), "the bytes are the person's until the note is edited")
         store = nil
         store = try home.open()
         #expect(store?.notes.map(\.id) == [id])
@@ -484,8 +486,10 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         let name = try store.addImage(png)
         store.create(Note(), body: image(name, before: "Ảnh "))
         store.create(Note(), body: image("missing.png", before: "Mất "))
-        #expect(try store.export(to: target.url) == 2)
+        store.create(Note(), body: image("my photo.png", before: "Dấu cách "))
+        #expect(try store.export(to: target.url) == 3)
         #expect(text("Ảnh.md") == "Ảnh ![](attachments/\(name))")
+        #expect(text("Dấu cách.md") == "Dấu cách ![](<attachments/my photo.png>)")
         #expect(text("Mất.md") == "Mất ![](attachments/missing.png)")
         #expect(try Data(contentsOf: target.attachments.appendingPathComponent(name)) == png)
         #expect(names(in: target.attachments) == [name])

@@ -54,8 +54,7 @@ final class NoteFiles: Sendable {
                 .flatMap { file.lastPathComponent == "\($0.uuidString).md" ? $0 : nil }
             do {
                 var markdown = try Self.text(of: file)
-                // Written by another editor: our own files have neither.
-                if markdown.utf8.contains(13) { markdown = markdown.replacingOccurrences(of: "\r\n", with: "\n") }
+                // Some editors begin a file with this invisible character.
                 if markdown.unicodeScalars.first == "\u{FEFF}" { markdown.unicodeScalars.removeFirst() }
 
                 let id = known ?? UUID()

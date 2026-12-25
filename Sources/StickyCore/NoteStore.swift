@@ -323,8 +323,10 @@ public final class NoteStore {
                 try manager.createDirectory(at: images, withIntermediateDirectories: true)
                 try manager.copyItem(at: imageURL(name), to: copy)
             }
-            // The writer escapes brackets in text, so this is found only in links.
-            let markdown = Markdown.write(body).replacingOccurrences(of: "](../attachments/", with: "](attachments/")
+            // The writer escapes brackets in text, so these are found only in links.
+            let markdown = Markdown.write(body)
+                .replacingOccurrences(of: "](../attachments/", with: "](attachments/")
+                .replacingOccurrences(of: "](<../attachments/", with: "](<attachments/")
 
             let title = Self.fileName(ListEditing.title(of: body.string))
             var file = folder.appendingPathComponent(title + ".md")
