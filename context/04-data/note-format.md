@@ -45,7 +45,10 @@ line breaks become `\n`. The tests check this on generated input.
   "reminder": {"due": "…", "repeat": "weekly"} }
 ```
 - Dates are ISO 8601. `frame` is the home frame when expanded, in AppKit screen coordinates.
-- Every field but `id` may be missing and then has its default. An unknown paper or layer reads as the default.
+- Every field may be missing and then has its default. The file name decides the id; without state, the dates come from the
+  file.
+- A `.md` file whose name is not an id is a note someone dropped in. It is renamed to `<new id>.md` at the next launch, with
+  its text untouched. An unknown paper or layer reads as the default.
 - `reminder.repeat` is absent or one of `daily`, `weekdays`, `weekly`, `weekly:2` (every two weeks), `monthly:5`,
   `yearly:20/12`, `lunar-monthly:15`, `lunar-yearly:10/3`. An unknown value reads as no repetition.
 - Unknown fields are dropped on the next save. A change that breaks this format raises `version` and gets an ADR.
