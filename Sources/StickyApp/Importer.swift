@@ -102,7 +102,10 @@ struct Importer {
         case "rtf": try richText(NSAttributedString(url: file, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil))
         case "rtfd": try richText(NSAttributedString(url: file, options: [.documentType: NSAttributedString.DocumentType.rtfd], documentAttributes: nil))
         case "txt": RichText(try text(file))
-        default: try withImages(Markdown.read(text(file)), from: file.deletingLastPathComponent())
+        default:
+            // Our own export keeps images beside the notes, where the folder of the app has them one level up.
+            try withImages(Markdown.read(text(file).replacingOccurrences(of: "](attachments/", with: "](../attachments/")),
+                           from: file.deletingLastPathComponent())
         }
     }
 
@@ -218,8 +221,7 @@ extension Importer {
         var body = body
         for index in body.spans.indices.reversed() {
             guard let name = body.spans[index].image else { continue }
-            let places = [folder, folder.appendingPathComponent("attachments"),
-                          folder.deletingLastPathComponent().appendingPathComponent("attachments")]
+            let places = [folder, folder.deletingLastPathComponent()].map { $0.appendingPathComponent("attachments") }
             if let file = places.map({ $0.appendingPathComponent(name) }).first(where: { FileManager.default.fileExists(atPath: $0.path) }) {
                 body.spans[index].image = try store.addImage(Data(contentsOf: file))
                 continue

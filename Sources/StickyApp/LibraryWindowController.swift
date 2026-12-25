@@ -13,6 +13,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     private(set) var query = ""
     private var isActive = false
 
+    /// Another one in tests, which must not take the user's clipboard.
+    var pasteboard = NSPasteboard.general
     let grid = NoteGrid()
     let emptyView = LibraryEmptyView()
     private let sectionItem: NSToolbarItemGroup
@@ -207,8 +209,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     @objc func copySelection(_ sender: Any?) {
         let text = selectedIDs.map { store.body(of: $0).string.replacingOccurrences(of: "\u{FFFC}", with: "") }
         guard !text.isEmpty else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text.joined(separator: "\n\n"), forType: .string)
+        pasteboard.clearContents()
+        pasteboard.setString(text.joined(separator: "\n\n"), forType: .string)
     }
 
     /// The context menu of the selected cards.
@@ -403,9 +405,9 @@ final class NoteCardItem: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("card")
     let card = NoteCardView()
     override func loadView() { view = card }
-    override var isSelected: Bool { didSet { updateRing() } }
-    override var highlightState: NSCollectionViewItem.HighlightState { didSet { updateRing() } }
-    private func updateRing() {
+    override var isSelected: Bool { didSet { updateSelection() } }
+    override var highlightState: NSCollectionViewItem.HighlightState { didSet { updateSelection() } }
+    private func updateSelection() {
         card.isSelected = isSelected && highlightState != .forDeselection || highlightState == .forSelection
     }
 }
@@ -420,9 +422,8 @@ final class NoteCardView: NSView {
 
     var content = Content() { didSet { if content != oldValue { contentChanged() } } }
     var image: (String) -> NSImage? = { _ in nil }
-    var isSelected = false { didSet { needsDisplay = true; updateColors() } }
+    var isSelected = false { didSet { updateColors() } }
 
-    private let ring = CALayer()
     private var text: (isDark: Bool, width: CGFloat, string: NSAttributedString)?
     private static let inset: CGFloat = 14
     private static let footerHeight: CGFloat = 34
@@ -436,10 +437,6 @@ final class NoteCardView: NSView {
         layer?.shadowOpacity = 0.16
         layer?.shadowRadius = 4
         layer?.shadowOffset = CGSize(width: 0, height: -1.5)
-        ring.borderWidth = 3
-        ring.cornerRadius = Metrics.cornerRadius + 4
-        ring.cornerCurve = .continuous
-        layer?.addSublayer(ring)
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
         updateColors()
@@ -456,15 +453,14 @@ final class NoteCardView: NSView {
         updateColors()
         setAccessibilityLabel([content.title, content.footer, content.isOpen ? L("Open on the desktop") : ""]
             .filter { !$0.isEmpty }.joined(separator: ", "))
-        toolTip = nil
     }
 
     private func updateColors() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         layer?.backgroundColor = NSColor(tone.background).cgColor
-        effectiveAppearance.performAsCurrentDrawingAppearance { ring.borderColor = NSColor.controlAccentColor.cgColor }
-        ring.isHidden = !isSelected
+        effectiveAppearance.performAsCurrentDrawingAppearance { layer?.borderColor = NSColor.controlAccentColor.cgColor }
+        layer?.borderWidth = isSelected ? 3 : 0
         CATransaction.commit()
     }
 
@@ -478,7 +474,6 @@ final class NoteCardView: NSView {
         super.layout()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        ring.frame = bounds.insetBy(dx: -4, dy: -4)
         layer?.shadowPath = CGPath(roundedRect: bounds, cornerWidth: Metrics.cornerRadius, cornerHeight: Metrics.cornerRadius, transform: nil)
         CATransaction.commit()
         needsDisplay = true
@@ -553,8 +548,7 @@ final class NoteCardView: NSView {
             if style != .plain {
                 let indent = CGFloat(line.level) * 12
                 paragraph.firstLineHeadIndent = indent
-                paragraph.headIndent = indent + 18
-                paragraph.tabStops = [NSTextTab(textAlignment: .left, location: indent + 18)]
+                paragraph.headIndent = indent + Self.markerWidth
                 piece.insert(marker(style, tone, font), at: 0)
             }
             piece.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: piece.length))
@@ -571,9 +565,14 @@ final class NoteCardView: NSView {
                      _ font: NSFont, _ width: CGFloat) {
         if let name = span.image, let picture = image(name) {
             let scale = min(1, width / picture.size.width, 84 / picture.size.height)
+            let size = NSSize(width: picture.size.width * scale, height: picture.size.height * scale)
             let attachment = NSTextAttachment()
-            attachment.image = picture
-            attachment.bounds = NSRect(x: 0, y: 0, width: picture.size.width * scale, height: picture.size.height * scale)
+            attachment.image = NSImage(size: size, flipped: false) { rect in
+                NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4).addClip()
+                picture.draw(in: rect)
+                return true
+            }
+            attachment.bounds = NSRect(origin: .zero, size: size)
             return text.addAttribute(.attachment, value: attachment, range: range)
         }
         var traits: NSFontDescriptor.SymbolicTraits = font.fontDescriptor.symbolicTraits
@@ -591,21 +590,22 @@ final class NoteCardView: NSView {
         if span.style.contains(.highlight) { text.addAttribute(.backgroundColor, value: NSColor(tone.highlight), range: range) }
     }
 
+    /// As wide as the indent. Not a tab: the last line loses its tabs when it is shortened.
     private func marker(_ kind: LineKind, _ tone: Paper.Tone, _ font: NSFont) -> NSAttributedString {
-        guard kind != .bullet else {
-            return NSAttributedString(string: "•\t", attributes: [.font: font, .foregroundColor: NSColor(tone.secondaryInk)])
-        }
         let attachment = NSTextAttachment()
-        attachment.image = NSImage(size: NSSize(width: 12, height: 12), flipped: true) { rect in
-            drawCheckbox(in: rect, isDone: kind == .done, tone: tone)
+        attachment.image = NSImage(size: NSSize(width: Self.markerWidth, height: 12), flipped: true) { _ in
+            if kind == .bullet {
+                NSColor(tone.secondaryInk).setFill()
+                NSBezierPath(ovalIn: NSRect(x: 4, y: 4, width: 4, height: 4)).fill()
+            } else {
+                drawCheckbox(in: NSRect(x: 0, y: 0, width: 12, height: 12), isDone: kind == .done, tone: tone)
+            }
             return true
         }
-        attachment.bounds = NSRect(x: 0, y: (font.capHeight - 12) / 2, width: 12, height: 12)
-        let marker = NSMutableAttributedString(attachment: attachment)
-        marker.append(NSAttributedString(string: "\t"))
-        marker.addAttribute(.font, value: font, range: NSRange(location: 0, length: 2))
-        return marker
+        attachment.bounds = NSRect(x: 0, y: (font.capHeight - 12) / 2, width: Self.markerWidth, height: 12)
+        return NSAttributedString(attachment: attachment)
     }
+    private static let markerWidth: CGFloat = 18
 }
 
 /// The checkbox of the design system, for a flipped context.

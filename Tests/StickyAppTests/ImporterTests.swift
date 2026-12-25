@@ -1,0 +1,129 @@
+import AppKit
+import StickyCore
+import Testing
+@testable import StickyApp
+
+@MainActor @Suite struct ImporterTests {
+    private func importer(_ body: @MainActor (Importer, NoteStore, _ folder: URL) throws -> Void) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("StickyImport-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try withStore { store in
+            try withPreferences { preferences in
+                preferences.newNotePaper = .mint
+                try body(Importer(store: store, preferences: preferences), store, folder)
+            }
+        }
+    }
+    private func picture() throws -> Data {
+        let image = NSImage(size: NSSize(width: 4, height: 4), flipped: false) { NSColor.red.setFill(); $0.fill(); return true }
+        return try #require(image.tiffRepresentation)
+    }
+
+    @Test func aFolderOfFilesBecomesClosedNotes() throws {
+        try importer { importer, store, folder in
+            try Data("Mua đồ ăn 🥚\r\ndòng hai\r\n".utf8).write(to: folder.appendingPathComponent("a.txt"))
+            try Data("**đậm**\n- [x] xong\n".utf8).write(to: folder.appendingPathComponent("b.md"))
+            try Data("\n\n".utf8).write(to: folder.appendingPathComponent("empty.txt"))
+            try Data("x".utf8).write(to: folder.appendingPathComponent("c.pages"))
+            let result = importer.importFiles([folder])
+            #expect(result.failed.isEmpty)
+            #expect(result.imported.map { store.body(of: $0).string } == ["Mua đồ ăn 🥚\ndòng hai", "đậm\n☑ xong"])
+            #expect(store.notes.allSatisfy { !$0.isOpen && $0.paper == .mint })
+        }
+    }
+
+    @Test func aNoteIsAsOldAsItsFile() throws {
+        try importer { importer, store, folder in
+            let file = folder.appendingPathComponent("a.txt")
+            try Data("x".utf8).write(to: file)
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000_000)], ofItemAtPath: file.path)
+            let id = try #require(importer.importFiles([file]).imported.first)
+            #expect(store[id]?.modified == Date(timeIntervalSince1970: 1_000_000))
+        }
+    }
+
+    @Test func aFileThatCannotBeReadDoesNotStopTheOthers() throws {
+        try importer { importer, _, folder in
+            let missing = folder.appendingPathComponent("missing.txt"), good = folder.appendingPathComponent("good.txt")
+            try Data("good".utf8).write(to: good)
+            let result = importer.importFiles([missing, good])
+            #expect(result.failed == [missing] && result.imported.count == 1)
+        }
+    }
+
+    @Test func richTextFromStickiesKeepsStylesListsAndImages() throws {
+        try importer { importer, store, folder in
+            func list(_ formats: NSTextList.MarkerFormat...) -> NSParagraphStyle {
+                let style = NSMutableParagraphStyle()
+                style.textLists = formats.map { NSTextList(markerFormat: $0, options: 0) }
+                return style
+            }
+            let text = NSMutableAttributedString(string: "Việc ", attributes: [.font: NSFont.systemFont(ofSize: 18)])
+            text.append(NSAttributedString(string: "gấp", attributes: [.font: NSFont.boldSystemFont(ofSize: 18)]))
+            text.append(NSAttributedString(string: " cũ", attributes: [.strikethroughStyle: 1, .underlineStyle: 1]))
+            text.append(NSAttributedString(string: " trang", attributes: [.link: URL(string: "https://example.com/a")!, .underlineStyle: 1]))
+            text.append(NSAttributedString(string: "\n"))
+            text.append(NSAttributedString(string: "\t•\tmột\n", attributes: [.paragraphStyle: list(.disc)]))
+            text.append(NSAttributedString(string: "\t⁃\thai 🥚\n", attributes: [.paragraphStyle: list(.disc, .hyphen)]))
+            let attachment = NSTextAttachment(fileWrapper: FileWrapper(regularFileWithContents: try picture()))
+            attachment.fileWrapper?.preferredFilename = "p.tiff"
+            text.append(NSAttributedString(attachment: attachment))
+            let file = folder.appendingPathComponent("note.rtfd")
+            try #require(text.rtfdFileWrapper(from: NSRange(location: 0, length: text.length), documentAttributes: [:]))
+                .write(to: file, originalContentsURL: nil)
+
+            let result = importer.importFiles([folder])
+            let body = store.body(of: try #require(result.imported.first))
+            #expect(result.imported.count == 1 && result.failed.isEmpty)
+            #expect(body.string == "Việc gấp cũ trang\n• một\n\t• hai 🥚\n\u{FFFC}")
+            #expect(body.spans.dropLast() == [
+                .init(range: NSRange(location: 5, length: 3), style: .bold),
+                .init(range: NSRange(location: 8, length: 3), style: [.strikethrough, .underline]),
+                .init(range: NSRange(location: 11, length: 6), link: "https://example.com/a"),
+            ])
+            let name = try #require(body.spans.last?.image)
+            #expect(NSImage(contentsOf: store.imageURL(name))?.isValid == true)
+        }
+    }
+
+    @Test func markersInTheTextAreNotDoubled() throws {
+        try importer { importer, _, _ in
+            @MainActor func expect(_ text: NSAttributedString, _ expected: String) throws {
+                let result = try importer.richText(text).string
+                #expect(result == expected)
+            }
+            let style = NSMutableParagraphStyle()
+            style.textLists = [NSTextList(markerFormat: .disc, options: 0)]
+            try expect(NSAttributedString(string: "\t•\tmột\n\t•\thai", attributes: [.paragraphStyle: style]), "• một\n• hai")
+            try expect(NSAttributedString(string: "một\nhai", attributes: [.paragraphStyle: style]), "• một\n• hai")
+            style.textLists = [NSTextList(markerFormat: .init("{decimal}."), options: 0)]
+            try expect(NSAttributedString(string: "một\nhai", attributes: [.paragraphStyle: style]), "1. một\n2. hai")
+        }
+    }
+
+    @Test func whatIsExportedCanBeImported() throws {
+        try importer { importer, store, folder in
+            let name = try store.addImage(#require(NSBitmapImageRep(data: picture())?.representation(using: .png, properties: [:])))
+            let body = RichText("Ảnh \u{FFFC} đẹp", spans: [.init(range: NSRange(location: 4, length: 1), image: name),
+                                                            .init(range: NSRange(location: 6, length: 3), style: .bold)])
+            store.create(Note(), body: body)
+            let count = try store.export(to: folder)
+            #expect(count == 1)
+            let id = try #require(importer.importFiles([folder]).imported.first)
+            let copy = store.body(of: id)
+            #expect(copy.string == body.string && copy.spans.last == body.spans.last)
+            let copied = try #require(copy.spans.first?.image)
+            #expect(copied != name && FileManager.default.fileExists(atPath: store.imageURL(copied).path))
+        }
+    }
+
+    @Test func anImageThatIsMissingIsLeftOut() throws {
+        try importer { importer, store, folder in
+            let file = folder.appendingPathComponent("a.md")
+            try Data("một ![](../attachments/none.png) hai **ba**".utf8).write(to: file)
+            let body = store.body(of: try #require(importer.importFiles([file]).imported.first))
+            #expect(body == RichText("một  hai ba", spans: [.init(range: NSRange(location: 9, length: 2), style: .bold)]))
+        }
+    }
+}
