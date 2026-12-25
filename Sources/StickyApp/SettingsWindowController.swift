@@ -111,6 +111,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         grid.rowAlignment = .firstBaseline
         grid.column(at: 0).xPlacement = .trailing
         grid.column(at: 1).xPlacement = .leading
+        // Fixed, so that a message does not change the width of the window.
+        grid.column(at: 1).width = 250
         // A little air where the subject changes.
         for control in [paperMenu, recorders[.newNote]!, folder] { grid.cell(for: control)?.row?.topPadding = 14 }
         for recorder in recorders.values {
@@ -118,13 +120,13 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             grid.cell(for: recorder)?.row?.yPlacement = .center
         }
         loginRow = grid.cell(for: login)?.row
-        messageRow = grid.cell(for: shortcutMessage)?.row
 
         for popUp in [paperMenu, layerMenu, designMenu] {
             popUp.widthAnchor.constraint(equalToConstant: 190).isActive = true
         }
         for recorder in recorders.values { recorder.widthAnchor.constraint(equalToConstant: 160).isActive = true }
-        for text in [loginMessage, shortcutMessage] { text.widthAnchor.constraint(equalToConstant: 230).isActive = true }
+        loginMessage.widthAnchor.constraint(equalToConstant: 230).isActive = true
+        shortcutMessage.widthAnchor.constraint(equalToConstant: 250).isActive = true
 
         let content = NSView()
         grid.translatesAutoresizingMaskIntoConstraints = false
@@ -138,7 +140,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         return content
     }
     private var loginRow: NSGridRow?
-    private var messageRow: NSGridRow?
 
     private func connect(_ control: NSControl, _ action: Selector) {
         control.target = self
@@ -203,8 +204,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func showShortcutMessage(_ message: String?) {
-        shortcutMessage.stringValue = message ?? ""
-        messageRow?.isHidden = message == nil
+        shortcutMessage.stringValue = message ?? L("These work in every app.")
         if let message, let window {
             NSAccessibility.post(element: window, notification: .announcementRequested, userInfo: [
                 .announcement: message, .priority: NSAccessibilityPriorityLevel.high.rawValue,

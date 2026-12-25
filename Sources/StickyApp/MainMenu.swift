@@ -212,11 +212,11 @@ extension NSImage {
     static func swatch(_ paper: Paper, diameter: CGFloat = 14) -> NSImage {
         let image = NSImage(size: NSSize(width: diameter, height: diameter), flipped: false) { rect in
             let tone = paper.tone(dark: NSAppearance.currentDrawing().isDark)
-            let circle = NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1))
+            // The ring is the stronger tone: papers are pale, or deep, and hard to tell apart when this small.
+            NSColor(tone.highlight).setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5)).fill()
             NSColor(tone.background).setFill()
-            circle.fill()
-            NSColor(tone.secondaryInk, alpha: 0.5).setStroke()
-            circle.stroke()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 2.5, dy: 2.5)).fill()
             return true
         }
         image.accessibilityDescription = paper.displayName
