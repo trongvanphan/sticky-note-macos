@@ -84,7 +84,7 @@ final class NotesController {
     private func beginPeek() {
         guard !windows.isEmpty else { return }
         // One that a reminder lifted is not on the normal level now, but was covered before.
-        covered = coveredNotes() + coveredBeforeCall.map { ($0.key, $0.value) }
+        covered = coveredNotes() + coveredBeforeCall.filter { windows[$0.key]?.reminders.isCalling == true }.map { ($0.key, $0.value) }
         isPeeking = true
         peekTookFocus = !windows.values.contains(where: \.isFocused)
         updateWindows()
@@ -97,6 +97,8 @@ final class NotesController {
         guard isPeeking else { return }
         isPeeking = false
         windows.values.forEach { $0.isPresented = false }
+        // The keyboard goes back to where it was before Peek: a note, or another app.
+        closeForms(returnsFocus: !peekTookFocus)
         if peekTookFocus, let focused = windows.values.first(where: \.isFocused) {
             // A panel gives up the keyboard only by leaving the screen for a moment.
             hide(focused)
@@ -135,7 +137,14 @@ final class NotesController {
         }
     }
 
+    private func closeForms(returnsFocus: Bool) {
+        guard let window = windows.values.first(where: { $0.reminders.panel != nil }) else { return }
+        window.reminders.closeForm(returnsFocus: returnsFocus)
+        if !returnsFocus { desktop.giveBack() }
+    }
+
     func hideAll() {
+        closeForms(returnsFocus: false)
         isPeeking = false
         peekTookFocus = false
         isHidden = true
@@ -196,6 +205,7 @@ final class NotesController {
         window.reminders.isSummoned = true
         updateWindows()
         desktop.show(window)
+        window.reminders.panel.map(desktop.show)
     }
 
     /// The reminder has its answer: back to where the note rests.

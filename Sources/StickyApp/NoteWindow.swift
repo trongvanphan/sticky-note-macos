@@ -113,6 +113,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
         let body = store.body(of: id)
         guard body != textView.content else { return }
         textView.load(body)
+        reminders.textReplaced()
         summarize()
     }
 
@@ -223,6 +224,8 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
     func keyboardCame() {
         isFocused = true
         reminders.isCalling = false
+        // Lowered only later, it would land in front of the app the user went to (see `updateLevel`).
+        if note?.layer == .normal { isPresented = false }
         noteView.isFocused = true
         reminders.refresh()
         updateLevel()
@@ -317,6 +320,8 @@ extension NoteWindow: NoteActions {
     }
     func closeNote(_ sender: Any?) {
         textView.commitComposition()
+        // Whoever closes a note that is calling has seen it. Else it would come back at every launch.
+        reminders.finish()
         store.close(id)
     }
     func deleteNote(_ sender: Any?) {
@@ -357,6 +362,7 @@ extension NoteWindow: NoteActions {
         case #selector(toggleCollapsed): tick(note.isCollapsed); return true
         case #selector(remindMe): return true
         case #selector(finishReminder), #selector(snoozeReminder): return reminders.isDue
+        case #selector(removeReminder): return note.reminder != nil
         default: return super.validateMenuItem(item)
         }
         return !note.isCollapsed

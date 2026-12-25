@@ -51,6 +51,7 @@ extension NoteWindow {
             menu.add(L("Reminder Done"), #selector(finishReminder(_:)), target: self)
             menu.add(Snooze.menu(target: self))
         }
+        if note?.reminder != nil { menu.add(L("Remove Reminder"), #selector(removeReminder(_:)), target: self) }
         menu.addItem(.separator())
         let style = NSMenu()
         add(L("Bold"), #selector(toggleBold(_:)), "b", to: style)

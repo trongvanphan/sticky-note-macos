@@ -54,6 +54,7 @@ extension NSAppearance {
     func remindMe(_ sender: Any?)
     /// Answers to a reminder that is due. `tag` is the index in `Snooze.allCases`.
     func finishReminder(_ sender: Any?)
+    func removeReminder(_ sender: Any?)
     func snoozeReminder(_ sender: NSMenuItem)
     func closeNote(_ sender: Any?)
     func deleteNote(_ sender: Any?)

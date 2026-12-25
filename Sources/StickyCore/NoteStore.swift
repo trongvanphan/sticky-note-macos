@@ -203,9 +203,9 @@ public final class NoteStore {
     }
 
     /// Closes the note. One without text or image goes to Recently Deleted if it has earlier versions, and is removed for
-    /// good if not (F-08).
+    /// good if not (F-08). With a reminder it is kept: it may be no more than "in one hour".
     public func close(_ id: UUID) {
-        if body(of: id).isBlank { delete(id) } else { update(id) { $0.isOpen = false } }
+        if body(of: id).isBlank, entries[id]?.note.reminder == nil { delete(id) } else { update(id) { $0.isOpen = false } }
     }
 
     /// To Recently Deleted. A note that is empty and always was is removed for good.

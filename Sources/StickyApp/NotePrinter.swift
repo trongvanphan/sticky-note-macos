@@ -54,6 +54,7 @@ struct NotePrinter {
     func askAndPrint() {
         NSApp.activate(ignoringOtherApps: true)
         operation().run()
+        Activation.shared.giveBack()
     }
 
     func askAndExport() {
@@ -63,6 +64,7 @@ struct NotePrinter {
         panel.nameFieldStringValue = Self.fileName(title)
         NSApp.activate(ignoringOtherApps: true)
         panel.begin { response in
+            defer { Activation.shared.giveBack(closing: panel) }
             guard response == .OK, let file = panel.url else { return }
             do { try pdf().write(to: file, options: .atomic) } catch {
                 let alert = NSAlert()

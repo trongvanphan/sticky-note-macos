@@ -199,6 +199,99 @@ final class ReminderDesk {
         }
     }
 
+    // MARK: Closing, hiding, Peek
+
+    @Test func closingANoteWithoutTextKeepsItsReminder() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note("", due: "2026-12-25 23:00")
+        try desk.desk.window(id).closeNote(nil)
+        #expect(desk.store[id]?.isOpen == false && desk.store[id]?.deleted == nil)
+        #expect(desk.next == "2026-12-25 23:00" && desk.state.scheduled[id] != nil)
+        desk.wait(until: "2026-12-25 23:00")
+        #expect(desk.banner(id) != nil)
+    }
+
+    @Test func closingADueNoteAnswersIt() throws {
+        let desk = try ReminderDesk()
+        let once = desk.note(due: "2026-12-25 22:30"), daily = desk.note(due: "2026-12-25 22:30", repeats: .daily)
+        desk.wait(until: "2026-12-25 22:30")
+        for id in [once, daily] { try desk.desk.window(id).closeNote(nil) }
+        #expect(desk.store[once]?.reminder == nil && desk.store[once]?.isOpen == false)
+        #expect(desk.due(daily) == "2026-12-26 22:30")
+        desk.center.timeChanged()
+        #expect(desk.desk.notes.window(for: once) == nil && desk.desk.notes.window(for: daily) == nil)
+    }
+
+    @Test(arguments: [false, true]) func theFormGoesWithTheNotes(peeks: Bool) throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(), window = try desk.desk.window(id)
+        if peeks { desk.desk.notes.togglePeek() } else { desk.desk.click(window) }
+        window.remindMe(nil)
+        let panel = try #require(window.reminders.panel)
+        if peeks { desk.desk.notes.togglePeek() } else { desk.desk.notes.hideAll() }
+        #expect(window.reminders.panel == nil && !desk.desk.isVisible(panel))
+        #expect(!window.isFocused)
+        #expect(window.level.rawValue == desktopLevel)
+    }
+
+    @Test func theFormStaysInFrontOfItsNoteWhenThatIsDue() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30"), window = try desk.desk.window(id)
+        window.remindMe(nil)
+        let panel = try #require(window.reminders.panel)
+        desk.wait(until: "2026-12-25 22:30")
+        #expect(desk.desk.frontWindow == ObjectIdentifier(panel))
+    }
+
+    @Test func aReminderCanBeRemovedFromTheMenu() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-26 09:00"), window = try desk.desk.window(id)
+        let item = try #require(window.moreMenu().items.first { $0.title == "Remove Reminder" })
+        #expect(window.validateMenuItem(item))
+        window.removeReminder(item)
+        #expect(desk.store[id]?.reminder == nil)
+        #expect(!window.validateMenuItem(item))
+        #expect(!window.moreMenu().items.contains { $0.title == "Remove Reminder" })
+    }
+
+    @Test func anOldReminderDoesNotMoveANoteAfterPeek() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30", layer: .normal), window = try desk.desk.window(id), other = 7
+        let note = desk.desk.number(window)
+        desk.desk.raiseOther(other)
+        desk.wait(until: "2026-12-25 22:30")
+        #expect(desk.desk.normalWindows == [other])
+        desk.desk.click(window)
+        desk.desk.clickElsewhere()
+        #expect(desk.desk.normalWindows == [note, other])
+        desk.desk.notes.togglePeek()
+        desk.desk.notes.togglePeek()
+        #expect(desk.desk.normalWindows == [note, other])
+    }
+
+    @Test func aNoteFromAServiceIsOnItsLayerWhileInUse() throws {
+        let desk = try TestDesk()
+        desk.preferences.newNoteLayer = .normal
+        desk.notes.present(RichText("chọn"))
+        let window = try desk.window(try #require(desk.store.notes.first).id)
+        #expect(window.level == .floating)
+        desk.click(window)
+        #expect(window.level == .normal, "lowered later, it would land in front of the app the user went to")
+    }
+
+    @Test func anOfferGoesWithTheTextItWasReadFrom() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(), window = try desk.desk.window(id)
+        desk.desk.click(window)
+        window.textView.selectAll(nil)
+        window.textView.insertText("nhắc tôi 9h tối mai", replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(desk.chip(id) != nil)
+        desk.store.setBody(RichText("bản cũ"), of: id)
+        #expect(desk.chip(id) == nil)
+        window.reminders.takeOffer()
+        #expect(desk.store[id]?.reminder == nil)
+    }
+
     // MARK: Missed
 
     @Test func whatWasMissedWhileTheMacSleptShowsOnceAndLate() throws {

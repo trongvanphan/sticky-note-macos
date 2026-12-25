@@ -109,6 +109,8 @@ final class NoteReminders: NSObject {
 
     func finish() { if isDue { center?.done(window.id) } }
 
+    func remove() { center?.remove(window.id) }
+
     func snooze(_ snooze: Snooze) {
         if isDue, let date = snooze.date(system.times) { center?.snooze(window.id, until: date) }
     }
@@ -122,6 +124,12 @@ final class NoteReminders: NSObject {
         let had = offer != nil
         offer = findOffer()
         if had || offer != nil { refresh() }
+    }
+
+    /// By an earlier version, or by another program: nobody asked for a reminder in this text.
+    func textReplaced() {
+        offer = nil
+        refresh()
     }
 
     private func findOffer() -> Offer? {
@@ -238,6 +246,7 @@ final class NoteReminders: NSObject {
 extension NoteWindow {
     func remindMe(_ sender: Any?) { reminders.openForm(fromBell: sender is ReminderBadge) }
     func finishReminder(_ sender: Any?) { reminders.finish() }
+    func removeReminder(_ sender: Any?) { reminders.remove() }
     func snoozeReminder(_ sender: NSMenuItem) { Snooze(rawValue: sender.tag).map(reminders.snooze) }
 }
 

@@ -58,4 +58,6 @@
 - A due note is lifted on every space, also while the notes are hidden, and does not take the keyboard. Done and Snooze
   leave the keyboard where it is. A click into the note ends the lift; the banner stays until there is an answer.
 - A repeating reminder without an answer asks again at its next time.
-- Done and Snooze are also in the note's menus while a reminder is due.
+- Done and Snooze are also in the note's menus while a reminder is due, and Remove Reminder while there is one.
+- Closing a note that is due answers it, like Done: the user has seen it, and it would come back at every launch.
+- The form closes with Hide All Notes and at the end of Peek.

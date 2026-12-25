@@ -61,8 +61,13 @@ extension Quitting {
         case .alertFirstButtonReturn: .tryAgain
         case .alertSecondButtonReturn: .saveCopy
         case .alertThirdButtonReturn: .quitAnyway
-        default: .cancel
+        default: cancelled(alert)
         }
+    }
+
+    private static func cancelled(_ alert: NSAlert) -> Answer {
+        Activation.shared.giveBack(closing: alert.window)
+        return .cancel
     }
 
     private static func folder() -> URL? {
@@ -102,6 +107,10 @@ enum StoreAlerts {
     static func showUnreadable(_ files: [URL]) {
         guard let alert = unreadable(files) else { return }
         NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.activateFileViewerSelecting(files) }
+        if alert.runModal() == .alertFirstButtonReturn {
+            NSWorkspace.shared.activateFileViewerSelecting(files)
+        } else {
+            Activation.shared.giveBack(closing: alert.window)
+        }
     }
 }
