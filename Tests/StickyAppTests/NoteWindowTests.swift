@@ -179,4 +179,16 @@ import Testing
         #expect(desk.store[id]?.deleted != nil)
         #expect(desk.notes.window(for: id) == nil)
     }
+
+    @Test func commandDeleteInTheFindBarLeavesTheNoteAlone() throws {
+        let window = try desk.note("một")
+        let field = NSTextView(frame: NSRect(x: 0, y: 0, width: 100, height: 20))
+        window.noteView.addSubview(field)
+        field.string = "tìm"
+        window.makeFirstResponder(field)
+        try commandDelete(window)
+        #expect(field.string.isEmpty)
+        #expect(window.note?.deleted == nil)
+        #expect(window.textView.string == "một")
+    }
 }

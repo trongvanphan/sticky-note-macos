@@ -191,6 +191,17 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         updateLevel()
     }
 
+    /// The menu has Command-Delete for the whole note. Where text is edited, also in the find bar, it is the system's own
+    /// command; the note's text view decides when that means the note.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        if flags == .command, event.keyCode == 51, let text = firstResponder as? NSTextView {
+            text.deleteToBeginningOfLine(nil)
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
     /// Escape in a collapsed note, where the text does not have the keyboard.
     override func cancelOperation(_ sender: Any?) { controller?.endPeek() }
 }

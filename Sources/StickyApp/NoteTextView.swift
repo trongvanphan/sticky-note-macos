@@ -406,16 +406,6 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
 
     override func cancelOperation(_ sender: Any?) { onEscape?() }
 
-    /// The menu has Command-Delete for the whole note. With text before the cursor it means the system's own command.
-    override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
-        if flags == .command, event.keyCode == 51, window?.firstResponder === self {
-            deleteToBeginningOfLine(nil)
-            return true
-        }
-        return super.performKeyEquivalent(with: event)
-    }
-
     override func deleteToBeginningOfLine(_ sender: Any?) {
         if selectedRange() == NSRange(location: 0, length: 0) { onDeleteNote?() } else { super.deleteToBeginningOfLine(sender) }
     }
