@@ -20,20 +20,22 @@ UTF-8 Markdown, one editor line per line. Editor text on the left, file on the r
 | `☑ item` | `- [x] item` |
 | bold, italic | `**bold**`, `*italic*` |
 | strikethrough, highlight, underline | `~~s~~`, `==h==`, `<u>u</u>` |
-| link | `[text](url)` |
-| image | `![](../attachments/<uuid>.png)` |
+| link | `[text](url)`, or `[text](<url>)` when the address has spaces or unbalanced parentheses |
+| image | `![](../attachments/<uuid>.png)`. A description is read as text after the image; an image from elsewhere stays text |
 
 Rules of our dialect:
 - A marker switches its style on or off. Styles do not have to nest, and they end with the line.
 - The writer never puts a marker next to the inside of a space: a style is trimmed to its first and last visible
   character, so other editors read it the same way.
 - `\` escapes `\ * [ ]`, and the first character of `==`, `~~`, `<u>`, `</u>`, `![`, and of a list marker that is
-  meant as plain text.
-- A marker with a space (or line edge) on both sides, or without a partner on its line, is plain text.
-  `2 * 3 = 6` therefore reads as written.
+  meant as plain text; also `=` or `~` next to a marker of the same character, and `!` before a link. When reading, `\`
+  before any ASCII punctuation is an escape.
+- A marker opens only before a visible character and closes only after one. Otherwise, or without a partner on its line,
+  it is plain text, and so are longer runs of `*`, `=` or `~`. `2 * 3 = 6` therefore reads as written.
 - `* item`, `+ item`, a tab per level and `[X]` are read as lists, and written back in the form above.
 
-Reading what was written gives the same text and styles. The tests check this on generated input.
+Reading what was written gives the same text and styles, except that styles are trimmed, list markers carry no style, and
+line breaks become `\n`. The tests check this on generated input.
 
 ## State
 ```json
