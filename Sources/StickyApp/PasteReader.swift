@@ -65,8 +65,8 @@ struct PasteReader {
         // shortcut: a note is no place for a huge log file. Revisit if someone misses it.
         guard type.conforms(to: .text), (info?.fileSize ?? 0) < 2_000_000 else { return nil }
         var encoding = String.Encoding.utf8
-        guard let text = (try? String(contentsOf: file, encoding: .utf8)) ?? (try? String(contentsOf: file, usedEncoding: &encoding))
-        else { return nil }
+        guard let text = ((try? String(contentsOf: file, encoding: .utf8)) ?? (try? String(contentsOf: file, usedEncoding: &encoding)))?
+            .replacingOccurrences(of: "\0", with: "") else { return nil }
         if ["md", "markdown"].contains(file.pathExtension.lowercased()) {
             var read = Markdown.read(text)
             // Its images are paths beside that file, not in our folder.
@@ -96,13 +96,14 @@ struct HTMLReader {
         // The parser predates HTML 5 and UTF-8.
         let html = html.replacingOccurrences(of: "<mark", with: "<span style=\"background-color:#ffd94a\"", options: .caseInsensitive)
             .replacingOccurrences(of: "</mark>", with: "</span>", options: .caseInsensitive)
+            .replacingOccurrences(of: "\0", with: "")
         let ascii = html.unicodeScalars.reduce(into: "") { $0 += $1.isASCII ? String($1) : "&#\($1.value);" }
         guard let document = try? XMLDocument(
             data: Data(ascii.utf8), options: [.documentTidyHTML, .nodeLoadExternalEntitiesNever, .nodePreserveWhitespace]),
             let root = document.rootElement() else { return nil }
         let reader = HTMLReader(addImage: addImage)
         reader.walk(root, Context())
-        while reader.result.string.hasSuffix("\n") || reader.result.string.hasSuffix(" ") {
+        while reader.endsWith("\n") || reader.endsWith(" ") {
             reader.result.deleteCharacters(in: NSRange(location: reader.result.length - 1, length: 1))
         }
         return RichTextBridge.richText(from: reader.result)
@@ -110,13 +111,19 @@ struct HTMLReader {
 
     private init(addImage: @escaping (Data) -> String?) { self.addImage = addImage }
 
-    private var isAtLineStart: Bool { result.length == 0 || result.string.hasSuffix("\n") }
+    /// Looks only at the end. `result.string` copies the whole text, and this is asked for every element.
+    private func endsWith(_ end: String) -> Bool {
+        let start = result.length - end.utf16.count
+        return start >= 0 && result.mutableString.substring(from: start) == end
+    }
+
+    private var isAtLineStart: Bool { result.length == 0 || endsWith("\n") }
 
     private func breakLine() {
-        if result.string.hasSuffix(" "), !isAtMarker { result.deleteCharacters(in: NSRange(location: result.length - 1, length: 1)) }
+        if endsWith(" "), !isAtMarker { result.deleteCharacters(in: NSRange(location: result.length - 1, length: 1)) }
         append("\n")
     }
-    private var isAtMarker: Bool { ["• ", "☐ ", "☑ "].contains(where: result.string.hasSuffix) }
+    private var isAtMarker: Bool { ["• ", "☐ ", "☑ "].contains(where: endsWith) }
 
     private func append(_ string: String, _ context: Context = Context()) {
         var attributes: [NSAttributedString.Key: Any] = [:]
@@ -130,7 +137,7 @@ struct HTMLReader {
             guard node.kind == .text, var text = node.stringValue else { return }
             if !context.keepsSpaces {
                 text = text.replacingOccurrences(of: "[ \\t\\r\\n]+", with: " ", options: .regularExpression)
-                if text.hasPrefix(" "), isAtLineStart || result.string.hasSuffix(" ") { text.removeFirst() }
+                if text.hasPrefix(" "), isAtLineStart || endsWith(" ") { text.removeFirst() }
             }
             if !text.isEmpty { append(text.replacingOccurrences(of: "\u{A0}", with: " "), context) }
             return
@@ -153,7 +160,7 @@ struct HTMLReader {
         case "input":
             guard element.attribute(forName: "type")?.stringValue?.lowercased() == "checkbox" else { return }
             let box = element.attribute(forName: "checked") == nil ? "☐ " : "☑ "
-            if result.string.hasSuffix("• ") {
+            if endsWith("• ") {
                 result.replaceCharacters(in: NSRange(location: result.length - 2, length: 2), with: NSAttributedString(string: box))
             } else if isAtLineStart { append(box) }
             return

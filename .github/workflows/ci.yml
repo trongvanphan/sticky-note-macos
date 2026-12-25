@@ -7,6 +7,11 @@ on:
 permissions:
   contents: read
 
+# A newer push makes the run of the older one pointless, and macOS runners are scarce.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-and-build:
     # A fixed version, so that a new system or Xcode arrives with a commit and not by surprise.

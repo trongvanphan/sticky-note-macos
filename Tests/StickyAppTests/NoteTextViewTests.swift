@@ -323,6 +323,41 @@ import Testing
         ])
     }
 
+    @Test func aSpanThatRunsPastTheEndIsCutAndNotDropped() throws {
+        let window = try desk.note()
+        window.textView.load(RichText("đậm", spans: [
+            .init(range: NSRange(location: 0, length: 9), style: .bold), .init(range: NSRange(location: 9, length: 2), style: .italic),
+        ]))
+        #expect(window.textView.content == RichText("đậm", spans: [.init(range: NSRange(location: 0, length: 3), style: .bold)]))
+    }
+
+    @Test func zeroCharactersAreNotPasted() throws {
+        let window = try desk.note()
+        paste(pasteboard { $0.setString("m\0ột\0", forType: .string) }, into: window.textView)
+        #expect(window.textView.string == "một")
+        window.textView.selectAll(nil)
+        paste(pasteboard { $0.setString("<p>h\0ai&#0; <b>ba</b></p>", forType: .html) }, into: window.textView)
+        #expect(window.textView.string == "hai ba")
+    }
+
+    /// A Genmoji is an image that a note file cannot hold; the system then offers it as an ordinary one or not at all.
+    @Test func genmojiAreNotTaken() throws {
+        guard #available(macOS 15, *) else { return }
+        let window = try desk.note()
+        #expect(!window.textView.supportsAdaptiveImageGlyph)
+    }
+
+    @Test func aLongPageIsPastedInTimeThatGrowsWithItsLength() throws {
+        let line = "<p>Dòng <b>số</b> một của <a href=\"https://example.com/a\">một trang</a> dài, <i>khá dài</i> đấy</p><ul><li>việc</li></ul>"
+        let html = String(repeating: line, count: 600_000 / line.utf8.count)
+        let window = try desk.note()
+        let clock = ContinuousClock()
+        let time = clock.measure { paste(pasteboard { $0.setString(html, forType: .html) }, into: window.textView) }
+        #expect(window.textView.string.hasSuffix("đấy\n• việc"))
+        // Quadratic, it took 27 seconds in a debug build.
+        #expect(time < .seconds(10))
+    }
+
     @Test func listsOfOtherAppsBecomeOurs() throws {
         let window = try desk.note()
         paste(pasteboard { $0.setString("• một\r\n\t◦\thai\r\n- [ ] ba\r\n- [x] bốn\r\n- năm", forType: .string) }, into: window.textView)

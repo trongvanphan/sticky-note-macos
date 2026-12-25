@@ -8,7 +8,17 @@ private final class Home {
     var notes: URL { url.appendingPathComponent("notes") }
     var attachments: URL { url.appendingPathComponent("attachments") }
 
-    @MainActor func open() throws -> NoteStore { try NoteStore(home: url) }
+    var trash: URL { url.appendingPathComponent("trash") }
+
+    @MainActor func open() throws -> NoteStore {
+        let store = try NoteStore(home: url)
+        let trash = trash
+        store.trash = { file in
+            try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: file, to: trash.appendingPathComponent(file.lastPathComponent))
+        }
+        return store
+    }
 
     func file(_ id: UUID, _ type: String) -> URL { notes.appendingPathComponent("\(id.uuidString).\(type)") }
     func text(_ id: UUID, _ type: String = "md") -> String? { try? String(contentsOf: file(id, type), encoding: .utf8) }
@@ -155,6 +165,31 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         #expect(errors == 1)
     }
 
+    @Test func theStoreSaysWhetherChangesAreUnsaved() throws {
+        let store = try home.open()
+        #expect(!store.hasUnsavedChanges)
+        let id = store.create(Note(), body: RichText("một")).id
+        #expect(store.hasUnsavedChanges)
+        store.flush()
+        #expect(!store.hasUnsavedChanges)
+        try home.setWritable(false)
+        store.setBody(RichText("hai"), of: id)
+        store.flush()
+        #expect(store.hasUnsavedChanges)
+        try home.setWritable(true)
+        store.flush()
+        #expect(!store.hasUnsavedChanges)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aRunningWriteIsUnsaved() async throws {
+        let store = try home.open()
+        store.create(Note(), body: RichText("một"))
+        while store.hasUnsavedChanges { await Task.yield() }
+        // Said to be saved, so it is.
+        let id = try #require(store.notes.first?.id)
+        #expect(home.text(id) == "một" && home.text(id, "json") != nil)
+    }
+
     @Test func aRemovalThatFailedIsMadeUpFor() throws {
         let store = try home.open()
         let id = store.create(Note(), body: RichText("một")).id
@@ -243,6 +278,40 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         #expect(home.text(other.id) == "mới")
         #expect(try Data(contentsOf: home.file(id, "md")) == bytes)
         #expect(try Data(contentsOf: home.notes.appendingPathComponent("latin.md")) == bytes)
+    }
+
+    @Test func filesThatCannotBeReadAreNamed() throws {
+        let lone = Data([0xFF, 0xFE, 0x00, 0xD8])
+        try home.put(lone, "\(id.uuidString).md")
+        try home.put(Data([0x50, 0x68, 0xF4]), "latin.md")
+        // UTF-32 begins like UTF-16.
+        try home.put(Data([0xFF, 0xFE, 0, 0, 0x61, 0, 0, 0]), "utf32.md")
+        try home.put("sữa", "good.md")
+        try FileManager.default.createDirectory(at: home.notes.appendingPathComponent("folder.md"), withIntermediateDirectories: true)
+        let store = try home.open()
+        #expect(store.unreadableFiles.map(\.lastPathComponent).sorted() == ["\(id.uuidString).md", "latin.md", "utf32.md"].sorted())
+        #expect(store.notes.count == 1)
+    }
+
+    @Test(arguments: [String.Encoding.utf16LittleEndian, .utf16BigEndian])
+    func aNoteInUTF16IsReadAndItsBytesAreKeptWhenItChanges(encoding: String.Encoding) throws {
+        let mark: [UInt8] = encoding == .utf16LittleEndian ? [0xFF, 0xFE] : [0xFE, 0xFF]
+        let bytes = try Data(mark) + #require("- [ ] sữa 🥛".data(using: encoding))
+        try home.put(bytes, "\(id.uuidString).md")
+        let store = try home.open()
+        #expect(store.body(of: id).string == "☐ sữa 🥛")
+        #expect(store.unreadableFiles.isEmpty)
+        store.update(id) { $0.paper = .pink }
+        store.flush()
+        #expect(try Data(contentsOf: home.file(id, "md")) == bytes)
+
+        store.setBody(RichText("☐ sữa 🥛 tươi"), of: id)
+        store.flush()
+        #expect(home.text(id) == "- [ ] sữa 🥛 tươi")
+        let folder = home.url.appendingPathComponent("revisions/\(id.uuidString)")
+        let copy = try #require(names(in: folder).first)
+        #expect(try Data(contentsOf: folder.appendingPathComponent(copy)) == bytes)
+        #expect(store.revisions(of: id).map(\.preview) == ["☐ sữa 🥛"])
     }
 
     @Test func aFileDroppedIntoTheFolderBecomesANoteOnce() throws {
@@ -420,6 +489,7 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         #expect(store?.body(of: open) == image(used[0], before: "Ảnh "))
         store?.removeExpired(now: date(40 * day))
         #expect(names(in: home.attachments) == [used[0], used[1], "holiday.png"])
+        #expect(names(in: home.trash) == Set(used[2...]), "they can be taken back")
         #expect(try Data(contentsOf: #require(store?.imageURL(used[0]))) == png)
 
         // Taken out of the text in this session: undo can still bring it back.
@@ -435,8 +505,32 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
 
     @Test func noImageIsRemovedWhileANoteCannotBeRead() throws {
         let name = UUID().uuidString + ".png"
-        try home.put(Data([0xFF, 0xFE]), "\(UUID().uuidString).md")
+        try home.put(Data([0xFF, 0xFE, 0x00]), "\(UUID().uuidString).md")
         let store = try home.open()
+        try png.write(to: home.attachments.appendingPathComponent(name))
+        store.removeExpired()
+        #expect(names(in: home.attachments) == [name])
+    }
+
+    @Test func imagesStayWhenTheNotesFolderIsMissing() throws {
+        var store: NoteStore? = try home.open()
+        let name = try #require(try store?.addImage(png))
+        store?.create(Note(), body: image(name))
+        store?.flush()
+        store = nil
+        try FileManager.default.removeItem(at: home.notes)
+        store = try home.open()
+        // The note that welcomes a new user must not count.
+        store?.create(Note(), body: RichText("Chào"))
+        store?.removeExpired()
+        #expect(names(in: home.attachments) == [name])
+    }
+
+    @Test func imagesStayWithoutATrash() throws {
+        let name = UUID().uuidString + ".png"
+        try home.put("sữa", "\(UUID().uuidString).md")
+        let store = try home.open()
+        store.trash = { _ in throw CocoaError(.featureUnsupported) }
         try png.write(to: home.attachments.appendingPathComponent(name))
         store.removeExpired()
         #expect(names(in: home.attachments) == [name])
@@ -480,6 +574,20 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         #expect(try store.export(to: target.url) == 1)
         #expect(text("Họp.md") == "Họp")
         #expect(text("Họp 2.md") == "Họp\nmới")
+    }
+
+    @Test func aRescueHasDeletedNotesTooAndNeedsNoImages() throws {
+        let store = try home.open()
+        let name = try store.addImage(png)
+        store.create(Note(created: date(2)), body: image(name, before: "Ảnh "))
+        store.create(Note(created: date(1)), body: RichText("sau ảnh"))
+        store.delete(store.create(Note(), body: RichText("Đã xoá")).id)
+        // An image that is there and cannot be read.
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: store.imageURL(name).path)
+        #expect(throws: (any Error).self) { try store.export(to: target.url, includingDeleted: true) }
+        #expect(text("Ảnh.md") != nil)
+        #expect(text("sau ảnh.md") == "sau ảnh")
+        #expect(text("Đã xoá.md") == "Đã xoá")
     }
 
     @Test func imagesComeAlong() throws {

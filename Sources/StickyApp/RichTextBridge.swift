@@ -43,12 +43,14 @@ enum RichTextBridge {
     /// With our own attributes only. `NoteStyler` adds the look.
     static func attributed(_ text: RichText, imageURL: (String) -> URL) -> NSMutableAttributedString {
         let result = NSMutableAttributedString(string: text.string)
-        for span in text.spans where span.range.upperBound <= result.length {
+        let all = NSRange(location: 0, length: result.length)
+        for span in text.spans {
+            guard let range = span.range.intersection(all), range.length > 0 else { continue }
             var attributes: [NSAttributedString.Key: Any] = [:]
             if !span.style.isEmpty { attributes[.inlineStyle] = span.style.rawValue }
             attributes[.namedLink] = span.link
             if let name = span.image { attributes[.attachment] = ImageAttachment(name: name, url: imageURL(name)) }
-            result.addAttributes(attributes, range: span.range)
+            result.addAttributes(attributes, range: range)
         }
         return result
     }
@@ -149,8 +151,8 @@ enum RichTextBridge {
 
     /// One kind of line break, and markers of other apps in our form.
     private static func cleaned(_ text: NSMutableAttributedString, level: (Int) -> Int?) -> RichText {
-        for odd in ["\r\n", "\r", "\u{2028}", "\u{2029}"] {
-            text.mutableString.replaceOccurrences(of: odd, with: "\n", range: NSRange(location: 0, length: text.length))
+        for (odd, ours) in [("\0", ""), ("\r\n", "\n"), ("\r", "\n"), ("\u{2028}", "\n"), ("\u{2029}", "\n")] {
+            text.mutableString.replaceOccurrences(of: odd, with: ours, options: .literal, range: NSRange(location: 0, length: text.length))
         }
         let string = text.string as NSString
         var lines: [NSRange] = []

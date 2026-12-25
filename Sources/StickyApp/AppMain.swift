@@ -49,8 +49,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
             // After the store is done, and from the run loop: the store must keep saving while the alert is up.
             RunLoop.main.perform {
                 MainActor.assumeIsolated {
-                    Self.alert(L("Your notes cannot be saved"),
-                               L("Your text is kept in memory and saved again with the next change. The folder is:"), home, error)
+                    let (title, text) = StoreAlerts.failure(error)
+                    Self.alert(title, text, home, (error as? NoteStore.CopyError)?.underlying ?? error)
                 }
             }
         }
@@ -79,14 +79,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         center.addObserver(self, selector: #selector(preferencesChanged), name: Preferences.didChange, object: preferences)
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(self, selector: #selector(save), name: NSWorkspace.willSleepNotification, object: nil)
-        workspace.addObserver(self, selector: #selector(save), name: NSWorkspace.willPowerOffNotification, object: nil)
+        // Log out and shut down ask `applicationShouldTerminate`, which saves too and can say what is wrong.
 
         if isFirstLaunch, store.notes.isEmpty { notes.newNote(body: welcomeText(preferences), takesFocus: false) }
         store.removeExpired()
+        if !store.unreadableFiles.isEmpty {
+            // From the run loop: the app is ready while the alert is up.
+            RunLoop.main.perform { MainActor.assumeIsolated { StoreAlerts.showUnreadable(store.unreadableFiles) } }
+        }
     }
 
     static func isFirstLaunch(home: URL) -> Bool {
         !FileManager.default.fileExists(atPath: home.appendingPathComponent("notes").path)
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let notes else { return .terminateNow }
+        return Quitting(store: notes.store).mayQuit() ? .terminateNow : .terminateCancel
     }
 
     func applicationWillTerminate(_ notification: Notification) { save() }

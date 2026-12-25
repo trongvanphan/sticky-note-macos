@@ -13,8 +13,10 @@ Budgets are for a release build on Apple silicon with 20 open notes. `scripts/me
 
 ## Reliability
 - N-10 Text is on disk within one second of the last keystroke, and at once on quit, sleep and log out.
-- N-11 A write that fails keeps the text in memory, tries again on the next change, and tells the user once.
+- N-11 A write that fails keeps the text in memory, tries again on the next change, and tells the user once. Quitting or
+  logging out with text that is only in memory asks first: Try Again, Save a Copy…, Quit Anyway, Cancel.
 - N-12 One unreadable file never stops the others from loading, and is never deleted or overwritten by loading.
+  The user is told at launch which files these are.
 - N-13 A second copy of the app on the same folder quits instead of writing.
 
 ## Privacy
