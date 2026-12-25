@@ -36,3 +36,11 @@ struct Desktop {
     /// Directly behind a window of any app on the same level.
     var putBehind: (NSWindow, Int) -> Void = { $0.order(.below, relativeTo: $1) }
 }
+
+/// What a window does when it gets or loses the keyboard, apart from AppKit's own part. Tests call these: the
+/// `becomeKey` of AppKit tells the window server, which takes the keyboard from whoever is typing on this Mac.
+@MainActor
+protocol KeyboardUser: NSWindow {
+    func keyboardCame()
+    func keyboardLeft()
+}

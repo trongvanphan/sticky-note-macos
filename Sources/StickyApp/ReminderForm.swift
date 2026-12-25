@@ -287,7 +287,7 @@ extension Recurrence {
 
 /// Holds the form. A panel like the notes, because it needs the keyboard while another app stays the active one, which a
 /// popover of the system does not promise.
-final class ReminderPanel: NSPanel {
+final class ReminderPanel: NSPanel, KeyboardUser {
     /// Whether the note gets the keyboard back.
     var onClose: (Bool) -> Void = { _ in }
     private let form: ReminderForm
@@ -337,9 +337,11 @@ final class ReminderPanel: NSPanel {
 
     override func resignKey() {
         super.resignKey()
-        // The user went elsewhere.
-        onClose(false)
+        keyboardLeft()
     }
+    func keyboardCame() {}
+    /// The user went elsewhere.
+    func keyboardLeft() { onClose(false) }
     override func cancelOperation(_ sender: Any?) { onClose(true) }
     /// Command-W.
     @objc func closeNote(_ sender: Any?) { onClose(true) }

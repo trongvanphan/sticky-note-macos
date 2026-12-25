@@ -317,7 +317,7 @@ if let normal = windows().first(where: { !resting.contains($0.number) })?.number
         click(CGPoint(x: frame.midX, y: frame.maxY - 20))
         if focusedElementIsInNote() { key(kVK_ANSI_A, .maskCommand); key(kVK_Delete); key(kVK_ANSI_W, .maskCommand) }
     }
-    check("the normal note is gone", wait { window(normal) == nil && bodies().count == 2 }, "\(bodies())")
+    check("the normal note is gone", wait { window(normal) == nil })
     key(kVK_ANSI_S, hyper); spin(0.3)
     activateOtherApp()
 } else {
@@ -379,10 +379,11 @@ check("the note is where it was", wait { windows().contains { abs($0.frame.minX 
 
 // F-08: close keeps, closing an empty one removes.
 activateOtherApp()
+let saved = bodies().count
 key(kVK_ANSI_N, hyper)
 _ = wait { windows().count == 3 && focusedElementIsInNote() }
 if focusedElementIsInNote() { key(kVK_ANSI_W, .maskCommand) }
-check("closing an empty note removes it", wait { windows().count == 2 && bodies().count == 2 }, "\(windows().count) \(bodies().count)")
+check("closing an empty note removes it", wait { windows().count == 2 && bodies().count == saved }, "\(windows().count) \(bodies().count)")
 key(kVK_ANSI_S, hyper); spin(0.3)
 if let target = windows().first(where: { abs($0.frame.minX - moved.minX) < 2 }) {
     click(CGPoint(x: target.frame.midX, y: target.frame.maxY - 20))

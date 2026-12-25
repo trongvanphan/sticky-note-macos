@@ -89,15 +89,15 @@ final class TestDesk {
             state.visible.removeAll { $0 == ObjectIdentifier(window) }
             state.visible.append(ObjectIdentifier(window))
             guard state.key !== window, window.canBecomeKey else { return }
-            state.key?.resignKey()
+            (state.key as? any KeyboardUser)?.keyboardLeft()
             state.key = window
-            window.becomeKey()
+            (window as? any KeyboardUser)?.keyboardCame()
         }
         desktop.hide = { window in
             state.visible.removeAll { $0 == ObjectIdentifier(window) }
             guard state.key === window else { return }
             state.key = nil
-            window.resignKey()
+            (window as? any KeyboardUser)?.keyboardLeft()
         }
         notes = NotesController(store: store, preferences: preferences, desktop: desktop)
     }
@@ -114,7 +114,7 @@ final class TestDesk {
     func clickElsewhere() {
         let key = state.key
         state.key = nil
-        key?.resignKey()
+        (key as? any KeyboardUser)?.keyboardLeft()
     }
     /// The user clicks the note.
     func click(_ window: NoteWindow) {

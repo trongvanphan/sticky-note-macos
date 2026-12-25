@@ -2,7 +2,7 @@ import AppKit
 import StickyCore
 
 /// One note on the screen. Asks the store for every change and draws what the store says.
-final class NoteWindow: NSPanel, NSWindowDelegate {
+final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
     let id: UUID
     let noteView: NoteView
     let store: NoteStore
@@ -212,6 +212,15 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
 
     override func becomeKey() {
         super.becomeKey()
+        keyboardCame()
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        keyboardLeft()
+    }
+
+    func keyboardCame() {
         isFocused = true
         reminders.isCalling = false
         noteView.isFocused = true
@@ -221,8 +230,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         if note?.layer == .normal { controller?.desktop.show(self) }
     }
 
-    override func resignKey() {
-        super.resignKey()
+    func keyboardLeft() {
         isFocused = false
         wantsKeyboard = false
         isPresented = false
