@@ -44,3 +44,7 @@ A new diagram needs a function in `diagrams.py`, a row in the README of the diag
 
 Take a screenshot of each changed picture and section with a headless browser, and look for text outside its box, lines
 through boxes and labels on lines. The build cannot see that.
+
+After a change to the script or style of the page (they live in `docs/huong-dan.html` itself), scroll with the wheel from
+top to bottom in a window of 800 px and one of 1400 px. The page once threw the reader back to the top in windows under
+900 px, where the sidebar is a block above the text, and pictures of single sections did not show it.

@@ -1195,7 +1195,12 @@ scripts/check.sh                    # chạy hết trước khi push</pre>
     if (!e.isIntersecting) return;
     links.forEach(a => a.classList.remove('active'));
     const a = links.get(e.target.id);
-    if (a) { a.classList.add('active'); a.scrollIntoView({ block: 'nearest' }); }
+    if (!a) return;
+    a.classList.add('active');
+    // Moves the sidebar only. scrollIntoView would also move the page, which threw the reader back to the top.
+    const nav = a.closest('nav'), top = a.offsetTop, bottom = top + a.offsetHeight;
+    if (top < nav.scrollTop) nav.scrollTop = top;
+    else if (bottom > nav.scrollTop + nav.clientHeight) nav.scrollTop = bottom - nav.clientHeight;
   }), { rootMargin: '-20% 0px -70% 0px' });
   document.querySelectorAll('section[id]').forEach(s => io.observe(s));
 </script>
