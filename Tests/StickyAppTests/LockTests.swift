@@ -141,7 +141,9 @@ import Testing
         #expect(abs(found.darkest.green - found.lightest.green) < 0.02)
         #expect(found.darkest.blue > 0.5)
         // Never more pixels than the file has.
-        #expect(found.image.width == 300)
+        #expect(found.image.height == 100)
+        // And none that the note does not show.
+        #expect(found.image.width == 108)
         #expect(BackdropImage.load(desk.home.appendingPathComponent("gone.png"), filling: CGSize(width: 9, height: 9), scale: 1) == nil)
     }
 

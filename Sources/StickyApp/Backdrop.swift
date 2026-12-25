@@ -12,14 +12,29 @@ struct BackdropImage: Sendable {
     static func load(_ url: URL, filling size: CGSize, scale: CGFloat) -> BackdropImage? {
         guard let natural = ImageFile.size(of: url), let image = ImageFile.thumbnail(of: url, side: side(natural, filling: size) * scale),
               // What shines through the picture may be anything between black and white.
-              let onBlack = pixels(of: image, over: 0), let onWhite = pixels(of: image, over: 1) else { return nil }
+              let onBlack = pixels(of: image, over: 0), let onWhite = pixels(of: image, over: 1),
+              let part = middle(of: image, like: size) else { return nil }
         func channel(_ pixels: [UInt8], _ offset: Int, _ pick: (UInt8, UInt8) -> UInt8) -> Double {
             Double(stride(from: offset + 4, to: pixels.count, by: 4).reduce(pixels[offset]) { pick($0, pixels[$1]) }) / 255
         }
         return BackdropImage(
-            image: image,
+            image: part,
             darkest: RGB(red: channel(onBlack, 0, min), green: channel(onBlack, 1, min), blue: channel(onBlack, 2, min)),
             lightest: RGB(red: channel(onWhite, 0, max), green: channel(onWhite, 1, max), blue: channel(onWhite, 2, max)))
+    }
+
+    /// What can be seen of the picture, as a copy of its own in the format of the screen: a note keeps no pixel it does not
+    /// show, and Core Animation needs no second copy (N-02).
+    private static func middle(of image: CGImage, like size: CGSize) -> CGImage? {
+        let (width, height) = (CGFloat(image.width), CGFloat(image.height))
+        let scale = min(width / size.width, height / size.height)
+        let part = CGSize(width: max(1, (size.width * scale).rounded()), height: max(1, (size.height * scale).rounded()))
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: Int(part.width), height: Int(part.height), bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        else { return nil }
+        context.draw(image, in: CGRect(x: ((part.width - width) / 2).rounded(), y: ((part.height - height) / 2).rounded(), width: width, height: height))
+        return context.makeImage()
     }
 
     /// The longer side of a picture that covers `size` completely.
@@ -76,29 +91,17 @@ final class BackdropView: NSView {
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    func show(_ url: URL?) {
-        guard url != self.url else { return }
-        self.url = url
-        loading?.cancel()
-        filled = .zero
-        if picture != nil { picture = nil }
-        loadIfNeeded()
-    }
-
-    override func setFrameSize(_ size: NSSize) {
-        super.setFrameSize(size)
-        // While the user drags the edge, the picture that is there is stretched.
-        if !inLiveResize { loadIfNeeded() }
-    }
-    override func viewDidEndLiveResize() {
-        super.viewDidEndLiveResize()
-        loadIfNeeded()
-    }
-
-    private func loadIfNeeded() {
-        guard let url, bounds.width > filled.width || bounds.height > filled.height, !bounds.isEmpty else { return }
-        filled = CGSize(width: max(filled.width, bounds.width), height: max(filled.height, bounds.height))
-        let size = filled
+    /// `size` is that of the expanded note. While the user drags its edge, the picture that is there is stretched.
+    func show(_ url: URL?, filling size: CGSize) {
+        if url != self.url {
+            self.url = url
+            loading?.cancel()
+            filled = .zero
+            if picture != nil { picture = nil }
+        }
+        guard let url, size.width > filled.width || size.height > filled.height else { return }
+        let size = CGSize(width: max(filled.width, size.width), height: max(filled.height, size.height))
+        filled = size
         loading?.cancel()
         if loadsAtOnce { return picture = BackdropImage.load(url, filling: size, scale: 2) }
         // Decoding twenty photos on the main thread would be felt at launch (N-01).

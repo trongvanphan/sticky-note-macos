@@ -96,7 +96,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
     /// Draws the note as the store has it now.
     func refresh(animated: Bool = false) {
         guard let note, let controller else { return }
-        noteView.backdrop.show(note.picture.map(store.imageURL))
+        noteView.backdrop.show(note.picture.map(store.imageURL), filling: note.frame.size)
         noteView.header.isLocked = note.isLocked
         if textView.isEditable == note.isLocked { textView.isEditable = !note.isLocked }
         noteView.apply(NoteLook(
