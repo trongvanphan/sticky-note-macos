@@ -2,6 +2,7 @@ import Foundation
 
 /// Owns every note. The only thing that changes them, and the only thing that saves them.
 /// Changes are visible at once in memory and reach the disk within a second (N-10).
+/// Call `flush()` before letting go of a store: what is not saved yet goes with it.
 @MainActor
 public final class NoteStore {
     public enum Change: Equatable, Sendable {
@@ -11,51 +12,341 @@ public final class NoteStore {
     }
     public enum StoreError: Error { case inUse }
 
+    private struct Entry {
+        enum Body { case unread(String), read(RichText) }
+        var note: Note
+        /// Markdown until somebody asks for the text, so that launch parses only the notes that are shown.
+        var body: Body
+        /// The text without case and accents, made by the first search.
+        var searchText: String?
+    }
+    /// The files of a note that differ from memory. Of a note that is gone: both have to go.
+    private struct Parts: OptionSet {
+        let rawValue: Int
+        static let body = Parts(rawValue: 1)
+        static let state = Parts(rawValue: 2)
+    }
+    private struct Observer {
+        weak var object: AnyObject?
+        let handler: @MainActor (Change) -> Void
+    }
+
     public let home: URL
     /// Called once per run of failures, with the first error (N-11).
     public var onError: ((Error) -> Void)?
 
+    private let files: NoteFiles
+    private var entries: [UUID: Entry] = [:]
+    private var observers: [Observer] = []
+    private let unreadable: Set<UUID>
+    private let hasReadEverything: Bool
+    /// Images that undo can bring back: added in this session, or in a text that was changed in this session.
+    private var keptImages: Set<String> = []
+
+    /// Not on disk, and not on the way there.
+    private var pending: [UUID: Parts] = [:]
+    /// On the way to disk. Empty when no write is running.
+    private var writing: [UUID: Parts] = [:]
+    /// Tells the result of the running write from one that `flush` has overtaken.
+    private var writeNumber = 0
+    private var saveTimer: Task<Void, Never>?
+    private var isFailing = false
+
     /// Loads all notes. Throws `StoreError.inUse` when another process holds the folder (N-13).
-    public init(home: URL) throws { fatalError("stub") }
+    public init(home: URL) throws {
+        self.home = home
+        files = try NoteFiles(home: home)
+        let loaded = try files.load()
+        unreadable = loaded.unreadable
+        hasReadEverything = loaded.isComplete
+        for (note, markdown) in loaded.notes { entries[note.id] = Entry(note: note, body: .unread(markdown)) }
+    }
 
     /// `STICKY_NOTE_HOME`, or `~/Library/Application Support/StickyNote`.
-    public static var defaultHome: URL { fatalError("stub") }
+    public static var defaultHome: URL {
+        if let path = ProcessInfo.processInfo.environment["STICKY_NOTE_HOME"], !path.isEmpty {
+            return URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
+        }
+        return URL.applicationSupportDirectory.appendingPathComponent("StickyNote", isDirectory: true)
+    }
+
+    // MARK: Reading
 
     /// Not deleted, newest edit first.
-    public var notes: [Note] { fatalError("stub") }
-    /// In Recently Deleted, newest deletion first.
-    public var deletedNotes: [Note] { fatalError("stub") }
-    public subscript(id: UUID) -> Note? { fatalError("stub") }
-    public func body(of id: UUID) -> RichText { fatalError("stub") }
+    public var notes: [Note] {
+        entries.values.map(\.note).filter { $0.deleted == nil }.sorted {
+            ($0.modified, $0.created, $0.id.uuidString) > ($1.modified, $1.created, $1.id.uuidString)
+        }
+    }
 
-    @discardableResult
-    public func create(_ note: Note, body: RichText = RichText()) -> Note { fatalError("stub") }
-    /// Changes state. Does not touch `modified`. Does nothing if nothing changed.
-    public func update(_ id: UUID, _ change: (inout Note) -> Void) { fatalError("stub") }
-    /// Changes the text and sets `modified`. Does nothing if nothing changed.
-    public func setBody(_ body: RichText, of id: UUID) { fatalError("stub") }
-    /// Closes the note; removes it for good if it has no text or image (F-08).
-    public func close(_ id: UUID) { fatalError("stub") }
-    /// To Recently Deleted. An empty note is removed for good.
-    public func delete(_ id: UUID, now: Date = Date()) { fatalError("stub") }
-    /// Back from Recently Deleted, open.
-    public func restore(_ id: UUID) { fatalError("stub") }
-    public func remove(_ id: UUID) { fatalError("stub") }
-    /// Removes notes deleted more than 30 days ago, and images that no note uses.
-    public func removeExpired(now: Date = Date()) { fatalError("stub") }
+    /// In Recently Deleted, newest deletion first.
+    public var deletedNotes: [Note] {
+        entries.values.map(\.note).filter { $0.deleted != nil }.sorted {
+            ($0.deleted ?? .distantPast, $0.id.uuidString) > ($1.deleted ?? .distantPast, $1.id.uuidString)
+        }
+    }
+
+    public subscript(id: UUID) -> Note? { entries[id]?.note }
+
+    public func body(of id: UUID) -> RichText {
+        switch entries[id]?.body {
+        case nil: return RichText()
+        case .read(let text): return text
+        case .unread(let markdown):
+            let text = Markdown.read(markdown)
+            entries[id]?.body = .read(text)
+            return text
+        }
+    }
 
     /// Every word of the query must occur; case and accents are ignored (also đ = d). Empty query: all.
-    public func search(_ query: String, deleted: Bool = false) -> [Note] { fatalError("stub") }
+    public func search(_ query: String, deleted: Bool = false) -> [Note] {
+        let words = Self.folded(query).split(whereSeparator: \.isWhitespace)
+        let notes = deleted ? deletedNotes : notes
+        if words.isEmpty { return notes }
+        return notes.filter { note in
+            let text = entries[note.id]?.searchText ?? Self.folded(body(of: note.id).string)
+            entries[note.id]?.searchText = text
+            return words.allSatisfy { text.contains($0) }
+        }
+    }
 
-    /// Stores PNG data, returns the file name for `RichText.Span.image`.
-    public func addImage(_ png: Data) throws -> String { fatalError("stub") }
-    public func imageURL(_ name: String) -> URL { fatalError("stub") }
+    private static func folded(_ text: String) -> String {
+        // đ is a letter of its own in Unicode, not a d with an accent.
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .replacingOccurrences(of: "đ", with: "d")
+    }
 
-    /// One Markdown file per note, named after its title, with images beside them. Returns the number of notes.
-    public func export(to folder: URL) throws -> Int { fatalError("stub") }
+    private func isEmpty(_ id: UUID) -> Bool {
+        // A list marker alone is nothing a person wrote. An image is a character, so it counts.
+        body(of: id).string.unicodeScalars.allSatisfy {
+            CharacterSet.whitespacesAndNewlines.contains($0) || "•☐☑".unicodeScalars.contains($0)
+        }
+    }
+
+    // MARK: Changing
+
+    /// Returns the note as stored. It has another id if that of `note` is taken.
+    @discardableResult
+    public func create(_ note: Note, body: RichText = RichText()) -> Note {
+        var note = note
+        if entries[note.id] != nil || unreadable.contains(note.id) {
+            note = Note(
+                created: note.created, modified: note.modified, paper: note.paper, layer: note.layer, frame: note.frame,
+                isOpen: note.isOpen, isCollapsed: note.isCollapsed, isTranslucent: note.isTranslucent,
+                fontSize: note.fontSize, deleted: note.deleted)
+        }
+        entries[note.id] = Entry(note: note, body: .read(body))
+        changed(note.id, [.body, .state], .created(note.id))
+        return note
+    }
+
+    /// Changes state. Does not touch `modified`. Does nothing if nothing changed.
+    public func update(_ id: UUID, _ change: (inout Note) -> Void) {
+        guard let old = entries[id]?.note else { return }
+        var note = old
+        change(&note)
+        guard note != old, note.id == id else { return }
+        entries[id]?.note = note
+        changed(id, .state, .state(id))
+    }
+
+    /// Changes the text and sets `modified`. Does nothing if nothing changed.
+    public func setBody(_ body: RichText, of id: UUID) {
+        guard let note = entries[id]?.note else { return }
+        let old = self.body(of: id)
+        guard body != old else { return }
+        keptImages.formUnion(old.spans.compactMap(\.image))
+        entries[id] = Entry(note: note, body: .read(body))
+        entries[id]?.note.modified = Date()
+        changed(id, [.body, .state], .body(id))
+    }
+
+    /// Closes the note; removes it for good if it has no text or image (F-08).
+    public func close(_ id: UUID) {
+        if isEmpty(id) { remove(id) } else { update(id) { $0.isOpen = false } }
+    }
+
+    /// To Recently Deleted. An empty note is removed for good.
+    public func delete(_ id: UUID, now: Date = Date()) {
+        if isEmpty(id) { return remove(id) }
+        update(id) {
+            // Deleting it again does not give it another 30 days.
+            $0.deleted = $0.deleted ?? now
+            $0.isOpen = false
+        }
+    }
+
+    /// Back from Recently Deleted, open.
+    public func restore(_ id: UUID) {
+        guard entries[id]?.note.deleted != nil else { return }
+        update(id) {
+            $0.deleted = nil
+            $0.isOpen = true
+        }
+    }
+
+    public func remove(_ id: UUID) {
+        guard entries.removeValue(forKey: id) != nil else { return }
+        changed(id, [], .removed(id))
+    }
+
+    /// Removes notes deleted more than 30 days ago, and images that no note uses.
+    public func removeExpired(now: Date = Date()) {
+        for note in deletedNotes {
+            if let deleted = note.deleted, now.timeIntervalSince(deleted) > 30 * 86_400 { remove(note.id) }
+        }
+        // An image goes only when the files on disk do not need it either: they are what a crash leaves behind.
+        // A note we could not read may use any of them.
+        flush()
+        guard pending.isEmpty, hasReadEverything else { return }
+        var used = keptImages
+        var texts = ""
+        for entry in entries.values {
+            let text: String
+            switch entry.body {
+            case .unread(let markdown): text = markdown
+            case .read(let body):
+                used.formUnion(body.spans.compactMap(\.image))
+                text = body.string
+            }
+            // Also finds a link that our reader takes for plain text.
+            if text.contains("attachments/") { texts += text.lowercased() + "\n" }
+        }
+        files.removeImages { !used.contains($0) && !texts.contains($0.lowercased()) }
+    }
+
+    private func changed(_ id: UUID, _ parts: Parts, _ change: Change) {
+        pending[id, default: []].formUnion(parts)
+        scheduleSave()
+        observers.removeAll { $0.object == nil }
+        for observer in observers where observer.object != nil { observer.handler(change) }
+    }
 
     /// `observer` is held weakly.
-    public func observe(_ observer: AnyObject, _ handler: @escaping @MainActor (Change) -> Void) { fatalError("stub") }
+    public func observe(_ observer: AnyObject, _ handler: @escaping @MainActor (Change) -> Void) {
+        observers.append(Observer(object: observer, handler: handler))
+    }
+
+    // MARK: Saving
+
+    /// Counts from the first change that is not saved, not from the last: steady typing must not put off saving.
+    private func scheduleSave() {
+        guard saveTimer == nil else { return }
+        saveTimer = Task { [weak self] in
+            // Fails only when cancelled, which the next line handles.
+            try? await Task.sleep(for: .milliseconds(400), tolerance: .milliseconds(100))
+            guard !Task.isCancelled, let self else { return }
+            saveTimer = nil
+            save()
+        }
+    }
+
+    private func save() {
+        // The disk is slow. One write at a time, so that its result is about what is in `writing`.
+        guard writing.isEmpty else { return scheduleSave() }
+        guard !pending.isEmpty else { return }
+        writing = pending
+        pending = [:]
+        writeNumber += 1
+        files.perform(jobs(for: writing)) { [weak self, writeNumber] failures in
+            guard let self, self.writeNumber == writeNumber else { return }
+            writing = [:]
+            finish(failures)
+        }
+    }
+
     /// Returns when everything is on disk.
-    public func flush() { fatalError("stub") }
+    /// If that is not possible, the changes stay in memory, `onError` is told, and the next change or flush tries again.
+    public func flush() {
+        saveTimer?.cancel()
+        saveTimer = nil
+        // A write may be running and its result is not known yet, so do it again: this one waits for it.
+        pending.merge(writing) { $0.union($1) }
+        writing = [:]
+        writeNumber += 1
+        guard !pending.isEmpty else { return }
+        let jobs = jobs(for: pending)
+        pending = [:]
+        finish(files.performNow(jobs))
+    }
+
+    private func jobs(for changes: [UUID: Parts]) -> [NoteFiles.Job] {
+        changes.map { id, parts in
+            guard let note = entries[id]?.note else { return .remove(id) }
+            return .write(id, body: parts.contains(.body) ? body(of: id) : nil, state: parts.contains(.state) ? note : nil)
+        }
+    }
+
+    private func finish(_ failures: [NoteFiles.Failure]) {
+        for failure in failures {
+            var parts: Parts = []
+            if failure.body { parts.insert(.body) }
+            if failure.state { parts.insert(.state) }
+            pending[failure.id, default: []].formUnion(parts)
+        }
+        guard let first = failures.first else { return isFailing = false }
+        if !isFailing {
+            isFailing = true
+            onError?(first.error)
+        }
+    }
+
+    // MARK: Images and export
+
+    /// Stores PNG data, returns the file name for `RichText.Span.image`.
+    public func addImage(_ png: Data) throws -> String {
+        let name = UUID().uuidString + ".png"
+        try files.addImage(png, name: name)
+        keptImages.insert(name)
+        return name
+    }
+
+    public func imageURL(_ name: String) -> URL {
+        // The name comes from a file anyone can edit: it must not lead out of the folder.
+        files.attachments.appendingPathComponent((name as NSString).lastPathComponent)
+    }
+
+    /// One Markdown file per note, named after its title, with images beside them. Returns the number of notes.
+    /// Images are in `attachments/` in the same folder. Files that are already there are never replaced.
+    public func export(to folder: URL) throws -> Int {
+        let manager = FileManager.default
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        let images = folder.appendingPathComponent("attachments", isDirectory: true)
+        let notes = notes
+        for note in notes {
+            let body = body(of: note.id)
+            for name in body.spans.compactMap(\.image) {
+                let copy = images.appendingPathComponent((name as NSString).lastPathComponent)
+                // A missing image must not keep the text from being exported.
+                guard manager.fileExists(atPath: imageURL(name).path), !manager.fileExists(atPath: copy.path) else { continue }
+                try manager.createDirectory(at: images, withIntermediateDirectories: true)
+                try manager.copyItem(at: imageURL(name), to: copy)
+            }
+            // The writer escapes brackets in text, so this is found only in links.
+            let markdown = Markdown.write(body).replacingOccurrences(of: "](../attachments/", with: "](attachments/")
+
+            let title = Self.fileName(ListEditing.title(of: body.string))
+            var file = folder.appendingPathComponent(title + ".md")
+            var number = 2
+            // Asking the disk also covers names that differ only in case or in how accents are encoded.
+            while manager.fileExists(atPath: file.path) {
+                file = folder.appendingPathComponent("\(title) \(number).md")
+                number += 1
+            }
+            try Data(markdown.utf8).write(to: file, options: .atomic)
+        }
+        return notes.count
+    }
+
+    private static func fileName(_ title: String) -> String {
+        let unsafe = CharacterSet(charactersIn: "/:\\\u{FFFC}").union(.controlCharacters).union(.newlines)
+        var name = String(String.UnicodeScalarView(title.unicodeScalars.filter { !unsafe.contains($0) }))
+        // A leading dot would hide the file.
+        name = String(name.drop { $0 == "." || $0.isWhitespace })
+        // A name may have 255 bytes; this leaves room for a number and the extension.
+        while name.utf8.count > 200 { name.removeLast() }
+        name = name.trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? "Note" : name
+    }
 }
