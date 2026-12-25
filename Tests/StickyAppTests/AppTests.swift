@@ -14,7 +14,7 @@ import Testing
                 store.create(Note(created: Date(timeIntervalSince1970: 1), isOpen: false), body: RichText("closed"))
                 preferences.setShortcut(GlobalAction.newNote.defaultShortcut, for: .newNote)
                 let menu = NSMenu()
-                MenuBarController(notes: NotesController(store: store, preferences: preferences), target: target).menuNeedsUpdate(menu)
+                MenuBarController(notes: NotesController(store: store, preferences: preferences, desktop: .none), target: target).menuNeedsUpdate(menu)
                 #expect(menu.items.map(\.title) == [
                     "New Note", "Peek", "Hide All Notes", "", "Tidy Up", "Stack", "", "Open Notes", "trứng 🥚", "Empty Note", "",
                     "Library", "Settings…", "", "Quit Sticky Note",
@@ -31,7 +31,7 @@ import Testing
             try withPreferences { preferences in
                 for number in 1...20 { store.create(Note(), body: RichText("note \(number)")) }
                 let menu = NSMenu()
-                MenuBarController(notes: NotesController(store: store, preferences: preferences), target: target).menuNeedsUpdate(menu)
+                MenuBarController(notes: NotesController(store: store, preferences: preferences, desktop: .none), target: target).menuNeedsUpdate(menu)
                 #expect(menu.items.filter { $0.title.hasPrefix("note ") }.count == 15)
             }
         }
@@ -60,7 +60,7 @@ import Testing
     @Test func measuringNeedsTheEnvironmentVariable() throws {
         try withStore { store in
             try withPreferences { preferences in
-                #expect(Measurement(notes: NotesController(store: store, preferences: preferences), environment: [:]) == nil)
+                #expect(Measurement(notes: NotesController(store: store, preferences: preferences, desktop: .none), environment: [:]) == nil)
             }
         }
         let start = try #require(Measurement.processStart)

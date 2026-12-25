@@ -169,10 +169,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     /// Cards show images small, so a small copy is all that is kept.
     private func thumbnail(_ name: String) -> NSImage? {
         if let image = thumbnails.object(forKey: name as NSString) { return image }
-        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                        kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 480]
-        guard let source = CGImageSourceCreateWithURL(store.imageURL(name) as CFURL, nil),
-              let small = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        guard let small = ImageFile.thumbnail(of: store.imageURL(name), side: 480) else { return nil }
         let image = NSImage(cgImage: small, size: NSSize(width: small.width, height: small.height))
         thumbnails.setObject(image, forKey: name as NSString)
         return image
@@ -424,7 +421,11 @@ final class NoteCardView: NSView {
     var image: (String) -> NSImage? = { _ in nil }
     var isSelected = false { didSet { updateColors() } }
 
-    private var text: (isDark: Bool, width: CGFloat, string: NSAttributedString)?
+    private let storage = NSTextStorage()
+    private let layoutManager = NoteLayoutManager()
+    private let container = NSTextContainer()
+    /// What the text is laid out for; `nil` when the text itself changed.
+    private var laidOut: (look: NoteLook, size: NSSize)?
     private static let inset: CGFloat = 14
     private static let footerHeight: CGFloat = 34
 
@@ -437,6 +438,10 @@ final class NoteCardView: NSView {
         layer?.shadowOpacity = 0.16
         layer?.shadowRadius = 4
         layer?.shadowOffset = CGSize(width: 0, height: -1.5)
+        storage.addLayoutManager(layoutManager)
+        layoutManager.addTextContainer(container)
+        container.lineFragmentPadding = 0
+        layoutManager.usesFontLeading = false
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
         updateColors()
@@ -445,10 +450,12 @@ final class NoteCardView: NSView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
-    private var tone: Paper.Tone { content.paper.tone(dark: effectiveAppearance.isDark) }
+    private var look: NoteLook {
+        NoteLook(paper: content.paper, isDark: effectiveAppearance.isDark, design: content.design, fontSize: 12)
+    }
 
     private func contentChanged() {
-        text = nil
+        laidOut = nil
         needsDisplay = true
         updateColors()
         setAccessibilityLabel([content.title, content.footer, content.isOpen ? L("Open on the desktop") : ""]
@@ -458,7 +465,7 @@ final class NoteCardView: NSView {
     private func updateColors() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        layer?.backgroundColor = NSColor(tone.background).cgColor
+        layer?.backgroundColor = look.background.cgColor
         effectiveAppearance.performAsCurrentDrawingAppearance { layer?.borderColor = NSColor.controlAccentColor.cgColor }
         layer?.borderWidth = isSelected ? 3 : 0
         CATransaction.commit()
@@ -480,12 +487,14 @@ final class NoteCardView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let tone = tone
+        let look = look
+        let ink = look.secondaryInk
         let width = bounds.width - 2 * Self.inset
-        let area = NSRect(x: Self.inset, y: 12, width: width, height: bounds.height - 12 - Self.footerHeight)
-        excerpt(tone, width).draw(with: area, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        layOutText(look, NSSize(width: width, height: bounds.height - 12 - Self.footerHeight))
+        let glyphs = layoutManager.glyphRange(for: container)
+        layoutManager.drawBackground(forGlyphRange: glyphs, at: NSPoint(x: Self.inset, y: 12))
+        layoutManager.drawGlyphs(forGlyphRange: glyphs, at: NSPoint(x: Self.inset, y: 12))
 
-        let ink = NSColor(tone.secondaryInk)
         let footer = NSAttributedString(string: content.footer, attributes: [
             .font: NSFont.systemFont(ofSize: 11), .foregroundColor: ink,
         ])
@@ -503,131 +512,94 @@ final class NoteCardView: NSView {
 
     // MARK: Text
 
-    private func excerpt(_ tone: Paper.Tone, _ width: CGFloat) -> NSAttributedString {
-        let isDark = effectiveAppearance.isDark
-        if let text, text.isDark == isDark, text.width == width { return text.string }
-        let string = makeExcerpt(tone, width)
-        text = (isDark, width, string)
-        return string
+    /// Lays the text out with the styler and layout manager of the notes, so that a card looks like its note.
+    private func layOutText(_ look: NoteLook, _ size: NSSize) {
+        guard laidOut?.look != look || laidOut?.size != size else { return }
+        laidOut = (look, size)
+        let excerpt = Self.excerpt(of: content.body)
+        let text = RichTextBridge.attributed(excerpt, imageURL: { URL(fileURLWithPath: $0) })
+        for span in excerpt.spans {
+            guard let name = span.image, let picture = image(name) else { continue }
+            text.addAttribute(.attachment, value: Self.attachment(picture, width: size.width), range: span.range)
+        }
+        if ListEditing.title(of: excerpt.string).isEmpty, excerpt.spans.isEmpty { text.mutableString.setString(content.title) }
+
+        storage.setAttributedString(text)
+        layoutManager.look = look
+        container.size = size
+        var styler = NoteStyler(look: look)
+        styler.style(storage, in: NSRange(location: 0, length: storage.length))
+        // The first line with words is what the note is called everywhere else.
+        for line in ListEditing.lines(in: storage.string, covering: NSRange(location: 0, length: storage.length))
+        where !ListEditing.title(of: (storage.string as NSString).substring(with: line.range)).isEmpty {
+            let title = NSRange(location: line.range.location + line.prefixLength, length: line.range.length - line.prefixLength)
+            storage.addAttribute(.font, value: look.font(.bold).font, range: title)
+            break
+        }
+        // A text view would replace AppKit's blue with ink; here nothing does. The underline stays.
+        storage.removeAttribute(.link, range: NSRange(location: 0, length: storage.length))
+        shorten()
     }
 
-    private func makeExcerpt(_ tone: Paper.Tone, _ width: CGFloat) -> NSAttributedString {
-        let result = NSMutableAttributedString()
-        let body = content.body
-        let source = body.string as NSString
-        let hasTitle = !ListEditing.title(of: body.string).isEmpty
-        if !hasTitle {
-            result.append(NSAttributedString(string: content.title, attributes: [
-                .font: content.design.font(ofSize: 13, weight: .semibold), .foregroundColor: NSColor(tone.secondaryInk),
-            ]))
+    /// Ends the text with "…" where the card is full.
+    private func shorten() {
+        // AppKit counts lines that did not fit as part of the container, but gives them no room.
+        func visibleLength() -> Int {
+            var end = 0
+            layoutManager.enumerateLineFragments(forGlyphRange: layoutManager.glyphRange(for: container)) { rect, _, _, glyphs, _ in
+                if rect.height > 0 { end = max(end, NSMaxRange(glyphs)) }
+            }
+            return NSMaxRange(layoutManager.characterRange(forGlyphRange: NSRange(location: 0, length: end), actualGlyphRange: nil))
         }
-        var isTitle = hasTitle
-        var count = 0
-        // More lines than a card can hold are never looked at.
-        for line in ListEditing.lines(in: body.string, covering: NSRange(location: 0, length: min(source.length, 1500))) {
-            let range = NSRange(location: line.range.location + line.prefixLength, length: line.range.length - line.prefixLength)
-            let words = source.substring(with: range)
-            guard !words.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
-            let isImageOnly = words.trimmingCharacters(in: CharacterSet(charactersIn: "\u{FFFC} ")).isEmpty
-            let style = isTitle && !isImageOnly ? LineKind.plain : line.kind
-            let font = content.design.font(ofSize: isTitle && !isImageOnly ? 13 : 12, weight: isTitle && !isImageOnly ? .semibold : .regular)
-            let isDone = style == .done
-            let piece = NSMutableAttributedString(string: words, attributes: [
-                .font: font, .foregroundColor: NSColor(isDone ? tone.secondaryInk : tone.ink),
-            ])
-            let whole = NSRange(location: 0, length: piece.length)
-            if isDone { piece.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: whole) }
-            for span in body.spans {
-                guard let part = span.range.intersection(range), part.length > 0 else { continue }
-                add(span, to: piece, NSRange(location: part.location - range.location, length: part.length), tone, font, width)
-            }
+        var end = visibleLength()
+        guard end < storage.length else { return }
+        storage.deleteCharacters(in: NSRange(location: end, length: storage.length - end))
+        while end > 0, (storage.string as NSString).character(at: end - 1) == 0x0A { end -= 1 }
+        storage.replaceCharacters(in: NSRange(location: end, length: storage.length - end), with: "…")
+        // The last line may have been full already.
+        while visibleLength() < storage.length, end > 0 {
+            let last = (storage.string as NSString).rangeOfComposedCharacterSequence(at: end - 1)
+            storage.deleteCharacters(in: last)
+            end = last.location
+        }
+    }
 
-            let paragraph = NSMutableParagraphStyle()
-            paragraph.lineHeightMultiple = 1.08
-            paragraph.paragraphSpacing = isTitle && !isImageOnly ? 4 : 2
-            if style != .plain {
-                let indent = CGFloat(line.level) * 12
-                paragraph.firstLineHeadIndent = indent
-                paragraph.headIndent = indent + Self.markerWidth
-                piece.insert(marker(style, tone, font), at: 0)
+    /// The first lines that have something in them. More than a card can hold is never looked at.
+    static func excerpt(of body: RichText, maximumLines: Int = 9) -> RichText {
+        let source = body.string as NSString
+        var result = RichText()
+        var count = 0
+        for line in ListEditing.lines(in: body.string, covering: NSRange(location: 0, length: min(source.length, 2000))) {
+            let words = source.substring(with: NSRange(location: line.range.location + line.prefixLength,
+                                                       length: line.range.length - line.prefixLength))
+            guard !words.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
+            if count > 0 { result.string += "\n" }
+            let offset = (result.string as NSString).length - line.range.location
+            result.string += source.substring(with: line.range)
+            for span in body.spans {
+                guard let part = span.range.intersection(line.range), part.length > 0 else { continue }
+                var span = span
+                span.range = NSRange(location: part.location + offset, length: part.length)
+                result.spans.append(span)
             }
-            piece.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: piece.length))
-            if result.length > 0 { result.append(NSAttributedString(string: "\n")) }
-            result.append(piece)
-            if !isImageOnly { isTitle = false }
             count += 1
-            if count == 10 { break }
+            if count == maximumLines { break }
         }
         return result
     }
 
-    private func add(_ span: RichText.Span, to text: NSMutableAttributedString, _ range: NSRange, _ tone: Paper.Tone,
-                     _ font: NSFont, _ width: CGFloat) {
-        if let name = span.image, let picture = image(name) {
-            let scale = min(1, width / picture.size.width, 84 / picture.size.height)
-            let size = NSSize(width: picture.size.width * scale, height: picture.size.height * scale)
-            let attachment = NSTextAttachment()
-            attachment.image = NSImage(size: size, flipped: false) { rect in
-                NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4).addClip()
-                picture.draw(in: rect)
-                return true
-            }
-            attachment.bounds = NSRect(origin: .zero, size: size)
-            return text.addAttribute(.attachment, value: attachment, range: range)
-        }
-        var traits: NSFontDescriptor.SymbolicTraits = font.fontDescriptor.symbolicTraits
-        if span.style.contains(.bold) { traits.insert(.bold) }
-        if span.style.contains(.italic) { traits.insert(.italic) }
-        if let styled = NSFont(descriptor: font.fontDescriptor.withSymbolicTraits(traits), size: font.pointSize) {
-            text.addAttribute(.font, value: styled, range: range)
-        }
-        if span.style.contains(.underline) || span.link != nil {
-            text.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: range)
-        }
-        if span.style.contains(.strikethrough) {
-            text.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: range)
-        }
-        if span.style.contains(.highlight) { text.addAttribute(.backgroundColor, value: NSColor(tone.highlight), range: range) }
-    }
-
-    /// As wide as the indent. Not a tab: the last line loses its tabs when it is shortened.
-    private func marker(_ kind: LineKind, _ tone: Paper.Tone, _ font: NSFont) -> NSAttributedString {
+    private static func attachment(_ picture: NSImage, width: CGFloat) -> NSTextAttachment {
+        let scale = min(1, width / picture.size.width, 84 / picture.size.height)
+        let size = NSSize(width: (picture.size.width * scale).rounded(), height: (picture.size.height * scale).rounded())
         let attachment = NSTextAttachment()
-        attachment.image = NSImage(size: NSSize(width: Self.markerWidth, height: 12), flipped: true) { _ in
-            if kind == .bullet {
-                NSColor(tone.secondaryInk).setFill()
-                NSBezierPath(ovalIn: NSRect(x: 4, y: 4, width: 4, height: 4)).fill()
-            } else {
-                drawCheckbox(in: NSRect(x: 0, y: 0, width: 12, height: 12), isDone: kind == .done, tone: tone)
-            }
+        attachment.image = NSImage(size: size, flipped: false) { rect in
+            NSBezierPath(roundedRect: rect, xRadius: 6, yRadius: 6).addClip()
+            picture.draw(in: rect)
             return true
         }
-        attachment.bounds = NSRect(x: 0, y: (font.capHeight - 12) / 2, width: Self.markerWidth, height: 12)
-        return NSAttributedString(attachment: attachment)
+        attachment.bounds = NSRect(origin: .zero, size: size)
+        return attachment
     }
-    private static let markerWidth: CGFloat = 18
-}
-
-/// The checkbox of the design system, for a flipped context.
-@MainActor
-func drawCheckbox(in rect: NSRect, isDone: Bool, tone: Paper.Tone) {
-    let box = NSBezierPath(roundedRect: rect.insetBy(dx: 0.8, dy: 0.8), xRadius: rect.width * 0.25, yRadius: rect.width * 0.25)
-    guard isDone else {
-        box.lineWidth = 1.2
-        NSColor(tone.secondaryInk).setStroke()
-        return box.stroke()
-    }
-    NSColor(tone.ink).setFill()
-    box.fill()
-    let tick = NSBezierPath()
-    tick.move(to: NSPoint(x: rect.minX + rect.width * 0.28, y: rect.minY + rect.height * 0.52))
-    tick.line(to: NSPoint(x: rect.minX + rect.width * 0.44, y: rect.minY + rect.height * 0.68))
-    tick.line(to: NSPoint(x: rect.minX + rect.width * 0.73, y: rect.minY + rect.height * 0.34))
-    tick.lineWidth = rect.width * 0.12
-    tick.lineCapStyle = .round
-    tick.lineJoinStyle = .round
-    NSColor(tone.background).setStroke()
-    tick.stroke()
 }
 
 /// What the Library says when it has nothing to show.

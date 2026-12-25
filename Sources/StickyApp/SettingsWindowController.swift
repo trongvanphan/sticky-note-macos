@@ -71,16 +71,16 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         connect(dockBox, #selector(changeDock))
 
         for paper in Paper.allCases {
-            paperMenu.addItem(withTitle: paper.displayName)
-            paperMenu.lastItem?.image = .swatch(paper)
+            paperMenu.addItem(withTitle: paper.title)
+            paperMenu.lastItem?.image = NoteWindow.swatch(paper)
         }
         connect(paperMenu, #selector(changePaper))
-        for layer in Layer.allCases { layerMenu.addItem(withTitle: layer.displayName) }
+        for layer in Layer.allCases { layerMenu.addItem(withTitle: layer.title) }
         connect(layerMenu, #selector(changeLayer))
         for design in TextDesign.allCases {
             designMenu.addItem(withTitle: design.displayName)
             designMenu.lastItem?.attributedTitle = NSAttributedString(
-                string: design.displayName, attributes: [.font: design.font(ofSize: NSFont.systemFontSize)])
+                string: design.displayName, attributes: [.font: NoteLook(design: design, fontSize: NSFont.systemFontSize).baseFont])
         }
         connect(designMenu, #selector(changeDesign))
 
@@ -260,16 +260,5 @@ extension TextDesign {
         case .serif: L("Serif")
         case .monospaced: L("Monospaced")
         }
-    }
-
-    func font(ofSize size: CGFloat, weight: NSFont.Weight = .regular) -> NSFont {
-        let design: NSFontDescriptor.SystemDesign = switch self {
-        case .system: .default
-        case .rounded: .rounded
-        case .serif: .serif
-        case .monospaced: .monospaced
-        }
-        let font = NSFont.systemFont(ofSize: size, weight: weight)
-        return font.fontDescriptor.withDesign(design).flatMap { NSFont(descriptor: $0, size: size) } ?? font
     }
 }

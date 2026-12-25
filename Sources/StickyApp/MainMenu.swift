@@ -42,6 +42,11 @@ enum MainMenu {
         menu.add(services)
         NSApplication.shared.servicesMenu = services
         menu.addItem(.separator())
+        // For the Library and Settings. Notes stay: they have Hide All.
+        menu.add(L("Hide Sticky Note"), #selector(NSApplication.hide(_:)), "h")
+        menu.add(L("Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option])
+        menu.add(L("Show All"), #selector(NSApplication.unhideAllApplications(_:)))
+        menu.addItem(.separator())
         menu.add(L("Quit Sticky Note"), #selector(NSApplication.terminate(_:)), "q")
         return menu
     }
@@ -127,9 +132,9 @@ enum MainMenu {
     private static func paper() -> NSMenu {
         let menu = NSMenu(title: L("Paper"))
         for (index, paper) in Paper.allCases.enumerated() {
-            let item = menu.add(paper.displayName, #selector(NoteActions.choosePaper), "\(index + 1)")
+            let item = menu.add(paper.title, #selector(NoteActions.choosePaper), "\(index + 1)")
             item.tag = index
-            item.image = .swatch(paper)
+            item.image = NoteWindow.swatch(paper)
         }
         return menu
     }
@@ -137,7 +142,7 @@ enum MainMenu {
     private static func layer() -> NSMenu {
         let menu = NSMenu(title: L("Layer"))
         for (index, layer) in Layer.allCases.enumerated() {
-            menu.add(layer.displayName, #selector(NoteActions.chooseLayer), "\(index + 1)", [.command, .option]).tag = index
+            menu.add(layer.title, #selector(NoteActions.chooseLayer), "\(index + 1)", [.command, .option]).tag = index
         }
         return menu
     }
@@ -179,47 +184,5 @@ extension NSMenu {
         let item = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
         item.submenu = submenu
         addItem(item)
-    }
-}
-
-extension Paper {
-    var displayName: String {
-        switch self {
-        case .yellow: L("Yellow")
-        case .peach: L("Peach")
-        case .pink: L("Pink")
-        case .lilac: L("Lilac")
-        case .sky: L("Sky")
-        case .mint: L("Mint")
-        case .sand: L("Sand")
-        case .graphite: L("Graphite")
-        }
-    }
-}
-
-extension Layer {
-    var displayName: String {
-        switch self {
-        case .desktop: L("Desktop")
-        case .normal: L("Normal")
-        case .floating: L("Floating")
-        }
-    }
-}
-
-extension NSImage {
-    /// A small round piece of the paper, light or dark like the menu it is drawn in.
-    static func swatch(_ paper: Paper, diameter: CGFloat = 14) -> NSImage {
-        let image = NSImage(size: NSSize(width: diameter, height: diameter), flipped: false) { rect in
-            let tone = paper.tone(dark: NSAppearance.currentDrawing().isDark)
-            // The ring is the stronger tone: papers are pale, or deep, and hard to tell apart when this small.
-            NSColor(tone.highlight).setFill()
-            NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5)).fill()
-            NSColor(tone.background).setFill()
-            NSBezierPath(ovalIn: rect.insetBy(dx: 2.5, dy: 2.5)).fill()
-            return true
-        }
-        image.accessibilityDescription = paper.displayName
-        return image
     }
 }

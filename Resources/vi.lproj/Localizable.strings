@@ -6,6 +6,9 @@
 "Settings…" = "Cài đặt…";
 "Settings" = "Cài đặt";
 "Services" = "Dịch vụ";
+"Hide Sticky Note" = "Ẩn Sticky Note";
+"Hide Others" = "Ẩn ứng dụng khác";
+"Show All" = "Hiện tất cả";
 "Quit Sticky Note" = "Thoát Sticky Note";
 "Your notes cannot be opened" = "Không mở được ghi chú của bạn";
 "Sticky Note could not read or write this folder:" = "Sticky Note không đọc hoặc ghi được thư mục này:";
@@ -97,6 +100,8 @@
 "Checklist" = "Danh sách việc cần làm";
 "Bullets" = "Dấu đầu dòng";
 "Tick or Untick" = "Đánh dấu hoặc bỏ đánh dấu";
+"More" = "Thêm";
+"Text Size" = "Cỡ chữ";
 "Bigger" = "To hơn";
 "Smaller" = "Nhỏ hơn";
 "Normal Size" = "Cỡ thường";

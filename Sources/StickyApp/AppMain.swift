@@ -79,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         workspace.addObserver(self, selector: #selector(save), name: NSWorkspace.willSleepNotification, object: nil)
         workspace.addObserver(self, selector: #selector(save), name: NSWorkspace.willPowerOffNotification, object: nil)
 
-        if isFirstLaunch, store.notes.isEmpty { notes.newNote(body: welcomeText(preferences)) }
+        if isFirstLaunch, store.notes.isEmpty { notes.newNote(body: welcomeText(preferences), takesFocus: false) }
         store.removeExpired()
     }
 

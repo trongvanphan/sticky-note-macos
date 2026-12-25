@@ -11,10 +11,15 @@ import Testing
     store.flush()
 }
 
+extension Desktop {
+    /// Shows nothing: the notes of these tests must not appear on the screen of whoever runs them.
+    static let none = Desktop(screens: { [TestDesk.main] }, show: { _ in }, focus: { _ in }, hide: { _ in }, animates: { false })
+}
+
 @MainActor @Suite struct LibraryTests {
     private func library(_ store: NoteStore, _ body: @MainActor (LibraryWindowController) throws -> Void) throws {
         try withPreferences { preferences in
-            let library = LibraryWindowController(notes: NotesController(store: store, preferences: preferences))
+            let library = LibraryWindowController(notes: NotesController(store: store, preferences: preferences, desktop: .none))
             library.activate()
             library.window?.contentView?.layoutSubtreeIfNeeded()
             try body(library)
@@ -140,5 +145,33 @@ import Testing
         #expect(LibraryWindowController.timeLeft(deleted: deleted, now: Date(timeIntervalSince1970: 60)) == "30 days left")
         #expect(LibraryWindowController.timeLeft(deleted: deleted, now: Date(timeIntervalSince1970: 29.5 * 86_400)) == "1 day left")
         #expect(LibraryWindowController.timeLeft(deleted: deleted, now: Date(timeIntervalSince1970: 31 * 86_400)) == "0 days left")
+    }
+
+    @Test func openingACardShowsTheNoteAndRestoresADeletedOne() throws {
+        let desk = try TestDesk()
+        let note = try desk.note("one")
+        desk.store.close(note.id)
+        let library = LibraryWindowController(notes: desk.notes)
+        library.activate()
+        library.grid.selectionIndexPaths = [[0, 0]]
+        library.openSelection(nil)
+        #expect(desk.isVisible(try desk.window(note.id)))
+        library.deleteSelection(nil)
+        #expect(desk.notes.window(for: note.id) == nil)
+        library.select(.deleted)
+        library.grid.selectionIndexPaths = [[0, 0]]
+        library.openSelection(nil)
+        #expect(desk.store[note.id]?.deleted == nil)
+        #expect(desk.isVisible(try desk.window(note.id)))
+    }
+
+    @Test func aCardLeavesOutEmptyLinesAndKeepsStyles() {
+        let body = RichText("\n☐ gạo\n\n\u{FFFC}\ntrứng 🥚 ngon", spans: [
+            .init(range: NSRange(location: 8, length: 1), image: "a.png"), .init(range: NSRange(location: 16, length: 7), style: .bold),
+        ])
+        #expect(NoteCardView.excerpt(of: body) == RichText("☐ gạo\n\u{FFFC}\ntrứng 🥚 ngon", spans: [
+            .init(range: NSRange(location: 6, length: 1), image: "a.png"), .init(range: NSRange(location: 14, length: 7), style: .bold),
+        ]))
+        #expect(NoteCardView.excerpt(of: RichText("a\nb\nc"), maximumLines: 2).string == "a\nb")
     }
 }

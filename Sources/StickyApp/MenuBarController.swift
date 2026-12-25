@@ -44,7 +44,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         for note in open {
             let title = notes.store.title(of: note.id)
             let item = menu.add(title.count > 40 ? title.prefix(40) + "…" : title, #selector(AppActions.openNote), target: target)
-            item.image = .swatch(note.paper)
+            item.image = NoteWindow.swatch(note.paper)
             item.representedObject = note.id
         }
 

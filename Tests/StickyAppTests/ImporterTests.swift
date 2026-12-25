@@ -89,16 +89,16 @@ import Testing
 
     @Test func markersInTheTextAreNotDoubled() throws {
         try importer { importer, _, _ in
-            @MainActor func expect(_ text: NSAttributedString, _ expected: String) throws {
-                let result = try importer.richText(text).string
+            @MainActor func expect(_ text: NSAttributedString, _ expected: String) {
+                let result = importer.richText(text).string
                 #expect(result == expected)
             }
             let style = NSMutableParagraphStyle()
             style.textLists = [NSTextList(markerFormat: .disc, options: 0)]
-            try expect(NSAttributedString(string: "\t•\tmột\n\t•\thai", attributes: [.paragraphStyle: style]), "• một\n• hai")
-            try expect(NSAttributedString(string: "một\nhai", attributes: [.paragraphStyle: style]), "• một\n• hai")
+            expect(NSAttributedString(string: "\t•\tmột\n\t•\thai", attributes: [.paragraphStyle: style]), "• một\n• hai")
+            expect(NSAttributedString(string: "một\nhai", attributes: [.paragraphStyle: style]), "• một\n• hai")
             style.textLists = [NSTextList(markerFormat: .init("{decimal}."), options: 0)]
-            try expect(NSAttributedString(string: "một\nhai", attributes: [.paragraphStyle: style]), "1. một\n2. hai")
+            expect(NSAttributedString(string: "một\nhai", attributes: [.paragraphStyle: style]), "1. một\n2. hai")
         }
     }
 
