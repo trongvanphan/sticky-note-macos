@@ -44,8 +44,8 @@ Chosen from `../00-product/research-2026-12.md` for the people the app is offere
 | F-22 | Lunar dates | `rằm`, `mùng 1`, `mùng 5 Tết`, `10/3 âm lịch`, and yearly days such as a giỗ, with leap months and 29-day months. A lunar day 30 falls on day 29 in a short month; a leap month counts for a yearly date only when the month itself is missing. | T |
 | F-23 | Earlier versions | ADR 0007 | T A |
 | F-24 | Paste plain | Command-Shift-Option-V pastes characters only | T |
-| F-25 | From other apps | Select text anywhere, Services, "New Sticky Note" | A |
-| F-26 | Print, PDF | Command-P prints the note on white with dark ink; the print window can save a PDF | T A |
+| F-25 | From other apps | Select text anywhere, Services, "New Sticky Note". The note is seen, the keyboard stays with the other app | T A |
+| F-26 | Print, PDF | Command-P prints the note on white with dark ink, "Export as PDF…" saves the same pages. No line or image is cut by the end of a page | T A |
 | F-27 | Gather | "Bring Notes to This Screen" moves every open note onto the screen with the pointer, tidied | T |
 
 Considered and left for later: a note that shows only with a chosen app, links between notes, calculations, Shortcuts

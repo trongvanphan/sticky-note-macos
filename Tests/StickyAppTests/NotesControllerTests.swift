@@ -77,7 +77,8 @@ import Testing
             window?.closeNote(nil)
         }
         // AppKit itself keeps a new window and text view until a block of its own has run, at most half a second later.
-        let limit = ContinuousClock.now + .seconds(5)
+        // Other tests keep the main thread busy meanwhile, for more than five seconds in all.
+        let limit = ContinuousClock.now + .seconds(40)
         while window != nil || text != nil, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(20)) }
         #expect(window == nil)
         #expect(text == nil)

@@ -16,7 +16,7 @@ Each note rests on a layer. The note with keyboard focus is lifted, and returns 
 | Normal | normal | the one it is in |
 | Floating | floating | all, over full-screen apps too |
 
-- Focused note, or any note during Peek: floating level.
+- Focused note, any note during Peek, or a note made through the Services menu until it was looked at: floating level.
 - Notes are `NSPanel`s with `.nonactivatingPanel`: they take the keyboard without activating our app, so the app the
   user was in stays frontmost and gets focus back.
 - The app runs as an accessory (no Dock icon) unless the user turns the Dock icon on.

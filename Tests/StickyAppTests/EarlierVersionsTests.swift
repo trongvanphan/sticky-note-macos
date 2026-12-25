@@ -75,16 +75,6 @@ import Testing
         #expect(menu.items.first?.isEnabled == false && menu.items.first?.action == nil)
     }
 
-    /// The menu bar asks every menu for shortcuts on each key press. This one would read the disk.
-    @Test func lookingForAShortcutDoesNotReadTheDisk() throws {
-        let submenu = try #require(try desk.note("mới").moreMenu().items.first { $0.title == "Earlier Versions" }?.submenu)
-        let event = try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil,
-            characters: "§", charactersIgnoringModifiers: "§", isARepeat: false, keyCode: 10))
-        #expect(!submenu.performKeyEquivalent(with: event))
-        #expect(submenu.items.isEmpty)
-    }
-
     @Test func theLibraryRestoresAnEmptiedNoteFromRecentlyDeleted() throws {
         let window = try desk.note("Mật khẩu wifi")
         let id = window.id

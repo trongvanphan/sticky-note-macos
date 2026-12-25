@@ -35,7 +35,8 @@ final class EarlierVersionsMenu: NSMenu, NSMenuDelegate {
         addItem(item)
     }
 
-    /// Without this AppKit fills the menu, from disk, on every key pressed with Command.
+    /// Without this AppKit may fill the menu, from disk, to look for a shortcut. macOS 27 does not; its documentation says
+    /// that it can.
     func menuHasKeyEquivalent(
         _ menu: NSMenu, for event: NSEvent, target: AutoreleasingUnsafeMutablePointer<AnyObject?>,
         action: UnsafeMutablePointer<Selector?>
