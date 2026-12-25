@@ -1,5 +1,6 @@
 #!/bin/bash
 # Builds dist/Sticky Note.app from a release build and signs it ad hoc (ADR 0005).
+# --universal: for Intel Macs too, as a copy for other people must be. Otherwise only for the Mac it is built on.
 # The bundle is put together in a temporary folder and moved into place only after every check has passed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,8 +19,20 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-scripts/swift.sh build -c release --product StickyNote
-binary="$(scripts/swift.sh build -c release --product StickyNote --show-bin-path 2>/dev/null)/StickyNote"
+build=(scripts/swift.sh build -c release --product StickyNote)
+if [[ "${1:-}" == --universal ]]; then
+  for arch in arm64 x86_64; do
+    # A folder for each, because one build locks the other out of a shared one.
+    one=("${build[@]}" --triple "$arch-apple-macosx14.0" --scratch-path ".build/$arch")
+    "${one[@]}"
+    cp "$("${one[@]}" --show-bin-path 2>/dev/null)/StickyNote" "$work/$arch"
+  done
+  binary="$work/universal"
+  lipo -create "$work/arm64" "$work/x86_64" -output "$binary"
+else
+  "${build[@]}"
+  binary="$("${build[@]}" --show-bin-path 2>/dev/null)/StickyNote"
+fi
 
 contents="$work/Sticky Note.app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"

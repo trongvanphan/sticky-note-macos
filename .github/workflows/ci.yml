@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - run: swift --version
       - run: scripts/test.sh
-      - run: scripts/build-app.sh
+      - run: scripts/build-app.sh --universal
       # ditto keeps what a plain upload of the folder would lose: the executable bit and the signature.
       - run: ditto -c -k --keepParent "dist/Sticky Note.app" dist/Sticky-Note.zip
       - uses: actions/upload-artifact@v7

@@ -1,7 +1,76 @@
 # Sticky Note for macOS
 
-Sticky notes that live on your Mac's desktop. Native, small, quiet.
+Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
 
-**Status: in development.** Goal: [`GOAL.md`](GOAL.md). Specifications and decisions: [`context/`](context).
+**[Hướng dẫn tiếng Việt](docs/huong-dan.md)**
+
+![Notes on a desktop: checklists, a recipe, an outline](docs/images/hero.png)
+
+- **On the desktop, not in the way.** A note rests on the desktop, among your windows, or above all of them. You choose
+  for each note. `⌃⌥S` brings every note to the front for a look and sends them back.
+- **A new note from anywhere.** `⌃⌥N`, write, done. The app you were in stays in front.
+- **Checklists, lists, bold, highlight, links, images.** Type `[] ` for a checklist and `- ` for bullets.
+- **Reminders in plain words.** Write "remind me tomorrow at 9" or "nhắc tôi 9h tối mai". Lunar dates work too:
+  `rằm`, `mùng 1`, `mùng 5 Tết`.
+- **Made for Vietnamese and English.** Nothing rewrites what an input method types, and accents are never cut off.
+- **Hard to lose anything.** Saved as you type. Deleted notes stay for 30 days, and each note keeps earlier versions.
+- **Your notes are files.** Markdown in a folder on your Mac. No account, no network code, no tracking.
+
+![Reminders: a note that offers one, one that is due, and collapsed notes](docs/images/reminders.png)
+
+## Fast and light
+
+Measured by `scripts/measure.sh` on the Mac it was built on, an Apple Silicon one, on 26 December 2026:
+
+| | Measured | Limit we set |
+|---|---|---|
+| Start until the notes can be used | 360 ms | 500 ms |
+| New note | 32 ms | 50 ms |
+| Memory | 62 MB | 80 MB |
+| Processor while nothing happens | 0.0 % | 0.5 % |
+| App on disk, for one kind of processor | 2.3 MB | 5 MB |
+
+## Install
+
+You need macOS 14 or later. Building takes the free Command Line Tools (`xcode-select --install`), not Xcode.
+
+```bash
+git clone https://github.com/trongvanphan/sticky-note-macos.git
+cd sticky-note-macos
+scripts/install.sh
+```
+
+An app you build yourself opens without questions. A copy that was **downloaded** is stopped by macOS the first time,
+because this app is not notarized by Apple: that takes a paid developer account. Open it once, then go to System Settings,
+Privacy & Security, and choose Open Anyway. Do that only for a copy from a source you trust.
+
+`scripts/build-app.sh --universal` builds a copy for Intel Macs too. It is built but has not been run on one yet.
+
+## Keys
+
+| | | | |
+|---|---|---|---|
+| `⌃⌥N` | New note, anywhere | `⌘⇧L` | Checklist |
+| `⌃⌥S` | Peek at all notes, anywhere | `⌘⇧U` | Bullets |
+| `⌃⌥L` | Library, anywhere | `⌘↩` | Tick the line |
+| `⌘⇧R` | Remind me | `⌘1` to `⌘8` | Paper |
+| `⌘W` | Close; the note stays in the Library | `⌘⌥1`, `2`, `3` | Desktop, normal, floating |
+| `⌘⇧M` | Collapse | `⌘+`, `⌘-` | Text size |
+
+The three global shortcuts can be changed in Settings. All keys: [`interaction.md`](context/03-design/interaction.md).
+
+## Your notes on disk
+
+They are in `~/Library/Application Support/StickyNote`: for each note a Markdown file with the text and a JSON file with
+its colour and place. Menu bar, More, Export copies them all out as Markdown. The format:
+[`note-format.md`](context/04-data/note-format.md).
+
+## Working on it
+
+Swift 6 and AppKit, built with SwiftPM, no dependencies. `scripts/test.sh` runs the tests, `scripts/check.sh` everything
+that can run without taking over the screen. Start with [`AGENTS.md`](AGENTS.md), [`GOAL.md`](GOAL.md) and
+[`context/`](context).
+
+Ideas came from Apple Stickies, Stickier and Notel. No code, artwork or text was taken from them.
 
 MIT licence.
