@@ -91,6 +91,7 @@ extension NoteTextView {
     /// As typed on the keyboard, one character at a time.
     func type(_ text: String) {
         for character in text {
+            nextEvent()
             switch character {
             case "\n": insertNewline(nil)
             case "\t": insertTab(nil)
@@ -98,6 +99,11 @@ extension NoteTextView {
             }
         }
     }
+    /// Undo groups what happens in one event. In a test everything would be one.
+    func nextEvent() {
+        autoreleasepool { _ = RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.001)) }
+    }
+    func undo() { nextEvent(); undoManager?.undo() }
     func select(_ words: String) { setSelectedRange((string as NSString).range(of: words)) }
     func attribute(_ key: NSAttributedString.Key, on words: String) -> Any? {
         let range = (string as NSString).range(of: words)

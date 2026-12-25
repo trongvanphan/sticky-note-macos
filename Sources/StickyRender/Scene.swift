@@ -7,7 +7,7 @@ import StickyCore
 @MainActor
 final class Scene {
     private let folder: URL
-    private var bitmap = NSBitmapImageRep()
+    private var context: CGContext!
     private var size = CGSize.zero
     private(set) var isDark = false
 
@@ -16,18 +16,19 @@ final class Scene {
     func save(_ name: String, size: CGSize, dark: Bool, _ content: (Scene) -> Void) {
         self.size = size
         isDark = dark
-        bitmap = NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2), bitsPerSample: 8,
-            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-            .retagging(with: .sRGB)!
-        bitmap.size = size
+        context = CGContext(
+            data: nil, width: Int(size.width * 2), height: Int(size.height * 2), bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context.scaleBy(x: 2, y: 2)
         NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
         Wallpaper.draw(in: CGRect(origin: .zero, size: size), dark: dark)
         content(self)
         NSGraphicsContext.restoreGraphicsState()
         let file = folder.appendingPathComponent(name + ".png")
         do {
+            let bitmap = NSBitmapImageRep(cgImage: context.makeImage()!)
+            bitmap.size = size
             try bitmap.representation(using: .png, properties: [:])!.write(to: file)
             print(file.path)
         } catch {
@@ -42,31 +43,33 @@ final class Scene {
         else { return }
         let frame = CGRect(x: point.x, y: size.height - point.y - picture.size.height,
                            width: picture.size.width, height: picture.size.height)
-        guard let context = NSGraphicsContext.current?.cgContext, let image = picture.cgImage else { return }
+        guard let image = picture.cgImage else { return }
         let shape = CGPath(roundedRect: frame, cornerWidth: 12, cornerHeight: 12, transform: nil)
 
         // The system's window shadow: a wide soft one and a thin dark one at the edge, only outside the window.
         for (blur, offset, alpha) in [(isActive ? 34.0 : 22.0, isActive ? 14.0 : 8.0, isActive ? 0.34 : 0.26), (3.0, 1.0, 0.14)] {
             context.saveGState()
-            context.addRect(CGRect(origin: .zero, size: size))
-            context.addPath(shape)
-            context.clip(using: .evenOdd)
-            // Shadow sizes are in pixels, whatever the scale of the context.
-            context.setShadow(offset: CGSize(width: 0, height: -offset * 2), blur: blur * 2,
+            if sample.isTranslucent {
+                context.addRect(CGRect(origin: .zero, size: size))
+                context.addPath(shape)
+                context.clip(using: .evenOdd)
+            }
+            // Shadow sizes are in pixels, whatever the scale of the context. The shape that casts it is outside the picture.
+            let away = size.width + 100
+            context.setShadow(offset: CGSize(width: away * 2, height: -offset * 2), blur: blur * 2,
                               color: NSColor.black.withAlphaComponent(alpha).cgColor)
-            context.addPath(shape)
+            context.addPath(CGPath(roundedRect: frame.offsetBy(dx: -away, dy: 0), cornerWidth: 12, cornerHeight: 12, transform: nil))
             context.setFillColor(NSColor.black.cgColor)
             context.fillPath()
             context.restoreGState()
         }
-        if sample.isTranslucent { drawGlass(behind: frame, shape: shape, in: context) }
+        if sample.isTranslucent { drawGlass(behind: frame, shape: shape) }
         context.draw(image, in: frame)
     }
 
     /// Stands in for the blur that the window server draws behind a translucent note.
-    private func drawGlass(behind frame: CGRect, shape: CGPath, in context: CGContext) {
-        context.flush()
-        guard let behind = bitmap.cgImage else { return }
+    private func drawGlass(behind frame: CGRect, shape: CGPath) {
+        guard let behind = context.makeImage() else { return }
         let pixels = CGRect(x: frame.minX * 2, y: frame.minY * 2, width: frame.width * 2, height: frame.height * 2)
         let blurred = CIImage(cgImage: behind).clampedToExtent().applyingGaussianBlur(sigma: 44)
         guard let glass = CIContext().createCGImage(blurred, from: pixels) else { return }

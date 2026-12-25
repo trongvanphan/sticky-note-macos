@@ -112,6 +112,12 @@ struct HTMLReader {
 
     private var isAtLineStart: Bool { result.length == 0 || result.string.hasSuffix("\n") }
 
+    private func breakLine() {
+        if result.string.hasSuffix(" "), !isAtMarker { result.deleteCharacters(in: NSRange(location: result.length - 1, length: 1)) }
+        append("\n")
+    }
+    private var isAtMarker: Bool { ["• ", "☐ ", "☑ "].contains(where: result.string.hasSuffix) }
+
     private func append(_ string: String, _ context: Context = Context()) {
         var attributes: [NSAttributedString.Key: Any] = [:]
         if !context.style.isEmpty { attributes[.inlineStyle] = context.style.rawValue }
@@ -134,7 +140,7 @@ struct HTMLReader {
         apply(css: element.attribute(forName: "style")?.stringValue ?? "", to: &inner.style)
         switch name {
         case "head", "script", "style", "title", "noscript": return
-        case "br": append("\n"); return
+        case "br": breakLine(); return
         case "img":
             guard let source = element.attribute(forName: "src")?.stringValue, source.hasPrefix("data:image/"),
                   let comma = source.firstIndex(of: ","), source[..<comma].hasSuffix(";base64"),
@@ -173,7 +179,7 @@ struct HTMLReader {
         let isBlock = ["p", "div", "li", "ul", "ol", "menu", "pre", "blockquote", "tr", "table",
                        "h1", "h2", "h3", "h4", "h5", "h6", "dt", "dd"].contains(name)
         // The paragraph inside a list item belongs on the line of its marker.
-        if isBlock, !isAtLineStart, !["• ", "☐ ", "☑ "].contains(where: result.string.hasSuffix) { append("\n") }
+        if isBlock, !isAtLineStart, !isAtMarker { breakLine() }
         if name == "li" {
             let tabs = String(repeating: "\t", count: max(0, context.depth - 1))
             append(tabs + (context.number.map { "\($0). " } ?? "• "))
@@ -183,7 +189,7 @@ struct HTMLReader {
             if inner.number != nil, name == "ol", child.name?.lowercased() == "li" { inner.number! += 1 }
         }
         if name == "td" || name == "th" { append(" ") }
-        if isBlock, !isAtLineStart { append("\n") }
+        if isBlock, !isAtLineStart { breakLine() }
     }
 
     private func apply(css: String, to style: inout InlineStyle) {

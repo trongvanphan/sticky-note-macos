@@ -36,7 +36,7 @@ final class ImageCell: NSTextAttachmentCell {
         let size = natural ?? NSSize(width: 120, height: 72)
         let room = max(16, line.width - glyphPosition.x)
         let scale = min(1, room / max(size.width, 1))
-        return NSRect(x: 0, y: 0, width: (size.width * scale).rounded(.down), height: (size.height * scale).rounded(.down))
+        return NSRect(x: 0, y: 0, width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
     }
 
     override func cellBaselineOffset() -> NSPoint { .zero }

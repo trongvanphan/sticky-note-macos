@@ -49,5 +49,5 @@ MainActor.assumeIsolated {
             scene.draw(large, at: CGPoint(x: 892, y: 36))
         }
     }
-    scene.save("hero", size: CGSize(width: 1280, height: 800), dark: false, Hero.draw)
+    scene.save("hero", size: CGSize(width: 1120, height: 660), dark: false, Hero.draw)
 }

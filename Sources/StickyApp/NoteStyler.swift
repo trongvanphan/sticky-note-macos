@@ -80,12 +80,12 @@ struct NoteStyler {
         let hasImage = runs.contains { $0.3 != nil }
         let paragraph = paragraph(ParagraphKind(level: line.level, isItem: isItem, hasImage: hasImage))
 
-        func set(_ range: NSRange, _ style: InlineStyle, _ link: String?, _ attachment: NSTextAttachment?) {
+        func set(_ range: NSRange, _ style: InlineStyle, _ link: String? = nil, _ attachment: NSTextAttachment? = nil, isWords: Bool = false) {
             guard range.length > 0 else { return }
             var result = attributes(style)
             result[.paragraphStyle] = paragraph
             result[.attachment] = attachment
-            if line.kind == .done {
+            if line.kind == .done, isWords {
                 result[.foregroundColor] = look.secondaryInk
                 result[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
             }
@@ -101,9 +101,9 @@ struct NoteStyler {
             let rest = NSRange(location: prefix.upperBound, length: range.upperBound - prefix.upperBound)
             let words = NSRange(location: rest.location, length: max(0, min(rest.upperBound, content.upperBound) - rest.location))
             let end = NSRange(location: words.upperBound, length: rest.upperBound - words.upperBound)
-            set(prefix, [], nil, nil)
-            set(words, style, link, attachment)
-            set(end, style, nil, nil)
+            set(prefix, [])
+            set(words, style, link, attachment, isWords: true)
+            set(end, style)
         }
         if isItem, line.prefixLength >= 2 {
             let marker: ListMarker = switch line.kind {

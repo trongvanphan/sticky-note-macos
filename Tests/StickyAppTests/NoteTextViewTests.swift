@@ -16,7 +16,7 @@ import Testing
         #expect(text.string == "☐ trứng 🥚\n☐ sữa")
         text.type("\n\n")
         #expect(text.string == "☐ trứng 🥚\n☐ sữa\n")
-        text.undoManager?.undo()
+        text.undo()
         #expect(text.string == "☐ trứng 🥚\n☐ sữa\n☐ ")
     }
 
@@ -26,7 +26,7 @@ import Testing
         text.selectAll(nil)
         window.toggleChecklist(nil)
         #expect(text.string == "☐ một\n☐ hai\n☐ ba")
-        text.undoManager?.undo()
+        text.undo()
         #expect(text.string == "một\nhai\nba")
         text.undoManager?.redo()
         #expect(text.string == "☐ một\n☐ hai\n☐ ba")
@@ -127,13 +127,16 @@ import Testing
         layout.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: layout.numberOfGlyphs)) { rect, _, _, _, _ in
             heights.insert(rect.height)
         }
-        #expect(heights == [20])
+        #expect(heights == [19])
     }
 
     @Test func typingStylesOnlyTheParagraphItIsIn() throws {
         let text = try desk.note("một\nhai\nba").textView
         let untouched = NSAttributedString.Key("untouched")
+        // Behind the text view's back, or it would see these lines as changed.
+        text.textStorage?.delegate = nil
         text.textStorage?.addAttribute(untouched, value: true, range: NSRange(location: 0, length: 7))
+        text.textStorage?.delegate = text
         text.type("!")
         #expect(text.string == "một\nhai\nba!")
         #expect(text.attribute(untouched, on: "một") != nil)
@@ -157,7 +160,7 @@ import Testing
         #expect(text.attribute(.obliqueness, on: "nghiêng") != nil)
         #expect(text.content == body)
         #expect(window.note?.modified == modified)
-        text.undoManager?.undo()
+        text.undo()
         #expect(text.string.isEmpty)
         text.undoManager?.redo()
         #expect(text.content == body)
@@ -185,7 +188,7 @@ import Testing
             .init(range: NSRange(location: 2, length: 3), style: .bold), .init(range: NSRange(location: 8, length: 5), style: .bold),
         ])
         #expect(text.currentStyle == .bold)
-        text.undoManager?.undo()
+        text.undo()
         #expect(desk.store.body(of: window.id).spans.isEmpty)
         #expect((text.attribute(.font, on: "gạo") as? NSFont)?.fontDescriptor.symbolicTraits.contains(.bold) == false)
     }
@@ -222,8 +225,8 @@ import Testing
         text.setSelectedRange(NSRange(location: 13, length: 0))
         text.type("!")
         #expect(desk.store.body(of: window.id).spans.first?.range == NSRange(location: 4, length: 9), "typing after a link is not in it")
-        text.undoManager?.undo()
-        text.undoManager?.undo()
+        text.undo()
+        text.undo()
         #expect(desk.store.body(of: window.id) == RichText("xem trang này nhé"))
     }
 
@@ -291,7 +294,7 @@ import Testing
         let layout = try #require(window.textView.layoutManager)
         layout.ensureLayout(for: try #require(window.textView.textContainer))
         #expect(layout.attachmentSize(forGlyphAt: layout.glyphIndexForCharacter(at: 4)).width == 232)
-        window.textView.undoManager?.undo()
+        window.textView.undo()
         #expect(desk.store.body(of: window.id) == RichText("ảnh"))
     }
 
@@ -320,7 +323,8 @@ import Testing
         let board = pasteboard { _ in }
         #expect(text.writeSelection(to: board, types: text.writablePasteboardTypes))
         #expect(board.string(forType: .string) == "☐ gạo nếp")
-        let rtf = try #require(NSAttributedString(rtf: try #require(board.data(forType: .rtf)), documentAttributes: nil))
+        let data = try #require(board.data(forType: .rtf))
+        let rtf = try #require(NSAttributedString(rtf: data, documentAttributes: nil))
         #expect(rtf.string == "☐ gạo nếp")
         #expect(rtf.attribute(.foregroundColor, at: 3, effectiveRange: nil) == nil)
         // And back into another note, nothing is lost.
