@@ -10,6 +10,7 @@ import Testing
     func open() throws -> NoteStore {
         let store = try NoteStore(home: home)
         store.now = { [unowned self] in now }
+        store.trash = { try FileManager.default.removeItem(at: $0) }
         return store
     }
     func folder(_ id: UUID) -> URL { home.appendingPathComponent("revisions/\(id.uuidString)") }
@@ -151,7 +152,128 @@ private let shopping = "Đi chợ 🧺 mua sữa, đường, trứng, gạo, cà
         #expect(store.previews(id) == ["sửa ở nơi khác"])
     }
 
+    @Test func aTextChangedByAnotherProgramIsAlwaysKept() throws {
+        let store = try desk.open()
+        let id = note(store, "hai")
+        try Data("sửa ở nơi khác".utf8).write(to: desk.body(id))
+        desk.now += 1
+        store.save("hai ba", id)
+        #expect(store.previews(id) == ["sửa ở nơi khác", "một"])
+        // Our own text again: the ten minutes count.
+        desk.now += 1
+        store.save("hai ba bốn", id)
+        #expect(store.previews(id) == ["sửa ở nơi khác", "một"])
+    }
+
+    @Test func aTextChangedWhileTheAppWasClosedIsNotForeign() throws {
+        var store: NoteStore? = try desk.open()
+        let id = note(try #require(store), "hai")
+        store = nil
+        try Data("sửa ở nơi khác".utf8).write(to: desk.body(id))
+        store = try desk.open()
+        desk.now += 1
+        store?.save("sửa ở nơi khác!", id)
+        #expect(store?.previews(id) == ["một"])
+    }
+
+    // MARK: Removing in steps
+
+    private static let lines = (1...20).map { "Dòng số \($0) 🧺" }
+
+    @Test func deletingInStepsKeepsTheLongestText() throws {
+        let store = try desk.open()
+        let whole = Self.lines.joined(separator: "\n")
+        let id = note(store, whole)
+        for count in stride(from: 19, through: 0, by: -1) {
+            desk.now += 0.5
+            store.save(Self.lines.prefix(count).joined(separator: "\n"), id)
+        }
+        // One copy: what is left on the way is all in it.
+        #expect(store.revisions(of: id).count == 2)
+        #expect(store.revisionBody(try #require(store.revisions(of: id).first).id, of: id)?.string == whole)
+    }
+
+    @Test func deletingSlowlyAcrossACopyKeepsTheLongestText() throws {
+        let store = try desk.open()
+        let whole = Self.lines.joined(separator: "\n")
+        let id = note(store, whole)
+        for count in stride(from: 19, through: 0, by: -1) {
+            desk.now += minute
+            store.save(Self.lines.prefix(count).joined(separator: "\n"), id)
+        }
+        #expect(store.revisions(of: id).contains { store.revisionBody($0.id, of: id)?.string == whole })
+    }
+
+    @Test func replacingLineByLineKeepsTheOldText() throws {
+        let store = try desk.open()
+        let whole = Self.lines.joined(separator: "\n")
+        let id = note(store, whole)
+        var now = Self.lines
+        for index in now.indices {
+            now[index] = "khác"
+            desk.now += 0.5
+            store.save(now.joined(separator: "\n"), id)
+        }
+        #expect(store.revisions(of: id).contains { store.revisionBody($0.id, of: id)?.string == whole })
+    }
+
+    @Test func whatWasTypedAfterTheLongestTextIsKeptToo() throws {
+        let store = try desk.open()
+        let id = note(store, Self.lines.joined(separator: "\n"))
+        let rest = Self.lines.prefix(11).joined(separator: "\n") + "\nMới viết thêm, chưa có bản nào"
+        store.save(rest, id)
+        store.save("", id)
+        #expect(store.revisions(of: id).compactMap { store.revisionBody($0.id, of: id)?.string }
+            == [rest, Self.lines.joined(separator: "\n"), "một"])
+    }
+
+    @Test func ticksFarApartAreNotARemoval() throws {
+        let store = try desk.open()
+        var items = Self.lines.map { "☐ " + $0 }
+        let id = note(store, items.joined(separator: "\n"))
+        for index in [0, 19, 1, 18] {
+            items[index] = "☑" + items[index].dropFirst()
+            store.save(items.joined(separator: "\n"), id)
+        }
+        items[0].removeLast()
+        items[19].removeLast()
+        store.save(items.joined(separator: "\n"), id)
+        #expect(store.previews(id) == ["một"])
+    }
+
+    @Test func aRemovedTextIsCopiedOnceThatIsPossibleAgain() throws {
+        let store = try desk.open()
+        let id = store.create(Note(), body: RichText(shopping)).id
+        store.flush()
+        let folder = desk.home.appendingPathComponent("revisions")
+        try Data().write(to: folder)
+        store.save("a", id)
+        try FileManager.default.removeItem(at: folder)
+        store.save("an", id)
+        #expect(store.previews(id).contains(shopping))
+    }
+
     // MARK: Failures
+
+    @Test func aFailedCopyIsNotAnUnsavedNote() throws {
+        let store = try desk.open()
+        var errors: [any Error] = []
+        store.onError = { errors.append($0) }
+        let id = store.create(Note(), body: RichText("một")).id
+        store.flush()
+        let folder = desk.home.appendingPathComponent("revisions")
+        let notes = desk.home.appendingPathComponent("notes").path
+        try Data().write(to: folder)
+        store.save("hai", id)
+        #expect(errors.count == 1 && errors.first is NoteStore.CopyError)
+        #expect(!store.hasUnsavedChanges)
+        // Worse, so it is told although the other was.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notes)
+        store.save("ba", id)
+        store.save("bốn", id)
+        #expect(errors.count == 2 && !(errors.last is NoteStore.CopyError))
+        #expect(store.hasUnsavedChanges)
+    }
 
     @Test func aFailedCopyIsReportedAndTheTextIsSaved() throws {
         let store = try desk.open()

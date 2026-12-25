@@ -4,3 +4,4 @@ One line per lesson, details in the file. A lesson is a lead: check that it stil
 
 - [Macs without Xcode](toolchain-without-xcode.md): use `scripts/swift.sh`; why plain `swift build` and `swift test` fail
 - [Standard output into a file](stdout-is-buffered.md): flush what another program waits for
+- [Time limits in tests](time-limits-in-tests.md): a wait that fails now and then may be a busy main thread, not a leak

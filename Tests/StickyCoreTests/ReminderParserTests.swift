@@ -1,0 +1,405 @@
+import Foundation
+import Testing
+@testable import StickyCore
+
+/// Friday 2026-12-25 22:00 in Asia/Ho_Chi_Minh, where context/04-data/reminder-phrases.md stands.
+private let friday = "2026-12-25 22:00"
+
+private func calendar(_ zone: String = "Asia/Ho_Chi_Minh") -> Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: zone)!
+    return calendar
+}
+
+private func formatter(_ zone: String) -> DateFormatter {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.calendar = calendar(zone)
+    formatter.timeZone = TimeZone(identifier: zone)
+    formatter.dateFormat = "yyyy-MM-dd HH:mm"
+    return formatter
+}
+
+private func parse(
+    _ text: String, at now: String = friday, zone: String = "Asia/Ho_Chi_Minh", monthFirst: Bool = false
+) -> ReminderMatch? {
+    ReminderParser.parse(text, now: formatter(zone).date(from: now)!, calendar: calendar(zone), monthFirst: monthFirst)
+}
+
+/// "2026-12-26 21:00 | alternative | past | lunar | recurrence", without the parts that do not hold; "nil" for no match.
+private func describe(_ match: ReminderMatch?, zone: String = "Asia/Ho_Chi_Minh") -> String {
+    guard let match else { return "nil" }
+    let dates = formatter(zone)
+    var parts = [dates.string(from: match.reminder.due)]
+    if let alternative = match.alternative { parts.append("or " + dates.string(from: alternative)) }
+    if match.isPast { parts.append("past") }
+    if match.isLunar { parts.append("lunar") }
+    if let recurrence = match.reminder.recurrence { parts.append(recurrence.rawValue) }
+    return parts.joined(separator: " | ")
+}
+
+private func understood(_ text: String) -> String? {
+    parse(text).map { (text as NSString).substring(with: $0.range) }
+}
+
+// MARK: - The table
+
+/// The rows of reminder-phrases.md. Where a row is marked ⚠ without naming the other reading, the alternative is the one
+/// the same rule gives in a row that does name it.
+@Test(arguments: [
+    (1, "nhắc tôi 9h tối mai", "2026-12-26 21:00"),
+    (2, "21h mai họp", "2026-12-26 21:00"),
+    (3, "9 giờ rưỡi tối mai", "2026-12-26 21:30"),
+    (4, "9h30 sáng mai", "2026-12-26 09:30"),
+    (5, "9g30 sáng mai", "2026-12-26 09:30"),
+    (6, "9h kém 15 tối mai", "2026-12-26 20:45"),
+    (7, "tối mai gọi mẹ", "2026-12-26 20:00"),
+    (8, "sáng mai", "2026-12-26 09:00"),
+    (9, "trưa mai", "2026-12-26 12:00"),
+    (10, "3h chiều mai", "2026-12-26 15:00"),
+    (11, "mai 9h", "2026-12-26 09:00 | or 2026-12-26 21:00"),
+    (12, "9h30", "2026-12-26 09:30 | or 2026-12-26 21:30"),
+    (13, "21h", "2026-12-26 21:00"),
+    (14, "11h", "2026-12-26 11:00 | or 2026-12-25 23:00"),
+    (15, "3h họp", "2026-12-26 15:00 | or 2026-12-26 03:00"),
+    (16, "15p nữa", "2026-12-25 22:15"),
+    (17, "nửa tiếng nữa", "2026-12-25 22:30"),
+    (18, "1 tiếng rưỡi nữa", "2026-12-25 23:30"),
+    (19, "2h nữa", "2026-12-26 00:00"),
+    (20, "tối nay", "2026-12-25 20:00 | or 2026-12-25 23:00 | past"),
+    (21, "9h tối nay", "2026-12-25 21:00 | or 2026-12-26 21:00 | past"),
+    (22, "12h đêm nay", "2026-12-26 00:00"),
+    (23, "1h sáng mai", "2026-12-26 01:00"),
+    (24, "ngày kia", "2026-12-27 09:00"),
+    (25, "mốt", "2026-12-27 09:00"),
+    (26, "3 ngày nữa", "2026-12-28 09:00 | or 2026-12-28 22:00"),
+    (27, "1 tuần nữa", "2027-01-01 09:00 | or 2027-01-01 22:00"),
+    (28, "thứ hai 9h", "2026-12-28 09:00"),
+    (29, "thứ hai tuần sau", "2026-12-28 09:00 | or 2027-01-04 09:00"),
+    (30, "thứ 2 tuần sau nữa", "2027-01-04 09:00"),
+    (31, "thứ 6", "2027-01-01 09:00"),
+    (32, "thứ 6 tuần này", "2026-12-25 09:00 | or 2027-01-01 09:00 | past"),
+    (33, "chiều T7", "2026-12-26 15:00"),
+    (34, "CN 8h sáng", "2026-12-27 08:00"),
+    (35, "tối thứ 4", "2026-12-30 20:00"),
+    (36, "cuối tuần", "2026-12-26 09:00 | or 2026-12-27 09:00"),
+    (37, "cuối tuần sau", "2027-01-02 09:00"),
+    (38, "đầu tuần sau", "2026-12-28 09:00"),
+    (39, "cuối tháng", "2026-12-31 09:00"),
+    (40, "đầu tháng sau", "2027-01-01 09:00"),
+    (41, "ngày 5", "2027-01-05 09:00"),
+    (42, "mùng 5", "2027-01-05 09:00 | or 2027-01-12 09:00"),
+    (43, "mùng 5 Tết", "2027-02-10 09:00 | lunar"),
+    (44, "rằm này", "2027-01-22 09:00 | lunar"),
+    (45, "30/12 lúc 14h", "2026-12-30 14:00"),
+    (46, "5/1 9h", "2027-01-05 09:00"),
+    (47, "ngày 20/12", "2026-12-20 09:00 | or 2027-12-20 09:00 | past"),
+    (48, "giao thừa", "2027-02-05 20:00 | or 2026-12-31 20:00 | lunar"),
+    (49, "mỗi sáng thứ 2", "2026-12-28 09:00 | weekly"),
+    (50, "hàng ngày 8h sáng", "2026-12-26 08:00 | daily"),
+    (51, "ngày 5 hàng tháng", "2027-01-05 09:00 | monthly:5"),
+    (52, "mùng 1 âm hàng tháng", "2027-01-08 09:00 | lunar | lunar-monthly:1"),
+    (53, "nhac toi 9h toi mai", "2026-12-26 21:00"),
+    (54, "9h gọi chị Mai", "2026-12-26 09:00 | or 2026-12-26 21:00"),
+    (55, "8h–9h sáng mai họp", "2026-12-26 08:00"),
+])
+func vietnameseRow(row: Int, phrase: String, expected: String) {
+    #expect(describe(parse(phrase)) == expected, "row \(row): \(phrase)")
+}
+
+@Test(arguments: [
+    (1, "remind me at 9pm tomorrow", "2026-12-26 21:00"),
+    (2, "tomorrow at 9", "2026-12-26 09:00 | or 2026-12-26 21:00"),
+    (3, "tomorrow 9:30am", "2026-12-26 09:30"),
+    (4, "half past nine tomorrow", "2026-12-26 09:30 | or 2026-12-26 21:30"),
+    (5, "quarter to 9 tomorrow night", "2026-12-26 20:45"),
+    (6, "tomorrow morning", "2026-12-26 09:00"),
+    (7, "tomorrow noon", "2026-12-26 12:00"),
+    (8, "tomorrow afternoon", "2026-12-26 15:00"),
+    // Rule 3 has night at 23:00; the rows 9 and 19 have English "night" at 20:00. The rows win.
+    (9, "tomorrow night", "2026-12-26 20:00"),
+    (10, "at 9", "2026-12-26 09:00"),
+    (11, "at 11", "2026-12-25 23:00 | or 2026-12-26 11:00"),
+    // Rule 4 would have the next time the clock shows 3, which is 03:00. The row wins.
+    (12, "at 3", "2026-12-26 15:00 | or 2026-12-26 03:00"),
+    (13, "21:00", "2026-12-26 21:00"),
+    (14, "in 15 minutes", "2026-12-25 22:15"),
+    (15, "in 15m", "2026-12-25 22:15"),
+    (16, "in half an hour", "2026-12-25 22:30"),
+    (17, "in an hour and a half", "2026-12-25 23:30"),
+    (18, "in 2h", "2026-12-26 00:00"),
+    (19, "tonight", "2026-12-25 20:00 | or 2026-12-25 23:00 | past"),
+    (20, "tonight at 9", "2026-12-25 21:00 | or 2026-12-26 21:00 | past"),
+    (21, "midnight", "2026-12-26 00:00"),
+    (22, "tomorrow at midnight", "2026-12-27 00:00 | or 2026-12-26 00:00"),
+    (23, "day after tomorrow", "2026-12-27 09:00"),
+    (24, "in 3 days", "2026-12-28 09:00 | or 2026-12-28 22:00"),
+    (25, "in a week", "2027-01-01 09:00 | or 2027-01-01 22:00"),
+    (26, "Monday 9am", "2026-12-28 09:00"),
+    (27, "next Monday", "2026-12-28 09:00 | or 2027-01-04 09:00"),
+    (28, "Monday after next", "2027-01-04 09:00"),
+    (29, "Friday", "2027-01-01 09:00"),
+    (30, "this Friday", "2026-12-25 09:00 | or 2027-01-01 09:00 | past"),
+    (31, "next Friday", "2027-01-01 09:00"),
+    (32, "next Sunday", "2027-01-03 09:00 | or 2026-12-27 09:00"),
+    (33, "Wed evening", "2026-12-30 20:00"),
+    (34, "this weekend", "2026-12-26 09:00 | or 2026-12-27 09:00"),
+    (35, "next weekend", "2027-01-02 09:00"),
+    (36, "early next week", "2026-12-28 09:00"),
+    (37, "next week", "2026-12-28 09:00"),
+    (38, "next month", "2027-01-01 09:00 | or 2027-01-25 09:00"),
+    (39, "end of the month", "2026-12-31 09:00"),
+    (40, "on the 5th", "2027-01-05 09:00"),
+    (41, "Dec 30 at 2pm", "2026-12-30 14:00"),
+    (42, "5/1 at 9am", "2027-01-05 09:00"),
+    (43, "New Year's Eve 8pm", "2026-12-31 20:00"),
+    (44, "every Monday morning", "2026-12-28 09:00 | weekly"),
+    (45, "every day at 8am", "2026-12-26 08:00 | daily"),
+    (46, "weekdays at 8:30", "2026-12-28 08:30 | weekdays"),
+    (47, "every other Friday", "2027-01-01 09:00 | weekly:2"),
+    (48, "5th of every month", "2027-01-05 09:00 | monthly:5"),
+])
+func englishRow(row: Int, phrase: String, expected: String) {
+    #expect(describe(parse(phrase)) == expected, "row \(row): \(phrase)")
+}
+
+@Test func monthFirstIsForEnglishOnly() {
+    #expect(describe(parse("5/1 at 9am", monthFirst: true)) == "2027-05-01 09:00")
+    #expect(describe(parse("call on 12/30 at 2pm", monthFirst: true)) == "2026-12-30 14:00")
+    #expect(describe(parse("call on 30/12 at 2pm", monthFirst: true)) == "2026-12-30 14:00")
+    #expect(describe(parse("5/1 9h họp", monthFirst: true)) == "2027-01-05 09:00")
+    #expect(describe(parse("hop ngay 5/1", monthFirst: true)) == "2027-01-05 09:00")
+}
+
+// MARK: - No reminder where none is meant
+
+@Test(arguments: [
+    "", " ", "\n", "9", "Mua 3 kg cam", "phòng 305", "giá 9h30k", "0912345678", "0912 345 678", "Gọi 0912.345.678", "chị Mai",
+    "gọi chị Mai", "gọi chị mai", "gặp em Mai", "Gặp Mai ở quán", "Mai Lan", "Mai Linh 0243.8.333.333", "ba mẹ", "năm người",
+    "5/10 điểm", "được 5/10 điểm", "Lan được 9/10", "may I", "may I come in", "May I", "mai mốt rồi tính", "hoa mai vàng",
+    "tôi", "tối", "tôi đi chợ", "toi di cho", "sang nhà bà", "sang nha ba", "chiều cao 170", "chiều dài 3m",
+    "1/2 quả chanh", "3/4 cup sugar", "thêm 1/2 thìa muối", "hotline 24/7", "phiên bản 1.2.3", "v2.10", "tỷ lệ 16:9",
+    "https://a.vn/2026/12/30", "uống ngày 2 lần", "ngày 3 viên", "học 3 tiếng", "ngủ trong 8h", "ngủ 8h/ngày", "chạy 40h/tuần",
+    "lần thứ hai", "người thứ 3", "mỗi 2 giờ", "hôm qua họp 9h", "9h tối qua", "thứ 6 tuần trước", "yesterday at 9",
+    "last Friday", "3 days ago", "công việc hàng ngày", "chi tiêu hàng tháng", "daily report", "hôm nay trời đẹp",
+    "hiện nay", "ngày nay", "năm nay", "mấy hôm nay mệt", "lâu nay", "nhạc hay", "Good morning", "Sun cream", "she sat down",
+    "march on", "at 9 people", "at 3 Main Street", "at home", "in 15 cm", "in 5 miles",
+    "the 5th floor", "on the 5th floor", "thu 2 triệu", "thu 500k", "thu tien dien", "CN Hà Nội", "sân bay T3 đông", "RAM 16GB",
+    "mua ram", "mốt mới", "ngay 5 viec", "làm ngay 5 việc", "32/12", "31/4", "ngày 45", "25h", "9h75", "99:99", "chín người mười ý",
+    "mua 9g vàng", "100g thịt", "2-3 ngày", "lớp 5-6 tuổi", "2 tuần sau sinh", "ATM", "🍊🍊", "mai\u{0303}", "ngõ 5/1", "tỉ số 3/1", "số nhà 30/12", "uong ngay 2 lan", "9h trước", "làm 9h liên tục",
+])
+func noReminder(_ text: String) {
+    #expect(describe(parse(text)) == "nil", "\(text)")
+}
+
+// MARK: - Sentences
+
+/// The time, and exactly the words it was read from.
+@Test(arguments: [
+    ("Gọi khách lúc 14h ngày 30/12 về hợp đồng", "2026-12-30 14:00", "lúc 14h ngày 30/12"),
+    ("🍊 Gọi khách lúc 14h ngày 30/12 về hợp đồng", "2026-12-30 14:00", "lúc 14h ngày 30/12"),
+    ("Mua 3 kg cam, 9h tối mai gọi mẹ", "2026-12-26 21:00", "9h tối mai"),
+    ("Mai họp với khách lúc 14h ở phòng 305", "2026-12-26 14:00", "Mai họp với khách lúc 14h"),
+    ("☐ nhắc tôi 9h tối mai gọi chị Mai", "2026-12-26 21:00", "9h tối mai"),
+    ("chị Mai mai 14h họp", "2026-12-26 14:00", "mai 14h"),
+    ("nhắc em mai 14h nộp bài", "2026-12-26 14:00", "mai 14h"),
+    ("Remind me to call Mai at 9pm tomorrow, please", "2026-12-26 21:00", "at 9pm tomorrow"),
+    ("nhac toi mai 14h hop", "2026-12-26 14:00", "mai 14h"),
+    ("nhac toi toi mai hop", "2026-12-26 20:00", "toi mai"),
+    ("mai toi di 14h", "2026-12-26 14:00", "mai toi di 14h"),
+    ("mai sang nhà bà", "2026-12-26 09:00", "mai"),
+    ("mai sang nha ba", "2026-12-26 09:00", "mai"),
+    ("nhắc tôi tối gọi mẹ", "2026-12-26 20:00", "tối"),
+    ("NHẮC TÔI 9H TỐI MAI", "2026-12-26 21:00", "9H TỐI MAI"),
+    ("MAI 14H HỌP", "2026-12-26 14:00", "MAI 14H"),
+    ("chín giờ tối mai", "2026-12-26 21:00", "chín giờ tối mai"),
+    ("họp 2 giờ 15 phút chiều mai", "2026-12-26 14:15", "2 giờ 15 phút chiều mai"),
+    ("từ 8h đến 9h sáng mai", "2026-12-26 08:00", "từ 8h đến 9h sáng mai"),
+    ("họp 8-9h sáng mai", "2026-12-26 08:00", "8-9h sáng mai"),
+    ("họp 11h-1h chiều mai", "2026-12-26 11:00", "11h-1h chiều mai"),
+    ("lunch 11am to 1pm tomorrow", "2026-12-26 11:00", "11am to 1pm tomorrow"),
+    ("lunch 11-1pm tomorrow", "2026-12-26 11:00", "11-1pm tomorrow"),
+    ("sáng mai 9h họp, 14h gặp khách", "2026-12-26 09:00", "sáng mai 9h"),
+    ("Họp 14h ngày mai. Thứ 6 nghỉ", "2026-12-26 14:00", "14h ngày mai"),
+    ("Hôm qua quên, 14h mai gọi lại", "2026-12-26 14:00", "14h mai"),
+    ("thứ 4 ngày 30/12, 14h", "2026-12-30 14:00", "thứ 4 ngày 30/12, 14h"),
+    ("Tuần sau, thứ 5 họp 14h", "2026-12-31 14:00", "Tuần sau, thứ 5 họp 14h"),
+    ("thứ 5 14h tuần sau", "2026-12-31 14:00", "thứ 5 14h tuần sau"),
+    ("Chủ Nhật này 14h đá bóng", "2026-12-27 14:00", "Chủ Nhật này 14h"),
+    ("Dinner with Bob on Dec 30th, 2026 at 7:30 p.m.", "2026-12-30 19:30", "on Dec 30th, 2026 at 7:30 p.m."),
+    ("meet on the 30th of December at noon", "2026-12-30 12:00", "on the 30th of December at noon"),
+    ("giao hàng ngày 30/12", "2026-12-30 09:00", "ngày 30/12"),
+    ("nhận hàng ngày mai", "2026-12-26 09:00", "ngày mai"),
+    ("đi 30/12 - 2/1 nhé", "2026-12-30 09:00", "30/12 - 2/1"),
+    ("nghỉ 28-30/12", "2026-12-28 09:00", "28-30/12"),
+    ("30.12.2026 nộp thuế", "2026-12-30 09:00", "30.12.2026"),
+    ("2026-12-30 15:30 demo", "2026-12-30 15:30", "2026-12-30 15:30"),
+    ("deadline 5/1", "2027-01-05 09:00", "5/1"),
+    ("uống thuốc 8h và 20h hàng ngày", "2026-12-26 08:00", "8h và 20h hàng ngày"),
+    ("họp từ 9 đến 10h sáng mai", "2026-12-26 09:00", "từ 9 đến 10h sáng mai"),
+    ("call from 9 to 10am", "2026-12-26 09:00", "from 9 to 10am"),
+    ("thu 2 hop 14h", "2026-12-28 14:00", "thu 2 hop 14h"),
+    ("ngày 5 Trang cưới", "2027-01-05 09:00", "ngày 5"),
+    ("ngày 5 con thi", "2027-01-05 09:00", "ngày 5"),
+    ("14h liên hệ khách", "2026-12-26 14:00", "14h"),
+    ("14h trước khi đi", "2026-12-26 14:00", "14h"),
+    ("mai:14h họp", "2026-12-26 14:00", "mai:14h"),
+    ("2027/01/05 14h", "2027-01-05 14:00", "2027/01/05 14h"),
+    ("nộp thuế 5/3 năm sau", "2027-03-05 09:00", "5/3 năm sau"),
+])
+func sentence(_ text: String, due: String, words: String) {
+    #expect(describe(parse(text)).hasPrefix(due), "\(text): \(describe(parse(text)))")
+    #expect(understood(text) == words)
+}
+
+@Test(arguments: [
+    ("0h ngày 1/1", "2027-01-01 00:00"),
+    ("12h đêm 31/12", "2027-01-01 00:00 | or 2026-12-31 00:00"),
+    ("1h đêm nay", "2026-12-26 01:00"),
+    ("12h trưa mai", "2026-12-26 12:00"),
+    ("mai 12h", "2026-12-26 12:00"),
+    ("mai 3h", "2026-12-26 15:00 | or 2026-12-26 03:00"),
+    ("09:30", "2026-12-26 09:30"),
+    ("9h kém 15", "2026-12-26 08:45 | or 2026-12-26 20:45"),
+    ("nửa đêm", "2026-12-26 00:00"),
+    ("chiều nay", "2026-12-25 15:00 | or 2026-12-26 15:00 | past"),
+    ("1 tiếng 15 phút nữa", "2026-12-25 23:15"),
+    ("1h30 nữa", "2026-12-25 23:30"),
+    ("hai tiếng nữa", "2026-12-26 00:00"),
+    ("15 phut nua", "2026-12-25 22:15"),
+    ("nhắc tôi sau 30 phút", "2026-12-25 22:30"),
+    ("nhắc tôi 2 tiếng sau", "2026-12-26 00:00"),
+    ("in 1.5 hours", "2026-12-25 23:30"),
+    ("an hour from now", "2026-12-25 23:00"),
+    ("in 3 days at 2pm", "2026-12-28 14:00"),
+    ("1 tháng nữa", "2027-01-25 09:00 | or 2027-01-25 22:00"),
+    ("ngày 31", "2026-12-31 09:00"),
+    ("ngày 5 tháng này", "2026-12-05 09:00 | or 2027-01-05 09:00 | past"),
+    ("ngày 5 tháng sau", "2027-01-05 09:00"),
+    ("ngày 5 tháng 1 năm 2028", "2028-01-05 09:00"),
+    ("29/2", "2028-02-29 09:00"),
+    ("cuối tháng 2", "2027-02-28 09:00"),
+    ("đầu tháng 3", "2027-03-01 09:00"),
+    ("30/7", "2027-07-30 09:00"),
+    ("T2-T6 8h30", "2026-12-28 08:30 | weekdays"),
+    ("8h30 thứ 2 đến thứ 6", "2026-12-28 08:30 | weekdays"),
+    ("mỗi tối", "2026-12-26 20:00 | daily"),
+    ("hàng đêm 23h", "2026-12-25 23:00 | daily"),
+    ("nhắc tôi hàng ngày uống thuốc", "2026-12-26 09:00 | daily"),
+    ("thứ 6 hàng tuần 17h", "2027-01-01 17:00 | weekly"),
+    ("2 tuần một lần thứ 6", "2027-01-01 09:00 | weekly:2"),
+    ("cuối mỗi tháng", "2026-12-31 09:00 | monthly:31"),
+    ("ngày 31 hàng tháng", "2026-12-31 09:00 | monthly:31"),
+    ("30/12 hàng năm", "2026-12-30 09:00 | yearly:30/12"),
+    ("từ mai 8h hàng ngày", "2026-12-26 08:00 | daily"),
+    ("every weekday at 7am", "2026-12-28 07:00 | weekdays"),
+    ("hàng năm 20/10", "2027-10-20 09:00 | yearly:20/10"),
+    ("hàng tuần thứ bảy 6h sáng", "2026-12-26 06:00 | weekly"),
+    ("Meeting Thu 9am", "2026-12-31 09:00"),
+    ("Remind Mai on Thu", "2026-12-31 09:00"),
+    ("call Mai on Dec 30 at 2pm", "2026-12-30 14:00"),
+    ("I sat at 9", "2026-12-26 09:00"),
+    ("At 9 John comes", "2026-12-26 09:00"),
+    ("every weekend", "2026-12-26 09:00 | weekly"),
+    ("on the 31st of every month", "2026-12-31 09:00 | monthly:31"),
+])
+func ownCase(_ phrase: String, expected: String) {
+    #expect(describe(parse(phrase)) == expected, "\(phrase)")
+}
+
+@Test(arguments: [
+    ("rằm", "2027-01-22 09:00 | lunar"),
+    ("rằm tháng 7", "2027-08-16 09:00 | lunar"),
+    ("rằm tháng giêng", "2027-02-20 09:00 | lunar"),
+    ("rằm hàng tháng", "2027-01-22 09:00 | lunar | lunar-monthly:15"),
+    ("ngay ram", "2027-01-22 09:00 | lunar"),
+    // F-22 names "mùng 1" as a lunar date, next to "rằm"; the table has only "mùng 5".
+    ("mùng 1", "2027-01-08 09:00 | or 2027-01-01 09:00 | lunar"),
+    ("10/3 âm lịch", "2027-04-16 09:00 | lunar"),
+    ("ngày 10 tháng 3 âm lịch hàng năm", "2027-04-16 09:00 | lunar | lunar-yearly:10/3"),
+    ("mùng 10 tháng 3", "2027-03-10 09:00 | or 2027-04-16 09:00"),
+    ("giỗ ông 10/3", "2027-04-16 09:00 | or 2027-03-10 09:00 | lunar"),
+    ("giỗ ông 10/3 dương lịch", "2027-03-10 09:00"),
+    ("30 Tết", "2027-02-05 09:00 | lunar"),
+    ("cuối tháng chạp", "2027-02-05 09:00 | lunar"),
+    ("đầu tháng 2 âm lịch", "2027-03-08 09:00 | lunar"),
+    ("23 tháng chạp", "2027-01-30 09:00 | lunar"),
+])
+func lunarPhrase(_ phrase: String, expected: String) {
+    #expect(describe(parse(phrase)) == expected, "\(phrase)")
+}
+
+// MARK: - Other clocks
+
+@Test func otherTimesOfDay() {
+    // 14:00: nine in the evening is ahead, nine in the morning is not.
+    #expect(describe(parse("hôm nay 9h", at: "2026-12-25 14:00")) == "2026-12-25 09:00 | or 2026-12-25 21:00 | past")
+    #expect(describe(parse("9h", at: "2026-12-25 14:00")) == "2026-12-26 09:00 | or 2026-12-25 21:00")
+    #expect(describe(parse("at 9", at: "2026-12-25 14:00")) == "2026-12-25 21:00 | or 2026-12-26 09:00")
+    #expect(describe(parse("at 9", at: "2026-12-25 08:00")) == "2026-12-25 09:00")
+    #expect(describe(parse("chiều nay", at: "2026-12-25 16:00")) == "2026-12-25 15:00 | or 2026-12-25 17:00 | past")
+    #expect(describe(parse("tối nay", at: "2026-12-25 23:30")) == "2026-12-25 20:00 | or 2026-12-26 20:00 | past")
+    // On Friday morning "thứ 6 15h" is this afternoon, or in a week.
+    #expect(describe(parse("thứ 6 15h", at: "2026-12-25 08:00")) == "2026-12-25 15:00 | or 2027-01-01 15:00")
+    // Said after midnight, "1h đêm nay" is in an hour.
+    #expect(describe(parse("1h đêm nay", at: "2026-12-26 00:10")) == "2026-12-26 01:00")
+    #expect(describe(parse("cuối tuần", at: "2026-12-26 10:00")) == "2026-12-27 09:00")
+    #expect(describe(parse("cuối tuần", at: "2026-12-27 10:00")) == "2027-01-02 09:00 | or 2027-01-03 09:00")
+    // A time that is now has passed.
+    #expect(describe(parse("22h")) == "2026-12-26 22:00")
+}
+
+@Test func yearBoundariesAndLeapYears() {
+    #expect(describe(parse("mai 14h", at: "2026-12-31 10:00")) == "2027-01-01 14:00")
+    #expect(describe(parse("mai 14h", at: "2028-02-28 10:00")) == "2028-02-29 14:00")
+    #expect(describe(parse("ngày 28/12", at: "2027-01-05 10:00")) == "2026-12-28 09:00 | or 2027-12-28 09:00 | past")
+    #expect(describe(parse("1 tháng nữa 14h", at: "2027-01-31 10:00")) == "2027-02-28 14:00")
+    #expect(describe(parse("ngày 31", at: "2027-01-31 10:00")) == "2027-03-31 09:00")
+    #expect(describe(parse("ngày 31 hàng tháng", at: "2027-01-31 10:00")) == "2027-02-28 09:00 | monthly:31")
+    #expect(describe(parse("5/3 năm sau", at: "2027-01-05 10:00")) == "2028-03-05 09:00")
+    #expect(describe(parse("29/2 hàng năm", at: "2027-01-31 10:00")) == "2027-02-28 09:00 | yearly:29/2")
+}
+
+@Test func summerTime() {
+    let zone = "America/New_York"
+    // The clocks jump from 2:00 to 3:00 on 14 March 2027.
+    #expect(describe(parse("tomorrow at 2:30am", at: "2027-03-13 12:00", zone: zone), zone: zone) == "2027-03-14 03:30")
+    #expect(describe(parse("tomorrow 9am", at: "2027-03-13 12:00", zone: zone), zone: zone) == "2027-03-14 09:00")
+    // Two hours are two hours.
+    #expect(describe(parse("in 2 hours", at: "2027-03-14 01:30", zone: zone), zone: zone) == "2027-03-14 04:30")
+    // 1:30 comes twice on 7 November; the first one counts.
+    let twice = parse("tomorrow at 1:30am", at: "2027-11-06 12:00", zone: zone)!.reminder.due
+    #expect(twice == ISO8601DateFormatter().date(from: "2027-11-07T05:30:00Z"))
+}
+
+@Test func aBuddhistCalendarChangesNothing() {
+    var buddhist = Calendar(identifier: .buddhist)
+    buddhist.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+    let now = formatter("Asia/Ho_Chi_Minh").date(from: friday)!
+    #expect(describe(ReminderParser.parse("30/12 lúc 14h", now: now, calendar: buddhist)) == "2026-12-30 14:00")
+}
+
+@Test func decomposedTextIsReadTheSame() {
+    let text = "🍊 Nhắc tôi 9h tối mai gọi mẹ".decomposedStringWithCanonicalMapping
+    #expect(describe(parse(text)) == "2026-12-26 21:00")
+    #expect(understood(text) == "9h tối mai")
+    #expect(ReminderParser.asksToBeReminded(text))
+}
+
+@Test func asking() {
+    for text in ["nhắc tôi 9h", "Nhắc mua sữa", "nhac toi mua sua", "NHẮC TÔI", "remind me", "Remind Lan at 9", "Đừng quên gọi mẹ"] {
+        #expect(ReminderParser.asksToBeReminded(text), "\(text)")
+    }
+    for text in ["", "nhạc hay quá", "nhac tre", "mua sữa", "9h tối mai", "remaining work"] {
+        #expect(!ReminderParser.asksToBeReminded(text), "\(text)")
+    }
+}
+
+/// It runs while a person types. The bound is loose, for a debug build on a busy machine.
+@Test func fastEnoughToTypeAlong() {
+    let text = "Họp với chị Mai và anh Ba về hợp đồng số 305, giá 9h30k, mang theo 3 kg cam, 5/10 điểm, năm người, "
+        + "gọi 0912 345 678 rồi sang nhà bà lấy hồ sơ, xong thì về văn phòng gửi thư cho khách lúc 14h ngày 30/12"
+    #expect(text.utf16.count > 190)
+    let time = ContinuousClock().measure { for _ in 0..<50 { _ = parse(text) } } / 50
+    #expect(time < .milliseconds(20), "\(time)")
+}

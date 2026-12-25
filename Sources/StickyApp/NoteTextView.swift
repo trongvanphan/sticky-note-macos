@@ -67,6 +67,9 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    /// A Genmoji is an attachment of its own kind, which neither the styler nor a note file can hold.
+    @available(macOS 15, *) override var supportsAdaptiveImageGlyph: Bool { false }
+
     // MARK: - Text and look
 
     var content: RichText { RichTextBridge.richText(from: paragraphs) }

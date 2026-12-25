@@ -11,6 +11,11 @@ public final class NoteStore {
         case removed(UUID)
     }
     public enum StoreError: Error { case inUse }
+    /// The text that was replaced has no copy among the earlier versions. The note itself is saved.
+    public struct CopyError: Error {
+        public let underlying: any Error
+        public init(underlying: any Error) { self.underlying = underlying }
+    }
 
     private struct Entry {
         enum Body { case unread(String), read(RichText) }
@@ -32,17 +37,22 @@ public final class NoteStore {
     }
 
     public let home: URL
-    /// Called once per run of failures, with the first error (N-11).
+    /// Files that look like notes and could not be read when the store was opened (N-12). They are not touched.
+    public let unreadableFiles: [URL]
+    /// Called once per run of failures, with the first error (N-11). `CopyError` when only a copy failed.
     public var onError: ((Error) -> Void)?
 
     /// Dates earlier versions. Tests set it, so that none of them has to wait.
     var now: () -> Date = { Date() }
+    /// Where unused images go. Tests set it, so that none of them fills the user's Trash.
+    var trash: @Sendable (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
 
     private let files: NoteFiles
     private var entries: [UUID: Entry] = [:]
     private var observers: [Observer] = []
     private let unreadable: Set<UUID>
     private let hasReadEverything: Bool
+    private let hasLoadedNotes: Bool
     /// Images that undo can bring back: added in this session, or in a text that was changed in this session.
     private var keptImages: Set<String> = []
 
@@ -54,6 +64,8 @@ public final class NoteStore {
     private var writeNumber = 0
     private var saveTimer: Task<Void, Never>?
     private var isFailing = false
+    /// Told apart from `isFailing`: a copy that failed must not hide that the text cannot be saved either.
+    private var isCopyFailing = false
 
     /// Loads all notes. Throws `StoreError.inUse` when another process holds the folder (N-13).
     public init(home: URL) throws {
@@ -61,7 +73,9 @@ public final class NoteStore {
         files = try NoteFiles(home: home)
         let loaded = try files.load()
         unreadable = loaded.unreadable
+        unreadableFiles = loaded.unreadableFiles
         hasReadEverything = loaded.isComplete
+        hasLoadedNotes = !loaded.notes.isEmpty
         for (note, markdown) in loaded.notes { entries[note.id] = Entry(note: note, body: .unread(markdown)) }
     }
 
@@ -184,7 +198,7 @@ public final class NoteStore {
             if !current.isBlank {
                 try files.revisions(of: id) { [now = now()] in try $0.keep(Data(Markdown.write(current).utf8), now: now) }
             }
-        } catch { return report(error) }
+        } catch { return reportCopy(error) }
         setBody(old, of: id)
     }
 
@@ -218,15 +232,15 @@ public final class NoteStore {
         changed(id, [], .removed(id))
     }
 
-    /// Removes notes deleted more than 30 days ago, and images that no note uses.
+    /// Removes notes deleted more than 30 days ago, and moves images that no note uses to the Trash.
     public func removeExpired(now: Date = Date()) {
         for note in deletedNotes {
             if let deleted = note.deleted, now.timeIntervalSince(deleted) > 30 * 86_400 { remove(note.id) }
         }
         // An image goes only when the files on disk do not need it either: they are what a crash leaves behind.
-        // A note we could not read may use any of them.
+        // A note we could not read may use any of them. Without any note, the folder with them is probably missing.
         flush()
-        guard pending.isEmpty, hasReadEverything else { return }
+        guard pending.isEmpty, hasReadEverything, hasLoadedNotes else { return }
         var used = keptImages
         var texts = ""
         for entry in entries.values {
@@ -240,7 +254,7 @@ public final class NoteStore {
             // Also finds a link that our reader takes for plain text.
             if text.contains("attachments/") { texts += text.lowercased() + "\n" }
         }
-        files.removeImages { !used.contains($0) && !texts.contains($0.lowercased()) }
+        files.removeImages(where: { !used.contains($0) && !texts.contains($0.lowercased()) }, trash: trash)
     }
 
     private func changed(_ id: UUID, _ parts: Parts, _ change: Change) {
@@ -256,6 +270,9 @@ public final class NoteStore {
     }
 
     // MARK: Saving
+
+    /// Something is only in memory. After `flush()` it means that the disk did not take it.
+    public var hasUnsavedChanges: Bool { !pending.isEmpty || !writing.isEmpty }
 
     /// Counts from the first change that is not saved, not from the last: steady typing must not put off saving.
     private func scheduleSave() {
@@ -280,7 +297,7 @@ public final class NoteStore {
             guard let self else { return }
             guard self.writeNumber == writeNumber else {
                 // `flush` wrote the rest again, but it found the new text on disk and had nothing to copy.
-                if let failure = failures.first(where: \.copy) { report(failure.error) }
+                if let failure = failures.first(where: \.copy) { reportCopy(failure.error) }
                 return
             }
             writing = [:]
@@ -318,14 +335,23 @@ public final class NoteStore {
             if failure.state { parts.insert(.state) }
             pending[failure.id, default: []].formUnion(parts)
         }
-        guard let first = failures.first else { return isFailing = false }
-        report(first.error)
+        let copy = failures.first(where: \.copy)
+        if copy == nil { isCopyFailing = false }
+        if let unsaved = failures.first(where: { !$0.copy }) {
+            // Says more than the copy would.
+            guard !isFailing else { return }
+            isFailing = true
+            onError?(unsaved.error)
+        } else {
+            isFailing = false
+            if let copy { reportCopy(copy.error) }
+        }
     }
 
-    private func report(_ error: any Error) {
-        guard !isFailing else { return }
-        isFailing = true
-        onError?(error)
+    private func reportCopy(_ error: any Error) {
+        guard !isCopyFailing else { return }
+        isCopyFailing = true
+        onError?(CopyError(underlying: error))
     }
 
     // MARK: Images and export
@@ -345,19 +371,23 @@ public final class NoteStore {
 
     /// One Markdown file per note, named after its title, with images beside them. Returns the number of notes.
     /// Images are in `attachments/` in the same folder. Files that are already there are never replaced.
-    public func export(to folder: URL) throws -> Int {
+    /// An image that cannot be copied is reported after all texts are written.
+    public func export(to folder: URL, includingDeleted: Bool = false) throws -> Int {
         let manager = FileManager.default
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)
         let images = folder.appendingPathComponent("attachments", isDirectory: true)
-        let notes = notes
+        let notes = notes + (includingDeleted ? deletedNotes : [])
+        var imageError: (any Error)?
         for note in notes {
             let body = body(of: note.id)
             for name in body.spans.compactMap(\.image) {
                 let copy = images.appendingPathComponent((name as NSString).lastPathComponent)
                 // A missing image must not keep the text from being exported.
                 guard manager.fileExists(atPath: imageURL(name).path), !manager.fileExists(atPath: copy.path) else { continue }
-                try manager.createDirectory(at: images, withIntermediateDirectories: true)
-                try manager.copyItem(at: imageURL(name), to: copy)
+                do {
+                    try manager.createDirectory(at: images, withIntermediateDirectories: true)
+                    try manager.copyItem(at: imageURL(name), to: copy)
+                } catch { imageError = imageError ?? error }
             }
             // The writer escapes brackets in text, so these are found only in links.
             let markdown = Markdown.write(body)
@@ -374,6 +404,7 @@ public final class NoteStore {
             }
             try Data(markdown.utf8).write(to: file, options: .atomic)
         }
+        if let imageError { throw imageError }
         return notes.count
     }
 

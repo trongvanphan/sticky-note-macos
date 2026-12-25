@@ -120,7 +120,7 @@ struct Importer {
         var result = (text as String? ?? "").replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
         if result.hasPrefix("\u{FEFF}") { result.removeFirst() }
         while result.hasSuffix("\n") { result.removeLast() }
-        return result
+        return result.replacingOccurrences(of: "\0", with: "")
     }
 }
 
@@ -132,6 +132,12 @@ extension Importer {
             ImageFile.png(from: data).flatMap { try? store.addImage($0) }
         }
         while result.string.hasSuffix("\n") { result.string.removeLast() }
+        // A style or link may have covered the line breaks as well.
+        let all = NSRange(location: 0, length: result.string.utf16.count)
+        result.spans = result.spans.compactMap { span in
+            guard let range = span.range.intersection(all), range.length > 0 else { return nil }
+            return RichText.Span(range: range, style: span.style, link: span.link, image: span.image)
+        }
         return result
     }
 

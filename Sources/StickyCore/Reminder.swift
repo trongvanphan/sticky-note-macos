@@ -1,0 +1,145 @@
+import Foundation
+
+/// How a reminder comes back. As text in a note's state file: context/04-data/note-format.md.
+public enum Recurrence: Equatable, Sendable, RawRepresentable, Codable {
+    case daily, weekdays
+    /// On the weekday of the due date, every `interval` weeks.
+    case weekly(interval: Int)
+    /// A month that is too short has it on its last day; so has 29 February.
+    case monthly(day: Int), yearly(day: Int, month: Int)
+    case lunarMonthly(day: Int), lunarYearly(day: Int, month: Int)
+
+    public var rawValue: String {
+        switch self {
+        case .daily: "daily"
+        case .weekdays: "weekdays"
+        case .weekly(1): "weekly"
+        case .weekly(let interval): "weekly:\(interval)"
+        case .monthly(let day): "monthly:\(day)"
+        case .yearly(let day, let month): "yearly:\(day)/\(month)"
+        case .lunarMonthly(let day): "lunar-monthly:\(day)"
+        case .lunarYearly(let day, let month): "lunar-yearly:\(day)/\(month)"
+        }
+    }
+
+    public init?(rawValue: String) {
+        let parts = rawValue.split(separator: ":", omittingEmptySubsequences: false)
+        let texts = parts.count == 2 ? parts[1].split(separator: "/", omittingEmptySubsequences: false) : []
+        let numbers = texts.compactMap { Int($0) }
+        guard parts.count <= 2, numbers.count == texts.count else { return nil }
+        switch (parts[0], numbers.count) {
+        case ("daily", 0) where parts.count == 1: self = .daily
+        case ("weekdays", 0) where parts.count == 1: self = .weekdays
+        case ("weekly", 0) where parts.count == 1: self = .weekly(interval: 1)
+        case ("weekly", 1) where (1...520).contains(numbers[0]): self = .weekly(interval: numbers[0])
+        case ("monthly", 1) where (1...31).contains(numbers[0]): self = .monthly(day: numbers[0])
+        case ("lunar-monthly", 1) where (1...30).contains(numbers[0]): self = .lunarMonthly(day: numbers[0])
+        case ("yearly", 2) where (1...12).contains(numbers[1])
+            && (1...JulianDay.length(ofMonth: numbers[1], year: 2024)).contains(numbers[0]):
+            self = .yearly(day: numbers[0], month: numbers[1])
+        case ("lunar-yearly", 2) where (1...12).contains(numbers[1]) && (1...30).contains(numbers[0]):
+            self = .lunarYearly(day: numbers[0], month: numbers[1])
+        default: return nil
+        }
+    }
+}
+
+extension Recurrence {
+    /// The first time after `date` in a series that has `start` as one of its days, or lies on fixed days.
+    func next(after date: Date, from start: Int, time: Int, clock: WallClock) -> Date? {
+        let today = clock.day(of: date), (year, month, _) = JulianDay.date(today)
+        /// The days that can come next, in order. One is enough unless today's time has passed; the last covers a
+        /// clock that is put forward or back.
+        let days: [Int?] = switch self {
+        case .daily:
+            (0...2).map { today + $0 }
+        case .weekdays:
+            (0...4).map { today + $0 }.filter { JulianDay.weekday($0) < 5 }
+        case .weekly(let interval):
+            (0...2).map { start + ((today - start) / (7 * max(1, interval)) + $0) * 7 * max(1, interval) }
+        case .monthly(let day):
+            (0...2).map { JulianDay.clamped(year: year, month: month + $0, day: day) }
+        case .yearly(let day, let month):
+            (0...2).map { JulianDay.clamped(year: year + $0, month: month, day: day) }
+        case .lunarMonthly(let day):
+            LunarCalendar.months(from: today, count: 3).map { $0.start + min(max(day, 1), $0.length) - 1 }
+        case .lunarYearly(let day, let month):
+            (0...2).map { LunarCalendar.yearlyDay(day, month: month, year: LunarCalendar.lunar(today).year + $0) }
+        }
+        return days.lazy.compactMap { $0.flatMap { clock.date(day: $0, time: time) } }.first { $0 > date }
+    }
+}
+
+/// When a note asks for attention.
+public struct Reminder: Equatable, Sendable, Codable {
+    public var due: Date
+    public var recurrence: Recurrence?
+
+    public init(due: Date, recurrence: Recurrence? = nil) {
+        self.due = due
+        self.recurrence = recurrence
+    }
+
+    /// The first time after `date`, at the same clock time as `due`; nil when it does not repeat.
+    /// The series starts at `due`: before that moment, the first time is `due` itself.
+    public func next(after date: Date, calendar: Calendar) -> Date? {
+        guard let recurrence else { return nil }
+        guard date >= due else { return due }
+        let clock = WallClock(calendar)
+        return recurrence.next(after: date, from: clock.day(of: due), time: clock.time(of: due), clock: clock)
+    }
+
+    // MARK: JSON
+
+    private enum CodingKeys: String, CodingKey { case due, recurrence = "repeat" }
+
+    /// `due` is written as ISO 8601 text whatever the encoder does with dates.
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(due.formatted(.iso8601), forKey: .due)
+        try container.encodeIfPresent(recurrence?.rawValue, forKey: .recurrence)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let text = try container.decode(String.self, forKey: .due)
+        guard let due = (try? Date(text, strategy: .iso8601))
+            ?? (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))) else {
+            throw DecodingError.dataCorruptedError(forKey: .due, in: container, debugDescription: "Not ISO 8601: \(text)")
+        }
+        // Unknown text, or something that is not text, reads as no repetition.
+        let known = (try? container.decodeIfPresent(String.self, forKey: .recurrence)) ?? nil
+        self.init(due: due, recurrence: known.flatMap(Recurrence.init(rawValue:)))
+    }
+}
+
+/// Days and clock times of one time zone, always in the Gregorian calendar, whichever calendar the Mac is set to.
+struct WallClock {
+    private let calendar: Calendar
+
+    init(_ calendar: Calendar) {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        self.calendar = gregorian
+    }
+
+    func day(of date: Date) -> Int {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return JulianDay.number(year: parts.year!, month: parts.month!, day: parts.day!)
+    }
+
+    /// Seconds on the clock since midnight.
+    func time(of date: Date) -> Int {
+        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
+        return parts.hour! * 3600 + parts.minute! * 60 + parts.second!
+    }
+
+    /// `time` may be outside the day: 24 hours is the next midnight. A clock time that is skipped when summer time
+    /// starts becomes the time an hour later; one that comes twice is the first of the two.
+    func date(day: Int, time: Int) -> Date? {
+        let seconds = time %% 86400
+        let (year, month, day) = JulianDay.date(day + (time - seconds) / 86400)
+        return calendar.date(from: DateComponents(
+            year: year, month: month, day: day, hour: seconds / 3600, minute: seconds / 60 % 60, second: seconds % 60))
+    }
+}

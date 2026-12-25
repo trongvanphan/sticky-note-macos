@@ -10,6 +10,14 @@ contain lost notes.
 ## Decision
 - Before a body is overwritten, its previous text is copied to `revisions/<id>/<UTC time>.md` when the newest copy is more
   than ten minutes old, or when the change removes more than half of a text of at least 40 characters, or all of a shorter one.
+- The removal is also measured against the longest text that has no copy yet, and that text is what is kept: deleting in
+  steps counts like deleting at once. It is remembered in memory, only while the file has less text, and not across a
+  restart. Lines that are still there do not count as removed, wherever they are. A text that a copy of the last ten
+  minutes has in full is not copied again.
+- A file that another program changed while the app runs is always copied before it is overwritten, and so is one that is not
+  UTF-8. To notice this, the app remembers a hash of what it last read or wrote.
+- A copy that fails does not stop the new text from being saved. The user is told that the version is missing, not that the
+  note is.
 - Kept: the newest 20 of a note, and none older than 90 days except the newest one. They go when the note is removed for good.
   Checked when a copy is made, so the versions of a note nobody edits stay.
 - The note's menu offers "Earlier Versions". Restoring first saves the current text as a revision, so it can be undone.
