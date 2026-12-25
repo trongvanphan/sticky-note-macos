@@ -5,7 +5,9 @@
 A native macOS app that sticks notes on the desktop. It should feel like part of the system: instant to open,
 nothing to notice while idle, and good-looking enough to leave on screen all day.
 
-The first user is the owner, every day, on one Mac with displays that come and go. Everyone else is welcome (MIT).
+The first user is the owner, every day, on one Mac with displays that come and go. The app is then offered, free and open,
+to everyone in Vietnam. So Vietnamese is a first language here, not a translation: typing with any Vietnamese input
+method, times written the way people say them, lunar dates.
 
 ## What we take from each reference
 
@@ -35,8 +37,9 @@ Ideas only. No code, artwork or text is copied from any of them. Details: `conte
 | M2 | Note windows: write, format, colour, layers, collapse, snap | F-01 to F-10 hold in the running app |
 | M3 | Menu bar, shortcuts, library, settings, import and export | F-11 to F-18 hold |
 | M4 | App bundle, icon, CI, measurements | Installed on the owner's Mac; every budget is met |
+| M5 | Version 1.1: Vietnamese typing, reminders, lunar dates, earlier versions, print, services | F-20 to F-27 hold |
 
-Later, only if daily use asks for it: reminders, revisions, sync through a folder of the user's choice, tables.
+Later, only if daily use asks for it: a note tied to an app, links between notes, sync through a folder of the user's choice.
 
 ## Non-goals
 

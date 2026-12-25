@@ -5,6 +5,7 @@
 ~/Library/Application Support/StickyNote/     (STICKY_NOTE_HOME overrides it, for tests and development)
 ├── notes/<uuid>.md        body
 ├── notes/<uuid>.json      state
+├── revisions/<uuid>/<time>.md  earlier versions (ADR 0007)
 ├── attachments/<uuid>.png images
 └── lock                   held by the running app
 ```
@@ -38,8 +39,11 @@ Reading what was written gives the same text and styles. The tests check this on
 ```json
 { "version": 1, "id": "…", "created": "…", "modified": "…", "paper": "yellow", "layer": "desktop",
   "frame": {"x":0,"y":0,"width":260,"height":240}, "isOpen": true, "isCollapsed": false,
-  "isTranslucent": false, "fontSize": 14, "deleted": null }
+  "isTranslucent": false, "fontSize": 14, "deleted": null,
+  "reminder": {"due": "…", "repeat": "weekly"} }
 ```
 - Dates are ISO 8601. `frame` is the home frame when expanded, in AppKit screen coordinates.
 - Every field but `id` may be missing and then has its default. An unknown paper or layer reads as the default.
+- `reminder.repeat` is absent or one of `daily`, `weekdays`, `weekly`, `weekly:2` (every two weeks), `monthly:5`,
+  `yearly:20/12`, `lunar-monthly:15`, `lunar-yearly:10/3`. An unknown value reads as no repetition.
 - Unknown fields are dropped on the next save. A change that breaks this format raises `version` and gets an ADR.
