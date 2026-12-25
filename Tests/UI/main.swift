@@ -354,6 +354,7 @@ for (id, keys) in [
     let ran = withInputMethod(id) {
         key(kVK_ANSI_N, hyper)
         _ = wait { focusedElementIsInNote() }
+        spin(0.3) // The input method itself needs a moment after it was chosen.
         press(keys); spin(1)
         picture("7-" + id.components(separatedBy: ".").last!)
     }
