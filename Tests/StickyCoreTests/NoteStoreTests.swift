@@ -1,0 +1,493 @@
+import Foundation
+import Testing
+@testable import StickyCore
+
+/// A notes folder of its own for each test.
+private final class Home {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("StickyNoteTests-\(UUID().uuidString)")
+    var notes: URL { url.appendingPathComponent("notes") }
+    var attachments: URL { url.appendingPathComponent("attachments") }
+
+    @MainActor func open() throws -> NoteStore { try NoteStore(home: url) }
+
+    func file(_ id: UUID, _ type: String) -> URL { notes.appendingPathComponent("\(id.uuidString).\(type)") }
+    func text(_ id: UUID, _ type: String = "md") -> String? { try? String(contentsOf: file(id, type), encoding: .utf8) }
+    func put(_ data: Data, _ name: String) throws {
+        try FileManager.default.createDirectory(at: notes, withIntermediateDirectories: true)
+        try data.write(to: notes.appendingPathComponent(name))
+    }
+    func put(_ text: String, _ name: String) throws { try put(Data(text.utf8), name) }
+    /// Makes every write to `notes` fail, as a full or locked disk does.
+    func setWritable(_ isWritable: Bool) throws {
+        try FileManager.default.setAttributes([.posixPermissions: isWritable ? 0o755 : 0o555], ofItemAtPath: notes.path)
+    }
+
+    deinit {
+        try? setWritable(true)
+        try? FileManager.default.removeItem(at: url)
+    }
+}
+
+private func names(in folder: URL) -> Set<String> {
+    Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+}
+private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
+private func image(_ name: String, before text: String = "") -> RichText {
+    RichText(text + "\u{FFFC}", spans: [.init(range: NSRange(location: text.utf16.count, length: 1), image: name)])
+}
+private let day: Double = 86_400
+private let png = Data([0x89, 0x50, 0x4E, 0x47])
+
+@MainActor private final class Listener { var changes: [NoteStore.Change] = [] }
+
+@MainActor @Suite struct Saving {
+    private let home = Home()
+
+    @Test func aNoteIsTheSameAfterARestart() throws {
+        let note = Note(
+            created: date(1000), modified: date(2000.25), paper: .mint, layer: .floating,
+            frame: CGRect(x: -300.5, y: 40, width: 300, height: 200), isOpen: false, isCollapsed: true,
+            isTranslucent: true, fontSize: 18, deleted: date(3000))
+        let body = RichText("Đi chợ 🧺\n☐ sữa", spans: [.init(range: NSRange(location: 0, length: 6), style: .bold)])
+        var store: NoteStore? = try home.open()
+        store?.create(note, body: body)
+        store?.flush()
+        store = nil
+
+        let reopened = try home.open()
+        #expect(reopened[note.id] == note)
+        #expect(reopened.body(of: note.id) == body)
+    }
+
+    @Test func theFilesAreTheDocumentedOnes() throws {
+        let store = try home.open()
+        let note = store.create(
+            Note(created: date(0), frame: CGRect(x: 1, y: 2, width: 260, height: 240)), body: RichText("☑ sữa"))
+        store.flush()
+        #expect(names(in: home.notes) == ["\(note.id.uuidString).md", "\(note.id.uuidString).json"])
+        #expect(home.text(note.id) == "- [x] sữa")
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: home.file(note.id, "json"))) as? NSDictionary
+        #expect(json == [
+            "version": 1, "id": note.id.uuidString, "created": "1970-01-01T00:00:00.000Z",
+            "modified": "1970-01-01T00:00:00.000Z", "paper": "yellow", "layer": "desktop",
+            "frame": ["x": 1, "y": 2, "width": 260, "height": 240], "isOpen": true, "isCollapsed": false,
+            "isTranslucent": false, "fontSize": 14, "deleted": NSNull(),
+        ])
+    }
+
+    @Test func onlyWhatChangedIsWritten() throws {
+        let store = try home.open()
+        let id = store.create(Note(), body: RichText("một")).id
+        store.flush()
+        // A mark on the disk that any write would remove.
+        try home.put("mark", "\(id.uuidString).md")
+        store.update(id) { $0.paper = .sky }
+        store.flush()
+        #expect(home.text(id) == "mark")
+        #expect(home.text(id, "json")?.contains("sky") == true)
+
+        try home.put("mark", "\(id.uuidString).json")
+        store.flush()
+        store.update(id) { $0.paper = .sky }
+        store.setBody(RichText("một"), of: id)
+        store.flush()
+        #expect(home.text(id) == "mark")
+        #expect(home.text(id, "json") == "mark")
+    }
+
+    @Test(.timeLimit(.minutes(1))) func savesByItselfWhileTypingGoesOn() async throws {
+        let store = try home.open()
+        let id = store.create(Note()).id
+        var typed = ""
+        while (home.text(id) ?? "").isEmpty {
+            typed += "a"
+            store.setBody(RichText(typed), of: id)
+            await Task.yield()
+        }
+        #expect(home.text(id)?.allSatisfy { $0 == "a" } == true)
+    }
+
+    @Test func aFailedWriteIsReportedOnceAndMadeUpFor() throws {
+        let store = try home.open()
+        var errors = 0
+        store.onError = { _ in errors += 1 }
+        let id = store.create(Note(), body: RichText("một")).id
+        store.flush()
+
+        try home.setWritable(false)
+        store.setBody(RichText("hai"), of: id)
+        store.flush()
+        store.flush()
+        store.update(id) { $0.paper = .pink }
+        store.flush()
+        #expect(errors == 1)
+        #expect(home.text(id) == "một")
+        #expect(store.body(of: id).string == "hai")
+
+        try home.setWritable(true)
+        store.flush()
+        #expect(home.text(id) == "hai")
+        #expect(home.text(id, "json")?.contains("pink") == true)
+
+        try home.setWritable(false)
+        store.setBody(RichText("ba"), of: id)
+        store.flush()
+        #expect(errors == 2, "a new run of failures is told again")
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aFailedWriteIsTriedAgainOnTheNextChange() async throws {
+        let store = try home.open()
+        let first = store.create(Note(), body: RichText("một")).id
+        let second = store.create(Note(), body: RichText("hai")).id
+        store.flush()
+        var errors = 0
+        store.onError = { _ in errors += 1 }
+        try home.setWritable(false)
+        store.setBody(RichText("một!"), of: first)
+        while errors == 0 { await Task.yield() }
+
+        try home.setWritable(true)
+        store.update(second) { $0.paper = .pink }
+        while home.text(first) != "một!" { await Task.yield() }
+        #expect(errors == 1)
+    }
+
+    @Test func aRemovalThatFailedIsMadeUpFor() throws {
+        let store = try home.open()
+        let id = store.create(Note(), body: RichText("một")).id
+        store.flush()
+        try home.setWritable(false)
+        store.remove(id)
+        store.flush()
+        #expect(home.text(id) == "một")
+        try home.setWritable(true)
+        store.flush()
+        #expect(names(in: home.notes) == [])
+    }
+
+    @Test func aFolderThatWasRemovedIsMadeAgain() throws {
+        let store = try home.open()
+        try FileManager.default.removeItem(at: home.url)
+        let id = store.create(Note(), body: RichText("một")).id
+        store.flush()
+        #expect(home.text(id) == "một")
+    }
+
+    @Test func aSecondStoreIsRefusedUntilTheFirstIsGone() throws {
+        var first: NoteStore? = try home.open()
+        first?.create(Note(), body: RichText("một"))
+        #expect(throws: NoteStore.StoreError.inUse) { try home.open() }
+        #expect(throws: NoteStore.StoreError.inUse) { try home.open() }
+        first?.flush()
+        first = nil
+        #expect(try home.open().notes.count == 1)
+    }
+}
+
+@MainActor @Suite struct Loading {
+    private let home = Home()
+    private let id = UUID()
+
+    @Test func aBodyWithoutStateIsANote() throws {
+        try home.put("- [ ] sữa", "\(id.uuidString).md")
+        let store = try home.open()
+        #expect(store.body(of: id).string == "☐ sữa")
+        #expect(store[id]?.paper == .yellow)
+        #expect(store[id]?.isOpen == true)
+        #expect(store[id]?.deleted == nil)
+    }
+
+    @Test func corruptStateNeverHidesTheBodyAndIsLeftAlone() throws {
+        try home.put("sữa", "\(id.uuidString).md")
+        try home.put("{ \"paper\": \"pi", "\(id.uuidString).json")
+        let store = try home.open()
+        store.flush()
+        #expect(store.body(of: id).string == "sữa")
+        #expect(store[id]?.paper == .yellow)
+        #expect(home.text(id, "json") == "{ \"paper\": \"pi")
+    }
+
+    @Test func oneBadValueCostsOnlyItself() throws {
+        try home.put("sữa", "\(id.uuidString).md")
+        try home.put("""
+            { "id": "something else", "paper": "tartan", "layer": "floating", "isOpen": "maybe", "isCollapsed": true,
+              "created": "2026-12-25T10:00:00Z", "modified": 5, "fontSize": 400,
+              "frame": {"x": 1, "y": 2, "width": -5, "height": 90}, "new": [1] }
+            """, "\(id.uuidString).json")
+        let note = try #require(try home.open()[id])
+        #expect(note.paper == .yellow)
+        #expect(note.layer == .floating)
+        #expect(note.isOpen)
+        #expect(note.isCollapsed)
+        #expect(note.created == date(1_798_192_800))
+        #expect(note.fontSize == 28)
+        #expect(note.frame == CGRect(x: 0, y: 0, width: 260, height: 240))
+    }
+
+    @Test func aFileThatIsNotTextIsSkippedAndNeverTouched() throws {
+        let bytes = Data([0xFF, 0xFE, 0x00, 0xD8])
+        let good = UUID()
+        try home.put(bytes, "\(id.uuidString).md")
+        try home.put(bytes, "latin.md")
+        try home.put("sữa", "\(good.uuidString).md")
+        let store = try home.open()
+        #expect(store.notes.map(\.id) == [good])
+        // Even a note that asks for the same id does not get the file.
+        let other = store.create(Note(id: id), body: RichText("mới"))
+        store.remove(id)
+        store.flush()
+        #expect(other.id != id)
+        #expect(home.text(other.id) == "mới")
+        #expect(try Data(contentsOf: home.file(id, "md")) == bytes)
+        #expect(try Data(contentsOf: home.notes.appendingPathComponent("latin.md")) == bytes)
+    }
+
+    @Test func aFileDroppedIntoTheFolderBecomesANoteOnce() throws {
+        try home.put("\u{FEFF}Phở\r\nBún", "Món ăn.md")
+        var store: NoteStore? = try home.open()
+        let id = try #require(store?.notes.first?.id)
+        #expect(store?.body(of: id).string == "Phở\nBún")
+        #expect(names(in: home.notes) == ["\(id.uuidString).md"])
+        #expect(home.text(id) == "\u{FEFF}Phở\r\nBún", "the bytes are the person's until the note is edited")
+        store = nil
+        store = try home.open()
+        #expect(store?.notes.map(\.id) == [id])
+    }
+
+    @Test func aDroppedFileThatCannotBeRenamedWaits() throws {
+        try home.put("Phở", "Món ăn.md")
+        try home.setWritable(false)
+        var store: NoteStore? = try home.open()
+        #expect(store?.notes.count == 0)
+        store = nil
+        try home.setWritable(true)
+        store = try home.open()
+        #expect(store?.notes.count == 1)
+    }
+
+    @Test func otherFilesAreIgnored() throws {
+        try home.put("x", ".hidden.md")
+        try home.put("x", "readme.txt")
+        try home.put("{}", "\(id.uuidString).json")
+        try FileManager.default.createDirectory(at: home.notes.appendingPathComponent("folder.md"), withIntermediateDirectories: true)
+        #expect(try home.open().notes.isEmpty)
+        #expect(names(in: home.notes) == [".hidden.md", "readme.txt", "\(id.uuidString).json", "folder.md"])
+    }
+}
+
+@MainActor @Suite struct Changing {
+    private let home = Home()
+
+    @Test func newestEditIsFirst() throws {
+        let store = try home.open()
+        let old = store.create(Note(created: date(100)), body: RichText("cũ")).id
+        let new = store.create(Note(created: date(200)), body: RichText("mới")).id
+        #expect(store.notes.map(\.id) == [new, old])
+        store.update(old) { $0.paper = .pink }
+        #expect(store.notes.map(\.id) == [new, old], "a new look is not an edit")
+        store.setBody(RichText("cũ mà mới"), of: old)
+        #expect(store.notes.map(\.id) == [old, new])
+    }
+
+    @Test func everyChangeIsToldOnce() throws {
+        let store = try home.open()
+        let listener = Listener()
+        store.observe(listener) { [unowned listener] in listener.changes.append($0) }
+        let id = store.create(Note(), body: RichText("một")).id
+        store.update(id) { $0.paper = .sky; $0.layer = .normal }
+        store.update(id) { $0.paper = .sky }
+        store.setBody(RichText("hai"), of: id)
+        store.setBody(RichText("hai"), of: id)
+        store.close(id)
+        store.close(id)
+        store.delete(id)
+        store.delete(id)
+        store.restore(id)
+        store.restore(id)
+        store.remove(id)
+        store.remove(id)
+        store.flush()
+        #expect(listener.changes == [
+            .created(id), .state(id), .body(id), .state(id), .state(id), .state(id), .removed(id),
+        ])
+    }
+
+    @Test func observersAreNotKeptAlive() throws {
+        let store = try home.open()
+        var calls = 0
+        var listener: Listener? = Listener()
+        store.observe(try #require(listener)) { _ in calls += 1 }
+        store.create(Note())
+        listener = nil
+        store.create(Note())
+        #expect(calls == 1)
+    }
+
+    @Test func closingKeepsANoteAndRemovesAnEmptyOne() throws {
+        let store = try home.open()
+        let kept = store.create(Note(), body: RichText("sữa")).id
+        let picture = store.create(Note(), body: image("x.png")).id
+        let blank = store.create(Note(), body: RichText(" \n\t☐ ")).id
+        store.flush()
+        for id in [kept, picture, blank] { store.close(id) }
+        store.flush()
+        #expect(store[kept]?.isOpen == false)
+        #expect(store[picture]?.isOpen == false)
+        #expect(store[blank] == nil)
+        #expect(home.text(blank) == nil)
+        #expect(home.text(blank, "json") == nil)
+        #expect(home.text(kept) == "sữa")
+    }
+
+    @Test func deletedNotesCanComeBackFor30Days() throws {
+        let store = try home.open()
+        let first = store.create(Note(), body: RichText("một")).id
+        let second = store.create(Note(), body: RichText("hai")).id
+        let empty = store.create(Note()).id
+        store.delete(first, now: date(0))
+        store.delete(second, now: date(day))
+        store.delete(first, now: date(20 * day))
+        store.delete(empty)
+        #expect(store.notes.isEmpty)
+        #expect(store.deletedNotes.map(\.id) == [second, first])
+        #expect(store[first]?.isOpen == false)
+
+        store.removeExpired(now: date(30 * day))
+        #expect(store.deletedNotes.map(\.id) == [second, first])
+        store.removeExpired(now: date(30 * day + 1))
+        #expect(store.deletedNotes.map(\.id) == [second])
+        #expect(home.text(first) == nil)
+
+        store.restore(second)
+        #expect(store.notes.map(\.id) == [second])
+        #expect(store[second]?.isOpen == true)
+        #expect(store.deletedNotes.isEmpty)
+    }
+
+    @Test func aTakenIdIsNotReplaced() throws {
+        let store = try home.open()
+        let first = store.create(Note(), body: RichText("một"))
+        let second = store.create(first, body: RichText("hai"))
+        #expect(second.id != first.id)
+        #expect(store.body(of: first.id).string == "một")
+        #expect(store.body(of: second.id).string == "hai")
+    }
+
+    @Test func searchIgnoresCaseAndAccents() throws {
+        let store = try home.open()
+        let street = store.create(Note(created: date(3)), body: RichText("Phở ngon ở ĐƯỜNG Lê Lợi")).id
+        let milk = store.create(Note(created: date(2)), body: RichText("Mua sữa\n☐ đường")).id
+        let gone = store.create(Note(created: date(1)), body: RichText("Đường cũ")).id
+        store.delete(gone)
+        func found(_ query: String, deleted: Bool = false) -> [UUID] {
+            store.search(query, deleted: deleted).map(\.id)
+        }
+        #expect(found("duong") == [street, milk])
+        #expect(found("ĐƯỜNG") == [street, milk])
+        #expect(found("đuong  PHO") == [street])
+        #expect(found("lê sữa") == [])
+        #expect(found("  ") == [street, milk])
+        #expect(found("duong", deleted: true) == [gone])
+        store.setBody(RichText("Mua gạo"), of: milk)
+        #expect(found("duong") == [street])
+        #expect(found("gao") == [milk])
+    }
+}
+
+@MainActor @Suite struct Images {
+    private let home = Home()
+
+    @Test func onlyImagesThatNobodyNeedsAreRemoved() throws {
+        var store: NoteStore? = try home.open()
+        var used: [String] = []
+        for _ in 0..<5 { used.append(try #require(try store?.addImage(png))) }
+        let open = try #require(store?.create(Note(), body: image(used[0], before: "Ảnh ")).id)
+        let deleted = try #require(store?.create(Note(), body: image(used[1])).id)
+        let expired = try #require(store?.create(Note(), body: image(used[2])).id)
+        store?.delete(deleted, now: date(20 * day))
+        store?.delete(expired, now: date(0))
+        try png.write(to: home.attachments.appendingPathComponent("holiday.png"))
+
+        store?.removeExpired(now: date(40 * day))
+        #expect(names(in: home.attachments) == Set(used + ["holiday.png"]), "undo may bring back this session's images")
+        store = nil
+
+        store = try home.open()
+        // Read the text of one note and not of the other.
+        #expect(store?.body(of: open) == image(used[0], before: "Ảnh "))
+        store?.removeExpired(now: date(40 * day))
+        #expect(names(in: home.attachments) == [used[0], used[1], "holiday.png"])
+        #expect(try Data(contentsOf: #require(store?.imageURL(used[0]))) == png)
+
+        // Taken out of the text in this session: undo can still bring it back.
+        store?.setBody(RichText("Ảnh"), of: open)
+        store?.removeExpired(now: date(40 * day))
+        #expect(names(in: home.attachments) == [used[0], used[1], "holiday.png"])
+        store = nil
+
+        store = try home.open()
+        store?.removeExpired(now: date(40 * day))
+        #expect(names(in: home.attachments) == [used[1], "holiday.png"])
+    }
+
+    @Test func noImageIsRemovedWhileANoteCannotBeRead() throws {
+        let name = UUID().uuidString + ".png"
+        try home.put(Data([0xFF, 0xFE]), "\(UUID().uuidString).md")
+        let store = try home.open()
+        try png.write(to: home.attachments.appendingPathComponent(name))
+        store.removeExpired()
+        #expect(names(in: home.attachments) == [name])
+    }
+
+    @Test func anImageNameCannotLeaveTheFolder() throws {
+        let store = try home.open()
+        #expect(store.imageURL("../../secret.png").path == home.attachments.appendingPathComponent("secret.png").path)
+    }
+}
+
+@MainActor @Suite struct Exporting {
+    private let home = Home()
+    private let target = Home()
+
+    private func text(_ name: String) -> String? {
+        try? String(contentsOf: target.url.appendingPathComponent(name), encoding: .utf8)
+    }
+
+    @Test func filesAreNamedAfterTheirTitles() throws {
+        let store = try home.open()
+        for (index, body) in ["Đi chợ: sữa/đường\nthêm", "Họp", "họp", "..ẩn", "☐ ", String(repeating: "👨‍👩‍👧", count: 90)].enumerated() {
+            store.create(Note(created: date(Double(100 - index))), body: RichText(body))
+        }
+        store.delete(store.create(Note(), body: RichText("Đã xoá")).id)
+        #expect(try store.export(to: target.url) == 6)
+        let files = names(in: target.url)
+        #expect(files.count == 6)
+        #expect(text("Đi chợ sữađường.md") == "Đi chợ: sữa/đường\nthêm")
+        #expect(text("Họp.md") == "Họp")
+        #expect(text("họp 2.md") == "họp")
+        #expect(text("ẩn.md") == "..ẩn")
+        #expect(text("Note.md") != nil)
+    }
+
+    @Test func aSecondExportReplacesNothing() throws {
+        let store = try home.open()
+        let id = store.create(Note(), body: RichText("Họp")).id
+        #expect(try store.export(to: target.url) == 1)
+        store.setBody(RichText("Họp\nmới"), of: id)
+        #expect(try store.export(to: target.url) == 1)
+        #expect(text("Họp.md") == "Họp")
+        #expect(text("Họp 2.md") == "Họp\nmới")
+    }
+
+    @Test func imagesComeAlong() throws {
+        let store = try home.open()
+        let name = try store.addImage(png)
+        store.create(Note(), body: image(name, before: "Ảnh "))
+        store.create(Note(), body: image("missing.png", before: "Mất "))
+        #expect(try store.export(to: target.url) == 2)
+        #expect(text("Ảnh.md") == "Ảnh ![](attachments/\(name))")
+        #expect(text("Mất.md") == "Mất ![](attachments/missing.png)")
+        #expect(try Data(contentsOf: target.attachments.appendingPathComponent(name)) == png)
+        #expect(names(in: target.attachments) == [name])
+    }
+}
