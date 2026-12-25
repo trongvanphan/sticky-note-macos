@@ -35,6 +35,7 @@ scripts/swift.sh build             # debug build; use it instead of `swift build
 scripts/render.sh                  # sample notes and windows as pictures in dist/render/
 scripts/build-app.sh               # dist/Sticky Note.app, release, signed ad hoc
 scripts/measure.sh                 # budgets N-01 to N-05 on that bundle; notes flash on the screen for half a minute
+scripts/ui-test.sh                 # drives the bundle with real mouse and keyboard for a minute: only when nobody uses the Mac
 scripts/check.sh                   # tests, bundle and budgets
 scripts/install.sh                 # replaces the owner's app in /Applications: only when the owner asks
 swift scripts/make-icon.swift      # redraws Resources/AppIcon.icns

@@ -9,7 +9,7 @@ focus without activation, dragging and text layout. It must be small and use no 
 
 ## Decision
 Swift 6 (strict concurrency) and AppKit for every window. No SwiftUI, no web view, no third-party package.
-Three targets:
+Three targets, and `StickyRender`, a development tool that draws sample windows and is not shipped:
 
 | Target | Holds | May import |
 |---|---|---|
