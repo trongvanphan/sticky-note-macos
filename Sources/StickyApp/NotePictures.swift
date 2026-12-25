@@ -9,6 +9,14 @@ public enum NotePictures {
         _ note: Note, body: RichText, dark: Bool, showsControls: Bool = false, design: String = "system",
         images: URL = FileManager.default.temporaryDirectory
     ) -> NSBitmapImageRep? {
+        draw(note, body: body, dark: dark, showsControls: showsControls, design: design, images: images)
+    }
+
+    /// `prepare` changes the view before it is laid out.
+    static func draw(
+        _ note: Note, body: RichText, dark: Bool, showsControls: Bool = false, design: String = "system",
+        images: URL = FileManager.default.temporaryDirectory, prepare: (NoteView) -> Void = { _ in }
+    ) -> NSBitmapImageRep? {
         let view = NoteView(look: NoteLook(), imageURL: { images.appendingPathComponent($0) }, addImage: { _ in nil })
         view.isPicture = true
         view.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
@@ -21,9 +29,13 @@ public enum NotePictures {
         view.header.setControls(visible: showsControls, animated: false)
         view.frame.size = NSSize(width: note.frame.width, height: note.isCollapsed ? Metrics.headerHeight : note.frame.height)
         view.scrollView.isHidden = note.isCollapsed
+        prepare(view)
         view.layoutSubtreeIfNeeded()
         view.textView.scroll(.zero)
+        return bitmap(of: view)
+    }
 
+    static func bitmap(of view: NSView) -> NSBitmapImageRep? {
         guard let bitmap = NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width * 2), pixelsHigh: Int(view.bounds.height * 2),
             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,

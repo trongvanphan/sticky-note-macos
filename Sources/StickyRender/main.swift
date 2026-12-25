@@ -49,5 +49,6 @@ MainActor.assumeIsolated {
             scene.draw(large, at: CGPoint(x: 892, y: 36))
         }
     }
+    Reminders.draw(in: scene)
     scene.save("hero", size: CGSize(width: 1120, height: 660), dark: false, Hero.draw)
 }

@@ -41,6 +41,10 @@ final class Scene {
         guard let picture = NotePictures.note(
             sample.note, body: sample.body, dark: isDark, showsControls: showsControls, design: sample.design)
         else { return }
+        draw(picture, at: point, isTranslucent: sample.isTranslucent, isActive: isActive)
+    }
+
+    func draw(_ picture: NSBitmapImageRep, at point: CGPoint, isTranslucent: Bool = false, isActive: Bool = false) {
         let frame = CGRect(x: point.x, y: size.height - point.y - picture.size.height,
                            width: picture.size.width, height: picture.size.height)
         guard let image = picture.cgImage else { return }
@@ -49,7 +53,7 @@ final class Scene {
         // The system's window shadow: a wide soft one and a thin dark one at the edge, only outside the window.
         for (blur, offset, alpha) in [(isActive ? 34.0 : 22.0, isActive ? 14.0 : 8.0, isActive ? 0.34 : 0.26), (3.0, 1.0, 0.14)] {
             context.saveGState()
-            if sample.isTranslucent {
+            if isTranslucent {
                 context.addRect(CGRect(origin: .zero, size: size))
                 context.addPath(shape)
                 context.clip(using: .evenOdd)
@@ -63,7 +67,7 @@ final class Scene {
             context.fillPath()
             context.restoreGState()
         }
-        if sample.isTranslucent { drawGlass(behind: frame, shape: shape) }
+        if isTranslucent { drawGlass(behind: frame, shape: shape) }
         context.draw(image, in: frame)
     }
 

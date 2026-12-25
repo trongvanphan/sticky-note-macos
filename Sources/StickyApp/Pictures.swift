@@ -8,7 +8,15 @@ public enum Pictures {
     /// The Library with the notes of `store`. `selected` counts from the first card.
     public static func library(store: NoteStore, showsDeleted: Bool = false, query: String = "", selected: [Int] = [],
                                size: NSSize = NSSize(width: 780, height: 560), dark: Bool) -> NSBitmapImageRep? {
-        let library = LibraryWindowController(notes: NotesController(store: store, preferences: samplePreferences(), desktop: Desktop(show: { _ in }, focus: { _ in })))
+        library(store: store, showsDeleted: showsDeleted, query: query, selected: selected, size: size, dark: dark, reminders: ReminderSystem())
+    }
+
+    static func library(store: NoteStore, showsDeleted: Bool = false, query: String = "", selected: [Int] = [],
+                        size: NSSize, dark: Bool, reminders: ReminderSystem) -> NSBitmapImageRep? {
+        let notes = NotesController(store: store, preferences: samplePreferences(), desktop: Desktop(show: { _ in }, focus: { _ in }))
+        // Not started: nothing rings in a picture.
+        _ = ReminderCenter(notes: notes, system: reminders)
+        let library = LibraryWindowController(notes: notes)
         guard let window = library.window else { return nil }
         window.setContentSize(size)
         window.contentView?.layoutSubtreeIfNeeded()
