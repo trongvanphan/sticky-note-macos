@@ -10,11 +10,11 @@ public enum NotePictures {
         images: URL = FileManager.default.temporaryDirectory
     ) -> NSBitmapImageRep? {
         let view = NoteView(look: NoteLook(), imageURL: { images.appendingPathComponent($0) }, addImage: { _ in nil })
+        view.isPicture = true
         view.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         view.apply(NoteLook(
             paper: note.paper, isDark: dark, isTranslucent: note.isTranslucent,
             design: TextDesign(rawValue: design) ?? .system, fontSize: note.fontSize), layer: note.layer)
-        view.showsGlass = false
         view.textView.load(body)
         view.isCollapsed = note.isCollapsed
         view.updateSummary()

@@ -39,34 +39,31 @@ enum Wallpaper {
 @MainActor
 enum Hero {
     static func draw(_ scene: Scene) {
-        var groceries = Sample.paper(.mint)
-        groceries.size = CGSize(width: 264, height: 246)
-        scene.draw(groceries, at: CGPoint(x: 72, y: 84))
+        func place(_ sample: Sample, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, isActive: Bool = false) {
+            var sample = sample
+            sample.size = CGSize(width: width, height: height)
+            scene.draw(sample, at: CGPoint(x: x, y: y), showsControls: isActive, isActive: isActive)
+        }
+        place(.paper(.mint), 56, 60, 272, 240)
 
         var quote = Sample.paper(.sand)
-        quote.size = CGSize(width: 264, height: 236)
         quote.design = "serif"
-        scene.draw(quote, at: CGPoint(x: 72, y: 370))
+        place(quote, 104, 332, 272, 234)
 
-        var recipe = Sample.paper(.peach)
-        recipe.size = CGSize(width: 256, height: 246)
-        scene.draw(recipe, at: CGPoint(x: 944, y: 84))
+        place(.paper(.peach), 808, 104, 256, 240)
 
         var glass = Sample.paper(.lilac)
         glass.isTranslucent = true
-        glass.size = CGSize(width: 256, height: 236)
-        scene.draw(glass, at: CGPoint(x: 944, y: 370))
+        place(glass, 760, 376, 272, 230)
 
-        var collapsed = Sample.paper(.graphite)
+        var collapsed = Sample.paper(.pink)
         collapsed.isCollapsed = true
-        collapsed.size.width = 256
-        scene.draw(collapsed, at: CGPoint(x: 944, y: 646))
+        place(collapsed, 808, 60, 256, 240)
 
         // The one being written in.
         var focused = Sample.paper(.yellow)
-        focused.size = CGSize(width: 320, height: 268)
-        focused.fontSize = 16
+        focused.fontSize = 17
         focused.layer = .floating
-        scene.draw(focused, at: CGPoint(x: 472, y: 206), showsControls: true, isActive: true)
+        place(focused, 396, 176, 324, 276, isActive: true)
     }
 }

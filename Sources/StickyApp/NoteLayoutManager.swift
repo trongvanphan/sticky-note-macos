@@ -58,7 +58,14 @@ final class NoteLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
         lineFragmentUsedRect: UnsafeMutablePointer<NSRect>, baselineOffset: UnsafeMutablePointer<CGFloat>,
         in container: NSTextContainer, forGlyphRange range: NSRange
     ) -> Bool {
-        guard abs(rect.pointee.height - metrics.lineHeight) < 0.5 else { return false }
+        // Lines with an image say so by having no maximum height. The others are equal, also where a character comes
+        // from a taller font, which the typesetter does not manage alone.
+        let character = characterIndexForGlyph(at: range.location)
+        guard let storage = textStorage, character < storage.length,
+              let style = storage.attribute(.paragraphStyle, at: character, effectiveRange: nil) as? NSParagraphStyle,
+              style.maximumLineHeight == metrics.lineHeight else { return false }
+        rect.pointee.size.height = metrics.lineHeight
+        lineFragmentUsedRect.pointee.size.height = metrics.lineHeight
         baselineOffset.pointee = metrics.baseline
         return true
     }

@@ -11,18 +11,31 @@ enum RichTextBridge {
         // A native copy: comparing and saving a bridged string is many times slower.
         var string = text.string
         string.makeContiguousUTF8()
+        // One attribute at a time: the storage then skips over everything derived, which is most of it. This runs on
+        // each key press.
+        let all = NSRange(location: 0, length: text.length)
+        var styles: ArraySlice<(NSRange, InlineStyle)> = [], links: ArraySlice<(NSRange, String)> = []
+        var images: ArraySlice<(NSRange, String)> = []
+        text.enumerateAttribute(.inlineStyle, in: all) { value, range, _ in
+            if let value = value as? Int, value != 0 { styles.append((range, InlineStyle(rawValue: value))) }
+        }
+        text.enumerateAttribute(.namedLink, in: all) { value, range, _ in
+            if let value = value as? String { links.append((range, value)) }
+        }
+        text.enumerateAttribute(.attachment, in: all) { value, range, _ in
+            if let value = value as? ImageAttachment { images.append((range, value.name)) }
+        }
+        let edges = Set((styles.map(\.0) + links.map(\.0) + images.map(\.0)).flatMap { [$0.location, $0.upperBound] }).sorted()
         var spans: [RichText.Span] = []
-        text.enumerateAttributes(in: NSRange(location: 0, length: text.length), options: .longestEffectiveRangeNotRequired) { found, range, _ in
-            let style = InlineStyle(rawValue: found[.inlineStyle] as? Int ?? 0)
-            let link = found[.namedLink] as? String
-            let image = (found[.attachment] as? ImageAttachment)?.name
-            guard !style.isEmpty || link != nil || image != nil else { return }
-            if let last = spans.last, last.range.upperBound == range.location, last.style == style, last.link == link,
-               image == nil, last.image == nil {
-                spans[spans.count - 1].range.length += range.length
-            } else {
-                spans.append(RichText.Span(range: range, style: style, link: link, image: image))
-            }
+        for (start, end) in zip(edges, edges.dropFirst()) {
+            while let first = styles.first, first.0.upperBound <= start { styles.removeFirst() }
+            while let first = links.first, first.0.upperBound <= start { links.removeFirst() }
+            while let first = images.first, first.0.upperBound <= start { images.removeFirst() }
+            let style = styles.first.flatMap { $0.0.location <= start ? $0.1 : nil } ?? []
+            let link = links.first.flatMap { $0.0.location <= start ? $0.1 : nil }
+            let image = images.first.flatMap { $0.0.location <= start ? $0.1 : nil }
+            guard !style.isEmpty || link != nil || image != nil else { continue }
+            spans.append(RichText.Span(range: NSRange(location: start, length: end - start), style: style, link: link, image: image))
         }
         return RichText(string, spans: spans)
     }

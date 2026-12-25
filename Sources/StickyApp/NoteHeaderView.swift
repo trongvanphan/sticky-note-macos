@@ -98,36 +98,48 @@ final class NoteHeaderView: NSView {
 final class HeaderButton: NSButton {
     static let side: CGFloat = 22
     private var symbol = ""
+    private var isHovered = false { didSet { needsDisplay = true } }
 
     init(symbol: String, label: String) {
         super.init(frame: NSRect(x: 0, y: 0, width: Self.side, height: Self.side))
         isBordered = false
         imagePosition = .imageOnly
-        setButtonType(.momentaryChange)
         toolTip = label
         setAccessibilityLabel(label)
-        wantsLayer = true
-        layer?.cornerRadius = 6
-        layer?.cornerCurve = .continuous
         setSymbol(symbol)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    var tint: NSColor = .secondaryLabelColor {
+        didSet { if tint != oldValue { drawSymbol() } }
+    }
+
     func setSymbol(_ name: String) {
         guard name != symbol else { return }
         symbol = name
-        image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 11, weight: .medium))
+        drawSymbol()
     }
 
-    var tint: NSColor = .secondaryLabelColor {
-        didSet { contentTintColor = tint }
+    private func drawSymbol() {
+        image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 11, weight: .medium).applying(.init(paletteColors: [tint])))
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        if isHovered || isHighlighted {
+            tint.withAlphaComponent(isHighlighted ? 0.24 : 0.14).setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill()
+        }
+        guard let image else { return }
+        let place = NSRect(x: (bounds.width - image.size.width) / 2, y: (bounds.height - image.size.height) / 2,
+                           width: image.size.width, height: image.size.height)
+        image.draw(in: place, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseEntered(with event: NSEvent) { layer?.backgroundColor = tint.withAlphaComponent(0.14).cgColor }
-    override func mouseExited(with event: NSEvent) { layer?.backgroundColor = nil }
+    override func mouseEntered(with event: NSEvent) { isHovered = true }
+    override func mouseExited(with event: NSEvent) { isHovered = false }
 }
 
 extension Layer {

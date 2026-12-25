@@ -46,8 +46,8 @@ final class NoteView: NSView {
     func apply(_ look: NoteLook, layer: Layer) {
         textView.look = look
         header.apply(look, layer: layer)
-        let isGlass = look.isTranslucent && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
-        setGlass(isGlass, isDark: look.isDark)
+        let isGlass = look.isTranslucent && (isPicture || !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)
+        setGlass(isGlass && !isPicture)
         paper.layer?.backgroundColor = look.background.withAlphaComponent(isGlass ? Self.glassTint : 1).cgColor
         paper.layer?.borderWidth = 0.5
         paper.layer?.borderColor = look.ink.withAlphaComponent(look.isDark ? 0.16 : 0.1).cgColor
@@ -58,10 +58,10 @@ final class NoteView: NSView {
     /// How much paper is left when it is translucent: enough to read on any wallpaper.
     static let glassTint: CGFloat = 0.62
 
-    /// Off for pictures: only the window server can draw what is behind a window.
-    var showsGlass = true { didSet { glass?.isHidden = !showsGlass } }
+    /// Pictures look the same on every Mac, and leave out the blur: only the window server can draw it.
+    var isPicture = false
 
-    private func setGlass(_ on: Bool, isDark: Bool) {
+    private func setGlass(_ on: Bool) {
         guard on else { glass?.removeFromSuperview(); glass = nil; return }
         let view = glass ?? {
             let view = NSVisualEffectView(frame: bounds)

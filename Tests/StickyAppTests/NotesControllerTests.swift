@@ -61,7 +61,7 @@ import Testing
         #expect(try desk.window(id).isFocused)
     }
 
-    @Test func aClosedNoteFreesItsWindowAndText() throws {
+    @Test func aClosedNoteFreesItsWindowAndText() async throws {
         weak var window: NoteWindow?
         weak var text: NoteTextView?
         weak var storage: NSTextStorage?
@@ -77,6 +77,9 @@ import Testing
             window?.closeNote(nil)
         }
         #expect(window == nil)
+        // AppKit itself keeps a new text view until a block of its own has run, at most half a second later.
+        let limit = ContinuousClock.now + .seconds(5)
+        while text != nil, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(20)) }
         #expect(text == nil)
         #expect(storage == nil)
     }
@@ -95,7 +98,7 @@ import Testing
         desk.notes.togglePeek()
         #expect(desk.notes.isPeeking)
         #expect(one.level == .floating && two.level == .floating)
-        let focused = try #require([one, two].first(where: \.isFocused))
+        let focused = try #require(one.isFocused ? one : two.isFocused ? two : nil)
         focused.textView.cancelOperation(nil)
         #expect(!desk.notes.isPeeking)
         #expect(one.level.rawValue == desktopLevel && two.level.rawValue == desktopLevel)
