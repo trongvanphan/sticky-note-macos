@@ -42,7 +42,7 @@ line breaks become `\n`. The tests check this on generated input.
 { "version": 1, "id": "…", "created": "…", "modified": "…", "paper": "yellow", "layer": "desktop",
   "frame": {"x":0,"y":0,"width":260,"height":240}, "isOpen": true, "isCollapsed": false,
   "isTranslucent": false, "fontSize": 14, "deleted": null,
-  "reminder": {"due": "…", "repeat": "weekly"} }
+  "reminder": {"due": "…", "repeat": "weekly"}, "snoozed": "…" }
 ```
 - Dates are ISO 8601. `frame` is the home frame when expanded, in AppKit screen coordinates.
 - Every field may be missing and then has its default. The file name decides the id; without state, the dates come from the
@@ -51,4 +51,6 @@ line breaks become `\n`. The tests check this on generated input.
   its text untouched. An unknown paper or layer reads as the default.
 - `reminder.repeat` is absent or one of `daily`, `weekdays`, `weekly`, `weekly:2` (every two weeks), `monthly:5`,
   `yearly:20/12`, `lunar-monthly:15`, `lunar-yearly:10/3`. An unknown value reads as no repetition.
+- `reminder` and `snoozed` are absent when there is none. `snoozed` is when to remind again after "Snooze"; `due` stays as
+  it was, because a repetition takes its clock time from it. Without a `reminder`, `snoozed` means nothing.
 - Unknown fields are dropped on the next save. A change that breaks this format raises `version` and gets an ADR.

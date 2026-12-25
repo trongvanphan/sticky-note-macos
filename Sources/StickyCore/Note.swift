@@ -25,12 +25,16 @@ public struct Note: Identifiable, Equatable, Sendable {
     public var fontSize: CGFloat
     /// When the note was moved to Recently Deleted.
     public var deleted: Date?
+    public var reminder: Reminder?
+    /// When to remind again after "Snooze". `reminder.due` stays, because a repetition takes its clock time from it.
+    public var snoozed: Date?
 
     public init(
         id: UUID = UUID(), created: Date = Date(), modified: Date? = nil, paper: Paper = .yellow,
         layer: Layer = .desktop, frame: CGRect = CGRect(origin: .zero, size: Note.defaultSize),
         isOpen: Bool = true, isCollapsed: Bool = false, isTranslucent: Bool = false,
-        fontSize: CGFloat = Note.defaultFontSize, deleted: Date? = nil
+        fontSize: CGFloat = Note.defaultFontSize, deleted: Date? = nil,
+        reminder: Reminder? = nil, snoozed: Date? = nil
     ) {
         self.id = id
         self.created = created
@@ -43,5 +47,10 @@ public struct Note: Identifiable, Equatable, Sendable {
         self.isTranslucent = isTranslucent
         self.fontSize = fontSize
         self.deleted = deleted
+        self.reminder = reminder
+        self.snoozed = snoozed
     }
+
+    /// When the note asks for attention next, or has asked and got no answer. A deleted note never does.
+    public var remindsAt: Date? { deleted == nil ? reminder.map { snoozed ?? $0.due } : nil }
 }

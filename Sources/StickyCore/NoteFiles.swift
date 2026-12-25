@@ -237,12 +237,17 @@ extension Note {
             let stored = CGRect(x: x, y: y, width: width, height: height)
             if stored.isUsable { frame = stored }
         }
+        // A reminder that makes no sense reads as none, like any other field.
+        reminder = (json["reminder"] as? [String: Any]).flatMap { fields in
+            (try? JSONSerialization.data(withJSONObject: fields)).flatMap { try? JSONDecoder().decode(Reminder.self, from: $0) }
+        }
+        snoozed = reminder == nil ? nil : date("snoozed")
     }
 
     func stateFile() throws -> Data {
         // JSON has no infinity, and JSONSerialization would stop the app for one.
         let frame = frame.isUsable ? frame : CGRect(origin: .zero, size: Self.defaultSize)
-        let json: [String: Any] = [
+        var json: [String: Any] = [
             "version": 1, "id": id.uuidString, "created": created.formatted(Self.dateFormat),
             "modified": modified.formatted(Self.dateFormat), "paper": paper.rawValue, "layer": layer.rawValue,
             "frame": [
@@ -253,6 +258,10 @@ extension Note {
             "fontSize": fontSize.isFinite ? Double(fontSize) : Double(Self.defaultFontSize),
             "deleted": deleted.map { $0.formatted(Self.dateFormat) } ?? NSNull(),
         ]
+        if let reminder {
+            json["reminder"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(reminder))
+            json["snoozed"] = snoozed?.formatted(Self.dateFormat)
+        }
         return try JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys])
     }
 }

@@ -141,7 +141,7 @@ public final class NoteStore {
             note = Note(
                 created: note.created, modified: note.modified, paper: note.paper, layer: note.layer, frame: note.frame,
                 isOpen: note.isOpen, isCollapsed: note.isCollapsed, isTranslucent: note.isTranslucent,
-                fontSize: note.fontSize, deleted: note.deleted)
+                fontSize: note.fontSize, deleted: note.deleted, reminder: note.reminder, snoozed: note.snoozed)
         }
         entries[note.id] = Entry(note: note, body: .read(body))
         changed(note.id, [.body, .state], .created(note.id))
