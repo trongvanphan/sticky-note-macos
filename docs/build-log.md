@@ -5,6 +5,13 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **The project's memory is in `.claude/memory/`, in the repository.** The owner wants nothing about it in the global folder.
+  The setting that points there needs an absolute path, so it stays in the local settings file.
+- **Diagrams have Vietnamese labels, although documents are in English.** The user guide shows the same files, and two sets
+  would drift apart. Each picture names its sources.
+- **The long guide is one HTML file with its pictures inside**, so that it can be sent and opened without a network. It is
+  built from `update-guide/guide.html`. The drawing kit is a personal skill of the owner and is not copied here; the
+  finished files do not need it.
 - **Closing a note that is due answers it, like Done.** Before, it came back at every launch. Who closes it has seen it.
 - **A note with a reminder is never "empty".** Closing it without text used to remove the reminder without a word.
 - **Unit tests never call `becomeKey`, `makeKey` or `activate`.** AppKit reports them to the window server, and the person at

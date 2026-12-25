@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d05" viewBox="0 0 1000 814" role="img" aria-labelledby="d05-title d05-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d05-title">Kiến trúc của app</title>
+<desc id="d05-desc">Các module Swift, phần chính bên trong và chiều gọi giữa chúng.</desc>
+<style>.dk .zone{fill:none;stroke:#e3e0da;stroke-width:1.5;stroke-dasharray:6 5}.dk .zlabel{fill:#6b6862;font-size:13px;font-weight:600}.dk .zone.t-core{fill:#eef4ff;fill-opacity:.35}.dk .zone.t-data{fill:#ecf8ef;fill-opacity:.35}.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.data rect,.dk .n.data polygon{fill:#ecf8ef;stroke:#2f8a4a}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .n.user rect,.dk .n.user polygon{fill:#f3edff;stroke:#7651c9}.dk .n.ok rect,.dk .n.ok polygon{fill:#e3f4ef;stroke:#0f7f6e}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .n.n rect.ibox{fill:transparent;stroke:none}.dk .n.n rect.ibox.cyl{stroke:none}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
+<rect width="1000" height="814" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">Kiến trúc của app</text><text x="16" y="55" font-size="13.5" fill="#6b6862">Quy tắc nào nói được mà không cần cửa sổ thì nằm ở StickyCore và có test.</text>
+<g transform="translate(0 70)">
+<style>#d05 .grp,#d05 .hat{fill:url(#d05-hatch)}</style><defs><marker id="d05-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d05-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d05-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
+<rect class="zone t-core" x="15" y="15" width="690" height="330" rx="14"/><text class="zlabel" x="27" y="35">StickyApp</text>
+<rect class="zone t-data" x="15" y="370" width="690" height="255" rx="14"/><text class="zlabel" x="27" y="390">StickyCore</text>
+<rect class="zone" x="735" y="15" width="250" height="330" rx="14"/><text class="zlabel" x="747" y="35">macOS</text>
+<g class="n core"><title>AppDelegate</title>
+<rect x="35" y="46" width="200" height="72" rx="10"/><text class="nl" x="135.0" y="71.1" font-size="14.5">AppDelegate</text><text class="ns" x="135.0" y="91.2" font-size="12.0">mở app, nối các phần,</text><text class="ns" x="135.0" y="106.2" font-size="12.0">thoát an toàn</text></g>
+<g class="n core"><title>Lối vào</title>
+<rect x="505" y="46" width="180" height="72" rx="10"/><text class="nl" x="595.0" y="71.1" font-size="14.5">Lối vào</text><text class="ns" x="595.0" y="91.2" font-size="12.0">MenuBar, HotKeyCenter,</text><text class="ns" x="595.0" y="106.2" font-size="12.0">SelectionService</text></g>
+<g class="n core"><title>Cửa sổ khác</title>
+<rect x="270" y="46" width="200" height="72" rx="10"/><text class="nl" x="370.0" y="71.1" font-size="14.5">Cửa sổ khác</text><text class="ns" x="370.0" y="91.2" font-size="12.0">Library, Settings,</text><text class="ns" x="370.0" y="106.2" font-size="12.0">Importer</text></g>
+<g class="n core"><title>NotesController</title>
+<rect x="145" y="160" width="230" height="72" rx="10"/><text class="nl" x="260.0" y="185.1" font-size="14.5">NotesController</text><text class="ns" x="260.0" y="205.1" font-size="12.0">giữ mọi cửa sổ ghi chú,</text><text class="ns" x="260.0" y="220.1" font-size="12.0">xem nhanh, ẩn, sắp xếp</text></g>
+<g class="n core"><title>ReminderCenter</title>
+<rect x="455" y="160" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="185.1" font-size="14.5">ReminderCenter</text><text class="ns" x="570.0" y="205.1" font-size="12.0">một đồng hồ duy nhất, cho</text><text class="ns" x="570.0" y="220.1" font-size="12.0">lời nhắc gần nhất</text></g>
+<g class="n core"><title>NoteWindow, NoteTextView</title>
+<rect x="145" y="262" width="230" height="68" rx="10"/><text class="nl" x="260.0" y="292.6" font-size="14.5">NoteWindow, NoteTextView</text><text class="ns" x="260.0" y="312.6" font-size="12.0">một cửa sổ, một ô soạn chữ</text></g>
+<g class="n ok"><title>NoteStore</title>
+<rect x="145" y="405" width="230" height="72" rx="10"/><text class="nl" x="260.0" y="430.1" font-size="14.5">NoteStore</text><text class="ns" x="260.0" y="450.1" font-size="12.0">nơi duy nhất sửa</text><text class="ns" x="260.0" y="465.1" font-size="12.0">và lưu ghi chú</text></g>
+<g class="n ok"><title>NoteFiles, Revisions</title>
+<rect x="145" y="525" width="230" height="76" rx="10"/><text class="nl" x="260.0" y="552.1" font-size="14.5">NoteFiles, Revisions</text><text class="ns" x="260.0" y="572.2" font-size="12.0">hàng đợi nền, ghi nguyên tử,</text><text class="ns" x="260.0" y="587.2" font-size="12.0">giữ bản trước</text></g>
+<g class="n ok"><title>Quy tắc thuần</title>
+<rect x="455" y="405" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="430.1" font-size="14.5">Quy tắc thuần</text><text class="ns" x="570.0" y="450.1" font-size="12.0">Markdown, ListEditing,</text><text class="ns" x="570.0" y="465.1" font-size="12.0">Placement, Paper</text></g>
+<g class="n ok"><title>Hiểu giờ nhắc</title>
+<rect x="455" y="500" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="525.1" font-size="14.5">Hiểu giờ nhắc</text><text class="ns" x="570.0" y="545.2" font-size="12.0">ReminderParser,</text><text class="ns" x="570.0" y="560.2" font-size="12.0">LunarCalendar (âm lịch)</text></g>
+<g class="n ext"><title>Phím tắt toàn cục</title>
+<rect x="755" y="46" width="210" height="72" rx="10"/><text class="nl" x="860.0" y="71.1" font-size="14.5">Phím tắt toàn cục</text><text class="ns" x="860.0" y="91.2" font-size="12.0">Carbon hot key, không cần</text><text class="ns" x="860.0" y="106.2" font-size="12.0">quyền Trợ năng</text></g>
+<g class="n ext"><title>Thông báo</title>
+<rect x="755" y="160" width="210" height="72" rx="10"/><text class="nl" x="860.0" y="192.6" font-size="14.5">Thông báo</text><text class="ns" x="860.0" y="212.6" font-size="12.0">dự phòng khi app đang tắt</text></g>
+<g class="n ext"><title>Cửa sổ và màn hình</title>
+<rect x="755" y="262" width="210" height="68" rx="10"/><text class="nl" x="860.0" y="292.6" font-size="14.5">Cửa sổ và màn hình</text><text class="ns" x="860.0" y="312.6" font-size="12.0">NSPanel, mức cửa sổ, Space</text></g>
+<g class="n user"><title>StickyRender, Tests</title>
+<rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">vẽ ảnh mẫu, 412 test</text></g>
+<g class="n data"><title>Thư mục ghi chú</title>
+<rect class="ibox cyl" x="755" y="530" width="210" height="84" rx="10"/>
+<path d="M 755 539 A 105.0 9 0 0 1 965 539 L 965 605 A 105.0 9 0 0 1 755 605 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
+<path d="M 755 539 A 105.0 9 0 0 0 965 539" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="860.0" y="572.6" font-size="14.5">Thư mục ghi chú</text><text class="ns" x="860.0" y="592.7" font-size="12.0">.md   .json   ảnh</text></g>
+<path class="e " d="M 190.0 118.0 L 190.0 160.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 310.0 118.0 L 310.0 160.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 685.0 82.0 L 755.0 82.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 670.0 232.0 L 670.0 239.0 Q 670.0 246.0 677.0 246.0 L 688.0 246.0 Q 696.0 246.0 696.0 254.0 L 696.0 530.5 Q 696.0 536.0 690.5 536.0 L 685.0 536.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 595.0 118.0 L 595.0 131.0 Q 595.0 139.0 587.0 139.0 L 423.0 139.0 Q 415.0 139.0 415.0 147.0 L 415.0 174.0 Q 415.0 182.0 407.0 182.0 L 375.0 182.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 455.0 210.0 L 375.0 210.0" marker-end="url(#d05-ah)"/><text class="el" x="415" y="228">đến giờ</text>
+<path class="e " d="M 685.0 196.0 L 755.0 196.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 260.0 232.0 L 260.0 262.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 375.0 296.0 L 691.0 296.0 A 5 5 0 0 1 701.0 296.0 L 755.0 296.0" marker-end="url(#d05-ah)"/>
+<path class="e acc" d="M 260.0 330.0 L 260.0 405.0" marker-end="url(#d05-ahacc)"/><text class="el" x="320" y="362">setBody, update</text>
+<path class="e dash" d="M 145.0 441.0 L 126.0 441.0 Q 118.0 441.0 118.0 433.0 L 118.0 204.0 Q 118.0 196.0 126.0 196.0 L 145.0 196.0" marker-end="url(#d05-ah)"/><text class="el" x="90" y="361">observe</text>
+<path class="e acc" d="M 260.0 477.0 L 260.0 525.0" marker-end="url(#d05-ahacc)"/><text class="el" x="305" y="505">việc cần ghi</text>
+<path class="e acc" d="M 375.0 588.0 L 415.0 588.0 L 712.0 588.0 Q 720.0 588.0 720.0 580.0 L 720.0 580.0 Q 720.0 572.0 728.0 572.0 L 755.0 572.0" marker-end="url(#d05-ahacc)"/>
+<path class="e " d="M 375.0 441.0 L 455.0 441.0" marker-end="url(#d05-ah)"/>
+<line class="lgsep" x1="16" y1="644" x2="984" y2="644"/>
+<g class="n core">
+<rect x="20" y="655" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="666">StickyApp: cửa sổ, menu (AppKit)</text>
+<g class="n ok">
+<rect x="281.1594" y="655" width="26" height="15" rx="4"/></g><text class="lg" x="315.1594" y="666">StickyCore: quy tắc và lưu trữ, không AppKit</text>
+<g class="n ext">
+<rect x="627.6658" y="655" width="26" height="15" rx="4"/></g><text class="lg" x="661.6658" y="666">macOS</text>
+<g class="n user">
+<rect x="20" y="681" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="692">Chỉ để phát triển, không đi kèm app</text>
+<g class="n data">
+<rect x="304.6494" y="681" width="26" height="15" rx="4"/></g><text class="lg" x="338.6494" y="692">Tệp trên máy</text>
+<path class="e " d="M 450.5512 688 L 474.5512 688" marker-end="url(#d05-ah)"/><text class="lg" x="484.5512" y="692">Gọi</text>
+<path class="e acc" d="M 532.8734 688 L 556.8734 688" marker-end="url(#d05-ahacc)"/><text class="lg" x="566.8734" y="692">Đường của chữ bạn gõ</text>
+<path class="e dash" d="M 732.8022 688 L 756.8022 688" marker-end="url(#d05-ah)"/><text class="lg" x="766.8022" y="692">Báo lại khi có thay đổi</text></g><text x="16" y="802" font-size="10.5" fill="#8a857c">Nguồn: Package.swift, AGENTS.md, ADR 0001, 0002, 0004, Sources/StickyApp/AppMain.swift, HotKeyCenter.swift</text></svg>

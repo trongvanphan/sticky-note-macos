@@ -1,0 +1,438 @@
+<title>Sticky Note: hướng dẫn sử dụng</title>
+<nav>
+  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">Hướng dẫn sử dụng · v{{version}}</div></div>
+  <span class="nav-section">Tổng quan</span>
+  <a href="#overview">Sticky Note là gì</a>
+  <a href="#how">Hoạt động thế nào</a>
+  <a href="#installation">Cài đặt</a>
+  <span class="nav-section">Sử dụng</span>
+  <a href="#start">5 phút đầu tiên</a>
+  <a href="#write">Viết và danh sách việc</a>
+  <a href="#arrange">Sắp đặt, màu, lớp</a>
+  <a href="#reminders">Nhắc việc</a>
+  <a href="#library">Thư viện, tìm lại, in</a>
+  <a href="#data">Dữ liệu và sao lưu</a>
+  <span class="nav-section">Dành cho lập trình viên</span>
+  <a href="#architecture">Kiến trúc</a>
+  <a href="#saving">Lưu chữ và hẹn giờ</a>
+  <a href="#build">Lệnh, build, kiểm tra</a>
+  <a href="#factory">Factory, agent, memory</a>
+  <span class="nav-section">Tra cứu</span>
+  <a href="#shortcuts">Tất cả phím tắt</a>
+  <a href="#settings">Cài đặt của app</a>
+  <a href="#troubleshoot">Khi có trục trặc</a>
+  <a href="#faq">Hỏi đáp</a>
+  <a href="#glossary">Từ điển</a>
+</nav>
+<main>
+<div class="hero">
+  <h1>Sticky Note cho macOS</h1>
+  <p>Ghi chú dán ngay trên màn hình máy Mac. Nhấn một phím ở bất cứ đâu, viết, xong. Miễn phí, nhẹ, không gửi gì lên mạng.</p>
+  <div class="badges">
+    <span class="badge">v{{version}}</span><span class="badge">macOS 14 trở lên</span><span class="badge">Miễn phí, giấy phép MIT</span>
+    <span class="badge">Tiếng Việt và tiếng Anh</span><span class="badge">Không cần tài khoản</span>
+  </div>
+</div>
+
+<section id="overview"><h2><span class="icon">🗒️</span> Sticky Note là gì</h2>
+  <div class="card">
+    <p><strong>Sticky Note</strong> là ứng dụng ghi chú cho máy Mac. Mỗi ghi chú là một tờ giấy màu nằm trên màn hình: một số điện thoại, ba việc phải làm, một câu lệnh hay quên. Bạn nhìn thấy chúng mà không phải mở ứng dụng nào.</p>
+    <p>App dành cho người làm việc trên máy Mac cả ngày và cần ghi nhanh trong hai giây. Bạn không cần biết kỹ thuật để dùng. Nếu bạn là lập trình viên, phần <a href="#architecture">Kiến trúc</a> trở xuống là dành cho bạn.</p>
+  </div>
+  <img src="{{image hero}}" alt="Các ghi chú màu trên màn hình: danh sách việc, công thức nấu ăn, dàn ý" style="width:100%;border-radius:12px">
+  <h3>Vì sao nên dùng?</h3>
+  <div class="card-grid">
+    <div class="card-sm"><h4>⚡ Ghi trong hai giây</h4><p><code>⌃⌥N</code> mở ghi chú mới dù bạn đang ở ứng dụng nào. Ứng dụng đó vẫn ở phía trước.</p></div>
+    <div class="card-sm"><h4>👀 Nhìn lại bằng một phím</h4><p><code>⌃⌥S</code> đưa mọi ghi chú lên trước, nhấn lần nữa để trả về.</p></div>
+    <div class="card-sm"><h4>⏰ Nhắc bằng câu thường</h4><p>Viết "nhắc tôi 9h tối mai". App hiểu cả câu không dấu và âm lịch: rằm, mùng 5 Tết.</p></div>
+    <div class="card-sm"><h4>🇻🇳 Hợp với gõ tiếng Việt</h4><p>App không tự sửa chữ bạn gõ, và không cắt mất dấu của chữ in hoa như Ẫ, Ộ.</p></div>
+    <div class="card-sm"><h4>🛟 Khó mất chữ</h4><p>Tự lưu khi gõ. Ghi chú đã xóa giữ 30 ngày. Mỗi ghi chú còn giữ các phiên bản trước.</p></div>
+    <div class="card-sm"><h4>📁 Dữ liệu là của bạn</h4><p>Mỗi ghi chú là một tệp Markdown trên máy, mở được bằng ứng dụng khác.</p></div>
+  </div>
+  <h3>Nhẹ đến mức nào?</h3>
+  <table>
+    <thead><tr><th>Đo ngày 26/12/2026 trên Mac Apple Silicon</th><th>Kết quả</th><th>Giới hạn tự đặt</th></tr></thead>
+    <tbody>
+      <tr><td>Từ lúc mở app tới khi dùng được</td><td>344 ms</td><td>500 ms</td></tr>
+      <tr><td>Tạo một ghi chú mới</td><td>32 ms</td><td>50 ms</td></tr>
+      <tr><td>Bộ nhớ, với 20 ghi chú đang mở</td><td>62 MB</td><td>80 MB</td></tr>
+      <tr><td>CPU khi để yên</td><td>0,0 %</td><td>0,5 %</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="how"><h2><span class="icon">🧭</span> Hoạt động thế nào</h2>
+  <p>App chạy lặng lẽ, không có biểu tượng trên Dock. Bạn gọi nó bằng phím tắt, bằng biểu tượng tờ giấy trên <strong>thanh menu</strong> (dải ở mép trên màn hình, phía bên phải), hoặc bằng menu Dịch vụ của ứng dụng khác.</p>
+  <div class="diagram-container">{{diagram 01-overview}}</div>
+  <h3>Ba lớp: ghi chú nằm trên hay dưới cửa sổ?</h3>
+  <p>Mỗi ghi chú có một chỗ nghỉ riêng, gọi là <strong>lớp</strong>. Ghi chú mới nằm ở lớp dưới cùng, ngay trên màn hình nền, nên không che việc bạn đang làm.</p>
+  <div class="diagram-container">{{diagram 02-layers}}</div>
+  <h3>Đóng, xóa, mất hẳn khác nhau ra sao?</h3>
+  <div class="diagram-container">{{diagram 03-note-lifecycle}}</div>
+  <div class="callout info"><strong>Ghi chú trống thì khác</strong><p>Đóng một ghi chú chưa từng có gì thì nó biến mất luôn, để màn hình không đầy giấy trắng. Nếu nó có lời nhắc hoặc phiên bản trước, app vẫn giữ lại.</p></div>
+</section>
+
+<section id="installation"><h2><span class="icon">⬇️</span> Cài đặt</h2>
+  <table>
+    <thead><tr><th>Cần có</th><th>Mức</th><th>Để làm gì</th><th>Cách kiểm tra</th></tr></thead>
+    <tbody>
+      <tr><td>macOS 14 trở lên</td><td><span class="tag tag-warn">Bắt buộc</span></td><td>chạy app</td><td>menu Apple, Giới thiệu về máy Mac này</td></tr>
+      <tr><td>Command Line Tools</td><td><span class="tag tag-warn">Bắt buộc</span></td><td>dịch mã nguồn; miễn phí của Apple, không cần Xcode</td><td><code>xcode-select -p</code></td></tr>
+      <tr><td>Máy chip Apple</td><td><span class="tag tag-flexible">Khuyến dùng</span></td><td>bản đã được kiểm tra; bản cho Intel đã build nhưng chưa chạy thử</td><td><code>uname -m</code> trả về <code>arm64</code></td></tr>
+    </tbody>
+  </table>
+  <ol class="steps">
+    <li><strong>Mở Terminal và cài công cụ của Apple</strong><p>Chỉ cần làm một lần. Nếu máy đã có, lệnh sẽ báo là đã cài.</p><pre>xcode-select --install</pre></li>
+    <li><strong>Tải mã nguồn và cài app</strong><p>Script tự dịch, chép app vào thư mục Ứng dụng rồi mở.</p><pre>git clone https://github.com/trongvanphan/sticky-note-macos.git
+cd sticky-note-macos
+scripts/install.sh</pre><p>Khi xong, hai dòng cuối là:</p><div class="prompt">Built dist/Sticky Note.app, version {{version}}, arm64
+Installed /Applications/Sticky Note.app, version {{version}}</div></li>
+    <li><strong>Nhìn lên thanh menu</strong><p>Có biểu tượng tờ giấy là app đang chạy. Lần đầu tiên, một ghi chú chào mừng hiện ra để bạn làm quen.</p></li>
+    <li><strong>Chọn tiếng Việt, nếu máy bạn dùng tiếng Anh</strong><p>Cài đặt hệ thống, Cài đặt chung, Ngôn ngữ &amp; Vùng, Ứng dụng: thêm Sticky Note, chọn Tiếng Việt, rồi mở lại app.</p></li>
+  </ol>
+  <h3>Cập nhật và gỡ bỏ</h3>
+  <div class="card-grid">
+    <div class="card-sm"><h4>🔄 Cập nhật</h4><p>Script đợi app cũ lưu xong và thoát rồi mới thay. Ghi chú không bị đụng tới.</p><pre>cd sticky-note-macos
+git pull
+scripts/install.sh</pre></div>
+    <div class="card-sm"><h4>🗑️ Gỡ bỏ</h4><p>Tắt "Mở khi đăng nhập" trong Cài đặt, thoát app từ thanh menu, rồi kéo Sticky Note trong thư mục Ứng dụng vào Thùng rác. Thư mục ghi chú vẫn còn, đọc được như tệp thường.</p></div>
+  </div>
+  <div class="callout warning"><strong>Bản tải sẵn từ người khác sẽ bị macOS chặn</strong><p>App chưa được Apple công chứng (việc này cần tài khoản nhà phát triển trả phí). Hãy mở thử một lần, rồi vào Cài đặt hệ thống, Quyền riêng tư &amp; Bảo mật, chọn Vẫn mở. Chỉ làm vậy với bản lấy từ nguồn bạn tin. Bản tự build như trên thì không bị chặn.</p></div>
+</section>
+
+<section id="start"><h2><span class="icon">🚀</span> 5 phút đầu tiên</h2>
+  <ol class="steps">
+    <li><strong>Tạo ghi chú</strong><p>Ở bất kỳ ứng dụng nào, nhấn <code>⌃⌥N</code> (giữ Control và Option, nhấn N). Gõ vài chữ rồi nhấp ra ngoài. Không cần lưu.</p></li>
+    <li><strong>Xem nhanh</strong><p>Mở một cửa sổ che ghi chú, rồi nhấn <code>⌃⌥S</code>. Mọi ghi chú nổi lên. Nhấn lần nữa, hoặc <code>Esc</code>, để trả về.</p></li>
+    <li><strong>Làm danh sách việc</strong><p>Gõ <code>[]</code> rồi dấu cách, viết một việc, nhấn Return để thêm việc nữa. Nhấp vào ô để đánh dấu. Đầu ghi chú hiện số việc đã xong, ví dụ 2/5.</p></li>
+    <li><strong>Đặt một lời nhắc</strong><p>Viết dòng dưới đây, rồi nhấp vào nút giờ mà ghi chú đề xuất.</p><div class="prompt">nhắc tôi 15p nữa gọi cho mẹ</div></li>
+    <li><strong>Đóng và tìm lại</strong><p><code>⌘W</code> đóng ghi chú. <code>⌃⌥L</code> mở Thư viện, nơi ghi chú đó vẫn còn.</p></li>
+  </ol>
+  <h3>Các nút trên ghi chú</h3>
+  <p>Rê chuột vào ghi chú để hiện các nút ở phần trên cùng.</p>
+  <table>
+    <thead><tr><th>Vị trí</th><th>Nút</th><th>Việc</th></tr></thead>
+    <tbody>
+      <tr><td>Bên trái</td><td>✕</td><td>Đóng. Ghi chú vẫn ở trong Thư viện</td></tr>
+      <tr><td>Bên phải</td><td>Bảng màu</td><td>Chọn một trong 8 màu giấy</td></tr>
+      <tr><td>Bên phải</td><td>Các lớp</td><td>Chọn ghi chú nằm trên hay dưới cửa sổ</td></tr>
+      <tr><td>Bên phải</td><td>···</td><td>Mọi lệnh còn lại: danh sách, nhắc, định dạng, phiên bản trước, in, xóa</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="write"><h2><span class="icon">✍️</span> Viết và danh sách việc</h2>
+  <table>
+    <thead><tr><th>Bạn muốn</th><th>Làm thế này</th></tr></thead>
+    <tbody>
+      <tr><td>Danh sách việc cần làm</td><td>Gõ <code>[]</code> rồi dấu cách ở đầu dòng, hoặc nhấn <code>⌘⇧L</code></td></tr>
+      <tr><td>Dấu đầu dòng</td><td>Gõ <code>-</code> rồi dấu cách, hoặc nhấn <code>⌘⇧U</code></td></tr>
+      <tr><td>Đánh dấu xong một việc</td><td>Nhấp vào ô, hoặc nhấn <code>⌘↩</code></td></tr>
+      <tr><td>Thụt vào, lùi ra</td><td><code>Tab</code>, <code>⇧Tab</code></td></tr>
+      <tr><td>Kết thúc danh sách</td><td>Nhấn Return ở một dòng trống trong danh sách</td></tr>
+      <tr><td>Đậm, nghiêng, gạch chân</td><td><code>⌘B</code>, <code>⌘I</code>, <code>⌘U</code></td></tr>
+      <tr><td>Gạch ngang, tô sáng</td><td><code>⌘⇧X</code>, <code>⌘⇧H</code></td></tr>
+      <tr><td>Chèn liên kết</td><td>Bôi đen chữ, rồi dán một địa chỉ web lên đó</td></tr>
+      <tr><td>Chèn ảnh</td><td>Dán hoặc kéo ảnh vào ghi chú</td></tr>
+      <tr><td>Dán chữ không kèm định dạng</td><td><code>⌘⌥⇧V</code></td></tr>
+      <tr><td>Tìm trong ghi chú</td><td><code>⌘F</code></td></tr>
+    </tbody>
+  </table>
+  <div class="callout info"><strong>Gõ VNI hoặc Telex</strong><p>App không tự sửa chính tả, dấu nháy hay dấu gạch. Nếu bộ gõ làm phím <code>[</code> khó gõ, hãy gõ <code>-</code> và dấu cách, rồi nhấn <code>⌘⇧L</code> để đổi thành danh sách việc. Đã thử bằng phím thật với VNI của macOS. OpenKey và EVKey mới được giả lập, Telex chưa thử bằng phím thật.</p></div>
+  <h3>Lấy chữ từ ứng dụng khác</h3>
+  <p>Bôi đen chữ ở ứng dụng khác, nhấp chuột phải, chọn Dịch vụ, rồi "New Sticky Note". Ghi chú hiện ra phía trên, bàn phím vẫn ở ứng dụng bạn đang dùng.</p>
+</section>
+
+<section id="arrange"><h2><span class="icon">🎨</span> Sắp đặt, màu, lớp</h2>
+  <div class="card-grid">
+    <div class="card-sm"><h4>↔️ Di chuyển, đổi cỡ</h4><p>Kéo bằng phần trên cùng. Cạnh tự hít vào ghi chú khác và mép màn hình. Giữ <code>⌘</code> để tắt hít.</p></div>
+    <div class="card-sm"><h4>➖ Thu gọn</h4><p>Nhấp đúp phần trên cùng, hoặc <code>⌘⇧M</code>. Chỉ còn lại tiêu đề.</p></div>
+    <div class="card-sm"><h4>🔠 Cỡ chữ</h4><p><code>⌘+</code> và <code>⌘-</code>, từ 11 đến 28. <code>⌘0</code> trả về cỡ thường.</p></div>
+    <div class="card-sm"><h4>🫥 Trong mờ</h4><p><code>⌘⌥T</code> làm giấy trong mờ, chữ vẫn rõ.</p></div>
+    <div class="card-sm"><h4>🧹 Sắp xếp gọn</h4><p>Thanh menu, Sắp xếp gọn: xếp thành cột, không chồng nhau. Xếp chồng: gom thành một chồng.</p></div>
+    <div class="card-sm"><h4>🖥️ Nhiều màn hình</h4><p>Rút màn hình thì ghi chú dời sang màn hình còn lại, cắm vào thì về chỗ cũ. "Đưa ghi chú về màn hình này" gom tất cả lại.</p></div>
+  </div>
+  <h3>Màu giấy</h3>
+  <table>
+    <thead><tr><th>Phím</th><th>Màu</th><th>Phím</th><th>Màu</th></tr></thead>
+    <tbody>
+      <tr><td><code>⌘1</code></td><td>Vàng (mặc định)</td><td><code>⌘5</code></td><td>Xanh da trời</td></tr>
+      <tr><td><code>⌘2</code></td><td>Đào</td><td><code>⌘6</code></td><td>Bạc hà</td></tr>
+      <tr><td><code>⌘3</code></td><td>Hồng</td><td><code>⌘7</code></td><td>Cát</td></tr>
+      <tr><td><code>⌘4</code></td><td>Tím nhạt</td><td><code>⌘8</code></td><td>Than chì</td></tr>
+    </tbody>
+  </table>
+  <p>Mỗi màu có bản sáng và bản tối, tự đổi theo chế độ của macOS.</p>
+  <h3>Chọn lớp nào?</h3>
+  <table>
+    <thead><tr><th>Phím</th><th>Lớp</th><th>Hợp với</th></tr></thead>
+    <tbody>
+      <tr><td><code>⌘⌥1</code></td><td>Trên màn hình nền</td><td>Việc cả ngày, thỉnh thoảng nhìn. Có mặt ở mọi Space</td></tr>
+      <tr><td><code>⌘⌥2</code></td><td>Bình thường</td><td>Ghi chú đi cùng công việc của một Space</td></tr>
+      <tr><td><code>⌘⌥3</code></td><td>Nổi trên cùng</td><td>Thứ phải nhìn liên tục: mã số, dàn ý khi họp. Nổi cả trên ứng dụng toàn màn hình</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="reminders"><h2><span class="icon">⏰</span> Nhắc việc</h2>
+  <p>Viết một dòng có chữ "nhắc" (hoặc "remind me") và thời gian. Ghi chú hiện một nút với ngày giờ nó hiểu được. Nhấp vào nút là đặt xong. Bạn cũng có thể nhấn <code>⌘⇧R</code> để mở bảng chọn giờ cho dòng đang viết.</p>
+  <img src="{{image reminders}}" alt="Ba ghi chú: một ghi chú đề xuất lời nhắc, một ghi chú đã đến giờ, và các ghi chú thu gọn" style="width:100%;border-radius:12px">
+  <div class="diagram-container">{{diagram 04-reminder-flow}}</div>
+  <h3>Viết thế nào thì app hiểu?</h3>
+  <table>
+    <thead><tr><th>Bạn viết</th><th>App hiểu</th><th>Kiểu</th></tr></thead>
+    <tbody>
+      <tr><td>nhắc tôi 9h tối mai</td><td>ngày mai, 21:00</td><td>ngày và giờ</td></tr>
+      <tr><td>nhac toi 9h toi mai</td><td>ngày mai, 21:00</td><td>không dấu</td></tr>
+      <tr><td>15p nữa</td><td>15 phút nữa</td><td>khoảng thời gian</td></tr>
+      <tr><td>1 tiếng rưỡi nữa</td><td>90 phút nữa</td><td>khoảng thời gian</td></tr>
+      <tr><td>chiều T7</td><td>thứ Bảy, 15:00</td><td>buổi trong ngày</td></tr>
+      <tr><td>30/12 lúc 14h</td><td>30 tháng 12, 14:00</td><td>ngày/tháng</td></tr>
+      <tr><td>mỗi sáng thứ 2</td><td>mỗi thứ Hai, 9:00</td><td>lặp lại</td></tr>
+      <tr><td>ngày 5 hàng tháng</td><td>ngày 5 mỗi tháng, 9:00</td><td>lặp lại</td></tr>
+      <tr><td>rằm này</td><td>ngày 15 âm lịch, 9:00</td><td>âm lịch</td></tr>
+      <tr><td>mùng 5 Tết</td><td>mùng 5 tháng Giêng, 9:00</td><td>âm lịch</td></tr>
+      <tr><td>mùng 1 âm hàng tháng</td><td>mùng 1 mỗi tháng âm lịch, 9:00</td><td>âm lịch, lặp lại</td></tr>
+    </tbody>
+  </table>
+  <p>Chỉ nói buổi, app chọn giờ: sáng 9:00, trưa 12:00, chiều 15:00, tối 20:00. Đến giờ, chọn <strong>Xong</strong>, hoặc <strong>Nhắc lại</strong> sau 10 phút, 1 tiếng, hay 9:00 ngày mai.</p>
+  <div class="callout warning"><strong>Luôn nhìn lại ngày giờ trước khi đặt</strong><p>Có câu hiểu được hai cách, và vài câu app còn hiểu sai: "thứ sáu đầu tháng sau" thành ngày 1, "9 tonight" thành 20:00, "thứ 2 và thứ 4 hàng tuần" chỉ nhắc thứ Hai. App luôn hiện ngày giờ đầy đủ trước khi đặt.</p></div>
+  <div class="callout info"><strong>Lần đầu, macOS hỏi quyền gửi thông báo</strong><p>Hãy cho phép, để vẫn được nhắc khi app đang tắt. Mỗi ghi chú có một lời nhắc; cần hai lời nhắc thì tạo hai ghi chú.</p></div>
+</section>
+
+<section id="library"><h2><span class="icon">📚</span> Thư viện, tìm lại, in</h2>
+  <p><strong>Thư viện</strong> (<code>⌃⌥L</code>) là cửa sổ chứa mọi ghi chú, kể cả ghi chú đã đóng và đã xóa.</p>
+  <table>
+    <thead><tr><th>Bạn muốn</th><th>Làm thế này</th></tr></thead>
+    <tbody>
+      <tr><td>Tìm một ghi chú</td><td>Gõ vào ô tìm kiếm. Không cần dấu, không phân biệt hoa thường: gõ <code>di cho</code> vẫn ra "Đi chợ"</td></tr>
+      <tr><td>Lấy lại ghi chú đã xóa</td><td>Chọn "Đã xóa gần đây", chọn ghi chú, Khôi phục. Còn lại bao nhiêu ngày được ghi trên ghi chú</td></tr>
+      <tr><td>Lấy lại chữ đã lỡ xóa</td><td>Nút <code>···</code> của ghi chú, Các phiên bản trước. Bản hiện tại được giữ lại trước khi thay</td></tr>
+      <tr><td>In, hoặc lưu thành PDF</td><td><code>⌘P</code>, hoặc nút <code>···</code>, Xuất thành PDF. Luôn là chữ đậm trên nền trắng</td></tr>
+      <tr><td>Chuyển từ Stickies của Apple</td><td>Trong Stickies: Tệp, Xuất tất cả vào thư mục. Trong Sticky Note: thanh menu, Thêm, Nhập, chọn thư mục đó</td></tr>
+      <tr><td>Nhập tệp khác</td><td>Cũng từ menu Nhập. Nhận tệp văn bản, Markdown, RTF và RTFD; mỗi tệp thành một ghi chú</td></tr>
+    </tbody>
+  </table>
+  <p>App giữ một phiên bản trước khi bản gần nhất đã quá 10 phút, hoặc khi bạn xóa hơn một nửa nội dung. Mỗi ghi chú giữ tối đa 20 phiên bản.</p>
+</section>
+
+<section id="data"><h2><span class="icon">📁</span> Dữ liệu và sao lưu</h2>
+  <div class="diagram-container">{{diagram 07-files-on-disk}}</div>
+  <h3>Một ghi chú trông thế nào trong tệp?</h3>
+  <pre>Đi chợ
+- [x] Cà phê
+- [ ] Rau muống
+**Nhớ** mang túi, xem ==giá== trước</pre>
+  <p>Đây là <strong>Markdown</strong>: chữ thường, với vài ký hiệu cho danh sách và chữ đậm.</p>
+  <h3>Sao lưu</h3>
+  <ol class="steps">
+    <li><strong>Xuất ra thư mục bạn chọn</strong><p>Thanh menu, Thêm, Xuất tất cả ghi chú. Mỗi ghi chú thành một tệp mang tên dòng đầu tiên, ảnh nằm trong thư mục <code>attachments</code>. Tệp đã có sẵn không bao giờ bị ghi đè.</p></li>
+    <li><strong>Hoặc sao lưu cả thư mục ghi chú</strong><p>Cài đặt, "Hiện trong Finder". Thoát app trước khi chép, để có bản mới nhất.</p></li>
+  </ol>
+  <div class="callout danger"><strong>Đừng ghi mật khẩu vào ghi chú</strong><p>Các tệp không được mã hóa. Ai mở được tài khoản máy của bạn cũng đọc được.</p></div>
+  <div class="callout warning"><strong>Muốn sửa tệp bằng ứng dụng khác?</strong><p>Hãy thoát Sticky Note trước. App không theo dõi thay đổi từ bên ngoài khi đang chạy. Nếu nó sắp ghi đè lên một tệp đã bị sửa, bản đó được giữ lại trong Các phiên bản trước.</p></div>
+</section>
+
+<section id="architecture"><h2><span class="icon">🏛️</span> Kiến trúc</h2>
+  <p>App viết bằng Swift 6 và AppKit, build bằng SwiftPM. Không có thư viện ngoài, không có web view, không có mã nào dùng mạng. Đó là lý do nó mở nhanh và nhẹ. Lý do của từng lựa chọn nằm trong <code>context/01-architecture-decision/</code>.</p>
+  <div class="diagram-container">{{diagram 05-architecture}}</div>
+  <h3>Phần chính</h3>
+  <div class="skill-card"><div class="skill-title">NotesController</div><p>Giữ mọi cửa sổ ghi chú và quyết định cái nào hiện, cao thấp ra sao. Xem nhanh, ẩn, sắp xếp đều ở đây.</p></div>
+  <div class="skill-card"><div class="skill-title">NoteWindow, NoteTextView</div><p>Một cửa sổ và ô soạn chữ của nó. Cửa sổ nhận bàn phím mà không kéo app lên trước, nên ứng dụng bạn đang dùng không bị mất chỗ.</p></div>
+  <div class="skill-card green"><div class="skill-title">NoteStore</div><p>Nơi duy nhất sửa và lưu ghi chú. Thay đổi có ngay trong bộ nhớ, xuống ổ đĩa trong vòng một giây.</p></div>
+  <div class="skill-card green"><div class="skill-title">Markdown, ListEditing, Placement</div><p>Quy tắc thuần: đọc và ghi tệp, sửa danh sách, xếp ghi chú. Không cần cửa sổ nên test được trực tiếp.</p></div>
+  <div class="skill-card purple"><div class="skill-title">ReminderParser, LunarCalendar</div><p>Hiểu câu nhắc tiếng Việt và tiếng Anh, tự tính âm lịch Việt Nam. Bảng câu mẫu ở <code>context/04-data/reminder-phrases.md</code>, mỗi dòng là một test.</p></div>
+  <h3>Cây thư mục</h3>
+  <pre>sticky-note-macos/
+├── GOAL.md, PROGRESS.md     mục tiêu; tình trạng và phần còn thiếu
+├── AGENTS.md, CLAUDE.md     quy tắc cho agent, đọc đầu tiên
+├── Package.swift, VERSION   các module; số phiên bản
+├── Sources/
+│   ├── StickyCore/          quy tắc và lưu trữ, không dùng AppKit
+│   ├── StickyApp/           cửa sổ, menu, phím tắt, Thư viện, Cài đặt
+│   ├── StickyNote/          main.swift của app
+│   └── StickyRender/        công cụ vẽ ảnh mẫu, không đi kèm app
+├── Tests/                   test tự động, và UI/ cho test bằng chuột phím thật
+├── Resources/               biểu tượng, chữ tiếng Việt và tiếng Anh
+├── scripts/                 build, test, đo, cài
+├── context/                 đặc tả, quyết định kiến trúc, diagram
+├── docs/                    hướng dẫn, báo cáo, nhật ký quyết định
+└── .claude/                 agent, skill, lệnh factory, memory</pre>
+</section>
+
+<section id="saving"><h2><span class="icon">💾</span> Lưu chữ và hẹn giờ</h2>
+  <h3>Từ phím gõ tới ổ đĩa</h3>
+  <div class="diagram-container">{{diagram 06-saving}}</div>
+  <p>Chữ (<code>.md</code>) và trạng thái (<code>.json</code>) được ghi riêng, mỗi tệp ghi theo kiểu <strong>nguyên tử</strong>: hoặc có trọn bản mới, hoặc còn nguyên bản cũ. App sập giữa chừng cũng không để lại tệp dở dang.</p>
+  <h3>Đến giờ nhắc</h3>
+  <div class="diagram-container">{{diagram 08-reminder-clock}}</div>
+  <div class="callout warning"><strong>Chưa xác minh</strong><p>Nhánh B (app đã tắt) có trong mã và có test, nhưng chưa ai thấy thông báo hiện ra thật trên máy.</p></div>
+</section>
+
+<section id="build"><h2><span class="icon">🛠️</span> Lệnh, build, kiểm tra</h2>
+  <div class="diagram-container">{{diagram 09-build-and-install}}</div>
+  <table>
+    <thead><tr><th>Lệnh</th><th>Việc</th><th>Lưu ý</th></tr></thead>
+    <tbody>
+      <tr><td><code>scripts/test.sh</code></td><td>Chạy mọi test</td><td>Thêm <code>--filter Markdown</code> để chạy một phần</td></tr>
+      <tr><td><code>scripts/swift.sh build</code></td><td>Build bản debug</td><td>Dùng thay cho <code>swift build</code>, vì máy có thể không có Xcode</td></tr>
+      <tr><td><code>scripts/render.sh</code></td><td>Vẽ ghi chú mẫu ra <code>dist/render/</code></td><td>Không mở cửa sổ nào</td></tr>
+      <tr><td><code>scripts/build-app.sh</code></td><td>Tạo <code>dist/Sticky Note.app</code></td><td><code>--universal</code>: chạy cả trên chip Apple và Intel</td></tr>
+      <tr><td><code>scripts/measure.sh</code></td><td>Đo tốc độ, bộ nhớ, CPU, dung lượng</td><td>Ghi chú nhấp nháy trên màn hình nửa phút</td></tr>
+      <tr><td><code>scripts/check.sh</code></td><td>Test, đóng gói và đo</td><td>Dừng ở lỗi đầu tiên</td></tr>
+      <tr><td><code>scripts/ui-test.sh</code></td><td>Lái app bằng chuột và bàn phím thật</td><td>Chỉ chạy khi không ai dùng máy</td></tr>
+      <tr><td><code>scripts/install.sh</code></td><td>Cài vào thư mục Ứng dụng</td><td>Thay bản đang cài</td></tr>
+    </tbody>
+  </table>
+  <h3>Ví dụ: sửa mã rồi kiểm tra</h3>
+  <pre>scripts/test.sh --filter Reminder   # chạy nhanh phần đang sửa
+scripts/check.sh                    # chạy hết trước khi push</pre>
+  <div class="callout danger"><strong>Không chạy thử trên ghi chú thật</strong><p>Bản đang phát triển phải có thư mục ghi chú riêng, đặt bằng biến <code>STICKY_NOTE_HOME</code>. Skill <code>run-app</code> làm sẵn việc đó.</p></div>
+</section>
+
+<section id="factory"><h2><span class="icon">🏭</span> Factory, agent, memory</h2>
+  <p>Repo có sẵn mọi thứ để <strong>Claude Code</strong> tự làm việc theo quy trình. Tất cả nằm trong thư mục <code>.claude/</code> của repo, không phụ thuộc cấu hình global.</p>
+  <div class="diagram-container">{{diagram 10-factory}}</div>
+  <h3>Hai lệnh, bạn tự gõ</h3>
+  <table>
+    <thead><tr><th>Lệnh</th><th>Dùng khi</th><th>Ví dụ</th></tr></thead>
+    <tbody>
+      <tr><td><code>/factory-lite</code></td><td>Việc nhỏ, đã rõ phải làm gì</td><td><code>/factory-lite 12</code></td></tr>
+      <tr><td><code>/factory-full</code></td><td>Tính năng mới, hoặc việc đụng tới cách lưu, lớp cửa sổ</td><td><code>/factory-full 12+15 18</code></td></tr>
+    </tbody>
+  </table>
+  <p>Số là số issue trên GitHub. <code>12+15</code> nghĩa là làm hai issue cùng lúc trong một lần. Quy trình và giới hạn đầy đủ: <code>docs/factory/README.md</code>.</p>
+  <h3>Agent</h3>
+  <div class="card-grid">
+    <div class="skill-card"><div class="skill-title">advisor</div><p>Tư vấn quyết định khó, duyệt kế hoạch và kết quả. Chỉ đọc.</p></div>
+    <div class="skill-card purple"><div class="skill-title">planner</div><p>Biến issue thành đặc tả và kế hoạch.</p></div>
+    <div class="skill-card green"><div class="skill-title">implementer</div><p>Viết mã và test cho một việc đã quyết.</p></div>
+    <div class="skill-card green"><div class="skill-title">ui-designer</div><p>Mọi thứ người dùng nhìn thấy.</p></div>
+    <div class="skill-card orange"><div class="skill-title">reviewer</div><p>Soát mã do người khác viết. Chỉ đọc.</p></div>
+    <div class="skill-card orange"><div class="skill-title">verifier</div><p>Chạy kiểm tra và ghi lại bằng chứng.</p></div>
+  </div>
+  <h3>Skill và memory</h3>
+  <table>
+    <thead><tr><th>Ở đâu</th><th>Có gì</th></tr></thead>
+    <tbody>
+      <tr><td><code>.claude/skills/run-app</code></td><td>Chạy bản thử với thư mục ghi chú riêng</td></tr>
+      <tr><td><code>.claude/skills/verify-change</code></td><td>Chọn và chạy đúng kiểm tra cho phần đã sửa</td></tr>
+      <tr><td><code>.claude/skills/add-string</code></td><td>Thêm chữ trong app bằng cả hai ngôn ngữ</td></tr>
+      <tr><td><code>.claude/skills/update-guide</code></td><td>Vẽ lại diagram và dựng lại trang này</td></tr>
+      <tr><td><code>.claude/memory/</code></td><td>Điều đã biết về mục tiêu và cách làm việc của dự án</td></tr>
+      <tr><td><code>.claude/agent-memory/</code></td><td>Bài học của từng agent</td></tr>
+    </tbody>
+  </table>
+  <p>Để Claude Code ghi memory mới vào repo trên một máy khác, tạo tệp <code>.claude/settings.local.json</code> với đường dẫn tới bản clone của bạn:</p>
+  <pre>{ "autoMemoryDirectory": "~/đường-dẫn/sticky-note-macos/.claude/memory" }</pre>
+  <div class="callout warning"><strong>Repo này công khai</strong><p>Memory và bài học cũng công khai theo. Đừng để thông tin riêng tư trong đó.</p></div>
+</section>
+
+<section id="shortcuts"><h2><span class="icon">⌨️</span> Tất cả phím tắt</h2>
+  <p><code>⌃</code> là Control, <code>⌥</code> là Option, <code>⌘</code> là Command, <code>⇧</code> là Shift, <code>↩</code> là Return, <code>⌫</code> là phím xóa lùi.</p>
+  <h3>Ở mọi ứng dụng (đổi được trong Cài đặt)</h3>
+  <table>
+    <thead><tr><th>Phím</th><th>Việc</th></tr></thead>
+    <tbody>
+      <tr><td><code>⌃⌥N</code></td><td>Ghi chú mới</td></tr>
+      <tr><td><code>⌃⌥S</code></td><td>Xem nhanh mọi ghi chú, nhấn lần nữa để trả về</td></tr>
+      <tr><td><code>⌃⌥L</code></td><td>Mở Thư viện</td></tr>
+    </tbody>
+  </table>
+  <h3>Khi đang ở trong một ghi chú</h3>
+  <table>
+    <thead><tr><th>Phím</th><th>Việc</th><th>Phím</th><th>Việc</th></tr></thead>
+    <tbody>
+      <tr><td><code>⌘N</code></td><td>Ghi chú mới</td><td><code>⌘W</code></td><td>Đóng</td></tr>
+      <tr><td><code>⌘⇧L</code></td><td>Danh sách việc</td><td><code>⌘⇧U</code></td><td>Dấu đầu dòng</td></tr>
+      <tr><td><code>⌘↩</code></td><td>Đánh dấu việc</td><td><code>⌘⇧R</code></td><td>Nhắc tôi</td></tr>
+      <tr><td><code>⌘B</code> <code>⌘I</code> <code>⌘U</code></td><td>Đậm, nghiêng, gạch chân</td><td><code>⌘⇧X</code> <code>⌘⇧H</code></td><td>Gạch ngang, tô sáng</td></tr>
+      <tr><td><code>⌘+</code> <code>⌘-</code> <code>⌘0</code></td><td>Cỡ chữ</td><td><code>⌘1</code> đến <code>⌘8</code></td><td>Màu giấy</td></tr>
+      <tr><td><code>⌘⌥1</code> <code>2</code> <code>3</code></td><td>Lớp</td><td><code>⌘⌥T</code></td><td>Trong mờ</td></tr>
+      <tr><td><code>⌘⇧M</code></td><td>Thu gọn</td><td><code>⌘⌥⇧V</code></td><td>Dán chữ thuần</td></tr>
+      <tr><td><code>⌘F</code></td><td>Tìm trong ghi chú</td><td><code>⌘⇧F</code></td><td>Tìm trong Thư viện</td></tr>
+      <tr><td><code>⌘P</code></td><td>In</td><td><code>⌘,</code></td><td>Cài đặt</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info"><strong><code>⌘⌫</code> có hai nghĩa</strong><p>Khi ghi chú trống, hoặc con trỏ ở đầu ghi chú và không bôi đen gì, nó xóa ghi chú. Còn lại, nó xóa chữ từ con trỏ về đầu dòng như mọi ứng dụng khác.</p></div>
+</section>
+
+<section id="settings"><h2><span class="icon">⚙️</span> Cài đặt của app</h2>
+  <p>Mở từ biểu tượng trên thanh menu, chọn Cài đặt. Mọi thay đổi có tác dụng ngay.</p>
+  <table>
+    <thead><tr><th>Mục</th><th>Mặc định</th><th>Ý nghĩa</th></tr></thead>
+    <tbody>
+      <tr><td>Mở khi đăng nhập</td><td>Tắt</td><td>Ghi chú tự có mặt mỗi khi bật máy. Nên bật</td></tr>
+      <tr><td>Hiện biểu tượng trên Dock</td><td>Tắt</td><td>Bật nếu bạn muốn có thêm thanh menu đầy đủ của app</td></tr>
+      <tr><td>Giấy cho ghi chú mới</td><td>Vàng</td><td>Một trong 8 màu</td></tr>
+      <tr><td>Lớp cho ghi chú mới</td><td>Trên màn hình nền</td><td>Một trong ba lớp</td></tr>
+      <tr><td>Kiểu chữ của mọi ghi chú</td><td>Hệ thống</td><td>Hệ thống, Bo tròn, Có chân, Đơn cách</td></tr>
+      <tr><td>Phím tắt</td><td><code>⌃⌥N</code> <code>⌃⌥S</code> <code>⌃⌥L</code></td><td>Nhấp vào rồi nhấn tổ hợp mới, hoặc xóa đi</td></tr>
+      <tr><td>Thư mục ghi chú</td><td></td><td>"Hiện trong Finder" mở nơi chứa các tệp</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="troubleshoot"><h2><span class="icon">🩺</span> Khi có trục trặc</h2>
+  <table>
+    <thead><tr><th>Triệu chứng</th><th>Nguyên nhân</th><th>Cách xử lý</th></tr></thead>
+    <tbody>
+      <tr><td>Phím tắt không chạy</td><td>Ứng dụng khác đang giữ phím đó</td><td>Đổi phím trong Cài đặt</td></tr>
+      <tr><td>Không thấy ghi chú đâu</td><td>Bị cửa sổ che, hoặc đang ẩn</td><td>Nhấn <code>⌃⌥S</code>. Nếu nằm ở màn hình khác: thanh menu, Đưa ghi chú về màn hình này</td></tr>
+      <tr><td>Không có thông báo nhắc việc</td><td>Chưa cho phép thông báo</td><td>Cài đặt hệ thống, Thông báo, Sticky Note, cho phép</td></tr>
+      <tr><td>"Trong mờ" không thấy khác gì</td><td>macOS đang bật Giảm độ trong suốt</td><td>Cài đặt hệ thống, Trợ năng, Màn hình, tắt mục đó</td></tr>
+      <tr><td>Khi in, macOS hỏi về "mạng nội bộ"</td><td>Cửa sổ In của macOS đi tìm máy in</td><td>Cho phép nếu bạn dùng máy in qua mạng. Từ chối cũng không ảnh hưởng gì khác</td></tr>
+      <tr><td>"Không lưu được ghi chú của bạn"</td><td>Ổ đĩa đầy hoặc thư mục mất quyền ghi</td><td>Đừng thoát vội: chữ vẫn trong bộ nhớ. Giải phóng ổ đĩa rồi gõ thêm một chữ, hoặc chọn Lưu bản sao khi thoát</td></tr>
+      <tr><td>macOS nói không mở được app</td><td>Bản tải về chưa được công chứng</td><td>Xem lưu ý ở phần <a href="#installation">Cài đặt</a></td></tr>
+      <tr><td>Script báo app khác đang ở <code>/Applications</code></td><td>Đã có một ứng dụng khác cùng tên</td><td>Dời hoặc đổi tên ứng dụng đó, rồi chạy lại</td></tr>
+    </tbody>
+  </table>
+  <p>Báo lỗi hoặc góp ý: <a href="https://github.com/trongvanphan/sticky-note-macos/issues">GitHub Issues</a>. Đừng dán ghi chú riêng tư vào đó, vì ai cũng đọc được.</p>
+</section>
+
+<section id="faq"><h2><span class="icon">❓</span> Hỏi đáp</h2>
+  <div class="card-grid">
+    <div class="card-sm"><h4>Có mất tiền không?</h4><p>Không. Miễn phí, mã nguồn mở theo giấy phép MIT.</p></div>
+    <div class="card-sm"><h4>Ghi chú có bị gửi đi đâu không?</h4><p>Không. App không có mã nào dùng mạng. Liên kết trong ghi chú chỉ mở khi bạn nhấp, bằng trình duyệt của bạn.</p></div>
+    <div class="card-sm"><h4>Có đồng bộ với iPhone không?</h4><p>Chưa. Ghi chú chỉ nằm trên máy Mac này.</p></div>
+    <div class="card-sm"><h4>Quên lưu thì sao?</h4><p>Không có nút Lưu. App tự lưu trong vòng một giây, và lưu ngay khi thoát hoặc khi máy ngủ.</p></div>
+    <div class="card-sm"><h4>Máy Intel dùng được không?</h4><p>Có bản cho Intel, tạo bằng <code>scripts/build-app.sh --universal</code>, nhưng chưa ai chạy thử trên máy Intel thật.</p></div>
+    <div class="card-sm"><h4>Khác gì Stickies có sẵn?</h4><p>Đóng ghi chú không phải là xóa. Có thêm ô đánh dấu việc, lời nhắc tiếng Việt, Thư viện có tìm kiếm và các phiên bản trước.</p></div>
+    <div class="card-sm"><h4>Một ghi chú đặt nhiều lời nhắc?</h4><p>Mỗi ghi chú một lời nhắc, có thể lặp lại. Cần thêm thì tạo ghi chú khác.</p></div>
+    <div class="card-sm"><h4>Vì sao không thấy app trên Dock?</h4><p>Để gọn. Tìm nó trên thanh menu, hoặc bật biểu tượng Dock trong Cài đặt.</p></div>
+  </div>
+</section>
+
+<section id="glossary"><h2><span class="icon">📖</span> Từ điển</h2>
+  <table>
+    <thead><tr><th>Từ</th><th>Nghĩa</th></tr></thead>
+    <tbody>
+      <tr><td>Âm lịch</td><td>Lịch theo mặt trăng dùng cho rằm, giỗ, Tết. App tự tính theo giờ Việt Nam</td></tr>
+      <tr><td>ADR</td><td>Bản ghi một quyết định kiến trúc: chọn gì, vì sao, đã bỏ cách nào</td></tr>
+      <tr><td>Agent</td><td>Trợ lý AI có vai trò riêng, ví dụ người soát mã</td></tr>
+      <tr><td>AppKit</td><td>Bộ công cụ của Apple để làm ứng dụng Mac</td></tr>
+      <tr><td>CI</td><td>Máy chủ tự chạy test và build sau mỗi lần đẩy mã</td></tr>
+      <tr><td>Command Line Tools</td><td>Bộ công cụ miễn phí của Apple để dịch mã, nhỏ hơn Xcode</td></tr>
+      <tr><td>Công chứng (notarize)</td><td>Apple kiểm tra app và cho phép mở mà không cảnh báo. Cần tài khoản trả phí</td></tr>
+      <tr><td>Dịch vụ (Services)</td><td>Menu của macOS để gửi chữ đang chọn sang ứng dụng khác</td></tr>
+      <tr><td>Đã đóng</td><td>Không còn trên màn hình, vẫn ở trong Thư viện</td></tr>
+      <tr><td>Factory</td><td>Quy trình tự động từ issue tới mã đã đẩy lên</td></tr>
+      <tr><td>Ghi nguyên tử</td><td>Tệp hoặc có trọn bản mới, hoặc còn nguyên bản cũ, không bao giờ dở dang</td></tr>
+      <tr><td>Giấy (Paper)</td><td>Màu nền và màu chữ của ghi chú</td></tr>
+      <tr><td>Issue</td><td>Một việc hoặc lỗi được ghi lại trên GitHub</td></tr>
+      <tr><td>Ký ad hoc</td><td>Chữ ký không kèm danh tính nhà phát triển, đủ để chạy trên máy đã build</td></tr>
+      <tr><td>Lớp (Layer)</td><td>Ghi chú nằm trên, giữa hay dưới các cửa sổ</td></tr>
+      <tr><td>Markdown</td><td>Chữ thường với ký hiệu đơn giản cho danh sách, chữ đậm</td></tr>
+      <tr><td>Memory</td><td>Ghi nhớ của Claude Code về dự án, đọc lại ở mỗi phiên</td></tr>
+      <tr><td>Phiên bản trước</td><td>Bản cũ của nội dung ghi chú, app tự giữ</td></tr>
+      <tr><td>Skill</td><td>Hướng dẫn đóng gói sẵn cho agent làm một loại việc</td></tr>
+      <tr><td>Space</td><td>Một màn hình làm việc ảo của macOS</td></tr>
+      <tr><td>SwiftPM</td><td>Công cụ build đi kèm ngôn ngữ Swift</td></tr>
+      <tr><td>Thanh menu</td><td>Dải ở mép trên màn hình. Biểu tượng của app nằm bên phải</td></tr>
+      <tr><td>Thư viện (Library)</td><td>Cửa sổ chứa mọi ghi chú, có tìm kiếm</td></tr>
+      <tr><td>Universal</td><td>Một bản app chạy được trên cả chip Apple và Intel</td></tr>
+      <tr><td>Xem nhanh (Peek)</td><td>Tạm đưa mọi ghi chú lên trước, rồi trả về</td></tr>
+    </tbody>
+  </table>
+</section>
+</main>

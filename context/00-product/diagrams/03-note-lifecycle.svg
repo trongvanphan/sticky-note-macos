@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d03" viewBox="0 0 1000 544" role="img" aria-labelledby="d03-title d03-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d03-title">Vòng đời của một ghi chú</title>
+<desc id="d03-desc">Đang mở, đã đóng, đã xóa gần đây, mất hẳn.</desc>
+<style>.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.data rect,.dk .n.data polygon{fill:#ecf8ef;stroke:#2f8a4a}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .n.err rect,.dk .n.err polygon{fill:#fdecec;stroke:#c53b3b}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .e.err{stroke:#c53b3b;stroke-dasharray:6 4;stroke-width:1.8}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
+<rect width="1000" height="544" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">Vòng đời của một ghi chú</text><text x="16" y="55" font-size="13.5" fill="#6b6862">Đóng không phải là xóa, và xóa vẫn lấy lại được trong 30 ngày.</text>
+<g transform="translate(0 70)">
+<style>#d03 .grp,#d03 .hat{fill:url(#d03-hatch)}</style><defs><marker id="d03-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d03-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d03-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
+<g class="n ext"><title>Tạo mới</title>
+<rect x="20" y="48" width="120" height="52" rx="26.0"/><text class="nl" x="80.0" y="70.6" font-size="14.5">Tạo mới</text><text class="ns" x="80.0" y="90.7" font-size="12.0">⌃⌥N</text></g>
+<g class="n core"><title>Đang mở</title>
+<rect x="220" y="30" width="220" height="88" rx="10"/><text class="nl" x="330.0" y="63.1" font-size="14.5">Đang mở</text><text class="ns" x="330.0" y="83.2" font-size="12.0">có cửa sổ trên màn hình,</text><text class="ns" x="330.0" y="98.2" font-size="12.0">chữ tự lưu khi gõ</text></g>
+<g class="n data"><title>Đã đóng</title>
+<rect x="730" y="30" width="240" height="88" rx="10"/><text class="nl" x="850.0" y="63.1" font-size="14.5">Đã đóng</text><text class="ns" x="850.0" y="83.2" font-size="12.0">không còn trên màn hình,</text><text class="ns" x="850.0" y="98.2" font-size="12.0">vẫn ở trong Thư viện</text></g>
+<g class="n data"><title>Đã xóa gần đây</title>
+<rect x="730" y="240" width="240" height="88" rx="10"/><text class="nl" x="850.0" y="273.1" font-size="14.5">Đã xóa gần đây</text><text class="ns" x="850.0" y="293.1" font-size="12.0">trong Thư viện,</text><text class="ns" x="850.0" y="308.1" font-size="12.0">giữ 30 ngày</text></g>
+<g class="n err"><title>Mất hẳn</title>
+<rect x="220" y="240" width="220" height="88" rx="10"/><text class="nl" x="330.0" y="273.1" font-size="14.5">Mất hẳn</text><text class="ns" x="330.0" y="293.1" font-size="12.0">xóa tệp và các</text><text class="ns" x="330.0" y="308.1" font-size="12.0">phiên bản trước</text></g>
+<path class="e " d="M 140.0 74.0 L 220.0 74.0" marker-end="url(#d03-ah)"/>
+<path class="e " d="M 440.0 50.0 L 730.0 50.0" marker-end="url(#d03-ah)"/><text class="el" x="585" y="42">Đóng  ⌘W</text>
+<path class="e acc" d="M 730.0 82.0 L 440.0 82.0" marker-end="url(#d03-ahacc)"/><text class="el" x="585" y="74">Mở từ Thư viện</text>
+<path class="e " d="M 440.0 106.0 L 492.0 106.0 Q 500.0 106.0 500.0 114.0 L 500.0 254.0 Q 500.0 262.0 508.0 262.0 L 730.0 262.0" marker-end="url(#d03-ah)"/><text class="el" x="590" y="253">Xóa  ⌘⌫</text>
+<path class="e acc" d="M 800.0 240.0 L 800.0 184.0 Q 800.0 176.0 792.0 176.0 L 505.0 176.0 A 5 5 0 0 0 495.0 176.0 L 388.0 176.0 Q 380.0 176.0 380.0 168.0 L 380.0 118.0" marker-end="url(#d03-ahacc)"/><text class="el" x="640" y="167">Khôi phục</text>
+<path class="e " d="M 910.0 118.0 L 910.0 240.0" marker-end="url(#d03-ah)"/><text class="el" x="932" y="184">Xóa</text>
+<path class="e err" d="M 730.0 300.0 L 440.0 300.0" marker-end="url(#d03-ah)"/><text class="el" x="585" y="322">&quot;Xóa ngay&quot;, hoặc sau 30 ngày</text>
+<path class="e dash" d="M 280.0 118.0 L 280.0 240.0" marker-end="url(#d03-ah)"/><text class="el" x="222" y="184">đóng hoặc xóa</text>
+<line class="lgsep" x1="16" y1="374" x2="984" y2="374"/>
+<g class="n core">
+<rect x="20" y="385" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="396">Đang mở</text>
+<g class="n data">
+<rect x="131.9196" y="385" width="26" height="15" rx="4"/></g><text class="lg" x="165.9196" y="396">Đang được giữ, lấy lại được</text>
+<g class="n err">
+<rect x="355.65160000000003" y="385" width="26" height="15" rx="4"/></g><text class="lg" x="389.65160000000003" y="396">Không lấy lại được trong app</text>
+<path class="e " d="M 597.5492 392 L 621.5492 392" marker-end="url(#d03-ah)"/><text class="lg" x="631.5492" y="396">Bạn làm</text>
+<path class="e acc" d="M 704.301 392 L 728.301 392" marker-end="url(#d03-ahacc)"/><text class="lg" x="738.301" y="396">Lấy lại</text>
+<path class="e err" d="M 807.6076 392 L 831.6076 392" marker-end="url(#d03-ah)"/><text class="lg" x="841.6076" y="396">Mất hẳn</text>
+<path class="e dash" d="M 20 418 L 44 418" marker-end="url(#d03-ah)"/><text class="lg" x="54" y="422">Khi ghi chú chưa từng có gì</text></g><text x="16" y="532" font-size="10.5" fill="#8a857c">Nguồn: features.md (F-08), ADR 0007, Sources/StickyCore/NoteStore.swift (close, delete, restore, removeExpired)</text></svg>
