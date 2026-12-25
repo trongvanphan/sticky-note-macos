@@ -11,6 +11,7 @@ contain lost notes.
 - Before a body is overwritten, its previous text is copied to `revisions/<id>/<UTC time>.md` when the newest copy is more
   than ten minutes old, or when the change removes more than half of a text of at least 40 characters.
 - Kept: the newest 20 of a note, and none older than 90 days except the newest one. They go when the note is removed for good.
+  Checked when a copy is made, so the versions of a note nobody edits stay.
 - The note's menu offers "Earlier Versions". Restoring first saves the current text as a revision, so it can be undone.
 - Images named in a kept revision count as used.
 

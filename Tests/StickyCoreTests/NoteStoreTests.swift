@@ -430,7 +430,7 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
 
         store = try home.open()
         store?.removeExpired(now: date(40 * day))
-        #expect(names(in: home.attachments) == [used[1], "holiday.png"])
+        #expect(names(in: home.attachments) == [used[0], used[1], "holiday.png"], "an earlier version names it (ADR 0007)")
     }
 
     @Test func noImageIsRemovedWhileANoteCannotBeRead() throws {

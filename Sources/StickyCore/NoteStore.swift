@@ -35,6 +35,9 @@ public final class NoteStore {
     /// Called once per run of failures, with the first error (N-11).
     public var onError: ((Error) -> Void)?
 
+    /// Dates earlier versions. Tests set it, so that none of them has to wait.
+    var now: () -> Date = { Date() }
+
     private let files: NoteFiles
     private var entries: [UUID: Entry] = [:]
     private var observers: [Observer] = []
@@ -118,10 +121,14 @@ public final class NoteStore {
     }
 
     private func isEmpty(_ id: UUID) -> Bool {
-        // A list marker alone is nothing a person wrote. An image is a character, so it counts.
-        body(of: id).string.unicodeScalars.allSatisfy {
-            CharacterSet.whitespacesAndNewlines.contains($0) || "•☐☑".unicodeScalars.contains($0)
-        }
+        body(of: id).isBlank
+    }
+
+    /// Newest first.
+    public func revisions(of id: UUID) -> [Revision] { files.revisions(of: id) { $0.revisions() } }
+
+    public func revisionBody(_ revision: Revision.ID, of id: UUID) -> RichText? {
+        files.revisions(of: id) { $0.body(of: revision) }
     }
 
     // MARK: Changing
@@ -160,6 +167,21 @@ public final class NoteStore {
         entries[id] = Entry(note: note, body: .read(body))
         entries[id]?.note.modified = Date()
         changed(id, [.body, .state], .body(id))
+    }
+
+    /// Saves the current text as a revision first, so this can be undone the same way. Observers get `.body`.
+    /// If that is not possible, `onError` is told and the text stays as it is.
+    public func restoreRevision(_ revision: Revision.ID, of id: UUID) {
+        guard entries[id] != nil, let old = revisionBody(revision, of: id) else { return }
+        let current = body(of: id)
+        guard old != current else { return }
+        flush()
+        do {
+            if !current.isBlank {
+                try files.revisions(of: id) { [now = now()] in try $0.keep(Data(Markdown.write(current).utf8), now: now) }
+            }
+        } catch { return report(error) }
+        setBody(old, of: id)
     }
 
     /// Closes the note; removes it for good if it has no text or image (F-08).
@@ -250,7 +272,12 @@ public final class NoteStore {
         pending = [:]
         writeNumber += 1
         files.perform(jobs(for: writing)) { [weak self, writeNumber] failures in
-            guard let self, self.writeNumber == writeNumber else { return }
+            guard let self else { return }
+            guard self.writeNumber == writeNumber else {
+                // `flush` wrote the rest again, but it found the new text on disk and had nothing to copy.
+                if let failure = failures.first(where: \.copy) { report(failure.error) }
+                return
+            }
             writing = [:]
             finish(failures)
         }
@@ -272,24 +299,28 @@ public final class NoteStore {
     }
 
     private func jobs(for changes: [UUID: Parts]) -> [NoteFiles.Job] {
-        changes.map { id, parts in
+        let now = now()
+        return changes.map { id, parts in
             guard let note = entries[id]?.note else { return .remove(id) }
-            return .write(id, body: parts.contains(.body) ? body(of: id) : nil, state: parts.contains(.state) ? note : nil)
+            return .write(id, body: parts.contains(.body) ? body(of: id) : nil, state: parts.contains(.state) ? note : nil, now: now)
         }
     }
 
     private func finish(_ failures: [NoteFiles.Failure]) {
-        for failure in failures {
+        for failure in failures where !failure.copy {
             var parts: Parts = []
             if failure.body { parts.insert(.body) }
             if failure.state { parts.insert(.state) }
             pending[failure.id, default: []].formUnion(parts)
         }
         guard let first = failures.first else { return isFailing = false }
-        if !isFailing {
-            isFailing = true
-            onError?(first.error)
-        }
+        report(first.error)
+    }
+
+    private func report(_ error: any Error) {
+        guard !isFailing else { return }
+        isFailing = true
+        onError?(error)
     }
 
     // MARK: Images and export
