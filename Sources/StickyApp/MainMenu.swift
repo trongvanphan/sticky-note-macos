@@ -131,6 +131,10 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.add(L("Translucent"), #selector(NoteActions.toggleTranslucent), "t", [.command, .option])
         menu.add(L("Collapse"), #selector(NoteActions.toggleCollapsed), "m", [.command, .shift])
+        menu.addItem(.separator())
+        menu.add(EarlierVersionsMenu {
+            (NSApp.keyWindow as? NoteWindow).flatMap { window in window.controller.map { ($0, window.id) } }
+        })
         return menu
     }
 

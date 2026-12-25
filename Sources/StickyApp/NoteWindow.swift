@@ -6,7 +6,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
     let id: UUID
     let noteView: NoteView
     let store: NoteStore
-    private weak var controller: NotesController?
+    private(set) weak var controller: NotesController?
     /// Has the keyboard.
     private(set) var isFocused = false
     /// The user asked to write here: a click, or a command. AppKit offers the keyboard to any window that can take it when
