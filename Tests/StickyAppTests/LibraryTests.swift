@@ -36,6 +36,33 @@ extension Desktop {
         return try #require(library.grid.item(at: index) as? NoteCardItem).card
     }
 
+    @Test func theToolbarMenuSortsAndLeavesOutOtherPapers() throws {
+        try withStore { store in
+            let ids = add(store, "Cam", "Bưởi", "Chanh")
+            store.update(ids[1]) { $0.paper = .sky }
+            try library(store) { library in
+                @MainActor func choose(_ title: String) throws {
+                    let menu = NSMenu()
+                    library.menuNeedsUpdate(menu)
+                    let index = try #require(menu.items.firstIndex { $0.title == title })
+                    menu.performActionForItem(at: index)
+                    library.menuNeedsUpdate(menu)
+                    #expect(menu.items[index].state == .on)
+                }
+                try choose("Title")
+                #expect(library.ids == [ids[1], ids[0], ids[2]])
+                try choose("Sky")
+                #expect(library.ids == [ids[1]])
+                try choose("Mint")
+                #expect(library.ids.isEmpty)
+                #expect(library.emptyView.detail.stringValue.contains("Mint"))
+                try choose("All Papers")
+                try choose("Date Edited")
+                #expect(library.ids == ids)
+            }
+        }
+    }
+
     @Test func cardsAreInOrderOfTheLastEdit() throws {
         try withStore { store in
             let ids = add(store, "one", "two", "three")

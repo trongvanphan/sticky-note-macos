@@ -16,5 +16,5 @@ picture and a specification or the code disagree, the picture is wrong.
 | `09-build-and-install.svg` | Scripts, checks, CI | ADR 0005, `context/05-guidelines/verification.md` |
 | `10-factory.svg` | An issue on its way to `main` | `docs/factory/README.md` |
 
-Current as of version 1.1.0, 2026-12-26. They are generated: change them with the `update-guide` skill, which also puts
+Current as of version 1.1.0 (1.2.0 changes none of them), 2026-12-26. They are generated: change them with the `update-guide` skill, which also puts
 them into the guide.

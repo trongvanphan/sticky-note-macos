@@ -19,6 +19,9 @@ public enum NotePictures {
     ) -> NSBitmapImageRep? {
         let view = NoteView(look: NoteLook(), imageURL: { images.appendingPathComponent($0) }, addImage: { _ in nil })
         view.isPicture = true
+        view.backdrop.loadsAtOnce = true
+        view.backdrop.show(note.picture.map { images.appendingPathComponent($0) })
+        view.header.isLocked = note.isLocked
         view.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         view.apply(NoteLook(
             paper: note.paper, isDark: dark, isTranslucent: note.isTranslucent,

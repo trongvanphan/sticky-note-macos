@@ -17,6 +17,7 @@
 | Command-1 to 8 | Paper | note |
 | Command-Option-1, 2, 3 | Layer: desktop, normal, floating | note |
 | Command-Option-T, Command-Shift-M | Translucent, collapse | note |
+| Command-Option-L | Lock, unlock | note |
 | Command-F, Command-Shift-F | Find in note, open Library search | note |
 
 ## Rules
@@ -48,6 +49,10 @@
   down: that is an input method that types again (F-20), never a person.
 - Printing and "Export as PDF…" use dark ink on white, whatever the paper of the note, with margins of 2 cm.
 - Deleting never asks. Restore is in the Library.
+- A locked note refuses every change of its text, place and size, "Delete" and "Earlier Versions". Undo waits until it is
+  unlocked. The Library can still delete it: there the note was chosen on purpose, and it comes back for 30 days.
+- "Choose Picture…" and "Remove Picture" are in the paper menu. With a picture, Translucent cannot be chosen.
+- The Library forgets the chosen paper when its window closes, or notes would seem lost next time.
 
 ## Reminders
 - The form: Return sets what is shown; Down takes the other reading, or walks through the offered times; Escape or a

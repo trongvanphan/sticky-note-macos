@@ -35,6 +35,13 @@
 "Library" = "Thư viện";
 "Search Library" = "Tìm trong Thư viện";
 "Search" = "Tìm kiếm";
+"Sort and Filter" = "Sắp xếp và lọc";
+"Sort By" = "Sắp xếp theo";
+"Date Edited" = "Ngày sửa";
+"Date Created" = "Ngày tạo";
+"Title" = "Tiêu đề";
+"All Papers" = "Mọi màu giấy";
+"No note here has the paper “%@”." = "Không có ghi chú nào ở đây dùng giấy “%@”.";
 "Show" = "Hiển thị";
 "Recently Deleted" = "Đã xóa gần đây";
 "1 note" = "1 ghi chú";
@@ -119,6 +126,8 @@
 "Smaller" = "Nhỏ hơn";
 "Normal Size" = "Cỡ thường";
 "Translucent" = "Trong mờ";
+"Locked" = "Khóa";
+"Unlock" = "Mở khóa";
 "Collapse" = "Thu gọn";
 "View" = "Xem";
 "Peek" = "Xem nhanh";
@@ -135,6 +144,11 @@
 
 /* Papers and layers */
 "Paper" = "Giấy";
+"Choose Picture…" = "Chọn ảnh nền…";
+"Remove Picture" = "Bỏ ảnh nền";
+"Choose" = "Chọn";
+"Choose a picture for the background of the note." = "Chọn một ảnh làm nền cho ghi chú.";
+"The picture could not be read" = "Không đọc được ảnh";
 "Yellow" = "Vàng";
 "Peach" = "Đào";
 "Pink" = "Hồng";

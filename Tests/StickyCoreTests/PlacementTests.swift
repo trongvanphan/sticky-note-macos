@@ -223,3 +223,23 @@ private func overlaps(_ frames: [CGRect]) -> Bool {
         ])
     }
 }
+
+@Suite struct TidyAroundLockedNotes {
+    private let screen = CGRect(x: 0, y: 0, width: 1440, height: 860)
+    private func check(_ others: [CGRect], _ count: Int = 9) {
+        let frames = Placement.tidy(Array(repeating: CGSize(width: 260, height: 240), count: count), on: screen, avoiding: others)
+        #expect(frames.count == count)
+        for (index, frame) in frames.enumerated() {
+            #expect(screen.contains(frame))
+            #expect(!others.contains(where: frame.intersects))
+            #expect(!frames[..<index].contains(where: frame.intersects))
+        }
+    }
+    @Test func goesAroundOneInTheCorner() { check([CGRect(x: 1164, y: 604, width: 260, height: 240)]) }
+    @Test func goesAroundOneBetweenTheColumns() { check([CGRect(x: 1000, y: 300, width: 300, height: 200)], 6) }
+    @Test func skipsAColumnThatIsFull() { check([CGRect(x: 1100, y: 0, width: 340, height: 860)]) }
+    @Test func aNoteElsewhereChangesNothing() {
+        let sizes = Array(repeating: CGSize(width: 260, height: 240), count: 5)
+        #expect(Placement.tidy(sizes, on: screen, avoiding: [CGRect(x: 2000, y: 0, width: 300, height: 300)]) == Placement.tidy(sizes, on: screen))
+    }
+}

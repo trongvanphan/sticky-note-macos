@@ -8,6 +8,9 @@ final class NoteView: NSView {
     let textView: NoteTextView
     let scrollView = NSScrollView()
     private let paper = NSView()
+    /// The picture of the note, below the paper.
+    let backdrop = BackdropView()
+    private var given: (look: NoteLook, layer: Layer)?
     private var glass: NSVisualEffectView?
     /// The system switched between light and dark.
     var onAppearanceChange: (() -> Void)?
@@ -53,20 +56,31 @@ final class NoteView: NSView {
         scrollView.autohidesScrollers = true
         scrollView.verticalScrollElasticity = .automatic
         scrollView.documentView = textView
-        for view in [paper, scrollView, header] { addSubview(view) }
+        for view in [backdrop, paper, scrollView, header] { addSubview(view) }
+        backdrop.isHidden = true
+        backdrop.onChange = { [weak self] in
+            guard let self, let given else { return }
+            apply(given.look, layer: given.layer)
+        }
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
 
+    /// The veil in `look` is set here, because it depends on the picture. Until that is read, the note is plain paper.
     func apply(_ look: NoteLook, layer: Layer) {
+        given = (look, layer)
+        var look = look
+        look.veil = backdrop.picture.map(look.tone.veil)
         textView.look = look
         header.apply(look, layer: layer)
         footer?.apply(look)
-        let isGlass = look.isTranslucent && (isPicture || !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)
+        let isGlass = look.veil == nil && look.isTranslucent && (isPicture || !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)
         setGlass(isGlass && !isPicture)
-        paper.layer?.backgroundColor = look.background.withAlphaComponent(isGlass ? Self.glassTint : 1).cgColor
+        paper.layer?.backgroundColor = look.background.withAlphaComponent(look.veil ?? (isGlass ? Self.glassTint : 1)).cgColor
+        backdrop.isHidden = look.veil == nil
+        backdrop.layer?.backgroundColor = look.background.cgColor
         paper.layer?.borderWidth = 0.5
         paper.layer?.borderColor = look.ink.withAlphaComponent(look.isDark ? 0.16 : 0.1).cgColor
         // A light scroller on dark paper, and the other way round.
@@ -124,6 +138,7 @@ final class NoteView: NSView {
     override func layout() {
         super.layout()
         paper.frame = bounds
+        backdrop.frame = bounds
         header.frame = NSRect(x: 0, y: 0, width: bounds.width, height: Metrics.headerHeight)
         scrollView.frame = NSRect(x: 0, y: Metrics.headerHeight, width: bounds.width, height: max(0, bounds.height - Metrics.headerHeight))
         guard let footer else { return }

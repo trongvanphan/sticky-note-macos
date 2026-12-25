@@ -8,8 +8,9 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 | M1 `StickyCore` | Done | |
 | M2 Note windows | Done | |
 | M3 Around the notes | Done | |
-| M4 Bundle, icon, CI, measurements | Done | Every budget is met on the real bundle, and 1.1.0 is installed. Numbers: `docs/report-2026-12-26.md` |
+| M4 Bundle, icon, CI, measurements | Done | Every budget is met on the real bundle, and 1.1.0 is installed (1.2.0 is not yet). Numbers: `docs/report-2026-12-26.md` |
 | M5 Version 1.1 (F-20 to F-27) | Done | Reminders, lunar dates, earlier versions, printing, Services |
+| M6 Version 1.2 (F-28 to F-30) | Built | Picture on the paper, lock, order in the Library. Seen in rendered pictures |
 
 ## Known gaps
 
@@ -22,5 +23,6 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - The Intel half of the universal copy is built, but has not been run on an Intel Mac.
 - Not tried by hand: VoiceOver, unplugging a second display, log out and log in, "New Sticky Note" in the Services menu of
   another app.
+- Nobody has used the file panel of "Choose Picture…", the edges of a locked note or the Library's sort menu by hand.
 - Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday), "9 tonight" (20:00), "thứ 2 và
   thứ 4 hàng tuần" (Mondays only). The date is always shown before a reminder is set.

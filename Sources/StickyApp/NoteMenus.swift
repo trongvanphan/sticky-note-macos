@@ -8,6 +8,8 @@ extension NoteWindow {
         let header = noteView.header
         header.closeButton.target = self
         header.closeButton.action = #selector(closeNote(_:))
+        header.lockButton.target = self
+        header.lockButton.action = #selector(toggleLocked(_:))
         for button in [header.paperButton, header.layerButton, header.moreButton] {
             button.target = self
             button.action = #selector(showMenu(_:))
@@ -27,6 +29,9 @@ extension NoteWindow {
             item.tag = index
             item.image = Self.swatch(paper)
         }
+        menu.addItem(.separator())
+        add(L("Choose Picture…"), #selector(choosePicture(_:)), "", to: menu)
+        add(L("Remove Picture"), #selector(removePicture(_:)), "", to: menu)
         return menu
     }
 
@@ -71,6 +76,7 @@ extension NoteWindow {
         }
         menu.addItem(.separator())
         add(L("Translucent"), #selector(toggleTranslucent(_:)), "t", [.command, .option], to: menu)
+        add(L("Locked"), #selector(toggleLocked(_:)), "l", [.command, .option], to: menu)
         add(L("Collapse"), #selector(toggleCollapsed(_:)), "m", [.command, .shift], to: menu)
         menu.addItem(.separator())
         menu.add(earlierVersions())

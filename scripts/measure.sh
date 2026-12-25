@@ -29,7 +29,10 @@ trap 'stop; rm -rf "$home"' EXIT
 trap 'exit 2' INT TERM
 
 papers=(yellow peach pink lilac sky mint sand graphite)
-mkdir -p "$home/notes"
+mkdir -p "$home/notes" "$home/attachments"
+# Every fourth note has a picture of the largest size the app stores (F-28).
+picture="$home/picture.png"
+sips -Z 1600 docs/images/hero.png --out "$picture" > /dev/null || fail "the sample picture could not be made"
 for ((i = 0; i < notes; i++)); do
   id="$(uuidgen)"
   row=$((i / 5))
@@ -42,10 +45,15 @@ for ((i = 0; i < notes; i++)); do
 
 The quick brown fox jumps over the lazy dog, and then it writes a second sentence so that the line wraps.
 MD
+  extra=""
+  if ((i % 4 == 0)); then
+    cp "$picture" "$home/attachments/$id.png"
+    extra=", \"picture\": \"$id.png\""
+  fi
   cat > "$home/notes/$id.json" <<JSON
-{ "version": 1, "id": "$id", "created": "2026-01-01T08:00:00Z", "modified": "2026-01-01T09:00:00Z",
+{ "version": 2, "id": "$id", "created": "2026-01-01T08:00:00Z", "modified": "2026-01-01T09:00:00Z",
   "paper": "${papers[i % 8]}", "layer": "desktop", "isOpen": true, "isCollapsed": false, "isTranslucent": false,
-  "frame": {"x": $((20 + i % 5 * 276)), "y": $((20 + row * 200)), "width": 260, "height": 240}, "fontSize": 14, "deleted": null }
+  "frame": {"x": $((20 + i % 5 * 276)), "y": $((20 + row * 200)), "width": 260, "height": 240}, "fontSize": 14, "deleted": null$extra }
 JSON
 done
 

@@ -4,13 +4,15 @@ import StickyCore
 /// The window that lists and searches all notes (F-15). While it is closed it holds no cards and follows no changes.
 @MainActor
 final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSSearchFieldDelegate,
-    NSCollectionViewDelegate, NSMenuItemValidation {
+    NSCollectionViewDelegate, NSMenuItemValidation, NSMenuDelegate {
     enum Section: Int { case notes, deleted }
 
     private let notes: NotesController
     private var store: NoteStore { notes.store }
     private(set) var section = Section.notes
     private(set) var query = ""
+    /// Only notes on this paper. Not kept when the window closes: notes that are left out next week look lost.
+    private(set) var paper: Paper?
     private var isActive = false
 
     /// Another one in tests, which must not take the user's clipboard.
@@ -18,15 +20,19 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     let grid = NoteGrid()
     let emptyView = LibraryEmptyView()
     private let sectionItem: NSToolbarItemGroup
+    private let sortItem = NSMenuToolbarItem(itemIdentifier: .init("sort"))
     private let searchItem = NSSearchToolbarItem(itemIdentifier: .init("search"))
     private var dataSource: NSCollectionViewDiffableDataSource<Int, UUID>!
     private let thumbnails = NSCache<NSString, NSImage>()
+    private final class Backdrop { let image: BackdropImage; init(_ image: BackdropImage) { self.image = image } }
+    private let backdrops = NSCache<NSString, Backdrop>()
 
     init(notes: NotesController) {
         self.notes = notes
         sectionItem = NSToolbarItemGroup(itemIdentifier: .init("section"), titles: [L("Notes"), L("Recently Deleted")],
                                          selectionMode: .selectOne, labels: nil, target: nil, action: nil)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 780, height: 560),
+        // In less than this the search field shrinks to an icon.
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 880, height: 560),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: true)
         window.title = L("Library")
@@ -66,6 +72,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         isActive = false
         dataSource.apply(NSDiffableDataSourceSnapshot(), animatingDifferences: false)
         thumbnails.removeAllObjects()
+        backdrops.removeAllObjects()
+        show(only: nil)
     }
 
     /// Dates such as "Today" may be old by now.
@@ -83,6 +91,17 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     func search(_ query: String) {
         self.query = query
         if searchItem.searchField.stringValue != query { searchItem.searchField.stringValue = query }
+        refresh()
+    }
+
+    func show(only paper: Paper?) {
+        self.paper = paper
+        updateSortItem()
+        refresh()
+    }
+
+    func sort(by order: NoteOrder) {
+        notes.preferences.libraryOrder = order
         refresh()
     }
 
@@ -105,7 +124,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     /// Puts the cards in order. Touches the grid only when a note came, went or moved.
     private func refresh() {
         guard isActive else { return }
-        let new = store.search(query, deleted: section == .deleted).map(\.id)
+        let new = store.search(query, deleted: section == .deleted, paper: paper, order: notes.preferences.libraryOrder).map(\.id)
         if new != ids {
             var snapshot = NSDiffableDataSourceSnapshot<Int, UUID>()
             snapshot.appendSections([0])
@@ -120,6 +139,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     private func describeEmptiness() {
         if !query.isEmpty {
             emptyView.show("magnifyingglass", L("No Results"), String(format: L("No note contains “%@”."), query))
+        } else if let paper {
+            emptyView.show("paintpalette", L("No Results"), String(format: L("No note here has the paper “%@”."), paper.title))
         } else if section == .deleted {
             emptyView.show("trash", L("No Deleted Notes"), L("Notes you delete stay here for 30 days."))
         } else {
@@ -144,6 +165,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     private func configure(_ item: NoteCardItem, _ id: UUID) {
         guard let note = store[id] else { return }
         item.card.image = { [weak self] in self?.thumbnail($0) }
+        item.card.backdrop = { [weak self] in self?.backdrop($0) }
         item.card.onPress = { [weak self] in
             // As a click: a deleted note is not opened by accident.
             guard let self, section == .notes else { return false }
@@ -151,7 +173,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
             return true
         }
         item.card.content = NoteCardView.Content(
-            title: store.title(of: id), body: store.body(of: id), paper: note.paper, design: notes.preferences.textDesign,
+            title: store.title(of: id), body: store.body(of: id), paper: note.paper, picture: note.picture, design: notes.preferences.textDesign,
             footer: note.deleted.map { Self.timeLeft(deleted: $0) } ?? Self.date(note.modified),
             isOpen: note.isOpen && note.deleted == nil,
             reminder: note.remindsAt.map { (notes.reminders?.system ?? ReminderSystem()).text.short($0) } ?? "")
@@ -178,6 +200,13 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         guard let small = ImageFile.thumbnail(of: store.imageURL(name), side: 480) else { return nil }
         let image = NSImage(cgImage: small, size: NSSize(width: small.width, height: small.height))
         thumbnails.setObject(image, forKey: name as NSString)
+        return image
+    }
+
+    private func backdrop(_ name: String) -> BackdropImage? {
+        if let known = backdrops.object(forKey: name as NSString) { return known.image }
+        guard let image = BackdropImage.load(store.imageURL(name), filling: CGSize(width: 260, height: 176), scale: 2) else { return nil }
+        backdrops.setObject(Backdrop(image), forKey: name as NSString)
         return image
     }
 
@@ -258,6 +287,40 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     @objc private func changeSection() { select(Section(rawValue: sectionItem.selectedIndex) ?? .notes) }
     @objc private func newNote() { notes.newNote() }
 
+    // MARK: Order and paper
+
+    @objc private func chooseOrder(_ sender: NSMenuItem) { sort(by: NoteOrder.allCases[sender.tag]) }
+    /// `tag` is the index in `Paper.allCases`, or -1 for all.
+    @objc private func choosePaperFilter(_ sender: NSMenuItem) {
+        show(only: Paper.allCases.indices.contains(sender.tag) ? Paper.allCases[sender.tag] : nil)
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        menu.addItem(.sectionHeader(title: L("Sort By")))
+        for (index, order) in NoteOrder.allCases.enumerated() {
+            let item = menu.add(order.title, #selector(chooseOrder), target: self)
+            item.tag = index
+            item.state = order == notes.preferences.libraryOrder ? .on : .off
+        }
+        menu.addItem(.sectionHeader(title: L("Paper")))
+        let all = menu.add(L("All Papers"), #selector(choosePaperFilter), target: self)
+        all.tag = -1
+        all.state = paper == nil ? .on : .off
+        for (index, paper) in Paper.allCases.enumerated() {
+            let item = menu.add(paper.title, #selector(choosePaperFilter), target: self)
+            item.tag = index
+            item.image = NoteWindow.swatch(paper)
+            item.state = paper == self.paper ? .on : .off
+        }
+    }
+
+    /// Filled while notes are left out, so that nobody looks for them in vain.
+    private func updateSortItem() {
+        sortItem.image = NSImage(systemSymbolName: "line.3.horizontal.decrease.circle" + (paper == nil ? "" : ".fill"),
+                                 accessibilityDescription: L("Sort and Filter"))
+    }
+
     // MARK: Search field
 
     func controlTextDidChange(_ notification: Notification) { search(searchItem.searchField.stringValue) }
@@ -279,6 +342,13 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         sectionItem.action = #selector(changeSection)
         sectionItem.selectedIndex = 0
         sectionItem.label = L("Show")
+        sortItem.label = L("Sort and Filter")
+        sortItem.toolTip = L("Sort and Filter")
+        sortItem.isBordered = true
+        sortItem.showsIndicator = false
+        sortItem.menu = NSMenu()
+        sortItem.menu.delegate = self
+        updateSortItem()
         searchItem.searchField.delegate = self
         searchItem.searchField.placeholderString = L("Search")
         let toolbar = NSToolbar(identifier: "Library")
@@ -291,7 +361,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.flexibleSpace, sectionItem.itemIdentifier, .flexibleSpace, .init("new"), searchItem.itemIdentifier]
+        [.flexibleSpace, sectionItem.itemIdentifier, .flexibleSpace, .init("new"), sortItem.itemIdentifier, searchItem.itemIdentifier]
     }
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         toolbarDefaultItemIdentifiers(toolbar)
@@ -300,6 +370,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
                  willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
         if identifier == sectionItem.itemIdentifier { return sectionItem }
         if identifier == searchItem.itemIdentifier { return searchItem }
+        if identifier == sortItem.itemIdentifier { return sortItem }
         let item = NSToolbarItem(itemIdentifier: identifier)
         item.image = NSImage(systemSymbolName: "square.and.pencil", accessibilityDescription: L("New Note"))
         item.label = L("New Note")
@@ -433,7 +504,7 @@ final class NoteCardItem: NSCollectionViewItem {
 @MainActor
 final class NoteCardView: NSView {
     struct Content: Equatable {
-        var title = "", body = RichText(), paper = Paper.yellow, design = TextDesign.system
+        var title = "", body = RichText(), paper = Paper.yellow, picture: String?, design = TextDesign.system
         var footer = "", isOpen = false
         /// When the note reminds of itself, or empty.
         var reminder = ""
@@ -441,6 +512,8 @@ final class NoteCardView: NSView {
 
     var content = Content() { didSet { if content != oldValue { contentChanged() } } }
     var image: (String) -> NSImage? = { _ in nil }
+    var backdrop: (String) -> BackdropImage? = { _ in nil }
+    private var picture: BackdropImage?
     var isSelected = false { didSet { updateColors() } }
     /// VoiceOver presses the card. Says whether that did something.
     var onPress: () -> Bool = { false }
@@ -476,11 +549,14 @@ final class NoteCardView: NSView {
 
     override var isFlipped: Bool { true }
     private var look: NoteLook {
-        NoteLook(paper: content.paper, isDark: effectiveAppearance.isDark, design: content.design, fontSize: 12)
+        var look = NoteLook(paper: content.paper, isDark: effectiveAppearance.isDark, design: content.design, fontSize: 12)
+        look.veil = picture.map(look.tone.veil)
+        return look
     }
 
     private func contentChanged() {
         laidOut = nil
+        picture = content.picture.flatMap(backdrop)
         needsDisplay = true
         updateColors()
         setAccessibilityLabel([content.title, content.footer, content.isOpen ? L("Open on the desktop") : "",
@@ -515,6 +591,7 @@ final class NoteCardView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let look = look
         let ink = look.secondaryInk
+        if let picture, let veil = look.veil { draw(picture.image, look.background.withAlphaComponent(veil)) }
         let width = bounds.width - 2 * Self.inset
         layOutText(look, NSSize(width: width, height: bounds.height - 12 - Self.footerHeight))
         let glyphs = layoutManager.glyphRange(for: container)
@@ -542,6 +619,21 @@ final class NoteCardView: NSView {
                                  width: mark.size.width, height: mark.size.height),
                       from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         }
+    }
+
+    /// As `BackdropView` shows it on the note.
+    private func draw(_ picture: CGImage, _ veil: NSColor) {
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSBezierPath(roundedRect: bounds, xRadius: Metrics.cornerRadius, yRadius: Metrics.cornerRadius).addClip()
+        let natural = NSSize(width: picture.width, height: picture.height)
+        let scale = max(bounds.width / natural.width, bounds.height / natural.height)
+        let size = NSSize(width: natural.width * scale, height: natural.height * scale)
+        NSImage(cgImage: picture, size: size).draw(
+            in: NSRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2, width: size.width, height: size.height),
+            from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        veil.setFill()
+        bounds.fill(using: .sourceOver)
     }
 
     // MARK: Text
@@ -668,5 +760,15 @@ final class LibraryEmptyView: NSStackView {
         icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         self.title.stringValue = title
         self.detail.stringValue = detail
+    }
+}
+
+extension NoteOrder {
+    var title: String {
+        switch self {
+        case .edited: L("Date Edited")
+        case .created: L("Date Created")
+        case .title: L("Title")
+        }
     }
 }

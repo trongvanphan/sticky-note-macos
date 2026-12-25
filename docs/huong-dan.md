@@ -66,6 +66,9 @@ cho phép, để vẫn được nhắc khi ứng dụng đang tắt. Hãy luôn 
 - Kéo ghi chú bằng phần trên cùng. Cạnh tự hít vào ghi chú khác; giữ `⌘` để tắt.
 - Nhấp đúp phần trên cùng để thu gọn thành một dòng (`⌘⇧M`).
 - `⌘1` đến `⌘8` đổi màu giấy. `⌘+` và `⌘-` đổi cỡ chữ.
+- Dùng ảnh của bạn làm nền: nút bảng màu, **Chọn ảnh nền…**. Ảnh tự nhạt đi vừa đủ để chữ luôn dễ đọc.
+- `⌘⌥L` khóa ghi chú: không sửa, không kéo, không xóa nhầm được. Nhấp vào ổ khóa để mở. Đây không phải mật khẩu.
+- Trong Thư viện, nút lọc trên thanh công cụ sắp xếp theo ngày hoặc tiêu đề, và lọc theo màu giấy.
 - Mỗi ghi chú có một lớp: `⌘⌥1` nằm trên màn hình nền, `⌘⌥2` lẫn với các cửa sổ, `⌘⌥3` luôn nổi trên cùng.
 - Biểu tượng trên thanh menu có Sắp xếp gọn, Xếp chồng, và Đưa ghi chú về màn hình này.
 

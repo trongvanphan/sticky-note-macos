@@ -10,6 +10,16 @@ public struct RGB: Equatable, Sendable {
         blue = Double(hex & 0xFF) / 255
     }
 
+    public init(red: Double, green: Double, blue: Double) {
+        (self.red, self.green, self.blue) = (red, green, blue)
+    }
+
+    /// This colour at `alpha` over another one, as the screen mixes them.
+    public func over(_ other: RGB, alpha: Double) -> RGB {
+        func mix(_ a: Double, _ b: Double) -> Double { a * alpha + b * (1 - alpha) }
+        return RGB(red: mix(red, other.red), green: mix(green, other.green), blue: mix(blue, other.blue))
+    }
+
     /// WCAG contrast ratio, 1 to 21.
     public func contrast(with other: RGB) -> Double {
         let (a, b) = (luminance, other.luminance)
@@ -28,6 +38,17 @@ public enum Paper: String, Codable, CaseIterable, Sendable {
 
     public struct Tone: Equatable, Sendable {
         public let background, ink, secondaryInk, highlight: RGB
+
+        /// How much paper has to lie over a picture so that ink is readable everywhere on it (F-28). `darkest` and
+        /// `lightest` hold the lowest and highest value of each channel, so every part of the picture is between them.
+        public func veil(darkest: RGB, lightest: RGB, contrast: Double = 4.5) -> Double {
+            // Less, and the colour of the paper could not be told any more.
+            var alpha = 0.5
+            while alpha < 1, [darkest, lightest].contains(where: { background.over($0, alpha: alpha).contrast(with: ink) < contrast }) {
+                alpha += 0.01
+            }
+            return min(alpha, 1)
+        }
     }
 
     /// Real paper: dark ink on white.

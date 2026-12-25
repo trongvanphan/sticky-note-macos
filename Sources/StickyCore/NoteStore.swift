@@ -118,14 +118,30 @@ public final class NoteStore {
     }
 
     /// Every word of the query must occur; case and accents are ignored (also đ = d). Empty query: all.
-    public func search(_ query: String, deleted: Bool = false) -> [Note] {
+    public func search(_ query: String, deleted: Bool = false, paper: Paper? = nil, order: NoteOrder = .edited) -> [Note] {
         let words = Self.folded(query).split(whereSeparator: \.isWhitespace)
-        let notes = deleted ? deletedNotes : notes
+        let notes = sorted((deleted ? deletedNotes : notes).filter { paper == nil || $0.paper == paper }, by: order)
         if words.isEmpty { return notes }
         return notes.filter { note in
             let text = entries[note.id]?.searchText ?? Self.folded(body(of: note.id).string)
             entries[note.id]?.searchText = text
             return words.allSatisfy { text.contains($0) }
+        }
+    }
+
+    /// `notes` come newest edit first (deleted ones: newest deletion first), and stay so where the order says nothing.
+    private func sorted(_ notes: [Note], by order: NoteOrder) -> [Note] {
+        switch order {
+        case .edited: return notes
+        case .created: return notes.enumerated().sorted { ($1.element.created, $0.offset) < ($0.element.created, $1.offset) }.map(\.element)
+        case .title:
+            let titled = notes.enumerated().map { (offset: $0.offset, note: $0.element, title: ListEditing.title(of: body(of: $0.element.id).string)) }
+            return titled.sorted { a, b in
+                // Notes without words come last, not first.
+                if a.title.isEmpty != b.title.isEmpty { return b.title.isEmpty }
+                let result = a.title.localizedStandardCompare(b.title)
+                return result == .orderedSame ? a.offset < b.offset : result == .orderedAscending
+            }.map(\.note)
         }
     }
 
@@ -135,9 +151,9 @@ public final class NoteStore {
             .replacingOccurrences(of: "đ", with: "d")
     }
 
-    /// Nothing would be lost with it: no text or image now, none on disk, and none earlier.
+    /// Nothing would be lost with it: no text, image or picture now, none on disk, and none earlier.
     private func isWorthless(_ id: UUID) -> Bool {
-        guard body(of: id).isBlank else { return false }
+        guard body(of: id).isBlank, entries[id]?.note.picture == nil else { return false }
         // The text may have gone a moment ago. Saving makes the copy; if that fails, we do not know enough to remove it.
         flush()
         return pending[id] == nil && files.isWorthless(id)
@@ -160,6 +176,7 @@ public final class NoteStore {
             note = Note(
                 created: note.created, modified: note.modified, paper: note.paper, layer: note.layer, frame: note.frame,
                 isOpen: note.isOpen, isCollapsed: note.isCollapsed, isTranslucent: note.isTranslucent,
+                isLocked: note.isLocked, picture: note.picture,
                 fontSize: note.fontSize, deleted: note.deleted, reminder: note.reminder, snoozed: note.snoozed)
         }
         entries[note.id] = Entry(note: note, body: .read(body))
@@ -189,9 +206,9 @@ public final class NoteStore {
     }
 
     /// Saves the current text as a revision first, so this can be undone the same way. Observers get `.body`.
-    /// If that is not possible, `onError` is told and the text stays as it is.
+    /// If that is not possible, `onError` is told and the text stays as it is. The text of a locked note stays too.
     public func restoreRevision(_ revision: Revision.ID, of id: UUID) {
-        guard entries[id] != nil, let old = revisionBody(revision, of: id) else { return }
+        guard entries[id]?.note.isLocked == false, let old = revisionBody(revision, of: id) else { return }
         let current = body(of: id)
         guard old != current else { return }
         flush()
@@ -204,9 +221,9 @@ public final class NoteStore {
     }
 
     /// Closes the note. One without text or image goes to Recently Deleted if it has earlier versions, and is removed for
-    /// good if not (F-08). With a reminder it is kept: it may be no more than "in one hour".
+    /// good if not (F-08). With a reminder it is kept: it may be no more than "in one hour". So is one with a picture.
     public func close(_ id: UUID) {
-        if body(of: id).isBlank, entries[id]?.note.reminder == nil { delete(id) } else { update(id) { $0.isOpen = false } }
+        if body(of: id).isBlank, let note = entries[id]?.note, note.reminder == nil, note.picture == nil { delete(id) } else { update(id) { $0.isOpen = false } }
     }
 
     /// To Recently Deleted. A note that is empty and always was is removed for good.
@@ -254,6 +271,7 @@ public final class NoteStore {
         var used = keptImages
         var texts = ""
         for entry in entries.values {
+            if let picture = entry.note.picture { used.insert(picture) }
             let text: String
             switch entry.body {
             case .unread(let markdown): text = markdown

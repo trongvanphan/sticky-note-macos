@@ -7,6 +7,8 @@ final class NoteHeaderView: NSView {
     let paperButton = HeaderButton(symbol: "paintpalette", label: L("Paper"))
     let layerButton = HeaderButton(symbol: "square.3.layers.3d.bottom.filled", label: L("Layer"))
     let moreButton = HeaderButton(symbol: "ellipsis", label: L("More"))
+    /// Shown only on a locked note, also at rest: it says why typing does nothing. Unlocks.
+    let lockButton = HeaderButton(symbol: "lock.fill", label: L("Unlock"))
     private let label = NSTextField(labelWithString: "")
     let reminderBadge = ReminderBadge()
     private var buttons: [HeaderButton] { [closeButton, paperButton, layerButton, moreButton] }
@@ -32,6 +34,8 @@ final class NoteHeaderView: NSView {
             button.alphaValue = 0
             addSubview(button)
         }
+        lockButton.isHidden = true
+        addSubview(lockButton)
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
@@ -41,9 +45,18 @@ final class NoteHeaderView: NSView {
     func apply(_ look: NoteLook, layer: Layer) {
         label.textColor = look.secondaryInk
         reminderBadge.look = look
-        for button in buttons { button.tint = look.secondaryInk }
+        for button in buttons + [lockButton] { button.tint = look.secondaryInk }
         layerButton.setSymbol(layer.symbol)
         layerButton.setAccessibilityValue(layer.title)
+    }
+
+    var isLocked: Bool {
+        get { !lockButton.isHidden }
+        set {
+            guard newValue != isLocked else { return }
+            lockButton.isHidden = !newValue
+            needsLayout = true
+        }
     }
 
     /// The time of the reminder, or nil without one.
@@ -72,12 +85,14 @@ final class NoteHeaderView: NSView {
         let y = (Metrics.headerHeight - side) / 2
         // The icons, not their larger click areas, line up with the text.
         let edge = Metrics.textInset.width - (side - 11) / 2
-        closeButton.frame = NSRect(x: edge, y: y, width: side, height: side)
+        lockButton.frame = NSRect(x: edge, y: y, width: side, height: side)
+        // The lock stays where it is when the controls come and go.
+        closeButton.frame = NSRect(x: isLocked ? edge + side : edge, y: y, width: side, height: side)
         for (index, button) in [moreButton, layerButton, paperButton].enumerated() {
             button.frame = NSRect(x: bounds.width - edge - side * CGFloat(index + 1), y: y, width: side, height: side)
         }
         // Centred on the note, so that it stays where it is when the controls come and go.
-        let taken = showsControls ? bounds.width - paperButton.frame.minX + 4 : Metrics.textInset.width
+        let taken = showsControls ? bounds.width - paperButton.frame.minX + 4 : isLocked ? lockButton.frame.maxX + 2 : Metrics.textInset.width
         let width = max(0, bounds.width - 2 * taken)
         let height = label.intrinsicContentSize.height
         label.isHidden = width < 24
@@ -87,7 +102,7 @@ final class NoteHeaderView: NSView {
 
     /// Count or title, and the bell beside it. Together they stay in the middle as long as the controls leave them there.
     private func layOutReminder() {
-        let left = showsControls ? closeButton.frame.maxX + 2 : Metrics.textInset.width - ReminderBadge.padding
+        let left = showsControls ? closeButton.frame.maxX + 2 : isLocked ? lockButton.frame.maxX + 2 : Metrics.textInset.width - ReminderBadge.padding
         let right = showsControls ? paperButton.frame.minX - 2 : bounds.width - Metrics.textInset.width + ReminderBadge.padding
         let room = right - left, words = text.isEmpty ? 0 : ceil(label.intrinsicContentSize.width) + 4, gap: CGFloat = 1
         // A title can be cut, a count has to be whole; 48 is enough to know a title by.

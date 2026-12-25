@@ -157,6 +157,12 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         onChange?()
     }
 
+    /// Everything that changes the text asks here. AppKit does not promise that for a text that is not editable, and a locked
+    /// note must stay as it is.
+    override func shouldChangeText(inRanges ranges: [NSValue], replacementStrings: [String]?) -> Bool {
+        isEditable && super.shouldChangeText(inRanges: ranges, replacementStrings: replacementStrings)
+    }
+
     /// Accepts what an input method has on the line, before a command changes the text.
     func commitComposition() {
         guard hasMarkedText() else { return }
@@ -415,6 +421,7 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     override var acceptableDragTypes: [NSPasteboard.PasteboardType] { PasteReader.types }
 
     override func readSelection(from pasteboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+        guard isEditable else { return false }
         commitComposition()
         if selectedRange().length > 0, let words = pasteboard.string(forType: .string), let link = WebAddress.only(in: words) {
             let selection = (string as NSString).substring(with: selectedRange())

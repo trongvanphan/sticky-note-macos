@@ -10,6 +10,8 @@ Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
   for each note. `⌃⌥S` brings every note to the front for a look and sends them back.
 - **A new note from anywhere.** `⌃⌥N`, write, done. The app you were in stays in front.
 - **Checklists, lists, bold, highlight, links, images.** Type `[] ` for a checklist and `- ` for bullets.
+- **Your picture on the paper.** Any photo as the background, toned down just enough that the text stays readable.
+- **Lock a note** you only want to read, so that nothing moves or changes it by accident.
 - **Reminders in plain words.** Write "remind me tomorrow at 9" or "nhắc tôi 9h tối mai". Lunar dates work too:
   `rằm`, `mùng 1`, `mùng 5 Tết`.
 - **Made for Vietnamese and English.** Nothing rewrites what an input method types, and accents are never cut off.
@@ -55,6 +57,7 @@ Privacy & Security, and choose Open Anyway. Do that only for a copy from a sourc
 | `⌃⌥L` | Library, anywhere | `⌘↩` | Tick the line |
 | `⌘⇧R` | Remind me | `⌘1` to `⌘8` | Paper |
 | `⌘W` | Close; the note stays in the Library | `⌘⌥1`, `2`, `3` | Desktop, normal, floating |
+| `⌘⌥L` | Lock or unlock | | |
 | `⌘⇧M` | Collapse | `⌘+`, `⌘-` | Text size |
 
 The three global shortcuts can be changed in Settings. All keys: [`interaction.md`](context/03-design/interaction.md).

@@ -22,6 +22,10 @@ public struct Note: Identifiable, Equatable, Sendable {
     public var isOpen: Bool
     public var isCollapsed: Bool
     public var isTranslucent: Bool
+    /// Its text and place stay as they are until it is unlocked (F-29). A guard against accidents, not a secret.
+    public var isLocked: Bool
+    /// File name in `attachments/` of the picture on the paper (F-28).
+    public var picture: String?
     public var fontSize: CGFloat
     /// When the note was moved to Recently Deleted.
     public var deleted: Date?
@@ -33,6 +37,7 @@ public struct Note: Identifiable, Equatable, Sendable {
         id: UUID = UUID(), created: Date = Date(), modified: Date? = nil, paper: Paper = .yellow,
         layer: Layer = .desktop, frame: CGRect = CGRect(origin: .zero, size: Note.defaultSize),
         isOpen: Bool = true, isCollapsed: Bool = false, isTranslucent: Bool = false,
+        isLocked: Bool = false, picture: String? = nil,
         fontSize: CGFloat = Note.defaultFontSize, deleted: Date? = nil,
         reminder: Reminder? = nil, snoozed: Date? = nil
     ) {
@@ -45,6 +50,8 @@ public struct Note: Identifiable, Equatable, Sendable {
         self.isOpen = isOpen
         self.isCollapsed = isCollapsed
         self.isTranslucent = isTranslucent
+        self.isLocked = isLocked
+        self.picture = picture
         self.fontSize = fontSize
         self.deleted = deleted
         self.reminder = reminder
@@ -53,4 +60,9 @@ public struct Note: Identifiable, Equatable, Sendable {
 
     /// When the note asks for attention next, or has asked and got no answer. A deleted note never does.
     public var remindsAt: Date? { deleted == nil ? reminder.map { snoozed ?? $0.due } : nil }
+}
+
+/// How the Library sorts notes (F-30).
+public enum NoteOrder: String, CaseIterable, Sendable {
+    case edited, created, title
 }

@@ -50,5 +50,6 @@ MainActor.assumeIsolated {
         }
     }
     Reminders.draw(in: scene)
+    Backgrounds.draw(in: scene)
     scene.save("hero", size: CGSize(width: 1120, height: 660), dark: false, Hero.draw)
 }

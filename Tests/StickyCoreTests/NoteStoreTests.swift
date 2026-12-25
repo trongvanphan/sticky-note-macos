@@ -57,7 +57,7 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         let note = Note(
             created: date(1000), modified: date(2000.25), paper: .mint, layer: .floating,
             frame: CGRect(x: -300.5, y: 40, width: 300, height: 200), isOpen: false, isCollapsed: true,
-            isTranslucent: true, fontSize: 18, deleted: date(3000))
+            isTranslucent: true, isLocked: true, picture: "a.png", fontSize: 18, deleted: date(3000))
         let body = RichText("Đi chợ 🧺\n☐ sữa", spans: [.init(range: NSRange(location: 0, length: 6), style: .bold)])
         var store: NoteStore? = try home.open()
         store?.create(note, body: body)
@@ -78,7 +78,7 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         #expect(home.text(note.id) == "- [x] sữa")
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: home.file(note.id, "json"))) as? NSDictionary
         #expect(json == [
-            "version": 1, "id": note.id.uuidString, "created": "1970-01-01T00:00:00.000Z",
+            "version": 2, "id": note.id.uuidString, "created": "1970-01-01T00:00:00.000Z",
             "modified": "1970-01-01T00:00:00.000Z", "paper": "yellow", "layer": "desktop",
             "frame": ["x": 1, "y": 2, "width": 260, "height": 240], "isOpen": true, "isCollapsed": false,
             "isTranslucent": false, "fontSize": 14, "deleted": NSNull(),
@@ -749,5 +749,98 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         #expect(text("Mất.md") == "Mất ![](attachments/missing.png)")
         #expect(try Data(contentsOf: target.attachments.appendingPathComponent(name)) == png)
         #expect(names(in: target.attachments) == [name])
+    }
+}
+
+/// F-28, F-29, F-30.
+@MainActor @Suite struct PicturesLocksAndOrder {
+    private let home = Home()
+
+    @Test func aPictureOnAnyNoteIsKeptAndAReplacedOneGoesToTheTrash() throws {
+        var (old, new, deleted) = ("", "", "")
+        do {
+            let store = try home.open()
+            (old, new, deleted) = (try store.addImage(png), try store.addImage(png), try store.addImage(png))
+            let id = store.create(Note(picture: old), body: RichText("a")).id
+            store.create(Note(picture: deleted, deleted: Date()), body: RichText("b"))
+            store.update(id) { $0.picture = new }
+            store.flush()
+        }
+        try home.open().removeExpired()
+        #expect(names(in: home.attachments) == [new, deleted])
+        #expect(names(in: home.trash) == [old])
+    }
+
+    @Test func noPictureGoesWhileAStateCannotBeRead() throws {
+        var picture = ""
+        do {
+            let store = try home.open()
+            picture = try store.addImage(png)
+            let id = store.create(Note(picture: picture), body: RichText("a")).id
+            store.flush()
+            try home.put("{ damaged", "\(id.uuidString).json")
+        }
+        let store = try home.open()
+        store.removeExpired()
+        #expect(names(in: home.attachments) == [picture])
+        #expect(store.unreadableFiles.isEmpty)
+    }
+
+    @Test func aPictureNameNeverLeadsOutOfTheFolder() throws {
+        let id = UUID()
+        try home.put("a", "\(id.uuidString).md")
+        try home.put(#"{"version": 2, "picture": "../notes/x.png", "isLocked": "yes"}"#, "\(id.uuidString).json")
+        let note = try #require(try home.open()[id])
+        #expect(note.picture == nil)
+        #expect(!note.isLocked)
+    }
+
+    @Test func aNoteWithOnlyAPictureIsNotEmpty() throws {
+        let store = try home.open()
+        let id = store.create(Note(picture: "a.png")).id
+        store.close(id)
+        #expect(store[id]?.isOpen == false)
+        #expect(store[id]?.deleted == nil)
+        store.delete(id)
+        #expect(store[id]?.deleted != nil)
+    }
+
+    @Test func aCopyWithAnotherIdKeepsPictureAndLock() throws {
+        let store = try home.open()
+        let note = store.create(Note(isLocked: true, picture: "a.png"))
+        let copy = store.create(note)
+        #expect(copy.id != note.id)
+        #expect(copy.isLocked)
+        #expect(copy.picture == "a.png")
+    }
+
+    @Test func aLockedNoteKeepsItsTextWhenAVersionIsRestored() throws {
+        let store = try home.open()
+        let id = store.create(Note(), body: RichText("một đoạn văn dài hơn bốn mươi ký tự để được giữ lại")).id
+        store.flush()
+        store.setBody(RichText("mới"), of: id)
+        store.flush()
+        let version = try #require(store.revisions(of: id).first?.id)
+        store.update(id) { $0.isLocked = true }
+        store.restoreRevision(version, of: id)
+        #expect(store.body(of: id).string == "mới")
+        store.update(id) { $0.isLocked = false }
+        store.restoreRevision(version, of: id)
+        #expect(store.body(of: id).string != "mới")
+    }
+
+    @Test func notesAreSortedAndNarrowedByPaper() throws {
+        let store = try home.open()
+        for (title, created, modified, paper) in [("Đi chợ", 3, 10, Paper.sky), ("ăn sáng", 1, 30, .pink), ("", 4, 40, .sky), ("Bánh 10", 2, 20, .sky), ("Bánh 9", 5, 5, .mint)] {
+            store.create(Note(created: date(Double(created)), modified: date(Double(modified)), paper: paper), body: RichText(title))
+        }
+        func titles(_ order: NoteOrder, _ paper: Paper? = nil, _ query: String = "") -> [String] {
+            store.search(query, paper: paper, order: order).map { store.body(of: $0.id).string }
+        }
+        #expect(titles(.edited) == ["", "ăn sáng", "Bánh 10", "Đi chợ", "Bánh 9"])
+        #expect(titles(.created) == ["Bánh 9", "", "Đi chợ", "Bánh 10", "ăn sáng"])
+        #expect(titles(.title) == ["ăn sáng", "Bánh 9", "Bánh 10", "Đi chợ", ""])
+        #expect(titles(.title, .sky) == ["Bánh 10", "Đi chợ", ""])
+        #expect(titles(.edited, .sky, "banh") == ["Bánh 10"])
     }
 }

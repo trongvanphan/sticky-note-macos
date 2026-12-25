@@ -7,7 +7,7 @@ import StickyCore
 public enum Pictures {
     /// The Library with the notes of `store`. `selected` counts from the first card.
     public static func library(store: NoteStore, showsDeleted: Bool = false, query: String = "", selected: [Int] = [],
-                               size: NSSize = NSSize(width: 780, height: 560), dark: Bool) -> NSBitmapImageRep? {
+                               size: NSSize = NSSize(width: 880, height: 560), dark: Bool) -> NSBitmapImageRep? {
         library(store: store, showsDeleted: showsDeleted, query: query, selected: selected, size: size, dark: dark, reminders: ReminderSystem())
     }
 

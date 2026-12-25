@@ -19,8 +19,8 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
     var isPresented = false
     /// Ordered in, by the controller.
     var isShown = false
-    /// The window follows the store for these two; it is not moved again while they stay the same.
-    private var placed: (home: CGRect, isCollapsed: Bool)?
+    /// The window follows the store for these; it is not moved again while they stay the same.
+    private var placed: (home: CGRect, isCollapsed: Bool, isLocked: Bool)?
     private var isSaving = false
     private var drag: (mouse: NSPoint, origin: NSPoint, hasMoved: Bool)?
 
@@ -96,11 +96,14 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
     /// Draws the note as the store has it now.
     func refresh(animated: Bool = false) {
         guard let note, let controller else { return }
+        noteView.backdrop.show(note.picture.map(store.imageURL))
+        noteView.header.isLocked = note.isLocked
+        if textView.isEditable == note.isLocked { textView.isEditable = !note.isLocked }
         noteView.apply(NoteLook(
             paper: note.paper, isDark: noteView.effectiveAppearance.isDark, isTranslucent: note.isTranslucent,
             design: controller.preferences.textDesign, fontSize: note.fontSize), layer: note.layer)
         updateLevel()
-        if placed?.home != note.frame || placed?.isCollapsed != note.isCollapsed {
+        if placed?.home != note.frame || placed?.isCollapsed != note.isCollapsed || placed?.isLocked != note.isLocked {
             place(animated: animated || placed.map { $0.isCollapsed != note.isCollapsed } ?? false)
         }
         reminders.refresh()
@@ -136,12 +139,14 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
     func place(animated: Bool = false) {
         guard let note, let controller else { return }
         let wasCollapsed = placed?.isCollapsed
-        placed = (note.frame, note.isCollapsed)
+        placed = (note.frame, note.isCollapsed, note.isLocked)
         let whole = Placement.place(note.frame, on: controller.desktop.screens())
         let height = note.isCollapsed ? Metrics.headerHeight : whole.height
         let target = CGRect(x: whole.minX, y: whole.maxY - height, width: whole.width, height: height)
         minSize = NSSize(width: Metrics.minimumSize.width, height: note.isCollapsed ? height : Metrics.minimumSize.height)
         maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: note.isCollapsed ? height : .greatestFiniteMagnitude)
+        // The edges of a locked note cannot be dragged.
+        if note.isLocked { (minSize, maxSize) = (target.size, target.size) }
         noteView.isCollapsed = note.isCollapsed
         noteView.scrollView.isHidden = false
 
@@ -260,7 +265,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
 // MARK: - Moving
 
 extension NoteWindow: NoteMover {
-    func beginMove(at mouse: NSPoint) { drag = (mouse, frame.origin, false) }
+    func beginMove(at mouse: NSPoint) { if note?.isLocked == false { drag = (mouse, frame.origin, false) } }
 
     func move(to mouse: NSPoint, snaps: Bool) {
         guard var drag, let controller else { return }
@@ -312,7 +317,15 @@ extension NoteWindow: NoteActions {
         guard Layer.allCases.indices.contains(sender.tag) else { return }
         store.update(id) { $0.layer = Layer.allCases[sender.tag] }
     }
+    func choosePicture(_ sender: Any?) { PicturePanel.ask(for: id, in: store) }
+    func removePicture(_ sender: Any?) { store.update(id) { $0.picture = nil } }
     func toggleTranslucent(_ sender: Any?) { store.update(id) { $0.isTranslucent.toggle() } }
+    func toggleLocked(_ sender: Any?) {
+        drag = nil
+        // What an input method still has on the line belongs to the text that is locked.
+        textView.commitComposition()
+        store.update(id) { $0.isLocked.toggle() }
+    }
     func toggleCollapsed(_ sender: Any?) {
         drag = nil
         textView.commitComposition()
@@ -325,6 +338,8 @@ extension NoteWindow: NoteActions {
         store.close(id)
     }
     func deleteNote(_ sender: Any?) {
+        // Command-Delete comes here without asking the menu.
+        guard note?.isLocked == false else { return NSSound.beep() }
         textView.commitComposition()
         store.delete(id)
     }
@@ -338,10 +353,17 @@ extension NoteWindow: NoteActions {
                            design: textView.look.design) { store.imageURL($0) }
     }
 
+    private static let refusedWhenLocked: Set<Selector> = [
+        #selector(toggleBold), #selector(toggleItalic), #selector(toggleUnderline), #selector(toggleStrikethrough),
+        #selector(toggleHighlight), #selector(toggleBullets), #selector(toggleChecklist), #selector(toggleDone),
+        #selector(deleteNote), Selector(("undo:")), Selector(("redo:")),
+    ]
+
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard let note else { return false }
         func tick(_ on: Bool) { item.state = on ? .on : .off }
         let line = textView.currentLine.kind
+        if note.isLocked, let action = item.action, Self.refusedWhenLocked.contains(action) { return false }
         switch item.action {
         case #selector(toggleBold): tick(textView.currentStyle.contains(.bold))
         case #selector(toggleItalic): tick(textView.currentStyle.contains(.italic))
@@ -358,7 +380,14 @@ extension NoteWindow: NoteActions {
         case #selector(choosePaper): tick(Paper.allCases.firstIndex(of: note.paper) == item.tag); return true
         case #selector(chooseLayer): tick(Layer.allCases.firstIndex(of: note.layer) == item.tag); return true
         case #selector(printNote), #selector(exportNoteAsPDF): return !textView.string.isEmpty
-        case #selector(toggleTranslucent): tick(note.isTranslucent); return true
+        case #selector(choosePicture): return true
+        case #selector(removePicture): return note.picture != nil
+        case #selector(toggleTranslucent):
+            tick(note.isTranslucent)
+            // A picture is never see-through.
+            return note.picture == nil
+        case #selector(toggleLocked): tick(note.isLocked); return true
+        case #selector(deleteNote): return true
         case #selector(toggleCollapsed): tick(note.isCollapsed); return true
         case #selector(remindMe): return true
         case #selector(finishReminder), #selector(snoozeReminder): return reminders.isDue

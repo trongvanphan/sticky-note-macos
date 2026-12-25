@@ -25,6 +25,8 @@ final class EarlierVersionsMenu: NSMenu, NSMenuDelegate {
             let start = words.count > 40 ? words.prefix(40) + "…" : words.isEmpty ? L("Image") : words
             let item = add("\(LibraryWindowController.date(version.date))  \(start)", #selector(NotesController.restoreVersion), target: notes)
             item.representedObject = Version(id: version.id, note: id)
+            // Without an action it can be read, not chosen.
+            if notes.store[id]?.isLocked == true { item.action = nil }
         }
         if items.isEmpty { addNothing() }
     }
@@ -49,7 +51,7 @@ final class EarlierVersionsMenu: NSMenu, NSMenuDelegate {
 
 extension NotesController {
     @objc func restoreVersion(_ sender: NSMenuItem) {
-        guard let (version, id) = EarlierVersionsMenu.choice(sender) else { return }
+        guard let (version, id) = EarlierVersionsMenu.choice(sender), store[id]?.isLocked == false else { return }
         // Before the store changes the text: a word that is still being composed is part of what gets kept.
         window(for: id)?.textView.commitComposition()
         // Read first: with 20 versions, keeping the current text removes the oldest, which may be this one.

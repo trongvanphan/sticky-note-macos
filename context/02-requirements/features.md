@@ -10,9 +10,9 @@ Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen
 | F-03 | Move, snap, resize | Drag by the header. Edges snap to other notes and the screen within 8 pt; holding Command turns that off. Smallest size 160 x 90. | T A |
 | F-04 | Displays | A note whose display is gone moves onto one that exists. When the display returns, so does the note. | T |
 | F-05 | Collapse | Double-click the header, or Command-Shift-M. Only the header stays, with the title. | T A |
-| F-06 | Paper | Eight papers, each with a light and a dark version that follow the system. Ink contrast is at least 7:1. | T A |
+| F-06 | Paper | Eight papers, each with a light and a dark version that follow the system. Ink contrast is at least 7:1; on a picture (F-28) 4.5:1. | T A |
 | F-07 | Translucent | Per note. The paper becomes see-through, the text does not. | A |
-| F-08 | Close, delete | Closing keeps the note in the Library. Closing an empty note removes it, unless it has earlier versions (F-23), its file has text from another program, or a copy of its text failed: then it goes to Recently Deleted. One with a reminder is only closed. Delete moves it to Recently Deleted; after 30 days it is removed. If another program changed its file after the deletion, it stays another 30 days. A text that another program wrote while the app runs goes to the Trash when its note is removed. | T |
+| F-08 | Close, delete | Closing keeps the note in the Library. Closing an empty note removes it, unless it has earlier versions (F-23), its file has text from another program, or a copy of its text failed: then it goes to Recently Deleted. One with a reminder or a picture is only closed. Delete moves it to Recently Deleted; after 30 days it is removed. If another program changed its file after the deletion, it stays another 30 days. A text that another program wrote while the app runs goes to the Trash when its note is removed. | T |
 
 ## Writing
 | Id | Feature | Acceptance | Check |
@@ -49,5 +49,17 @@ Chosen from `../00-product/research-2026-12.md` for the people the app is offere
 | F-27 | Gather | "Bring Notes to This Screen" moves every open note onto the screen with the pointer, tidied | T |
 
 Considered and left for later: a note that shows only with a chosen app, links between notes, calculations, Shortcuts
-actions (they need Xcode to build), sync. Left out: AI, currency, link previews, locking (the files are readable), rating
+actions (they need Xcode to build), sync. Left out: AI, currency, link previews, a password for notes (the files are readable; F-29 is only a guard against accidents), rating
 requests, an updater (there is no network code).
+
+# Features of version 1.2
+
+Chosen from `../00-product/research-2026-12-b.md`.
+
+| Id | Feature | Acceptance | Check |
+|---|---|---|---|
+| F-28 | Picture on the paper | ADR 0008. "Choose Picture…" in the paper menu takes any image macOS can read. It fills the note, also after resizing, and shows on the card in the Library. Text is readable on every picture, light and dark. "Remove Picture" brings the plain paper back. A file that is no image changes nothing and says so. | T A |
+| F-29 | Lock | Command-Option-L. Text, checkboxes, place and size stay as they are, and the note cannot be deleted from itself. A lock in the header shows it at rest; clicking it unlocks. Copying, searching, scrolling, collapsing, closing, look and reminders work. Tidy Up goes around locked notes, Stack leaves them out, "Bring Notes to This Screen" takes them along. | T A |
+| F-30 | Order in the Library | One toolbar menu: by date edited, date created or title, and only the notes on one paper. The order is remembered; the paper is not, and the icon is filled while notes are left out. | T A |
+
+Considered and left for later: patterned paper, a note that shows only with a chosen app.

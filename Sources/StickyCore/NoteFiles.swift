@@ -79,6 +79,8 @@ final class NoteFiles: Sendable {
                 let fallback = Note(id: id, created: dates[.creationDate] as? Date ?? modified, modified: modified)
                 // No state, or state that cannot be read, is the same: the body counts, the rest has defaults.
                 let state = try? Data(contentsOf: url(id, "json"))
+                // Damaged: it may have named a picture, which must not go to the Trash as unused.
+                if let state, (try? JSONSerialization.jsonObject(with: state)) as? [String: Any] == nil { loaded.isComplete = false }
                 histories[id] = BodyHistory(read: data)
                 loaded.notes.append((state.map { Note(stateFile: $0, fallback: fallback) } ?? fallback, markdown))
             } catch {
@@ -294,6 +296,8 @@ extension Note {
         isOpen = json["isOpen"] as? Bool ?? isOpen
         isCollapsed = json["isCollapsed"] as? Bool ?? isCollapsed
         isTranslucent = json["isTranslucent"] as? Bool ?? isTranslucent
+        isLocked = json["isLocked"] as? Bool ?? isLocked
+        picture = (json["picture"] as? String).flatMap { Markdown.isAttachmentName($0) ? $0 : nil }
         if let size = json["fontSize"] as? Double {
             fontSize = min(max(size, Self.fontSizes.lowerBound), Self.fontSizes.upperBound)
         }
@@ -314,7 +318,7 @@ extension Note {
         // JSON has no infinity, and JSONSerialization would stop the app for one.
         let frame = frame.isUsable ? frame : CGRect(origin: .zero, size: Self.defaultSize)
         var json: [String: Any] = [
-            "version": 1, "id": id.uuidString, "created": created.formatted(Self.dateFormat),
+            "version": 2, "id": id.uuidString, "created": created.formatted(Self.dateFormat),
             "modified": modified.formatted(Self.dateFormat), "paper": paper.rawValue, "layer": layer.rawValue,
             "frame": [
                 "x": Double(frame.origin.x), "y": Double(frame.origin.y),
@@ -324,6 +328,8 @@ extension Note {
             "fontSize": fontSize.isFinite ? Double(fontSize) : Double(Self.defaultFontSize),
             "deleted": deleted.map { $0.formatted(Self.dateFormat) } ?? NSNull(),
         ]
+        if isLocked { json["isLocked"] = true }
+        json["picture"] = picture
         if let reminder {
             json["reminder"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(reminder))
             json["snoozed"] = snoozed?.formatted(Self.dateFormat)

@@ -34,6 +34,10 @@ final class Preferences {
         get { defaults.string(forKey: "textDesign").flatMap(TextDesign.init) ?? .system }
         set { set(newValue.rawValue, "textDesign") }
     }
+    var libraryOrder: NoteOrder {
+        get { defaults.string(forKey: "libraryOrder").flatMap(NoteOrder.init) ?? .edited }
+        set { set(newValue.rawValue, "libraryOrder") }
+    }
     /// `nil` when the user cleared it. Defaults: Control-Option-N, S, L.
     func shortcut(for action: GlobalAction) -> Shortcut? {
         guard let data = defaults.data(forKey: "shortcut." + action.rawValue) else { return action.defaultShortcut }

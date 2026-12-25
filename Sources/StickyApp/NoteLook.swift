@@ -6,6 +6,8 @@ struct NoteLook: Equatable {
     var paper: Paper = .yellow
     var isDark = false
     var isTranslucent = false
+    /// How much paper lies over the picture of the note; `nil` without one (F-28).
+    var veil: CGFloat?
     /// On a printer's paper instead of the note's own.
     var isPrinted = false
     var design: TextDesign = .system
@@ -13,7 +15,8 @@ struct NoteLook: Equatable {
 
     var tone: Paper.Tone { isPrinted ? Paper.printed : paper.tone(dark: isDark) }
     var ink: NSColor { NSColor(tone.ink) }
-    var secondaryInk: NSColor { NSColor(tone.secondaryInk) }
+    /// The veil leaves no room for a paler ink.
+    var secondaryInk: NSColor { veil == nil ? NSColor(tone.secondaryInk) : ink }
     var background: NSColor { NSColor(tone.background) }
     var highlight: NSColor { NSColor(tone.highlight) }
 

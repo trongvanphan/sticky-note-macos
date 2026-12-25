@@ -49,7 +49,10 @@ extension NSAppearance {
     func choosePaper(_ sender: NSMenuItem)
     /// `tag` is the index in `Layer.allCases`.
     func chooseLayer(_ sender: NSMenuItem)
+    func choosePicture(_ sender: Any?)
+    func removePicture(_ sender: Any?)
     func toggleTranslucent(_ sender: Any?)
+    func toggleLocked(_ sender: Any?)
     func toggleCollapsed(_ sender: Any?)
     func remindMe(_ sender: Any?)
     /// Answers to a reminder that is due. `tag` is the index in `Snooze.allCases`.

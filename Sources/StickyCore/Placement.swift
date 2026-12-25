@@ -72,34 +72,51 @@ public enum Placement {
     }
 
     /// Columns from the top right, `gap` apart, in the given order, never overlapping while there is room.
+    /// `others` stay where they are, and the columns go around them.
     /// When the screen is full, the rest goes over the others, stepped from the centre as new notes are.
-    public static func tidy(_ sizes: [CGSize], on screen: CGRect) -> [CGRect] {
+    public static func tidy(_ sizes: [CGSize], on screen: CGRect, avoiding others: [CGRect] = []) -> [CGRect] {
         struct Column { var right, width, bottom: CGFloat }
         let area = screen.insetBy(dx: gap, dy: gap)
         var columns: [Column] = []
         var frames: [CGRect] = []
-        for size in sizes.map({ fit($0, in: area) }) {
-            func fits(_ column: Column, width: CGFloat) -> Bool {
-                column.bottom - size.height >= area.minY && column.right - width >= area.minX
+        /// The highest free place in a column, below what is in it.
+        func place(_ size: CGSize, in column: Column) -> CGRect? {
+            var frame = CGRect(x: column.right - size.width, y: column.bottom - size.height, width: size.width, height: size.height)
+            while frame.minX >= area.minX, frame.minY >= area.minY {
+                // Exactly `gap` apart is far enough.
+                let room = frame.insetBy(dx: 0.5 - gap, dy: 0.5 - gap)
+                guard let other = others.first(where: room.intersects) else { return frame }
+                frame.origin.y = other.minY - gap - size.height
             }
-            let next = Column(right: columns.last.map { $0.right - $0.width - gap } ?? area.maxX, width: 0, bottom: area.maxY)
-            let index: Int
-            if let last = columns.last, fits(last, width: size.width) {
-                index = columns.count - 1
-            } else if fits(next, width: size.width) {
-                columns.append(next)
-                index = columns.count - 1
-            } else if let earlier = columns.firstIndex(where: { $0.width >= size.width && fits($0, width: size.width) }) {
-                index = earlier
-            } else {
-                frames.append(newFrame(size: size, on: area, avoiding: frames))
+            return nil
+        }
+        for size in sizes.map({ fit($0, in: area) }) {
+            var found: (index: Int, frame: CGRect)?
+            if let last = columns.last { found = place(size, in: last).map { (columns.count - 1, $0) } }
+            var right = columns.last.map { $0.right - $0.width - gap } ?? area.maxX
+            while found == nil, right - size.width >= area.minX {
+                let next = Column(right: right, width: 0, bottom: area.maxY)
+                if let frame = place(size, in: next) {
+                    columns.append(next)
+                    found = (columns.count - 1, frame)
+                }
+                // Something fills this column from top to bottom: go on at its left side.
+                guard let edge = others.map({ $0.minX - gap }).filter({ $0 < right }).max() else { break }
+                right = edge
+            }
+            if found == nil {
+                for (index, column) in columns.enumerated() where column.width >= size.width {
+                    found = place(size, in: column).map { (index, $0) }
+                    if found != nil { break }
+                }
+            }
+            guard let (index, frame) = found else {
+                frames.append(newFrame(size: size, on: area, avoiding: frames + others))
                 continue
             }
-            let column = columns[index]
-            frames.append(CGRect(
-                x: column.right - size.width, y: column.bottom - size.height, width: size.width, height: size.height))
-            columns[index].width = max(column.width, size.width)
-            columns[index].bottom -= size.height + gap
+            frames.append(frame)
+            columns[index].width = max(columns[index].width, size.width)
+            columns[index].bottom = frame.minY - gap
         }
         return frames
     }

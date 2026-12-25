@@ -136,6 +136,7 @@ enum MainMenu {
         menu.add(L("Remove Reminder"), #selector(NoteActions.removeReminder))
         menu.addItem(.separator())
         menu.add(L("Translucent"), #selector(NoteActions.toggleTranslucent), "t", [.command, .option])
+        menu.add(L("Locked"), #selector(NoteActions.toggleLocked), "l", [.command, .option])
         menu.add(L("Collapse"), #selector(NoteActions.toggleCollapsed), "m", [.command, .shift])
         menu.addItem(.separator())
         menu.add(EarlierVersionsMenu {
@@ -151,6 +152,9 @@ enum MainMenu {
             item.tag = index
             item.image = NoteWindow.swatch(paper)
         }
+        menu.addItem(.separator())
+        menu.add(L("Choose Picture…"), #selector(NoteActions.choosePicture))
+        menu.add(L("Remove Picture"), #selector(NoteActions.removePicture))
         return menu
     }
 

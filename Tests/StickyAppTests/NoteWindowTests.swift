@@ -179,7 +179,7 @@ import Testing
 
     @Test func menusShowAndChangeTheState() throws {
         let window = try desk.note("☑ a")
-        let papers = window.paperMenu().items
+        let papers = window.paperMenu().items.filter { $0.action == #selector(NoteWindow.choosePaper) }
         #expect(papers.count == 8)
         #expect(window.validateMenuItem(papers[0]) && papers[0].state == .on)
         window.choosePaper(papers[4])

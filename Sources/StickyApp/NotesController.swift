@@ -161,18 +161,21 @@ final class NotesController {
     }
 
     /// Newest note first, by creation: tidying again after some writing leaves every note where it is.
-    func tidyUp() { arrange(newestFirst, Placement.tidy) }
+    func tidyUp() {
+        let locked = store.notes.filter(\.isLocked).compactMap { windows[$0.id]?.frame }
+        arrange(newestFirst.filter { !$0.isLocked }) { Placement.tidy($0, on: $1, avoiding: locked) }
+    }
 
-    /// Every open note, wherever it is, in columns on the screen with the pointer (F-27).
-    func gather() { arrange(newestFirst, Placement.tidy, on: screen(at: desktop.pointer())) }
+    /// Every open note, also a locked one, wherever it is, in columns on the screen with the pointer (F-27).
+    func gather() { arrange(newestFirst, on: screen(at: desktop.pointer())) { Placement.tidy($0, on: $1) } }
 
     private var newestFirst: [Note] { store.notes.sorted { ($0.created, $0.id.uuidString) > ($1.created, $1.id.uuidString) } }
 
     /// Newest edit on top.
-    func stack() { arrange(store.notes, Placement.stack) }
+    func stack() { arrange(store.notes.filter { !$0.isLocked }) { Placement.stack($0, on: $1) } }
 
     /// Each note stays on its screen unless there is a `target` for all.
-    private func arrange(_ notes: [Note], _ layOut: ([CGSize], CGRect) -> [CGRect], on target: CGRect? = nil) {
+    private func arrange(_ notes: [Note], on target: CGRect? = nil, _ layOut: ([CGSize], CGRect) -> [CGRect]) {
         showAll()
         animatesPlacing = true
         defer { animatesPlacing = false }

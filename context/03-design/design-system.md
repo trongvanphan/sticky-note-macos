@@ -10,6 +10,9 @@ Eight, by name: yellow, peach, pink, lilac, sky, mint, sand, graphite. Values li
 
 Printed notes use `Paper.printed`: nearly black on white, with a paler highlight.
 
+A picture (F-28) lies under the paper, which covers it as far as reading needs: at least half, more on a strong photo. All
+of the note is then in full ink. No other effect: no blur, frame or shadow around the text.
+
 ## Type
 System font, 14 pt by default (11 to 28). Line spacing 1.15. The first line gets no special size: a note is not a
 document. Header title 11 pt medium.
@@ -28,6 +31,8 @@ document. Header title 11 pt medium.
 At rest, an open note shows only paper and text; if it has a checklist, the count (`2/5`) stays. With the pointer over the
 note, or focus in it, the controls fade in: close on the left; paper, layer and more on the right. A collapsed note
 shows its title. Icons are SF Symbols, 11 pt, in secondary ink.
+
+A locked note has a closed lock at the left end, in line with the text, also at rest. The close button stands beside it.
 
 A reminder adds a bell and its time beside the count or the title: `21:00` today, `Sat 21:00` within a week, else `26/12`.
 When there is no room, first the time goes, then the title. The bell is filled, in full ink, while the reminder is due.

@@ -55,7 +55,7 @@ public enum Markdown {
     }
 
     /// A name that stays inside the attachments folder.
-    fileprivate static func isAttachmentName(_ name: String) -> Bool {
+    static func isAttachmentName(_ name: String) -> Bool {
         !name.isEmpty && name != "." && name != ".." && !name.utf16.contains { $0 == Unit.slash || Unit.isControl($0) }
     }
 }

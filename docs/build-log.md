@@ -5,6 +5,13 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **Patterned paper was left out of 1.2.** Lines have to sit under the lines of the text and scroll with them, which means
+  changing the drawing that F-20 depends on, for something one Mac app sells.
+- **A locked note keeps its close button, beside the lock.** The menu of a note has no Close, so a person without a keyboard
+  could not close it otherwise.
+- **The lock is a rule of the note window, not of the store.** A store that refuses a text would leave words on the screen that
+  are not on disk. Only bringing back an earlier version is refused by the store.
+- **Decoded pictures are not cached between notes.** Each has its own file; a cache would keep those of closed notes.
 - **The project's memory is in `.claude/memory/`, in the repository.** The owner wants nothing about it in the global folder.
   The setting that points there needs an absolute path, so it stays in the local settings file.
 - **Diagrams have Vietnamese labels, although documents are in English.** The user guide shows the same files, and two sets
