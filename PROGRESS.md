@@ -8,7 +8,7 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 | M1 `StickyCore` | Done | |
 | M2 Note windows | Done | |
 | M3 Around the notes | Done | |
-| M4 Bundle, icon, CI, measurements | Done | Budgets measured on the real bundle; see the report in `docs/` |
+| M4 Bundle, icon, CI, measurements | Done | Every budget is met on the real bundle, and 1.1.0 is installed. Numbers: `docs/report-2026-12-26.md` |
 | M5 Version 1.1 (F-20 to F-27) | Done | Reminders, lunar dates, earlier versions, printing, Services |
 
 ## Known gaps
