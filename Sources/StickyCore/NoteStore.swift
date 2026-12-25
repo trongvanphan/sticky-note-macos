@@ -12,7 +12,10 @@ public final class NoteStore {
     }
     public enum StoreError: Error { case inUse }
     /// The text that was replaced has no copy among the earlier versions. The note itself is saved.
-    public struct CopyError: Error { public let underlying: any Error }
+    public struct CopyError: Error {
+        public let underlying: any Error
+        public init(underlying: any Error) { self.underlying = underlying }
+    }
 
     private struct Entry {
         enum Body { case unread(String), read(RichText) }

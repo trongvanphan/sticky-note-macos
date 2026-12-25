@@ -93,7 +93,7 @@ struct RevisionFolder {
         let data: Data
         do { data = try Data(contentsOf: file) } catch CocoaError.fileReadNoSuchFile { return }
         // Bytes that are not text are not ours to judge, and those in UTF-16 are about to become UTF-8: both are kept.
-        guard let markdown = String(data: data, encoding: .utf8) else { return try keep(data, now: now) }
+        guard String(data: data, encoding: .utf8) != nil, let markdown = NoteFiles.text(in: data) else { return try keep(data, now: now) }
         let old = Markdown.read(markdown)
         // Written and read again, because the file does not hold everything the editor does (styles are trimmed).
         if old.isBlank || old == Markdown.read(Markdown.write(body)) { return }

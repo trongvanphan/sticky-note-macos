@@ -15,6 +15,16 @@
 "Your notes cannot be saved" = "Không lưu được ghi chú của bạn";
 "Your text is kept in memory and saved again with the next change. The folder is:" = "Nội dung vẫn được giữ trong bộ nhớ và sẽ được lưu lại ở lần thay đổi kế tiếp. Thư mục là:";
 
+"An earlier version could not be kept" = "Không giữ được phiên bản trước của ghi chú";
+"The current text of the note is saved. The folder is:" = "Nội dung hiện tại của ghi chú đã được lưu. Thư mục là:";
+"If you quit now, your latest changes are lost. The folder is:" = "Nếu thoát bây giờ, những thay đổi mới nhất sẽ mất. Thư mục là:";
+"Try Again" = "Thử lại";
+"Save a Copy…" = "Lưu bản sao…";
+"Quit Anyway" = "Vẫn thoát";
+"Save" = "Lưu";
+"They are not shown as notes, and nothing in them was changed:" = "Các tệp này không hiện thành ghi chú và vẫn được giữ nguyên:";
+"OK" = "OK";
+
 /* Notes and the Library */
 "New Note" = "Ghi chú mới";
 "Notes" = "Ghi chú";
