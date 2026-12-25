@@ -15,6 +15,9 @@ final class HotKeyCenter {
     /// True while a shortcut is being recorded, so that pressing a current one records it instead of running it.
     var isSuspended = false { didSet { update() } }
 
+    /// While an alert is modal, a note could be opened but not written in.
+    var isBlocked: () -> Bool = { NSApplication.shared.modalWindow != nil }
+
     init(preferences: Preferences, perform: @escaping (GlobalAction) -> Void) {
         self.preferences = preferences
         self.perform = perform
@@ -55,8 +58,8 @@ final class HotKeyCenter {
         return nil
     }
 
-    fileprivate func pressed(_ id: UInt32) {
-        guard !isSuspended, let action = GlobalAction.allCases.first(where: { $0.hotKeyID == id }) else { return }
+    func pressed(_ id: UInt32) {
+        guard !isSuspended, !isBlocked(), let action = GlobalAction.allCases.first(where: { $0.hotKeyID == id }) else { return }
         perform(action)
     }
 
@@ -110,7 +113,7 @@ private func hotKeyPressed(_: EventHandlerCallRef?, _ event: EventRef?, _ contex
     return noErr
 }
 
-private extension GlobalAction {
+extension GlobalAction {
     var hotKeyID: UInt32 { UInt32(GlobalAction.allCases.firstIndex(of: self)!) + 1 }
 }
 

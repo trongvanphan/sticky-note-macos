@@ -165,6 +165,31 @@ extension Desktop {
         #expect(desk.isVisible(try desk.window(note.id)))
     }
 
+    @Test func voiceOverOpensACard() throws {
+        let desk = try TestDesk()
+        let id = try desk.note("one").id
+        desk.store.close(id)
+        let library = LibraryWindowController(notes: desk.notes)
+        library.activate()
+        #expect(try card(library, 0).accessibilityPerformPress())
+        #expect(desk.isVisible(try desk.window(id)))
+    }
+
+    @Test func anEmptyLibraryOffersToImport() throws {
+        try withStore { store in
+            try library(store) { library in
+                @MainActor func button() -> NSButton? { library.emptyView.arrangedSubviews.compactMap { $0 as? NSButton }.first }
+                #expect(button()?.title == "Import…" && button()?.isHidden == false)
+                #expect(button()?.action == #selector(AppActions.importNotes))
+                library.search("x")
+                #expect(button()?.isHidden != false, "not an answer to a search without results")
+                library.search("")
+                library.select(.deleted)
+                #expect(button()?.isHidden != false)
+            }
+        }
+    }
+
     @Test func aCardLeavesOutEmptyLinesAndKeepsStyles() {
         let body = RichText("\n☐ gạo\n\n\u{FFFC}\ntrứng 🥚 ngon", spans: [
             .init(range: NSRange(location: 8, length: 1), image: "a.png"), .init(range: NSRange(location: 16, length: 7), style: .bold),

@@ -8,7 +8,8 @@
 it, and a new note from the global shortcut would open out of sight.
 
 ## Decision
-Each note rests on a layer. The note with keyboard focus is lifted, and returns when it loses focus.
+Each note rests on a layer. The note with keyboard focus is lifted, and returns when it loses focus. On the Normal layer it
+is not lifted (correction of 2026-12-26, below).
 
 | Layer | Window level at rest | Spaces |
 |---|---|---|
@@ -16,7 +17,11 @@ Each note rests on a layer. The note with keyboard focus is lifted, and returns 
 | Normal | normal | the one it is in |
 | Floating | floating | all, over full-screen apps too |
 
-- Focused note, or any note during Peek: floating level.
+- Focused note of the Desktop layer, or any note during Peek: floating level.
+- Correction, 2026-12-26: lowering a window's level puts it in front of the windows on the new level. A Normal note that was
+  lifted therefore ended up in front of the app the user had gone to. A focused Normal note now stays on the normal level,
+  where it is in front anyway. For Peek we remember which windows were in front of each Normal note, and at the end order
+  it behind the nearest one that still exists. The order comes from `CGWindowListCopyWindowInfo` and needs no permission.
 - Notes are `NSPanel`s with `.nonactivatingPanel`: they take the keyboard without activating our app, so the app the
   user was in stays frontmost and gets focus back.
 - The app runs as an accessory (no Dock icon) unless the user turns the Dock icon on.

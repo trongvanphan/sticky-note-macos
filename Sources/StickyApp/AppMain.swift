@@ -12,7 +12,8 @@ import StickyCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItemValidation {
     private let preferences: Preferences
-    private(set) var notes: NotesController?
+    /// Set at launch, and by tests.
+    var notes: NotesController?
     private var menuBar: MenuBarController?
     private var hotKeys: HotKeyCenter?
     private var library: LibraryWindowController?
@@ -54,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
             }
         }
 
+        Activation.shared.start()
         let notes = NotesController(store: store, preferences: preferences)
         self.notes = notes
         notes.start()
@@ -91,7 +93,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
     @objc private func save() { notes?.store.flush() }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        notes?.showAll()
+        guard NSApp.modalWindow == nil, let notes else { return false }
+        if hasOpenNotes {
+            notes.showAll()
+            // On the desktop they may all be covered, and then nothing would seem to happen.
+            if !notes.isPeeking { notes.togglePeek() }
+        } else {
+            showLibrary(nil)
+        }
         return false
     }
 
@@ -106,8 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         showsDockIcon = preferences.showsDockIcon
         NSApp.setActivationPolicy(showsDockIcon ? .regular : .accessory)
         // macOS deactivates an app that leaves the Dock, which would put Settings behind other windows.
-        settings?.window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        if let window = settings?.window { Activation.shared.open(window) }
     }
 
     private static func alert(_ title: String, _ text: String, _ folder: URL, _ error: Error) {
@@ -117,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         alert.informativeText = "\(text)\n\(folder.path)\n\n\(error.localizedDescription)"
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
+        Activation.shared.giveBack(closing: alert.window)
     }
 
     // MARK: AppActions
@@ -158,6 +167,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
     func exportNotes(_ sender: Any?) {
         guard let notes else { return }
         Importer(store: notes.store, preferences: preferences).askAndExport()
+    }
+
+    func showAbout(_ sender: Any?) {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(sender)
     }
 
     /// The end of the responder chain: Command-W reaches this in every window that is not a note.

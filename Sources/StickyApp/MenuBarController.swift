@@ -52,6 +52,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         addGlobal(L("Library"), #selector(AppActions.showLibrary), .library, to: menu)
         menu.add(L("Settings…"), #selector(AppActions.showSettings), ",", target: target)
         menu.addItem(.separator())
+        // Without a Dock icon there is no menu bar, so what is seldom needed has its only place here.
+        let more = NSMenu(title: L("More"))
+        more.add(L("Import…"), #selector(AppActions.importNotes), target: target)
+        more.add(L("Export All Notes…"), #selector(AppActions.exportNotes), target: target)
+        more.addItem(.separator())
+        more.add(L("About Sticky Note"), #selector(AppActions.showAbout), target: target)
+        menu.add(more)
         menu.add(L("Quit Sticky Note"), #selector(NSApplication.terminate(_:)), "q", target: NSApplication.shared)
     }
 

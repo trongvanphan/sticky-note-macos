@@ -20,5 +20,15 @@ struct Desktop {
         window.collectionBehavior = behavior
     }
     var hide: (NSWindow) -> Void = { $0.orderOut(nil) }
+    /// After a note gave up the keyboard. Does something only when this app is active for no other reason.
+    var giveBack: () -> Void = { Activation.shared.giveBack() }
     var animates: () -> Bool = { !Motion.isReduced }
+    var number: (NSWindow) -> Int = { $0.windowNumber }
+    /// The numbers of the windows of all apps on the normal level, front to back. Order needs no permission.
+    var normalWindows: () -> [Int] = {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+        return (list ?? []).filter { $0[kCGWindowLayer as String] as? Int == 0 }.compactMap { $0[kCGWindowNumber as String] as? Int }
+    }
+    /// Directly behind a window of any app on the same level.
+    var putBehind: (NSWindow, Int) -> Void = { $0.order(.below, relativeTo: $1) }
 }

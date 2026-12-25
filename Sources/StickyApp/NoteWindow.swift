@@ -45,6 +45,8 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         tabbingMode = .disallowed
         isExcludedFromWindowsMenu = true
         acceptsMouseMovedEvents = true
+        // Another app is active nearly always.
+        allowsToolTipsWhenApplicationIsInactive = true
         contentView = noteView
         delegate = self
         initialFirstResponder = textView
@@ -52,6 +54,10 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         noteView.header.mover = self
         connectButtons()
         textView.onEscape = { [weak self] in self?.controller?.endPeek() }
+        textView.onKeyboardRequest = { [weak self] in
+            guard let self, !isFocused else { return }
+            self.controller?.focus(self)
+        }
         textView.onDeleteNote = { [weak self] in self?.deleteNote(nil) }
         noteView.onAppearanceChange = { [weak self] in self?.refresh() }
         refresh()
@@ -60,10 +66,17 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         textView.onChange = { [weak self] in self?.save() }
     }
 
-    override var canBecomeKey: Bool { isFocused || wantsKeyboard || NSWorkspace.shared.isVoiceOverEnabled }
+    override var canBecomeKey: Bool { isFocused || wantsKeyboard }
+    static func asksForKeyboard(_ event: NSEvent) -> Bool {
+        // With Control it is a right click, which opens a menu and leaves the keyboard where it is.
+        event.type == .leftMouseDown && !event.modifierFlags.contains(.control)
+    }
     override func sendEvent(_ event: NSEvent) {
-        if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(event.type) { wantsKeyboard = true }
+        let asks = Self.asksForKeyboard(event)
+        if asks { wantsKeyboard = true }
         super.sendEvent(event)
+        // Else the note would accept the keyboard later, when AppKit offers it and the user is elsewhere.
+        if asks, !isFocused { wantsKeyboard = false }
     }
     override var canBecomeMain: Bool { false }
     /// Notes go where the user or `Placement` puts them.
@@ -155,8 +168,8 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         }
         home = Placement.place(home, on: controller.desktop.screens())
         store.update(id) { $0.frame = home }
-        // Also when the store saw no change, for example after a snap back to the same place.
-        if placed?.home != home || frame.maxY != home.maxY { place() }
+        // Also when the store saw no change: a note dragged off the screen may come back to the place it had.
+        place()
     }
 
     func windowDidEndLiveResize(_ notification: Notification) { saveFrame() }
@@ -167,7 +180,9 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
 
     func updateLevel() {
         guard let note else { return }
-        let isLifted = isFocused || controller?.isPeeking == true
+        // Not a focused note of the normal layer: it is in front there, and lowering it later would put it in front of the
+        // app the user went to.
+        let isLifted = controller?.isPeeking == true || (isFocused && note.layer != .normal)
         let resting: NSWindow.Level = switch note.layer {
         case .desktop: Self.desktopLevel
         case .normal: .normal
@@ -189,6 +204,8 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         isFocused = true
         noteView.isFocused = true
         updateLevel()
+        // It is not lifted, and AppKit may leave a window of an inactive app behind the one the user is in.
+        if note?.layer == .normal { controller?.desktop.show(self) }
     }
 
     override func resignKey() {

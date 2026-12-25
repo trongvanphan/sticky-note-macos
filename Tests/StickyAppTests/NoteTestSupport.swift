@@ -21,7 +21,35 @@ final class TestDesk {
         var pointer = CGPoint(x: 700, y: 400)
         var visible: [ObjectIdentifier] = []
         weak var key: NSWindow?
+        private var normal: [Int] = []
+        private var known: [Int: Weak] = [:]
+        private struct Weak { weak var window: NSWindow? }
+
+        func number(_ window: NSWindow) -> Int {
+            let number = ObjectIdentifier(window).hashValue
+            known[number] = Weak(window: window)
+            return number
+        }
+        /// As the window server has it: a window that comes to the normal level is put in front there.
+        func normalWindows() -> [Int] {
+            let shown = visible.map(\.hashValue).filter { known[$0]?.window?.level == .normal }
+            normal.removeAll { known[$0] != nil && !shown.contains($0) }
+            for number in shown where !normal.contains(number) { normal.insert(number, at: 0) }
+            return normal
+        }
+        func put(_ number: Int, behind other: Int?) {
+            _ = normalWindows()
+            normal.removeAll { $0 == number }
+            normal.insert(number, at: other.flatMap(normal.firstIndex).map { $0 + 1 } ?? 0)
+        }
+        func remove(_ number: Int) { normal.removeAll { $0 == number } }
     }
+    /// The windows on the normal level, front to back: notes, and windows of other apps that a test makes up.
+    var normalWindows: [Int] { state.normalWindows() }
+    func number(_ window: NSWindow) -> Int { state.number(window) }
+    /// A window of another app comes to the front, as when the user clicks it.
+    func raiseOther(_ number: Int) { state.put(number, behind: nil) }
+    func closeOther(_ number: Int) { state.remove(number) }
     var screens: [CGRect] {
         get { state.screens }
         set { state.screens = newValue }
@@ -41,7 +69,11 @@ final class TestDesk {
         desktop.screens = { state.screens }
         desktop.pointer = { state.pointer }
         desktop.animates = { false }
+        desktop.number = { state.number($0) }
+        desktop.normalWindows = { state.normalWindows() }
+        desktop.putBehind = { state.put(state.number($0), behind: $1) }
         desktop.show = { window in
+            _ = state.number(window)
             state.visible.removeAll { $0 == ObjectIdentifier(window) }
             state.visible.append(ObjectIdentifier(window))
         }

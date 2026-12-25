@@ -157,6 +157,39 @@ import Testing
         #expect(!desk.notes.isHidden && desk.isVisible(window))
     }
 
+    /// 1, 2 and 3 are windows of other apps.
+    @Test func peekPutsNormalNotesBackBehindTheWindowsThatCoveredThem() throws {
+        let one = try desk.note("một", layer: .normal), two = try desk.note("hai", layer: .normal)
+        for other in [3, 2] { desk.raiseOther(other) }
+        let front = try desk.note("ba", layer: .normal)
+        desk.raiseOther(1)
+        let before = [1, desk.number(front), 2, 3, desk.number(two), desk.number(one)]
+        #expect(desk.normalWindows == before)
+
+        desk.notes.togglePeek()
+        #expect(desk.normalWindows == [1, 2, 3], "all notes are above")
+        desk.notes.togglePeek()
+        #expect(desk.normalWindows == before)
+
+        // The window directly above is gone when Peek ends: the next one counts.
+        desk.notes.togglePeek()
+        #expect(desk.normalWindows == [1, 2, 3])
+        desk.closeOther(3)
+        desk.notes.togglePeek()
+        #expect(desk.normalWindows == [1, desk.number(front), 2, desk.number(two), desk.number(one)])
+    }
+
+    @Test func aNormalNoteInUseAfterPeekStaysInFront() throws {
+        let window = try desk.note("một", layer: .normal)
+        desk.click(window)
+        desk.raiseOther(1)
+        desk.notes.togglePeek()
+        #expect(desk.normalWindows == [1])
+        desk.notes.togglePeek()
+        #expect(window.isFocused)
+        #expect(desk.normalWindows == [desk.number(window), 1])
+    }
+
     // MARK: Arrange (F-16)
 
     @Test func tidyUpUsesTheScreenEachNoteIsOnAndMovesItsHome() throws {

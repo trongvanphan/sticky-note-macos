@@ -40,6 +40,11 @@ import Testing
         #expect(Dictionary(grouping: used) { $0 }.filter { $1.count > 1 }.isEmpty)
     }
 
+    /// Its panel hides whenever another app is active, which is nearly always.
+    @Test func thereIsNoCommandForAPanelThatCannotBeSeen() {
+        #expect(!items(MainMenu.make(target: delegate)).contains { $0.action == #selector(NSText.showGuessPanel(_:)) })
+    }
+
     @Test func noteActionsGoToTheFocusedNote() {
         let all = items(MainMenu.make(target: delegate))
         #expect(all.first { $0.title == "Bold" }?.target == nil)

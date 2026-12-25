@@ -33,6 +33,20 @@ private let f19 = Shortcut(keyCode: 80, modifiers: 0x1B00), f18 = Shortcut(keyCo
         #expect(glyphs.hasPrefix("⌃⌥") && glyphs.count == 3, "\(glyphs)")
     }
 
+    @Test func aShortcutDoesNothingWhileAnAlertIsModal() throws {
+        try withPreferences { preferences in
+            var performed: [GlobalAction] = []
+            var isModal = true
+            let center = HotKeyCenter(preferences: preferences) { performed.append($0) }
+            center.isBlocked = { isModal }
+            center.pressed(GlobalAction.newNote.hotKeyID)
+            #expect(performed.isEmpty)
+            isModal = false
+            center.pressed(GlobalAction.newNote.hotKeyID)
+            #expect(performed == [.newNote])
+        }
+    }
+
     @Test func hotKeysFollowThePreferences() throws {
         try withPreferences { preferences in
             let center = HotKeyCenter(preferences: preferences) { _ in }

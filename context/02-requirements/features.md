@@ -6,7 +6,7 @@ Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen
 | Id | Feature | Acceptance | Check |
 |---|---|---|---|
 | F-01 | New note | From the global shortcut, the menu bar, Command-N. The note opens under or near the pointer's screen centre, never exactly over another note, with the cursor in it. The front app stays front. | T A |
-| F-02 | Layers | Desktop, normal, floating, per note. A focused note is lifted and goes back when focus leaves (ADR 0003). | T A |
+| F-02 | Layers | Desktop, normal, floating, per note. A focused note can be seen, and goes back when focus leaves (ADR 0003). | T A |
 | F-03 | Move, snap, resize | Drag by the header. Edges snap to other notes and the screen within 8 pt; holding Command turns that off. Smallest size 160 x 90. | T A |
 | F-04 | Displays | A note whose display is gone moves onto one that exists. When the display returns, so does the note. | T |
 | F-05 | Collapse | Double-click the header, or Command-Shift-M. Only the header stays, with the title. | T A |
@@ -25,7 +25,7 @@ Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen
 ## Around the notes
 | Id | Feature | Acceptance | Check |
 |---|---|---|---|
-| F-13 | Menu bar | New note, Peek, Hide or Show all, Tidy Up, Stack, Library, Settings, Quit. Open notes listed by title. | A |
+| F-13 | Menu bar | New note, Peek, Hide or Show all, Tidy Up, Stack, Library, Settings, Quit; Import, Export and About under More. Open notes listed by title. | A |
 | F-14 | Global shortcuts | Control-Option-N new note, Control-Option-S Peek, Control-Option-L Library. Each can be changed or cleared. No accessibility permission needed. | T A |
 | F-15 | Library | All notes as cards, newest edit first. Search ignores case and accents. Recently Deleted with restore. | T A |
 | F-16 | Arrange | Tidy Up places open notes in columns without overlap on the screen each is on. Stack makes one pile per screen. | T |

@@ -14,6 +14,8 @@ final class NotesController {
     private(set) var isHidden = false
     /// Peek took the keyboard from another app, so it gives it back.
     private var peekTookFocus = false
+    /// Notes of the normal layer that other windows were in front of when Peek began, with those windows. Nearest first.
+    private var covered: [(id: UUID, by: [Int])] = []
     private var windows: [UUID: NoteWindow] = [:]
     private var animatesPlacing = false
 
@@ -61,6 +63,7 @@ final class NotesController {
             $0.isCollapsed = false
         }
         isHidden = false
+        covered.removeAll { $0.id == id }
         updateWindows()
         windows[id].map(focus)
     }
@@ -69,6 +72,7 @@ final class NotesController {
 
     private func beginPeek() {
         guard !windows.isEmpty else { return }
+        covered = coveredNotes()
         isPeeking = true
         peekTookFocus = !windows.values.contains(where: \.isFocused)
         updateWindows()
@@ -86,6 +90,34 @@ final class NotesController {
         }
         peekTookFocus = false
         updateWindows()
+        coverAgain()
+    }
+
+    /// A window that comes down to the normal level lands in front of the windows there, so Peek has to remember more than
+    /// the level (ADR 0003).
+    // shortcut: a note in another space is not in the list and comes back in front of its neighbours there. Peek does not
+    // show it either; look again if Peek ever reaches other spaces.
+    private func coveredNotes() -> [(id: UUID, by: [Int])] {
+        let order = desktop.normalWindows()
+        return windows.compactMap { id, window -> (id: UUID, by: [Int])? in
+            guard window.isShown, window.note?.layer == .normal,
+                  let place = order.firstIndex(of: desktop.number(window)), place > 0 else { return nil }
+            return (id, order[..<place].reversed())
+        }.sorted { $0.by.count < $1.by.count }
+    }
+
+    /// Front note first, because it may be the window that covers the next one.
+    private func coverAgain() {
+        defer { covered = [] }
+        guard !covered.isEmpty else { return }
+        let normal = windows.values.filter { $0.isShown && $0.note?.layer == .normal }
+        let present = Set(desktop.normalWindows() + normal.map(desktop.number))
+        for (id, by) in covered {
+            // A window that went away meanwhile was behind the next one in the list.
+            guard let window = windows[id], normal.contains(window), !window.isFocused,
+                  let front = by.first(where: present.contains) else { continue }
+            desktop.putBehind(window, front)
+        }
     }
 
     func hideAll() {
@@ -155,11 +187,13 @@ final class NotesController {
     }
 
     private func hide(_ window: NoteWindow) {
+        let hadKeyboard = window.isFocused
         desktop.hide(window)
         window.isShown = false
+        if hadKeyboard { desktop.giveBack() }
     }
 
-    private func focus(_ window: NoteWindow) {
+    func focus(_ window: NoteWindow) {
         window.wantsKeyboard = true
         desktop.focus(window)
         if window.note?.isCollapsed == false { window.makeFirstResponder(window.textView) }

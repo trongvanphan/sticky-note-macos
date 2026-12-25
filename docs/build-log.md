@@ -3,6 +3,15 @@
 Decisions taken while building that no ADR covers: what, and why. Newest first. A decision that is hard to reverse gets
 an ADR instead.
 
+## 2026-12-26
+
+- **Activation goes back with `yieldActivation` and `activate(from:)`, not with `NSApp.hide`.** Hiding would leave the notes
+  in a hidden app, and what macOS does with their windows then is not documented.
+- **"Show Spelling and Grammar" is gone.** Its panel hides while another app is active, which is nearly always. Suggestions
+  are in the context menu, and "Check Document Now" goes to the next mistake.
+- **The context menu keeps Transformations.** Making words upper case is something the user asks for, unlike a
+  substitution while typing (F-20).
+
 ## 2026-12-25
 
 - **The factory works without pull requests.** An item is a branch; CI runs on every pushed branch, and `main` is

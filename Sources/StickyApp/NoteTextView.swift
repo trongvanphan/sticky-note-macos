@@ -6,6 +6,8 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
     /// After every change of the text by the user, undo included.
     var onChange: (() -> Void)?
     var onEscape: (() -> Void)?
+    /// VoiceOver wants to write here.
+    var onKeyboardRequest: (() -> Void)?
     /// Command-Delete with nothing before the cursor.
     var onDeleteNote: (() -> Void)?
 
@@ -55,6 +57,7 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         autoresizingMask = .width
         setAccessibilityLabel(L("Note"))
+        styler.setTextWidth(container.size.width)
         applyLook()
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -106,6 +109,16 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         isStyling = false
     }
 
+    /// In a narrow note deep items are indented less, so the width matters to the styles.
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        // Styling changes the height of the view, which ends up here in the middle of the styler's work.
+        guard !isStyling, let width = textContainer?.size.width, styler.setTextWidth(width) else { return }
+        let all = NSRange(location: 0, length: paragraphs.length)
+        // While an input method composes, the text is styled when it has finished.
+        if hasMarkedText() { unstyled = all } else { restyle(all) }
+    }
+
     /// Called by the storage in the middle of an edit: only remembers where it was.
     nonisolated func textStorage(
         _ storage: NSTextStorage, didProcessEditing mask: NSTextStorageEditActions, range: NSRange, changeInLength delta: Int
@@ -149,9 +162,9 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
 
     // MARK: - Lists
 
-    /// Applies the change as one step for undo.
+    /// Applies the change as one step for undo. A click does not scroll: the cursor may be far from what the user sees.
     @discardableResult
-    func apply(_ edit: TextEdit?) -> Bool {
+    func apply(_ edit: TextEdit?, scrolls: Bool = true) -> Bool {
         guard let edit, isEditable else { return false }
         if !edit.replacements.isEmpty {
             breakUndoCoalescing()
@@ -166,7 +179,7 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
             breakUndoCoalescing()
         }
         setSelectedRange(edit.selection)
-        scrollRangeToVisible(edit.selection)
+        if scrolls { scrollRangeToVisible(edit.selection) }
         return true
     }
 
@@ -242,10 +255,43 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
     override func mouseDown(with event: NSEvent) {
         if let index = checkbox(at: convert(event.locationInWindow, from: nil)) {
             commitComposition()
-            apply(ListEditing.toggleCheckbox(in: string, at: index, selection: selectedRange()))
+            apply(ListEditing.toggleCheckbox(in: string, at: index, selection: selectedRange()), scrolls: false)
         } else {
             super.mouseDown(with: event)
         }
+    }
+
+    /// Without what a note cannot keep (fonts, vertical text) or must not do (rewrite what was typed, F-20).
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event)
+        for item in menu?.items ?? [] {
+            if let submenu = item.submenu {
+                for unwanted in submenu.items where unwanted.action.map(Self.unwantedCommands.contains) == true {
+                    submenu.removeItem(unwanted)
+                }
+                if submenu.items.contains(where: { $0.action.map(Self.unwantedMenus.contains) == true }) { menu?.removeItem(item) }
+            }
+        }
+        return menu
+    }
+
+    /// A submenu with one of these goes as a whole: Substitutions, Layout Orientation, Font.
+    private static let unwantedMenus: Set<Selector> = [
+        #selector(orderFrontSubstitutionsPanel(_:)), #selector(changeLayoutOrientation(_:)),
+        #selector(NSFontManager.orderFrontFontPanel(_:)), #selector(NSFontManager.addFontTrait(_:)),
+    ]
+    /// The spelling panel hides while another app is active, which is nearly always.
+    private static let unwantedCommands: Set<Selector> = [
+        #selector(NSText.showGuessPanel(_:)), #selector(toggleAutomaticSpellingCorrection(_:)),
+    ]
+
+    override func setAccessibilityFocused(_ focused: Bool) {
+        if focused { onKeyboardRequest?() }
+        super.setAccessibilityFocused(focused)
+    }
+    override func accessibilityPerformPress() -> Bool {
+        onKeyboardRequest?()
+        return true
     }
 
     override func mouseMoved(with event: NSEvent) {

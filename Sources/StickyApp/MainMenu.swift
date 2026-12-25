@@ -14,6 +14,7 @@ import StickyCore
     func showSettings(_ sender: Any?)
     func importNotes(_ sender: Any?)
     func exportNotes(_ sender: Any?)
+    func showAbout(_ sender: Any?)
     /// `representedObject` is the note's `UUID`.
     func openNote(_ sender: NSMenuItem)
 }
@@ -87,7 +88,7 @@ enum MainMenu {
         menu.add(find)
 
         let spelling = NSMenu(title: L("Spelling and Grammar"))
-        spelling.add(L("Show Spelling and Grammar"), #selector(NSText.showGuessPanel(_:)), ":")
+        // Without the spelling panel: it hides whenever another app is active. Suggestions are in the context menu.
         spelling.add(L("Check Document Now"), #selector(NSText.checkSpelling(_:)), ";")
         spelling.addItem(.separator())
         spelling.add(L("Check Spelling While Typing"), #selector(NSTextView.toggleContinuousSpellChecking(_:)))

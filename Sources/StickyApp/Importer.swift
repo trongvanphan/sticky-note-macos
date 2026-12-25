@@ -31,6 +31,7 @@ struct Importer {
         if FileManager.default.fileExists(atPath: Self.stickiesFolder.path) { panel.directoryURL = Self.stickiesFolder }
         NSApp.activate(ignoringOtherApps: true)
         panel.begin { response in
+            defer { Activation.shared.giveBack(closing: panel) }
             guard response == .OK else { return }
             let result = importFiles(panel.urls)
             if !result.imported.isEmpty { finished() }
@@ -53,7 +54,7 @@ struct Importer {
         panel.canCreateDirectories = true
         NSApp.activate(ignoringOtherApps: true)
         panel.begin { response in
-            guard response == .OK, let folder = panel.url else { return }
+            guard response == .OK, let folder = panel.url else { return Activation.shared.giveBack(closing: panel) }
             do {
                 _ = try store.export(to: folder)
                 NSWorkspace.shared.activateFileViewerSelecting([folder])
@@ -62,6 +63,7 @@ struct Importer {
                 alert.messageText = L("The notes could not be exported")
                 alert.informativeText = error.localizedDescription
                 alert.runModal()
+                Activation.shared.giveBack(closing: panel)
             }
         }
     }
