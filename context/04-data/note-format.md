@@ -5,6 +5,7 @@
 ~/Library/Application Support/StickyNote/     (STICKY_NOTE_HOME overrides it, for tests and development)
 ├── notes/<uuid>.md        body
 ├── notes/<uuid>.json      state
+├── revisions/<uuid>/<time>.md  earlier versions (ADR 0007)
 ├── attachments/<uuid>.png images
 └── lock                   held by the running app
 ```
@@ -19,27 +20,32 @@ UTF-8 Markdown, one editor line per line. Editor text on the left, file on the r
 | `☑ item` | `- [x] item` |
 | bold, italic | `**bold**`, `*italic*` |
 | strikethrough, highlight, underline | `~~s~~`, `==h==`, `<u>u</u>` |
-| link | `[text](url)` |
-| image | `![](../attachments/<uuid>.png)` |
+| link | `[text](url)`, or `[text](<url>)` when the address has spaces or unbalanced parentheses |
+| image | `![](../attachments/<uuid>.png)`. A description is read as text after the image; an image from elsewhere stays text |
 
 Rules of our dialect:
 - A marker switches its style on or off. Styles do not have to nest, and they end with the line.
 - The writer never puts a marker next to the inside of a space: a style is trimmed to its first and last visible
   character, so other editors read it the same way.
 - `\` escapes `\ * [ ]`, and the first character of `==`, `~~`, `<u>`, `</u>`, `![`, and of a list marker that is
-  meant as plain text.
-- A marker with a space (or line edge) on both sides, or without a partner on its line, is plain text.
-  `2 * 3 = 6` therefore reads as written.
+  meant as plain text; also `=` or `~` next to a marker of the same character, and `!` before a link. When reading, `\`
+  before any ASCII punctuation is an escape.
+- A marker opens only before a visible character and closes only after one. Otherwise, or without a partner on its line,
+  it is plain text, and so are longer runs of `*`, `=` or `~`. `2 * 3 = 6` therefore reads as written.
 - `* item`, `+ item`, a tab per level and `[X]` are read as lists, and written back in the form above.
 
-Reading what was written gives the same text and styles. The tests check this on generated input.
+Reading what was written gives the same text and styles, except that styles are trimmed, list markers carry no style, and
+line breaks become `\n`. The tests check this on generated input.
 
 ## State
 ```json
 { "version": 1, "id": "…", "created": "…", "modified": "…", "paper": "yellow", "layer": "desktop",
   "frame": {"x":0,"y":0,"width":260,"height":240}, "isOpen": true, "isCollapsed": false,
-  "isTranslucent": false, "fontSize": 14, "deleted": null }
+  "isTranslucent": false, "fontSize": 14, "deleted": null,
+  "reminder": {"due": "…", "repeat": "weekly"} }
 ```
 - Dates are ISO 8601. `frame` is the home frame when expanded, in AppKit screen coordinates.
 - Every field but `id` may be missing and then has its default. An unknown paper or layer reads as the default.
+- `reminder.repeat` is absent or one of `daily`, `weekdays`, `weekly`, `weekly:2` (every two weeks), `monthly:5`,
+  `yearly:20/12`, `lunar-monthly:15`, `lunar-yearly:10/3`. An unknown value reads as no repetition.
 - Unknown fields are dropped on the next save. A change that breaks this format raises `version` and gets an ADR.

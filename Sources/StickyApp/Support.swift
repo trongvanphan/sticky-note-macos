@@ -47,3 +47,9 @@ extension NSAppearance {
     func closeNote(_ sender: Any?)
     func deleteNote(_ sender: Any?)
 }
+
+extension Metrics {
+    static let lineSpacing: CGFloat = 1.15
+    /// Longer side of a stored image, in pixels.
+    static let maximumImageSide = 1600
+}

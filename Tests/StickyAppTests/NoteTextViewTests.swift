@@ -1,0 +1,345 @@
+import AppKit
+import StickyCore
+import Testing
+@testable import StickyApp
+
+@MainActor @Suite struct NoteTextViewTests {
+    let desk: TestDesk
+    init() throws { desk = try TestDesk() }
+
+    // MARK: Lists
+
+    @Test func returnContinuesAChecklistAndUndoTakesOneStep() throws {
+        let window = try desk.note()
+        let text = window.textView
+        text.type("[] trứng 🥚\nsữa")
+        #expect(text.string == "☐ trứng 🥚\n☐ sữa")
+        text.type("\n\n")
+        #expect(text.string == "☐ trứng 🥚\n☐ sữa\n")
+        text.undoManager?.undo()
+        #expect(text.string == "☐ trứng 🥚\n☐ sữa\n☐ ")
+    }
+
+    @Test func undoAndRedoOfAListOverManyLines() throws {
+        let window = try desk.note("một\nhai\nba")
+        let text = window.textView
+        text.selectAll(nil)
+        window.toggleChecklist(nil)
+        #expect(text.string == "☐ một\n☐ hai\n☐ ba")
+        text.undoManager?.undo()
+        #expect(text.string == "một\nhai\nba")
+        text.undoManager?.redo()
+        #expect(text.string == "☐ một\n☐ hai\n☐ ba")
+        #expect(desk.store.body(of: window.id).string == "☐ một\n☐ hai\n☐ ba")
+    }
+
+    @Test func tabAndShiftTabChangeTheLevel() throws {
+        let text = try desk.note("• a\n• b").textView
+        text.type("\t")
+        #expect(text.string == "• a\n\t• b")
+        text.insertBacktab(nil)
+        #expect(text.string == "• a\n• b")
+        text.insertBacktab(nil)
+        #expect(text.string == "• a\n• b")
+    }
+
+    @Test func nothingIsTransformedWhileAnInputMethodComposes() throws {
+        let window = try desk.note()
+        let text = window.textView
+        let none = NSRange(location: NSNotFound, length: 0)
+        text.setMarkedText("-", selectedRange: NSRange(location: 1, length: 0), replacementRange: none)
+        #expect(text.hasMarkedText())
+        text.insertText(" ", replacementRange: none)
+        #expect(text.string == " ", "the input method replaced its own text")
+
+        text.selectAll(nil)
+        text.type("☐ ")
+        text.setMarkedText("tie", selectedRange: NSRange(location: 3, length: 0), replacementRange: none)
+        text.setMarkedText("tiế", selectedRange: NSRange(location: 3, length: 0), replacementRange: none)
+        #expect(desk.store.body(of: window.id).string == "☐ tiế", "composed text is saved too")
+        text.insertText("tiếng", replacementRange: none)
+        #expect(!text.hasMarkedText())
+        #expect(text.string == "☐ tiếng")
+        #expect(text.attribute(.listMarker, on: "☐") as? Int == ListMarker.todo.rawValue)
+        #expect(desk.store.body(of: window.id).string == "☐ tiếng")
+    }
+
+    @Test func aCommandDuringCompositionKeepsTheComposedWord() throws {
+        let window = try desk.note()
+        window.textView.setMarkedText("gạo", selectedRange: NSRange(location: 3, length: 0),
+                                      replacementRange: NSRange(location: NSNotFound, length: 0))
+        window.toggleChecklist(nil)
+        #expect(window.textView.string == "☐ gạo")
+    }
+
+    // MARK: Checkboxes
+
+    @Test func aClickOnTheCheckboxTicksIt() throws {
+        let window = try desk.note("Mua đồ\n☐ gạo\n\t☐ vịt")
+        window.noteView.layoutSubtreeIfNeeded()
+        let text = window.textView
+        // Second line, first column; then third line, second column.
+        let line = text.look.lineHeight
+        let inset = Metrics.textInset.width
+        #expect(text.checkbox(at: NSPoint(x: inset + 6, y: 2 + line * 1.5)) == 7)
+        #expect(text.checkbox(at: NSPoint(x: inset + 26, y: 2 + line * 2.5)) == 14)
+        #expect(text.checkbox(at: NSPoint(x: inset + 60, y: 2 + line * 1.5)) == nil)
+        #expect(text.checkbox(at: NSPoint(x: inset + 6, y: 2 + line * 0.5)) == nil)
+        #expect(text.checkbox(at: NSPoint(x: inset + 6, y: 2 + line * 2.5)) == nil)
+
+        let place = text.convert(NSPoint(x: inset + 6, y: 2 + line * 1.5), to: nil)
+        let event = try #require(NSEvent.mouseEvent(
+            with: .leftMouseDown, location: place, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+            context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        text.mouseDown(with: event)
+        #expect(desk.store.body(of: window.id).string == "Mua đồ\n☑ gạo\n\t☐ vịt")
+        #expect(window.noteView.header.text == "1/2")
+    }
+
+    // MARK: Look
+
+    @Test func doneItemsAreDimmedAndStruckThroughAndHang() throws {
+        let window = try desk.note("☑ xong\n\t• con")
+        let text = window.textView
+        let tone = Paper.yellow.tone(dark: text.look.isDark)
+        #expect(text.attribute(.strikethroughStyle, on: "xong") as? Int == 1)
+        #expect(text.attribute(.foregroundColor, on: "xong") as? NSColor == NSColor(tone.secondaryInk))
+        #expect(text.attribute(.strikethroughStyle, on: "con") == nil)
+        #expect((text.attribute(.paragraphStyle, on: "con") as? NSParagraphStyle)?.headIndent == 40)
+        #expect(desk.store.body(of: window.id).spans.isEmpty, "the look is never stored")
+    }
+
+    @Test func textOfAnItemStartsWhereItsNextLinesHang() throws {
+        for size in [11.0, 14, 28] {
+            let window = try desk.note("☐ gạo")
+            desk.store.update(window.id) { $0.fontSize = size }
+            let layout = try #require(window.textView.layoutManager)
+            let x = layout.location(forGlyphAt: layout.glyphIndexForCharacter(at: 2)).x
+            #expect(abs(x - window.textView.look.listIndent) < 0.5, "size \(size): \(x)")
+        }
+    }
+
+    @Test func everyLineIsEquallyHigh() throws {
+        let text = try desk.note("a\nỄ ộ 🥚 你好\n☐ b\n• c").textView
+        let layout = try #require(text.layoutManager)
+        layout.ensureLayout(for: try #require(text.textContainer))
+        var heights: Set<CGFloat> = []
+        layout.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: layout.numberOfGlyphs)) { rect, _, _, _, _ in
+            heights.insert(rect.height)
+        }
+        #expect(heights == [20])
+    }
+
+    @Test func typingStylesOnlyTheParagraphItIsIn() throws {
+        let text = try desk.note("một\nhai\nba").textView
+        let untouched = NSAttributedString.Key("untouched")
+        text.textStorage?.addAttribute(untouched, value: true, range: NSRange(location: 0, length: 7))
+        text.type("!")
+        #expect(text.string == "một\nhai\nba!")
+        #expect(text.attribute(untouched, on: "một") != nil)
+        #expect(text.attribute(untouched, on: "hai") != nil)
+    }
+
+    @Test func aNewLookChangesNeitherTextNorUndo() throws {
+        let window = try desk.note()
+        let text = window.textView
+        window.toggleItalic(nil)
+        text.type("nghiêng")
+        let body = desk.store.body(of: window.id)
+        let modified = window.note?.modified
+        // Rounded has no italic: the style must not be read back from the font.
+        desk.preferences.textDesign = .rounded
+        desk.store.update(window.id) { $0.paper = .sky; $0.fontSize = 20 }
+        window.appearance = NSAppearance(named: .darkAqua)
+        #expect(text.look.isDark)
+        #expect(text.attribute(.foregroundColor, on: "nghiêng") as? NSColor == NSColor(Paper.sky.tone(dark: true).ink))
+        #expect((text.attribute(.font, on: "nghiêng") as? NSFont)?.pointSize == 20)
+        #expect(text.attribute(.obliqueness, on: "nghiêng") != nil)
+        #expect(text.content == body)
+        #expect(window.note?.modified == modified)
+        text.undoManager?.undo()
+        #expect(text.string.isEmpty)
+        text.undoManager?.redo()
+        #expect(text.content == body)
+        #expect(text.attribute(.foregroundColor, on: "nghiêng") as? NSColor == NSColor(Paper.sky.tone(dark: true).ink))
+    }
+
+    @Test func webAddressesAreFoundWhileTyping() throws {
+        let window = try desk.note()
+        let text = window.textView
+        text.type("xem https://example.com/a và readme.md")
+        #expect(text.attribute(.link, on: "https") as? String == "https://example.com/a")
+        #expect(text.attribute(.link, on: "và") == nil)
+        #expect(text.attribute(.link, on: "readme") == nil)
+        #expect(desk.store.body(of: window.id).spans.isEmpty)
+    }
+
+    // MARK: Styles
+
+    @Test func boldSkipsMarkersAndCanBeUndone() throws {
+        let window = try desk.note("☐ gạo\n☐ trứng")
+        let text = window.textView
+        text.selectAll(nil)
+        window.toggleBold(nil)
+        #expect(desk.store.body(of: window.id).spans == [
+            .init(range: NSRange(location: 2, length: 3), style: .bold), .init(range: NSRange(location: 8, length: 5), style: .bold),
+        ])
+        #expect(text.currentStyle == .bold)
+        text.undoManager?.undo()
+        #expect(desk.store.body(of: window.id).spans.isEmpty)
+        #expect((text.attribute(.font, on: "gạo") as? NSFont)?.fontDescriptor.symbolicTraits.contains(.bold) == false)
+    }
+
+    @Test func aStyleSwitchedOnIsUsedForTyping() throws {
+        let window = try desk.note()
+        window.toggleBold(nil)
+        window.textView.type("đậm")
+        window.toggleBold(nil)
+        window.textView.type(" thường")
+        #expect(desk.store.body(of: window.id) == RichText("đậm thường", spans: [.init(range: NSRange(location: 0, length: 3), style: .bold)]))
+    }
+
+    // MARK: Pasteboard
+
+    private func pasteboard(_ fill: (NSPasteboard) -> Void) -> NSPasteboard {
+        let board = NSPasteboard.withUniqueName()
+        board.clearContents()
+        fill(board)
+        return board
+    }
+    private func paste(_ board: NSPasteboard, into text: NoteTextView) {
+        _ = text.readSelection(from: board, type: .string)
+        board.releaseGlobally()
+    }
+
+    @Test func aWebAddressPastedOverWordsMakesALink() throws {
+        let window = try desk.note("xem trang này nhé")
+        let text = window.textView
+        text.select("trang này")
+        paste(pasteboard { $0.setString("https://example.com/x\n", forType: .string) }, into: text)
+        #expect(desk.store.body(of: window.id) == RichText(
+            "xem trang này nhé", spans: [.init(range: NSRange(location: 4, length: 9), link: "https://example.com/x")]))
+        text.setSelectedRange(NSRange(location: 13, length: 0))
+        text.type("!")
+        #expect(desk.store.body(of: window.id).spans.first?.range == NSRange(location: 4, length: 9), "typing after a link is not in it")
+        text.undoManager?.undo()
+        text.undoManager?.undo()
+        #expect(desk.store.body(of: window.id) == RichText("xem trang này nhé"))
+    }
+
+    @Test func richTextOfAnotherAppKeepsOnlyOurStyles() throws {
+        let foreign = NSMutableAttributedString(string: "To đậm và nền trắng, link", attributes: [
+            .font: NSFont(name: "Times New Roman", size: 31)!, .foregroundColor: NSColor.red, .backgroundColor: NSColor.white,
+        ])
+        foreign.addAttribute(.font, value: NSFont(name: "Times New Roman Bold", size: 31)!, range: NSRange(location: 3, length: 3))
+        foreign.addAttribute(.backgroundColor, value: NSColor.yellow, range: NSRange(location: 10, length: 3))
+        foreign.addAttribute(.link, value: URL(string: "https://example.com/")!, range: NSRange(location: 21, length: 4))
+        let window = try desk.note()
+        let data = foreign.rtf(from: NSRange(location: 0, length: foreign.length))
+        paste(pasteboard { $0.setData(data, forType: .rtf) }, into: window.textView)
+        #expect(desk.store.body(of: window.id) == RichText("To đậm và nền trắng, link", spans: [
+            .init(range: NSRange(location: 3, length: 3), style: .bold),
+            .init(range: NSRange(location: 10, length: 3), style: .highlight),
+            .init(range: NSRange(location: 21, length: 4), link: "https://example.com/"),
+        ]))
+        #expect((window.textView.attribute(.font, on: "To") as? NSFont)?.pointSize == 14)
+    }
+
+    @Test func htmlOfABrowserIsReadWithoutWebKit() throws {
+        let html = """
+            <meta charset='utf-8'><style>p { color: red }</style><p>Chào <b>bạn</b> &amp; <mark>tất cả</mark>
+            <a href="https://example.com/t">trang</a></p><ul><li>một<ul><li><p>hai</p></li></ul></li>
+            <li><input type="checkbox" checked> ba</li></ul><ol><li>x</li><li>y</li></ol>
+            <img src="https://example.com/tracker.png"><span style="background-color: rgb(255, 255, 255)">cuối</span>
+            """
+        let window = try desk.note()
+        paste(pasteboard { $0.setString(html, forType: .html) }, into: window.textView)
+        let body = desk.store.body(of: window.id)
+        #expect(body.string == "Chào bạn & tất cả trang\n• một\n\t• hai\n☑ ba\n1. x\n2. y\ncuối")
+        #expect(body.spans == [
+            .init(range: NSRange(location: 5, length: 3), style: .bold),
+            .init(range: NSRange(location: 11, length: 6), style: .highlight),
+            .init(range: NSRange(location: 18, length: 5), link: "https://example.com/t"),
+        ])
+    }
+
+    @Test func listsOfOtherAppsBecomeOurs() throws {
+        let window = try desk.note()
+        paste(pasteboard { $0.setString("• một\r\n\t◦\thai\r\n- [ ] ba\r\n- [x] bốn\r\n- năm", forType: .string) }, into: window.textView)
+        #expect(window.textView.string == "• một\n\t• hai\n☐ ba\n☑ bốn\n- năm")
+    }
+
+    @Test func aListPastedIntoAnItemGetsNoSecondMarker() throws {
+        let empty = try desk.note("☐ ")
+        paste(pasteboard { $0.setString("• một\n• hai", forType: .string) }, into: empty.textView)
+        #expect(empty.textView.string == "• một\n• hai")
+        let full = try desk.note("☐ gạo ")
+        paste(pasteboard { $0.setString("• một\n• hai", forType: .string) }, into: full.textView)
+        #expect(full.textView.string == "☐ gạo một\n• hai")
+    }
+
+    @Test func aLargeImageIsStoredSmallerAndNeverWiderThanTheNote() throws {
+        let window = try desk.note("ảnh")
+        window.noteView.layoutSubtreeIfNeeded()
+        paste(pasteboard { $0.setData(samplePNG(width: 3200, height: 1000), forType: .png) }, into: window.textView)
+        let body = desk.store.body(of: window.id)
+        #expect(body.string == "ảnh\n\u{FFFC}\n")
+        let name = try #require(body.spans.first?.image)
+        let stored = try #require(NSBitmapImageRep(data: Data(contentsOf: desk.store.imageURL(name))))
+        #expect(stored.pixelsWide == 1600)
+        #expect(stored.pixelsHigh == 500)
+        let layout = try #require(window.textView.layoutManager)
+        layout.ensureLayout(for: try #require(window.textView.textContainer))
+        #expect(layout.attachmentSize(forGlyphAt: layout.glyphIndexForCharacter(at: 4)).width == 232)
+        window.textView.undoManager?.undo()
+        #expect(desk.store.body(of: window.id) == RichText("ảnh"))
+    }
+
+    @Test func droppedFilesGiveTheirTextAndImages() throws {
+        let folder = desk.home.appendingPathComponent("drop")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let text = folder.appendingPathComponent("a.txt"), markdown = folder.appendingPathComponent("b.md")
+        let image = folder.appendingPathComponent("c.png"), other = folder.appendingPathComponent("d.zip")
+        try Data("dòng một".utf8).write(to: text)
+        try Data("- [ ] **việc**".utf8).write(to: markdown)
+        try samplePNG(width: 20, height: 10).write(to: image)
+        try Data([1, 2]).write(to: other)
+        let window = try desk.note()
+        paste(pasteboard { $0.writeObjects([text, markdown, other, image] as [NSURL]) }, into: window.textView)
+        let body = desk.store.body(of: window.id)
+        #expect(body.string == "dòng một\n☐ việc\n\u{FFFC}")
+        #expect(body.spans.map(\.style) == [.bold, []])
+        #expect(body.spans.last?.image != nil)
+    }
+
+    @Test func aCopyHasPlainTextAndRTFWithoutOurInk() throws {
+        let window = try desk.note()
+        let text = window.textView
+        text.insert(RichText("☐ gạo nếp", spans: [.init(range: NSRange(location: 2, length: 3), style: [.bold, .highlight])]))
+        text.selectAll(nil)
+        let board = pasteboard { _ in }
+        #expect(text.writeSelection(to: board, types: text.writablePasteboardTypes))
+        #expect(board.string(forType: .string) == "☐ gạo nếp")
+        let rtf = try #require(NSAttributedString(rtf: try #require(board.data(forType: .rtf)), documentAttributes: nil))
+        #expect(rtf.string == "☐ gạo nếp")
+        #expect(rtf.attribute(.foregroundColor, at: 3, effectiveRange: nil) == nil)
+        // And back into another note, nothing is lost.
+        let other = try desk.note()
+        paste(board, into: other.textView)
+        #expect(desk.store.body(of: other.id) == desk.store.body(of: window.id))
+    }
+
+    // MARK: Size
+
+    @Test func typingInALongNoteStaysFast() throws {
+        let lines = (0..<2000).map { $0 % 3 == 0 ? "☐ việc số \($0) cần làm trong tuần" : "Một dòng ghi chú bình thường số \($0), khá dài" }
+        let window = try desk.note(lines.joined(separator: "\n"))
+        let text = window.textView
+        text.setSelectedRange(NSRange(location: 40_000, length: 0))
+        let clock = ContinuousClock()
+        let time = clock.measure { text.type(String(repeating: "abcd efgh ", count: 10)) } / 100
+        print("per key in a note of 2000 lines: \(time)")
+        // A frame at 60 Hz, in a debug build.
+        #expect(time < .milliseconds(16))
+    }
+}

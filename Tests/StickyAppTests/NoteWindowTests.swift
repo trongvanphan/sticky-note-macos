@@ -1,0 +1,182 @@
+import AppKit
+import StickyCore
+import Testing
+@testable import StickyApp
+
+@MainActor @Suite struct NoteWindowTests {
+    let desk: TestDesk
+    init() throws { desk = try TestDesk() }
+    private let desktopLevel = Int(CGWindowLevelForKey(.desktopIconWindow)) + 1
+
+    // MARK: Layers (F-02)
+
+    @Test func eachLayerHasItsLevelAndSpaces() throws {
+        let window = try desk.note()
+        #expect(window.level.rawValue == desktopLevel)
+        #expect(window.collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .stationary]))
+        desk.store.update(window.id) { $0.layer = .normal }
+        #expect(window.level == .normal)
+        #expect(!window.collectionBehavior.contains(.canJoinAllSpaces))
+        desk.store.update(window.id) { $0.layer = .floating }
+        #expect(window.level == .floating)
+        #expect(window.collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .fullScreenAuxiliary]))
+    }
+
+    @Test func aFocusedNoteIsLiftedAndGoesBack() throws {
+        let window = try desk.note()
+        desk.click(window)
+        #expect(window.level == .floating)
+        #expect(window.noteView.header.showsControls)
+        desk.clickElsewhere()
+        #expect(window.level.rawValue == desktopLevel)
+        #expect(!window.noteView.header.showsControls)
+    }
+
+    @Test func aNoteTakesTheKeyboardWithoutActivatingTheApp() throws {
+        let window = try desk.note()
+        #expect(window.canBecomeKey)
+        #expect(window.styleMask.isSuperset(of: [.nonactivatingPanel, .resizable]))
+        #expect(!window.hidesOnDeactivate)
+        #expect(!window.isReleasedWhenClosed)
+    }
+
+    // MARK: Moving (F-03, F-04)
+
+    @Test func draggingSnapsUnlessCommandIsHeld() throws {
+        let window = try desk.note(at: CGRect(x: 300, y: 300, width: 260, height: 240))
+        window.beginMove(at: CGPoint(x: 400, y: 530))
+        // Five points from the left edge of the screen.
+        window.move(to: CGPoint(x: 105, y: 470), snaps: true)
+        #expect(window.frame.origin == CGPoint(x: 0, y: 240))
+        window.move(to: CGPoint(x: 105, y: 470), snaps: false)
+        #expect(window.frame.origin == CGPoint(x: 5, y: 240))
+        #expect(window.note?.frame.origin == CGPoint(x: 300, y: 300), "home changes when the note is let go")
+        window.endMove()
+        #expect(window.note?.frame == CGRect(x: 5, y: 240, width: 260, height: 240))
+    }
+
+    @Test func anUnsteadyClickDoesNotMoveTheNote() throws {
+        let window = try desk.note()
+        window.beginMove(at: CGPoint(x: 400, y: 530))
+        window.move(to: CGPoint(x: 401, y: 531), snaps: true)
+        window.endMove()
+        #expect(window.frame.origin == CGPoint(x: 300, y: 300))
+    }
+
+    @Test func aNoteComesBackWithItsDisplay() throws {
+        desk.screens = [TestDesk.main, TestDesk.second]
+        let home = CGRect(x: 2000, y: 400, width: 300, height: 200)
+        let window = try desk.note(at: home)
+        #expect(window.frame == home)
+        desk.screens = [TestDesk.main]
+        desk.notes.screensChanged()
+        #expect(TestDesk.main.contains(window.frame))
+        #expect(window.note?.frame == home)
+        desk.screens = [TestDesk.main, TestDesk.second]
+        desk.notes.screensChanged()
+        #expect(window.frame == home)
+    }
+
+    @Test func aResizeByTheUserIsKept() throws {
+        let window = try desk.note()
+        window.setFrame(CGRect(x: 300, y: 250, width: 320, height: 290), display: false)
+        window.windowDidEndLiveResize(Notification(name: NSWindow.didEndLiveResizeNotification))
+        #expect(window.note?.frame == CGRect(x: 300, y: 250, width: 320, height: 290))
+        #expect(window.minSize == NSSize(width: 160, height: 90))
+    }
+
+    // MARK: Collapse (F-05)
+
+    @Test func collapsingKeepsTheTopEdgeAndTheExpandedHome() throws {
+        let window = try desk.note("☐ Mua đồ\nsữa", at: CGRect(x: 300, y: 300, width: 260, height: 240))
+        desk.click(window)
+        window.makeFirstResponder(window.textView)
+        window.toggleCollapsed(nil)
+        #expect(window.frame == CGRect(x: 300, y: 512, width: 260, height: 28))
+        #expect(window.note?.frame == CGRect(x: 300, y: 300, width: 260, height: 240))
+        #expect(window.noteView.header.text == "Mua đồ")
+        #expect(window.firstResponder !== window.textView, "nobody types into text they cannot see")
+
+        // Moved while collapsed: the home hangs from the new top edge.
+        window.beginMove(at: CGPoint(x: 400, y: 520))
+        window.move(to: CGPoint(x: 500, y: 420), snaps: false)
+        window.endMove()
+        #expect(window.frame == CGRect(x: 400, y: 412, width: 260, height: 28))
+        #expect(window.note?.frame == CGRect(x: 400, y: 200, width: 260, height: 240))
+
+        window.toggleCollapsed(nil)
+        #expect(window.frame == CGRect(x: 400, y: 200, width: 260, height: 240))
+        #expect(window.noteView.header.text == "0/1")
+        #expect(window.firstResponder === window.textView)
+    }
+
+    // MARK: Header and menus
+
+    @Test func theCountFollowsTheChecklist() throws {
+        let window = try desk.note("☐ a\n☑ b\n☐ c")
+        #expect(window.noteView.header.text == "1/3")
+        window.textView.selectAll(nil)
+        window.textView.type("x")
+        #expect(window.noteView.header.text == "")
+        #expect(window.title == "x")
+    }
+
+    @Test func everyControlHasALabel() throws {
+        let header = try desk.note().noteView.header
+        for button in [header.closeButton, header.paperButton, header.layerButton, header.moreButton] {
+            #expect(button.accessibilityLabel()?.isEmpty == false)
+            #expect(button.image != nil)
+            #expect(button.action != nil)
+        }
+    }
+
+    @Test func menusShowAndChangeTheState() throws {
+        let window = try desk.note("☑ a")
+        let papers = window.paperMenu().items
+        #expect(papers.count == 8)
+        #expect(window.validateMenuItem(papers[0]) && papers[0].state == .on)
+        window.choosePaper(papers[4])
+        #expect(window.note?.paper == .sky)
+        window.chooseLayer(window.layerMenu().items[2])
+        #expect(window.note?.layer == .floating)
+        let more = window.moreMenu()
+        let collapse = try #require(more.items.first { $0.action == #selector(NoteWindow.toggleCollapsed) })
+        let done = try #require(more.items.first { $0.action == #selector(NoteWindow.toggleDone) })
+        #expect(window.validateMenuItem(done) && done.state == .on)
+        window.toggleCollapsed(nil)
+        #expect(window.validateMenuItem(collapse) && collapse.state == .on)
+        #expect(!window.validateMenuItem(done), "no text commands without visible text")
+    }
+
+    @Test func textSizeStaysInItsRange() throws {
+        let window = try desk.note()
+        for _ in 0..<30 { window.makeTextBigger(nil) }
+        #expect(window.note?.fontSize == 28)
+        for _ in 0..<30 { window.makeTextSmaller(nil) }
+        #expect(window.note?.fontSize == 11)
+        window.resetTextSize(nil)
+        #expect(window.note?.fontSize == 14)
+        #expect(window.textView.look.fontSize == 14)
+    }
+
+    // MARK: Command-Delete
+
+    private func commandDelete(_ window: NoteWindow) throws {
+        let event = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil,
+            characters: "\u{7F}", charactersIgnoringModifiers: "\u{7F}", isARepeat: false, keyCode: 51))
+        _ = window.performKeyEquivalent(with: event)
+    }
+
+    @Test func commandDeleteDeletesTheLineOrAtTheStartTheNote() throws {
+        let window = try desk.note("một\nhai")
+        window.makeFirstResponder(window.textView)
+        let id = window.id
+        try commandDelete(window)
+        #expect(window.textView.string == "một\n")
+        window.textView.setSelectedRange(NSRange(location: 0, length: 0))
+        try commandDelete(window)
+        #expect(desk.store[id]?.deleted != nil)
+        #expect(desk.notes.window(for: id) == nil)
+    }
+}

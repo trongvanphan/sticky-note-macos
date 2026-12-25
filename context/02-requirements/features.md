@@ -32,3 +32,22 @@ Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen
 | F-17 | Settings | Open at login, Dock icon, paper and layer for new notes, text design, shortcuts. | A |
 | F-18 | Import, export | Import text, Markdown, RTF and RTFD files (Apple Stickies keeps RTFD). Export every note as Markdown. | T |
 | F-19 | Languages | English and Vietnamese, following the system. | T |
+
+# Features of version 1.1
+
+Chosen from `../00-product/research-2026-12.md` for the people the app is offered to: everyone in Vietnam with a Mac.
+
+| Id | Feature | Acceptance | Check |
+|---|---|---|---|
+| F-20 | Vietnamese typing | Telex and VNI of macOS, OpenKey and EVKey (which send Backspace and type again) give the right text in a plain line, a list item and a checklist item, at 20 ms per key. Nothing is reformatted in the middle of a word. Accents such as `Ẫ Ộ ỷ` are never clipped. Autocorrect, smart quotes and smart dashes are off. A checklist can be started without the `[` key: `- ` then Command-Shift-L, or the menu. | T A |
+| F-21 | Reminders | ADR 0006. "Remind Me" (Command-Shift-R) reads the current line, shows the time it understood and offers quick choices. A line that starts with or contains "nhắc" or "remind me" and a time offers itself with a chip. The header shows the bell and the time. When due: Done, Snooze 10 minutes, 1 hour, tomorrow 9:00. | T A |
+| F-22 | Lunar dates | `rằm`, `mùng 1`, `mùng 5 Tết`, `10/3 âm lịch`, and yearly days such as a giỗ, with leap months and 29-day months. A lunar day 30 falls on day 29 in a short month; a leap month counts for a yearly date only when the month itself is missing. | T |
+| F-23 | Earlier versions | ADR 0007 | T A |
+| F-24 | Paste plain | Command-Shift-Option-V pastes characters only | T |
+| F-25 | From other apps | Select text anywhere, Services, "New Sticky Note" | A |
+| F-26 | Print, PDF | Command-P prints the note on white with dark ink; the print window can save a PDF | T A |
+| F-27 | Gather | "Bring Notes to This Screen" moves every open note onto the screen with the pointer, tidied | T |
+
+Considered and left for later: a note that shows only with a chosen app, links between notes, calculations, Shortcuts
+actions (they need Xcode to build), sync. Left out: AI, currency, link previews, locking (the files are readable), rating
+requests, an updater (there is no network code).

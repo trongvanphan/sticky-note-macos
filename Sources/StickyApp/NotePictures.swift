@@ -1,0 +1,35 @@
+import AppKit
+import StickyCore
+
+/// Draws a note as it would look on screen, without showing a window. For StickyRender; the app itself never calls this.
+@MainActor
+public enum NotePictures {
+    /// At 2x, without shadow. A translucent note is drawn without the blur behind it, which only the window server has.
+    public static func note(
+        _ note: Note, body: RichText, dark: Bool, showsControls: Bool = false, design: String = "system",
+        images: URL = FileManager.default.temporaryDirectory
+    ) -> NSBitmapImageRep? {
+        let view = NoteView(look: NoteLook(), imageURL: { images.appendingPathComponent($0) }, addImage: { _ in nil })
+        view.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        view.apply(NoteLook(
+            paper: note.paper, isDark: dark, isTranslucent: note.isTranslucent,
+            design: TextDesign(rawValue: design) ?? .system, fontSize: note.fontSize), layer: note.layer)
+        view.showsGlass = false
+        view.textView.load(body)
+        view.isCollapsed = note.isCollapsed
+        view.updateSummary()
+        view.header.setControls(visible: showsControls, animated: false)
+        view.frame.size = NSSize(width: note.frame.width, height: note.isCollapsed ? Metrics.headerHeight : note.frame.height)
+        view.scrollView.isHidden = note.isCollapsed
+        view.layoutSubtreeIfNeeded()
+        view.textView.scroll(.zero)
+
+        guard let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width * 2), pixelsHigh: Int(view.bounds.height * 2),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+            bytesPerRow: 0, bitsPerPixel: 0)?.retagging(with: .sRGB) else { return nil }
+        bitmap.size = view.bounds.size
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        return bitmap
+    }
+}

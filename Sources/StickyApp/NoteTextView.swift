@@ -1,0 +1,422 @@
+import AppKit
+import StickyCore
+
+/// The writing surface of a note. Holds text and our own style attributes; the look is derived after each edit.
+final class NoteTextView: NSTextView, NSTextStorageDelegate {
+    /// After every change of the text by the user, undo included.
+    var onChange: (() -> Void)?
+    var onEscape: (() -> Void)?
+    /// Command-Delete with nothing before the cursor.
+    var onDeleteNote: (() -> Void)?
+
+    private let markers = NoteLayoutManager()
+    private let paragraphs: NSTextStorage
+    private var styler: NoteStyler
+    private let imageURL: (String) -> URL
+    private let reader: PasteReader
+    /// What changed since the last styling, in current coordinates.
+    private var unstyled: NSRange?
+    private var isStyling = false
+
+    init(look: NoteLook, imageURL: @escaping (String) -> URL, addImage: @escaping (Data) -> String?) {
+        styler = NoteStyler(look: look)
+        self.imageURL = imageURL
+        reader = PasteReader(addImage: addImage)
+        // The text view does not own a storage that is made for it, so it is kept here.
+        paragraphs = NSTextStorage()
+        let container = NSTextContainer(size: NSSize(width: 200, height: CGFloat.greatestFiniteMagnitude))
+        container.widthTracksTextView = true
+        container.lineFragmentPadding = 0
+        paragraphs.addLayoutManager(markers)
+        markers.addTextContainer(container)
+        super.init(frame: NSRect(x: 0, y: 0, width: 200, height: 100), textContainer: container)
+        paragraphs.delegate = self
+
+        drawsBackground = false
+        isRichText = true
+        importsGraphics = true
+        allowsUndo = true
+        usesFindBar = true
+        isIncrementalSearchingEnabled = true
+        usesFontPanel = false
+        usesRuler = false
+        smartInsertDeleteEnabled = false
+        // Each of these rewrites what was typed: wrong for lists, code and two languages in one note.
+        isAutomaticQuoteSubstitutionEnabled = false
+        isAutomaticDashSubstitutionEnabled = false
+        isAutomaticSpellingCorrectionEnabled = false
+        isAutomaticLinkDetectionEnabled = false
+        isContinuousSpellCheckingEnabled = false
+        // A prediction is marked text, and nothing about lists happens while there is marked text.
+        inlinePredictionType = .no
+        linkTextAttributes = [.cursor: NSCursor.pointingHand]
+        textContainerInset = NSSize(width: Metrics.textInset.width, height: Self.verticalInset)
+        isVerticallyResizable = true
+        maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        autoresizingMask = .width
+        setAccessibilityLabel(L("Note"))
+        applyLook()
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    // The header is the space above the text, so nearly all of the inset goes below it.
+    private static let topInset: CGFloat = 2
+    private static let verticalInset = (topInset + Metrics.textInset.height) / 2
+    override var textContainerOrigin: NSPoint { NSPoint(x: Metrics.textInset.width, y: Self.topInset) }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    // MARK: - Text and look
+
+    var content: RichText { RichTextBridge.richText(from: paragraphs) }
+
+    /// Replaces everything, for example when the note was changed elsewhere. Not undoable.
+    func load(_ text: RichText) {
+        undoManager?.removeAllActions()
+        isStyling = true
+        paragraphs.setAttributedString(RichTextBridge.attributed(text, imageURL: imageURL))
+        isStyling = false
+        applyLook()
+        setSelectedRange(NSRange(location: paragraphs.length, length: 0))
+    }
+
+    var look: NoteLook {
+        get { styler.look }
+        set {
+            guard newValue != styler.look else { return }
+            commitComposition()
+            styler.look = newValue
+            applyLook()
+        }
+    }
+
+    private func applyLook() {
+        let style = typingStyle
+        markers.look = look
+        insertionPointColor = look.ink
+        selectedTextAttributes = [.backgroundColor: look.ink.withAlphaComponent(0.16)]
+        restyle(NSRange(location: 0, length: paragraphs.length))
+        setTypingStyle(style)
+        needsDisplay = true
+    }
+
+    private func restyle(_ range: NSRange) {
+        isStyling = true
+        styler.style(paragraphs, in: range)
+        isStyling = false
+    }
+
+    /// Called by the storage in the middle of an edit: only remembers where it was.
+    nonisolated func textStorage(
+        _ storage: NSTextStorage, didProcessEditing mask: NSTextStorageEditActions, range: NSRange, changeInLength delta: Int
+    ) {
+        MainActor.assumeIsolated {
+            guard !isStyling else { return }
+            guard let before = unstyled else { unstyled = range; return }
+            let end = before.upperBound > range.location ? max(range.upperBound, before.upperBound + delta) : range.upperBound
+            let start = min(before.location, range.location)
+            unstyled = NSRange(location: start, length: max(end, start) - start)
+        }
+    }
+
+    override func didChangeText() {
+        super.didChangeText()
+        finishChange()
+    }
+
+    override func unmarkText() {
+        super.unmarkText()
+        // Ending a composition is not always reported as a change.
+        if unstyled != nil { finishChange() }
+    }
+
+    private func finishChange() {
+        if !hasMarkedText(), let range = unstyled {
+            unstyled = nil
+            // One more character: after a new line break, the paragraph behind it is new too.
+            restyle(NSRange(location: range.location, length: range.length + 1))
+            if paragraphs.length == 0 { setTypingStyle(typingStyle) }
+        }
+        onChange?()
+    }
+
+    /// Accepts what an input method has on the line, before a command changes the text.
+    func commitComposition() {
+        guard hasMarkedText() else { return }
+        inputContext?.discardMarkedText()
+        unmarkText()
+    }
+
+    // MARK: - Lists
+
+    /// Applies the change as one step for undo.
+    @discardableResult
+    func apply(_ edit: TextEdit?) -> Bool {
+        guard let edit, isEditable else { return false }
+        if !edit.replacements.isEmpty {
+            breakUndoCoalescing()
+            let ranges = edit.replacements.map { NSValue(range: $0.range) }
+            guard shouldChangeText(inRanges: ranges, replacementStrings: edit.replacements.map(\.string)) else { return false }
+            paragraphs.beginEditing()
+            for replacement in edit.replacements.reversed() {
+                paragraphs.replaceCharacters(in: replacement.range, with: replacement.string)
+            }
+            paragraphs.endEditing()
+            didChangeText()
+            breakUndoCoalescing()
+        }
+        setSelectedRange(edit.selection)
+        scrollRangeToVisible(edit.selection)
+        return true
+    }
+
+    override func insertNewline(_ sender: Any?) {
+        let style = typingStyle
+        guard !hasMarkedText(), apply(ListEditing.newline(in: string, selection: selectedRange())) else {
+            return super.insertNewline(sender)
+        }
+        setTypingStyle(style)
+    }
+
+    override func insertTab(_ sender: Any?) {
+        guard !hasMarkedText(), apply(ListEditing.indent(in: string, selection: selectedRange(), by: 1)) else {
+            return super.insertTab(sender)
+        }
+    }
+
+    override func insertBacktab(_ sender: Any?) {
+        // Without a level to take away there is nothing to do; the system would move the focus out of the text.
+        guard !hasMarkedText() else { return super.insertBacktab(sender) }
+        apply(ListEditing.indent(in: string, selection: selectedRange(), by: -1))
+    }
+
+    override func deleteBackward(_ sender: Any?) {
+        guard !hasMarkedText(), apply(ListEditing.backspace(in: string, selection: selectedRange())) else {
+            return super.deleteBackward(sender)
+        }
+    }
+
+    override func insertText(_ string: Any, replacementRange: NSRange) {
+        let selection = selectedRange()
+        if string as? String == " ", !hasMarkedText(), replacementRange.location == NSNotFound, selection.length == 0,
+           apply(ListEditing.autoformat(in: self.string, insertingSpaceAt: selection.location)) { return }
+        leaveLink()
+        super.insertText(string, replacementRange: replacementRange)
+    }
+
+    override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+        leaveLink()
+        super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+    }
+
+    func toggleList(_ kind: LineKind) {
+        commitComposition()
+        apply(ListEditing.toggleList(kind, in: string, selection: selectedRange()))
+    }
+
+    func toggleDone() {
+        commitComposition()
+        apply(ListEditing.toggleCheckbox(in: string, at: selectedRange().location, selection: selectedRange()))
+    }
+
+    var currentLine: Line { ListEditing.line(in: string, at: selectedRange().location) }
+
+    // MARK: - Checkboxes
+
+    /// The character index of the checkbox at a point of this view.
+    func checkbox(at point: NSPoint) -> Int? {
+        guard paragraphs.length > 0, let container = textContainer else { return nil }
+        let place = NSPoint(x: point.x - textContainerOrigin.x, y: point.y - textContainerOrigin.y)
+        let glyph = markers.glyphIndex(for: place, in: container)
+        let line = (paragraphs.string as NSString).paragraphRange(for: NSRange(location: markers.characterIndexForGlyph(at: glyph), length: 0))
+        var found: Int?
+        paragraphs.enumerateAttribute(.listMarker, in: line) { value, range, stop in
+            guard let marker = (value as? Int).flatMap(ListMarker.init), marker == .todo || marker == .done else { return }
+            // A finger's breadth around it still counts.
+            if markers.markerRect(at: range.location).insetBy(dx: -4, dy: 0).contains(place) { found = range.location }
+            stop.pointee = true
+        }
+        return found
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        if let index = checkbox(at: convert(event.locationInWindow, from: nil)) {
+            commitComposition()
+            apply(ListEditing.toggleCheckbox(in: string, at: index, selection: selectedRange()))
+        } else {
+            super.mouseDown(with: event)
+        }
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        if checkbox(at: convert(event.locationInWindow, from: nil)) != nil { NSCursor.pointingHand.set() } else { super.mouseMoved(with: event) }
+    }
+
+    override func cursorUpdate(with event: NSEvent) {
+        if checkbox(at: convert(event.locationInWindow, from: nil)) != nil { NSCursor.pointingHand.set() } else { super.cursorUpdate(with: event) }
+    }
+
+    override func clicked(onLink link: Any, at index: Int) {
+        guard let url = link as? URL ?? (link as? String).flatMap({ URL(string: $0) }), LinkPolicy.isSafe(url) else { return NSSound.beep() }
+        NSWorkspace.shared.open(url)
+    }
+
+    // MARK: - Styles
+
+    /// The style of the next typed character.
+    var typingStyle: InlineStyle { InlineStyle(rawValue: typingAttributes[.inlineStyle] as? Int ?? 0) }
+
+    private func setTypingStyle(_ style: InlineStyle) { typingAttributes = styler.attributes(style) }
+
+    /// The parts of the selection that can have a style: no markers, no line breaks.
+    private var selectedWords: [NSRange] {
+        selectedRanges.map(\.rangeValue).filter { $0.length > 0 }.flatMap { selection in
+            ListEditing.lines(in: string, covering: selection).compactMap { line in
+                let words = NSRange(location: line.range.location + line.prefixLength, length: line.range.length - line.prefixLength)
+                return words.intersection(selection).flatMap { $0.length > 0 ? $0 : nil }
+            }
+        }
+    }
+
+    /// The styles that all of the selection has, or the one of the next character.
+    var currentStyle: InlineStyle {
+        let words = selectedWords
+        guard !words.isEmpty else { return typingStyle }
+        var common = InlineStyle(rawValue: ~0)
+        for range in words {
+            paragraphs.enumerateAttribute(.inlineStyle, in: range) { value, _, _ in
+                common.formIntersection(InlineStyle(rawValue: value as? Int ?? 0))
+            }
+        }
+        return common
+    }
+
+    func toggle(_ style: InlineStyle) {
+        commitComposition()
+        let isOn = currentStyle.contains(style)
+        guard selectedRange().length > 0 else {
+            return setTypingStyle(isOn ? typingStyle.subtracting(style) : typingStyle.union(style))
+        }
+        changeAttributes(in: selectedWords) { range in
+            paragraphs.enumerateAttribute(.inlineStyle, in: range) { value, part, _ in
+                let old = InlineStyle(rawValue: value as? Int ?? 0)
+                paragraphs.addAttribute(.inlineStyle, value: (isOn ? old.subtracting(style) : old.union(style)).rawValue, range: part)
+            }
+        }
+    }
+
+    private func changeAttributes(in ranges: [NSRange], _ change: (NSRange) -> Void) {
+        guard !ranges.isEmpty, shouldChangeText(inRanges: ranges.map { NSValue(range: $0) }, replacementStrings: nil) else { return }
+        paragraphs.beginEditing()
+        ranges.forEach(change)
+        paragraphs.endEditing()
+        didChangeText()
+    }
+
+    /// Text typed at the end of a link is not part of it.
+    private func leaveLink() {
+        guard let link = typingAttributes[.namedLink] as? String else { return }
+        let end = selectedRange().upperBound
+        let next = end < paragraphs.length ? paragraphs.attribute(.namedLink, at: end, effectiveRange: nil) as? String : nil
+        if next != link { setTypingStyle(typingStyle) }
+    }
+
+    // MARK: - Pasteboard
+
+    override var writablePasteboardTypes: [NSPasteboard.PasteboardType] { [.rtf, .string] }
+
+    override func writeSelection(to pasteboard: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Bool {
+        let parts = selectedRanges.map(\.rangeValue).filter { $0.length > 0 }.map { paragraphs.attributedSubstring(from: $0) }
+        guard !parts.isEmpty else { return false }
+        let selection = NSMutableAttributedString()
+        for part in parts {
+            if selection.length > 0 { selection.append(NSAttributedString(string: "\n")) }
+            selection.append(part)
+        }
+        let text = RichTextBridge.exported(selection)
+        let all = NSRange(location: 0, length: text.length)
+        let images = RichTextBridge.richText(from: selection).spans.filter { $0.image != nil }
+        pasteboard.clearContents()
+        if !images.isEmpty, let data = text.rtfd(from: all) { pasteboard.setData(data, forType: .rtfd) }
+        if let data = text.rtf(from: all) { pasteboard.setData(data, forType: .rtf) }
+        if images.count == 1, selection.length == 1,
+           let file = (selection.attribute(.attachment, at: 0, effectiveRange: nil) as? ImageAttachment)?.url,
+           let data = try? Data(contentsOf: file) { // Without the file the copy still has the text.
+            pasteboard.setData(data, forType: .png)
+        }
+        let plain = text.string.replacingOccurrences(of: "\u{FFFC}", with: "")
+        if !plain.isEmpty { pasteboard.setString(plain, forType: .string) }
+        return true
+    }
+
+    override var readablePasteboardTypes: [NSPasteboard.PasteboardType] { PasteReader.types }
+    override var acceptableDragTypes: [NSPasteboard.PasteboardType] { PasteReader.types }
+
+    override func readSelection(from pasteboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+        commitComposition()
+        if selectedRange().length > 0, let words = pasteboard.string(forType: .string), let link = WebAddress.only(in: words) {
+            let selection = (string as NSString).substring(with: selectedRange())
+            if WebAddress.only(in: selection) == nil, !selection.contains("\n") {
+                changeAttributes(in: selectedWords) { paragraphs.addAttribute(.namedLink, value: link, range: $0) }
+                return true
+            }
+        }
+        guard let text = reader.read(pasteboard) else { return false }
+        insert(text)
+        return true
+    }
+
+    override func pasteAsPlainText(_ sender: Any?) {
+        guard let text = NSPasteboard.general.string(forType: .string) else { return }
+        commitComposition()
+        insert(RichTextBridge.richText(plain: text))
+    }
+
+    /// Puts text in place of the selection, as one step for undo.
+    func insert(_ text: RichText) {
+        guard !text.string.isEmpty else { return }
+        var range = selectedRange()
+        let new = RichTextBridge.attributed(text, imageURL: imageURL)
+        let line = currentLine
+        let words = line.range.location + line.prefixLength
+        let first = ListEditing.line(in: text.string, at: 0)
+        if first.kind != .plain, line.kind != .plain, range.location == words {
+            // Into an empty item: the pasted marker replaces the one that is there.
+            range = NSRange(location: line.range.location, length: range.upperBound - line.range.location)
+        } else if first.kind != .plain, range.location > line.range.location {
+            new.deleteCharacters(in: NSRange(location: 0, length: first.prefixLength))
+        }
+        if text.string == "\u{FFFC}" {
+            // An image gets a line of its own.
+            if range.location > words { new.insert(NSAttributedString(string: "\n"), at: 0) }
+            let next = range.upperBound < paragraphs.length ? (string as NSString).character(at: range.upperBound) : 0
+            if next != 10 { new.append(NSAttributedString(string: "\n")) }
+        }
+        breakUndoCoalescing()
+        guard shouldChangeText(in: range, replacementString: new.string) else { return }
+        paragraphs.replaceCharacters(in: range, with: new)
+        didChangeText()
+        let end = NSRange(location: range.location + new.length, length: 0)
+        setSelectedRange(end)
+        scrollRangeToVisible(end)
+        breakUndoCoalescing()
+    }
+
+    // MARK: - Keys
+
+    override func cancelOperation(_ sender: Any?) { onEscape?() }
+
+    /// The menu has Command-Delete for the whole note. With text before the cursor it means the system's own command.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        if flags == .command, event.keyCode == 51, window?.firstResponder === self {
+            deleteToBeginningOfLine(nil)
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
+    override func deleteToBeginningOfLine(_ sender: Any?) {
+        if selectedRange() == NSRange(location: 0, length: 0) { onDeleteNote?() } else { super.deleteToBeginningOfLine(sender) }
+    }
+}

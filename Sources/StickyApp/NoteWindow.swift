@@ -1,0 +1,293 @@
+import AppKit
+import StickyCore
+
+/// One note on the screen. Asks the store for every change and draws what the store says.
+final class NoteWindow: NSPanel, NSWindowDelegate {
+    let id: UUID
+    let noteView: NoteView
+    let store: NoteStore
+    private weak var controller: NotesController?
+    /// Has the keyboard.
+    private(set) var isFocused = false
+    /// Ordered in, by the controller.
+    var isShown = false
+    /// The window follows the store for these two; it is not moved again while they stay the same.
+    private var placed: (home: CGRect, isCollapsed: Bool)?
+    private var isSaving = false
+    private var drag: (mouse: NSPoint, origin: NSPoint, hasMoved: Bool)?
+
+    var note: Note? { store[id] }
+    var textView: NoteTextView { noteView.textView }
+
+    init(note: Note, controller: NotesController) {
+        id = note.id
+        store = controller.store
+        self.controller = controller
+        let store = controller.store
+        noteView = NoteView(
+            look: NoteLook(), imageURL: { store.imageURL($0) },
+            addImage: { data in
+                do { return try store.addImage(data) } catch { store.onError?(error); return nil }
+            })
+        super.init(contentRect: CGRect(origin: note.frame.origin, size: note.frame.size),
+                   styleMask: [.borderless, .resizable, .nonactivatingPanel], backing: .buffered, defer: true)
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = false
+        // "Hide" in the app menu is for the Library. Notes have Hide All.
+        canHide = false
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        animationBehavior = .none
+        tabbingMode = .disallowed
+        isExcludedFromWindowsMenu = true
+        acceptsMouseMovedEvents = true
+        contentView = noteView
+        delegate = self
+        initialFirstResponder = textView
+
+        noteView.header.mover = self
+        connectButtons()
+        textView.onEscape = { [weak self] in self?.controller?.endPeek() }
+        textView.onDeleteNote = { [weak self] in self?.deleteNote(nil) }
+        noteView.onAppearanceChange = { [weak self] in self?.refresh() }
+        refresh()
+        textView.load(store.body(of: id))
+        summarize()
+        textView.onChange = { [weak self] in self?.save() }
+    }
+
+    override var canBecomeKey: Bool { controller?.isReturningFocus != true }
+    override var canBecomeMain: Bool { false }
+    /// Notes go where the user or `Placement` puts them.
+    override func constrainFrameRect(_ frame: NSRect, to screen: NSScreen?) -> NSRect { frame }
+
+    // MARK: - From the store to the screen
+
+    /// Draws the note as the store has it now.
+    func refresh(animated: Bool = false) {
+        guard let note, let controller else { return }
+        noteView.apply(NoteLook(
+            paper: note.paper, isDark: noteView.effectiveAppearance.isDark, isTranslucent: note.isTranslucent,
+            design: controller.preferences.textDesign, fontSize: note.fontSize), layer: note.layer)
+        updateLevel()
+        if placed?.home != note.frame || placed?.isCollapsed != note.isCollapsed {
+            place(animated: animated || placed.map { $0.isCollapsed != note.isCollapsed } ?? false)
+        }
+        invalidateShadow()
+    }
+
+    /// The text was changed by something other than this window.
+    func reloadBody() {
+        guard !isSaving else { return }
+        let body = store.body(of: id)
+        guard body != textView.content else { return }
+        textView.load(body)
+        summarize()
+    }
+
+    private func save() {
+        isSaving = true
+        store.setBody(textView.content, of: id)
+        isSaving = false
+        summarize()
+    }
+
+    private func summarize() {
+        noteView.updateSummary()
+        let name = noteView.title.isEmpty ? L("Empty Note") : noteView.title
+        if title != name { title = name }
+    }
+
+    // MARK: - Place
+
+    /// Puts the window where the home frame says, on a screen that exists.
+    func place(animated: Bool = false) {
+        guard let note, let controller else { return }
+        let wasCollapsed = placed?.isCollapsed
+        placed = (note.frame, note.isCollapsed)
+        let whole = Placement.place(note.frame, on: controller.desktop.screens())
+        let height = note.isCollapsed ? Metrics.headerHeight : whole.height
+        let target = CGRect(x: whole.minX, y: whole.maxY - height, width: whole.width, height: height)
+        minSize = NSSize(width: Metrics.minimumSize.width, height: note.isCollapsed ? height : Metrics.minimumSize.height)
+        maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: note.isCollapsed ? height : .greatestFiniteMagnitude)
+        noteView.isCollapsed = note.isCollapsed
+        noteView.scrollView.isHidden = false
+
+        // Typing into text that nobody can see would be a trap.
+        if note.isCollapsed, firstResponder === textView { makeFirstResponder(nil) }
+        if !note.isCollapsed, wasCollapsed == true { makeFirstResponder(textView) }
+
+        guard target != frame else { return finishPlacing() }
+        guard animated, controller.desktop.animates(), isShown else {
+            setFrame(target, display: true)
+            return finishPlacing()
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Metrics.animation
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            animator().setFrame(target, display: true)
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated { self?.finishPlacing() }
+        }
+    }
+
+    private func finishPlacing() {
+        // Out of reach for the keyboard and VoiceOver too.
+        noteView.scrollView.isHidden = note?.isCollapsed ?? false
+        invalidateShadow()
+    }
+
+    /// The user moved or resized the note: this is its home now.
+    private func saveFrame() {
+        guard let note, let controller else { return }
+        var home = frame
+        if note.isCollapsed {
+            home.size.height = note.frame.height
+            home.origin.y = frame.maxY - home.height
+        }
+        home = Placement.place(home, on: controller.desktop.screens())
+        store.update(id) { $0.frame = home }
+        // Also when the store saw no change, for example after a snap back to the same place.
+        if placed?.home != home || frame.maxY != home.maxY { place() }
+    }
+
+    func windowDidEndLiveResize(_ notification: Notification) { saveFrame() }
+
+    // MARK: - Layer and focus (ADR 0003)
+
+    static let desktopLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+
+    func updateLevel() {
+        guard let note else { return }
+        let isLifted = isFocused || controller?.isPeeking == true
+        let resting: NSWindow.Level = switch note.layer {
+        case .desktop: Self.desktopLevel
+        case .normal: .normal
+        case .floating: .floating
+        }
+        let target = isLifted ? .floating : resting
+        if level != target { level = target }
+        // With "auxiliary" a lifted note can be seen beside an app that fills the screen.
+        let spaces: NSWindow.CollectionBehavior = switch note.layer {
+        case .desktop: [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
+        case .normal: [.managed, .participatesInCycle, .fullScreenAuxiliary]
+        case .floating: [.canJoinAllSpaces, .ignoresCycle, .fullScreenAuxiliary]
+        }
+        if collectionBehavior != spaces { collectionBehavior = spaces }
+    }
+
+    override func becomeKey() {
+        super.becomeKey()
+        isFocused = true
+        noteView.isFocused = true
+        updateLevel()
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        isFocused = false
+        noteView.isFocused = false
+        updateLevel()
+    }
+
+    /// Escape in a collapsed note, where the text does not have the keyboard.
+    override func cancelOperation(_ sender: Any?) { controller?.endPeek() }
+}
+
+// MARK: - Moving
+
+extension NoteWindow: NoteMover {
+    func beginMove(at mouse: NSPoint) { drag = (mouse, frame.origin, false) }
+
+    func move(to mouse: NSPoint, snaps: Bool) {
+        guard var drag, let controller else { return }
+        let offset = NSPoint(x: mouse.x - drag.mouse.x, y: mouse.y - drag.mouse.y)
+        // A double-click with an unsteady hand is not a move.
+        guard drag.hasMoved || hypot(offset.x, offset.y) >= 3 else { return }
+        drag.hasMoved = true
+        self.drag = drag
+        var target = frame
+        target.origin = NSPoint(x: (drag.origin.x + offset.x).rounded(), y: (drag.origin.y + offset.y).rounded())
+        if snaps, let screen = controller.screen(at: mouse) {
+            target.origin = Placement.snap(target, to: controller.frames(except: self), in: screen)
+        }
+        setFrameOrigin(target.origin)
+    }
+
+    func endMove() {
+        if drag?.hasMoved == true { saveFrame() }
+        drag = nil
+    }
+}
+
+// MARK: - Commands
+
+extension NoteWindow: NoteActions {
+    func toggleBold(_ sender: Any?) { textView.toggle(.bold) }
+    func toggleItalic(_ sender: Any?) { textView.toggle(.italic) }
+    func toggleUnderline(_ sender: Any?) { textView.toggle(.underline) }
+    func toggleStrikethrough(_ sender: Any?) { textView.toggle(.strikethrough) }
+    func toggleHighlight(_ sender: Any?) { textView.toggle(.highlight) }
+    func toggleBullets(_ sender: Any?) { textView.toggleList(.bullet) }
+    func toggleChecklist(_ sender: Any?) { textView.toggleList(.todo) }
+    func toggleDone(_ sender: Any?) { textView.toggleDone() }
+    func makeTextBigger(_ sender: Any?) { setFontSize { $0 + 1 } }
+    func makeTextSmaller(_ sender: Any?) { setFontSize { $0 - 1 } }
+    func resetTextSize(_ sender: Any?) { setFontSize { _ in Note.defaultFontSize } }
+
+    private func setFontSize(_ change: (CGFloat) -> CGFloat) {
+        guard let note else { return }
+        let size = min(max(change(note.fontSize), Note.fontSizes.lowerBound), Note.fontSizes.upperBound)
+        store.update(id) { $0.fontSize = size }
+    }
+
+    func choosePaper(_ sender: NSMenuItem) {
+        guard Paper.allCases.indices.contains(sender.tag) else { return }
+        store.update(id) { $0.paper = Paper.allCases[sender.tag] }
+    }
+    func chooseLayer(_ sender: NSMenuItem) {
+        guard Layer.allCases.indices.contains(sender.tag) else { return }
+        store.update(id) { $0.layer = Layer.allCases[sender.tag] }
+    }
+    func toggleTranslucent(_ sender: Any?) { store.update(id) { $0.isTranslucent.toggle() } }
+    func toggleCollapsed(_ sender: Any?) {
+        drag = nil
+        textView.commitComposition()
+        store.update(id) { $0.isCollapsed.toggle() }
+    }
+    func closeNote(_ sender: Any?) {
+        textView.commitComposition()
+        store.close(id)
+    }
+    func deleteNote(_ sender: Any?) {
+        textView.commitComposition()
+        store.delete(id)
+    }
+
+    override func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        guard let note else { return false }
+        func tick(_ on: Bool) { item.state = on ? .on : .off }
+        let line = textView.currentLine.kind
+        switch item.action {
+        case #selector(toggleBold): tick(textView.currentStyle.contains(.bold))
+        case #selector(toggleItalic): tick(textView.currentStyle.contains(.italic))
+        case #selector(toggleUnderline): tick(textView.currentStyle.contains(.underline))
+        case #selector(toggleStrikethrough): tick(textView.currentStyle.contains(.strikethrough))
+        case #selector(toggleHighlight): tick(textView.currentStyle.contains(.highlight))
+        case #selector(toggleBullets): tick(line == .bullet)
+        case #selector(toggleChecklist): tick(line == .todo || line == .done)
+        case #selector(toggleDone):
+            tick(line == .done)
+            return !note.isCollapsed && (line == .todo || line == .done)
+        case #selector(makeTextBigger): return note.fontSize < Note.fontSizes.upperBound
+        case #selector(makeTextSmaller): return note.fontSize > Note.fontSizes.lowerBound
+        case #selector(choosePaper): tick(Paper.allCases.firstIndex(of: note.paper) == item.tag); return true
+        case #selector(chooseLayer): tick(Layer.allCases.firstIndex(of: note.layer) == item.tag); return true
+        case #selector(toggleTranslucent): tick(note.isTranslucent); return true
+        case #selector(toggleCollapsed): tick(note.isCollapsed); return true
+        default: return super.validateMenuItem(item)
+        }
+        return !note.isCollapsed
+    }
+}
