@@ -77,6 +77,9 @@ func key(_ code: Int, _ flags: CGEventFlags = []) {
 /// Types into the focused note. Stops the test rather than typing into something else.
 func type(_ text: String) {
     guard focusedElementIsInNote() else { check("focus is in the note before typing", false, text); finish() }
+    post(text)
+}
+func post(_ text: String) {
     for character in text {
         if character == "\n" { key(kVK_Return); continue }
         if character == "\t" { key(kVK_Tab); continue }
@@ -177,14 +180,24 @@ func windows() -> [Window] {
 }
 func window(_ number: Int) -> Window? { windows().first { $0.number == number } }
 
-func focusedElementIsInNote() -> Bool {
+/// An attribute of the element of the app under test that has the keyboard.
+func focused(_ attribute: String) -> String? {
     var focused: CFTypeRef?
     let element = AXUIElementCreateApplication(child.processIdentifier)
     AXUIElementCopyAttributeValue(element, kAXFocusedUIElementAttribute as CFString, &focused)
-    guard let focused else { return false }
-    var role: CFTypeRef?
-    AXUIElementCopyAttributeValue(focused as! AXUIElement, kAXRoleAttribute as CFString, &role)
-    return role as? String == kAXTextAreaRole
+    guard let focused else { return nil }
+    var value: CFTypeRef?
+    AXUIElementCopyAttributeValue(focused as! AXUIElement, attribute as CFString, &value)
+    return value as? String
+}
+func focusedElementIsInNote() -> Bool { focused(kAXRoleAttribute) == kAXTextAreaRole }
+
+/// Whether the window of this process is somewhere in front of the note: both are on the normal level.
+func isCovered(_ number: Int) -> Bool {
+    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
+    let order = list.compactMap { $0[kCGWindowNumber as String] as? Int }
+    guard let mine = order.firstIndex(of: cover.windowNumber), let note = order.firstIndex(of: number) else { return false }
+    return mine < note
 }
 
 func bodies() -> [String] {
@@ -278,6 +291,39 @@ spin(0.3); picture("3-peek")
 key(kVK_ANSI_S, hyper)
 check("Peek again puts them back", wait { windows().allSatisfy { $0.layer == desktopLayer } }, "\(windows())")
 
+// F-02, ADR 0003: a note on the normal layer is a window among windows, also after Peek and after writing in it.
+let resting = Set(windows().map(\.number))
+key(kVK_ANSI_N, hyper)
+_ = wait { windows().count == resting.count + 1 && focusedElementIsInNote() }
+if let normal = windows().first(where: { !resting.contains($0.number) })?.number {
+    type("lớp thường")
+    key(kVK_ANSI_2, [.maskCommand, .maskAlternate])
+    check("a normal note in use is in front, on the normal level", wait { window(normal)?.layer == 0 && !isCovered(normal) },
+          "\(String(describing: window(normal)))")
+    let corner = CGPoint(x: cover.frame.minX + 200, y: screen.frame.height - cover.frame.maxY + 14)
+    click(corner)
+    check("the other app covers it when focus leaves", wait { isCovered(normal) })
+    check("the other app has the keyboard again", wait { cover.isKeyWindow })
+    key(kVK_ANSI_S, hyper)
+    check("Peek lifts the normal note", wait { (window(normal)?.layer ?? 0) >= floatingLayer && !isCovered(normal) })
+    spin(0.3)
+    key(kVK_ANSI_S, hyper)
+    check("after Peek it is covered again", wait { window(normal)?.layer == 0 && isCovered(normal) })
+    spin(0.5)
+    check("and it stays covered", isCovered(normal))
+    // Remove it again: the rest of the test counts notes.
+    key(kVK_ANSI_S, hyper); spin(0.3)
+    if let frame = window(normal)?.frame {
+        click(CGPoint(x: frame.midX, y: frame.maxY - 20))
+        if focusedElementIsInNote() { key(kVK_ANSI_A, .maskCommand); key(kVK_Delete); key(kVK_ANSI_W, .maskCommand) }
+    }
+    check("the normal note is gone", wait { window(normal) == nil && bodies().count == 2 }, "\(bodies())")
+    key(kVK_ANSI_S, hyper); spin(0.3)
+    activateOtherApp()
+} else {
+    check("the shortcut opens a note for the normal layer", false, "\(windows())")
+}
+
 // F-03: the rest works on the desktop itself, so take the cover away.
 key(kVK_ANSI_S, hyper); spin(0.3)
 frame = window(made.number)!.frame
@@ -363,9 +409,28 @@ for (id, keys) in [
 }
 
 // F-15
+activateOtherApp()
 key(kVK_ANSI_L, hyper)
 check("the shortcut opens the Library", wait { windows().contains { $0.frame.width > 400 } }, "\(windows())")
 spin(0.6); picture("6-library")
+check("the Library is in front of the other app", wait {
+    NSWorkspace.shared.frontmostApplication?.processIdentifier == child.processIdentifier
+})
+key(kVK_ANSI_F, .maskCommand)
+let searches = wait { focused(kAXRoleAttribute) == kAXTextFieldRole }
+check("Command-F goes to its search field", searches, "\(String(describing: focused(kAXRoleAttribute)))")
+if searches {
+    post("sống")
+    check("the search field takes what is typed", wait { focused(kAXValueAttribute) == "sống" }, "\(String(describing: focused(kAXValueAttribute)))")
+    key(kVK_ANSI_W, .maskCommand)
+    check("Command-W closes it", wait { !windows().contains { $0.frame.width > 400 } }, "\(windows())")
+    check("the other app is in front again", wait { NSWorkspace.shared.frontmostApplication?.processIdentifier == getpid() },
+          "\(String(describing: NSWorkspace.shared.frontmostApplication?.localizedName))")
+    check("the notes stay on the desktop", windows().contains { $0.layer == desktopLayer }, "\(windows())")
+    key(kVK_ANSI_S, hyper)
+    check("Peek still works", wait { !windows().isEmpty && windows().allSatisfy { $0.layer >= floatingLayer } }, "\(windows())")
+    key(kVK_ANSI_S, hyper)
+}
 
 quit()
 check("it quits when asked", !child.isRunning)
