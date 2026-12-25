@@ -298,7 +298,7 @@ import Testing
         let clock = ContinuousClock()
         let time = clock.measure { paste(pasteboard { $0.setString(html, forType: .html) }, into: window.textView) }
         #expect(window.textView.string.hasSuffix("đấy\n• việc"))
-        // Quadratic, it took more than half a minute in a debug build.
+        // Quadratic, it took 27 seconds in a debug build.
         #expect(time < .seconds(10))
     }
 
