@@ -20,11 +20,13 @@ Resources/                 Info.plist, AppIcon.icns, <language>.lproj
 scripts/                   see Commands
 context/                   00-product, 01-architecture-decision (ADRs), 02-requirements, 03-design, 04-data, 05-guidelines
 docs/build-log.md          decisions taken while building, newest first
+docs/huong-dan.md, .html   user guide in Vietnamese: the short one, and the long one with diagrams (built by update-guide)
 docs/factory/              how an issue is run unattended, and the record of each one
 .claude/agents/            advisor, planner, implementer, ui-designer, reviewer, verifier (when to use which: CLAUDE.md)
-.claude/skills/            run-app, verify-change, add-string
+.claude/skills/            run-app, verify-change, add-string, update-guide
 .claude/commands/          /factory-lite, /factory-full: typed by the owner only
 .claude/agent-memory/      what each agent learned in earlier runs
+.claude/memory/            what the main session knows about the project and the owner's wishes; MEMORY.md is the index
 ```
 
 ## Commands
@@ -63,6 +65,17 @@ The owner uses this app on the machine you work on. Their notes are in `~/Librar
 - Nothing runs while nothing happens: no polling and no repeating timer (N-06).
 - Reference apps give ideas only. Copy no code, artwork or text from them.
 
+## Memory
+
+What the project teaches goes into this repository, never into the global `~/.claude`. Claude Code writes its memory to
+`.claude/memory/` when the clone has a `.claude/settings.local.json` (not committed, because the path is absolute):
+
+```json
+{ "autoMemoryDirectory": "~/path/to/sticky-note-macos/.claude/memory" }
+```
+
+The folder is public like everything else here: no names, addresses, paths or other projects of the owner.
+
 ## Conventions
 
 - Code, comments, documents and commit messages are in English. Text in the app is English and Vietnamese (`add-string`).
@@ -85,6 +98,7 @@ The owner uses this app on the machine you work on. Their notes are in `~/Librar
 | Text view, checkboxes, input methods | ADR 0004 |
 | Packaging, signing, Macs without Xcode | ADR 0005, `scripts/` |
 | Which checks a change needs | `context/05-guidelines/verification.md`; the `verify-change` skill |
+| A picture of how it fits together | `context/00-product/diagrams/`; the `update-guide` skill changes them |
 | A word you do not know | `context/00-product/glossary.md` |
 | A question the documents leave open | `docs/build-log.md`; then decide, and add the decision there |
 | A large or lasting decision | a new ADR from `context/01-architecture-decision/0000-template.md` |
