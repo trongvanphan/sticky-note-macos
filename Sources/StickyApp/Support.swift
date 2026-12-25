@@ -2,7 +2,14 @@ import AppKit
 import StickyCore
 
 /// A string a person sees. English is the key; other languages are in `Resources/<language>.lproj`.
-func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+func L(_ key: String) -> String { NSLocalizedString(key, bundle: Localization.current.bundle, comment: "") }
+
+/// Where the strings come from. Tests and pictures choose a language for a while with `$current.withValue`.
+struct Localization: Sendable {
+    var bundle: Bundle
+    var isVietnamese: Bool
+    @TaskLocal static var current = Localization(bundle: .main, isVietnamese: Bundle.main.preferredLocalizations.first == "vi")
+}
 
 /// The numbers of context/03-design/design-system.md.
 enum Metrics {
@@ -44,6 +51,10 @@ extension NSAppearance {
     func chooseLayer(_ sender: NSMenuItem)
     func toggleTranslucent(_ sender: Any?)
     func toggleCollapsed(_ sender: Any?)
+    func remindMe(_ sender: Any?)
+    /// Answers to a reminder that is due. `tag` is the index in `Snooze.allCases`.
+    func finishReminder(_ sender: Any?)
+    func snoozeReminder(_ sender: NSMenuItem)
     func closeNote(_ sender: Any?)
     func deleteNote(_ sender: Any?)
 }

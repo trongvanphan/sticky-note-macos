@@ -17,6 +17,23 @@ final class NoteView: NSView {
         didSet { if isCollapsed != oldValue { updateHeaderText() } }
     }
     private var progress: String = ""
+    /// The chip or the banner of a reminder. The text gives it room, so it never covers a line.
+    var footer: (NSView & NoteFooter)? {
+        didSet {
+            guard footer !== oldValue else { return }
+            oldValue?.removeFromSuperview()
+            if let footer {
+                footer.apply(textView.look)
+                addSubview(footer)
+                if window != nil, !Motion.isReduced { footer.fadeIn() }
+            }
+            needsLayout = true
+            layoutSubtreeIfNeeded()
+            // Only for somebody who is writing: a note that is read stays where it was scrolled to.
+            if isFocused { textView.scrollRangeToVisible(textView.selectedRange()) }
+        }
+    }
+    func isFooter(at point: NSPoint) -> Bool { footer.map { $0.frame.contains(convert(point, from: nil)) } ?? false }
     private(set) var title = ""
 
     init(look: NoteLook, imageURL: @escaping (String) -> URL, addImage: @escaping (Data) -> String?) {
@@ -46,6 +63,7 @@ final class NoteView: NSView {
     func apply(_ look: NoteLook, layer: Layer) {
         textView.look = look
         header.apply(look, layer: layer)
+        footer?.apply(look)
         let isGlass = look.isTranslucent && (isPicture || !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)
         setGlass(isGlass && !isPicture)
         paper.layer?.backgroundColor = look.background.withAlphaComponent(isGlass ? Self.glassTint : 1).cgColor
@@ -108,6 +126,11 @@ final class NoteView: NSView {
         paper.frame = bounds
         header.frame = NSRect(x: 0, y: 0, width: bounds.width, height: Metrics.headerHeight)
         scrollView.frame = NSRect(x: 0, y: Metrics.headerHeight, width: bounds.width, height: max(0, bounds.height - Metrics.headerHeight))
+        guard let footer else { return }
+        let height = footer.height(in: NSSize(width: bounds.width, height: scrollView.frame.height))
+        footer.isHidden = isCollapsed
+        footer.frame = NSRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
+        scrollView.frame.size.height = max(0, scrollView.frame.height - height)
     }
 
     override func mouseEntered(with event: NSEvent) { isHovered = true }

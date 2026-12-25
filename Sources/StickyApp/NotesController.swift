@@ -16,6 +16,7 @@ final class NotesController {
     private var peekTookFocus = false
     private var windows: [UUID: NoteWindow] = [:]
     private var animatesPlacing = false
+    var reminders: ReminderCenter?
 
     init(store: NoteStore, preferences: Preferences, desktop: Desktop = Desktop()) {
         self.store = store
@@ -92,6 +93,7 @@ final class NotesController {
         isPeeking = false
         peekTookFocus = false
         isHidden = true
+        windows.values.forEach { $0.reminders.isSummoned = false }
         updateWindows()
     }
 
@@ -128,6 +130,28 @@ final class NotesController {
         }
     }
 
+    /// A reminder is due: the note opens and comes in front of every window, also while the notes are hidden. The
+    /// keyboard stays with the app the user is in.
+    func summon(_ id: UUID) {
+        store.update(id) {
+            $0.isOpen = true
+            $0.isCollapsed = false
+        }
+        guard let window = windows[id] else { return }
+        window.reminders.isCalling = !window.isFocused
+        window.reminders.isSummoned = true
+        updateWindows()
+        desktop.show(window)
+    }
+
+    /// The reminder has its answer: back to where the note rests.
+    func dismiss(_ id: UUID) {
+        guard let window = windows[id] else { return }
+        window.reminders.isCalling = false
+        window.reminders.isSummoned = false
+        updateWindows()
+    }
+
     // MARK: - Windows
 
     private func storeChanged(_ change: NoteStore.Change) {
@@ -147,6 +171,7 @@ final class NotesController {
 
     private func closeWindow(_ id: UUID) {
         guard let window = windows.removeValue(forKey: id) else { return }
+        window.reminders.closeForm(returnsFocus: false)
         hide(window)
         window.undoManager?.removeAllActions()
         window.delegate = nil
@@ -169,7 +194,7 @@ final class NotesController {
     private func updateWindows() {
         for note in store.notes.reversed() {
             guard let window = windows[note.id] else { continue }
-            let isVisible = isPeeking || !isHidden
+            let isVisible = isPeeking || !isHidden || window.reminders.isSummoned
             window.updateLevel()
             if isVisible, !window.isShown {
                 window.isShown = true

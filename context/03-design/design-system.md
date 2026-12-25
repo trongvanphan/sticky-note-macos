@@ -27,6 +27,18 @@ At rest, an open note shows only paper and text; if it has a checklist, the coun
 note, or focus in it, the controls fade in: close on the left; paper, layer and more on the right. A collapsed note
 shows its title. Icons are SF Symbols, 11 pt, in secondary ink.
 
+A reminder adds a bell and its time beside the count or the title: `21:00` today, `Sat 21:00` within a week, else `26/12`.
+When there is no room, first the time goes, then the title. The bell is filled, in full ink, while the reminder is due.
+
+## Reminders
+- Chip and banner are strips at the bottom edge, on the highlight colour of the paper at 60 % (dark: 75 %). The text gives
+  them room; they never cover it. Chip: 26 high, radius 7. Banner: one row of 34, two when the note is narrow, only the
+  two buttons in the smallest note.
+- Buttons are ink on paper, radius 7: the main one filled with ink, others ink at 8 %, or bare. One filled button at a time.
+- The form is a lighter slip of the note's own paper, 300 wide, with the note's corner radius. It lies on the note, below
+  the header.
+- The full date is always written out before it is set. Secondary: how far away it is, and the lunar date.
+
 ## Checkbox
 Drawn, not a character: a rounded square, 1.2 pt stroke in secondary ink. Done is filled with ink, with a paper-coloured
 tick; its text is dimmed and struck through.

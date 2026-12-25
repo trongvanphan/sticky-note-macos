@@ -46,6 +46,12 @@ extension NoteWindow {
         add(L("Bullets"), #selector(toggleBullets(_:)), "u", [.command, .shift], to: menu)
         add(L("Tick or Untick"), #selector(toggleDone(_:)), "\r", to: menu)
         menu.addItem(.separator())
+        add(L("Remind Me…"), #selector(remindMe(_:)), "r", [.command, .shift], to: menu)
+        if reminders.isDue {
+            menu.add(L("Reminder Done"), #selector(finishReminder(_:)), target: self)
+            menu.add(Snooze.menu(target: self))
+        }
+        menu.addItem(.separator())
         let style = NSMenu()
         add(L("Bold"), #selector(toggleBold(_:)), "b", to: style)
         add(L("Italic"), #selector(toggleItalic(_:)), "i", to: style)

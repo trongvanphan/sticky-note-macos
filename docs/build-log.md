@@ -3,6 +3,22 @@
 Decisions taken while building that no ADR covers: what, and why. Newest first. A decision that is hard to reverse gets
 an ADR instead.
 
+## 2026-12-26
+
+- **A due reminder is announced once.** The system's notification is scheduled 5 seconds after the time. When the app
+  runs, it brings the note forward on time and takes the notification back, so that only the note speaks. When it does
+  not run, the notification comes. The note plays a sound only if the user allowed our notifications with sound. That
+  sound does not know about Focus.
+- **A reminder stays in the file until it has an answer.** After a crash or restart it shows again, marked late.
+- **Only the next time of a repeating reminder is scheduled with the system.** While the app stays closed, one
+  notification comes, not one per day.
+- **The form is a panel of ours, not `NSPopover`.** It needs the keyboard while another app stays active, which is what our
+  non-activating panels do.
+- **A copy with `STICKY_NOTE_HOME` uses no system notifications.** It has the bundle id of the installed app and would mix
+  its notifications with the owner's.
+- **Words for dates are formats in the strings files.** Only words that exist in Vietnamese alone (rằm, mùng, Giêng, Chạp)
+  and English ordinals are in `ReminderText`.
+
 ## 2026-12-25
 
 - **The factory works without pull requests.** An item is a branch; CI runs on every pushed branch, and `main` is

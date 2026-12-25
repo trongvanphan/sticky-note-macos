@@ -124,6 +124,10 @@ enum MainMenu {
         menu.add(paper())
         menu.add(layer())
         menu.addItem(.separator())
+        menu.add(L("Remind Me…"), #selector(NoteActions.remindMe), "r", [.command, .shift])
+        menu.add(L("Reminder Done"), #selector(NoteActions.finishReminder))
+        menu.add(Snooze.menu(target: nil))
+        menu.addItem(.separator())
         menu.add(L("Translucent"), #selector(NoteActions.toggleTranslucent), "t", [.command, .option])
         menu.add(L("Collapse"), #selector(NoteActions.toggleCollapsed), "m", [.command, .shift])
         return menu

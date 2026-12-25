@@ -81,6 +81,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
 
         if isFirstLaunch, store.notes.isEmpty { notes.newNote(body: welcomeText(preferences), takesFocus: false) }
         store.removeExpired()
+
+        // The centre is kept by the controller. The system's notifications need it before the launch is over: a click on
+        // one may be what started the app.
+        var system = ReminderSystem()
+        system.announcer = .system { [weak notes] in notes?.show($0) }
+        ReminderCenter(notes: notes, system: system).start()
     }
 
     static func isFirstLaunch(home: URL) -> Bool {

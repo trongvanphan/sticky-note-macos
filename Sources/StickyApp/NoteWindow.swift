@@ -7,6 +7,9 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
     let noteView: NoteView
     let store: NoteStore
     private weak var controller: NotesController?
+    private(set) lazy var reminders = NoteReminders(window: self)
+    var reminderCenter: ReminderCenter? { controller?.reminders }
+    var desktop: Desktop? { controller?.desktop }
     /// Has the keyboard.
     private(set) var isFocused = false
     /// The user asked to write here: a click, or a command. AppKit offers the keyboard to any window that can take it when
@@ -57,12 +60,17 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         refresh()
         textView.load(store.body(of: id))
         summarize()
-        textView.onChange = { [weak self] in self?.save() }
+        textView.onChange = { [weak self] in
+            self?.save()
+            self?.reminders.textChanged()
+        }
     }
 
     override var canBecomeKey: Bool { isFocused || wantsKeyboard || NSWorkspace.shared.isVoiceOverEnabled }
     override func sendEvent(_ event: NSEvent) {
-        if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(event.type) { wantsKeyboard = true }
+        if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(event.type),
+           // Answering a reminder leaves the keyboard where it is.
+           !noteView.isFooter(at: event.locationInWindow) { wantsKeyboard = true }
         super.sendEvent(event)
     }
     override var canBecomeMain: Bool { false }
@@ -81,6 +89,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         if placed?.home != note.frame || placed?.isCollapsed != note.isCollapsed {
             place(animated: animated || placed.map { $0.isCollapsed != note.isCollapsed } ?? false)
         }
+        reminders.refresh()
         invalidateShadow()
     }
 
@@ -167,7 +176,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
 
     func updateLevel() {
         guard let note else { return }
-        let isLifted = isFocused || controller?.isPeeking == true
+        let isLifted = isFocused || controller?.isPeeking == true || reminders.isLifted
         let resting: NSWindow.Level = switch note.layer {
         case .desktop: Self.desktopLevel
         case .normal: .normal
@@ -176,7 +185,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         let target = isLifted ? .floating : resting
         if level != target { level = target }
         // With "auxiliary" a lifted note can be seen beside an app that fills the screen.
-        let spaces: NSWindow.CollectionBehavior = switch note.layer {
+        let spaces: NSWindow.CollectionBehavior = switch reminders.isCalling ? .floating : note.layer {
         case .desktop: [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
         case .normal: [.managed, .participatesInCycle, .fullScreenAuxiliary]
         case .floating: [.canJoinAllSpaces, .ignoresCycle, .fullScreenAuxiliary]
@@ -187,7 +196,9 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
     override func becomeKey() {
         super.becomeKey()
         isFocused = true
+        reminders.isCalling = false
         noteView.isFocused = true
+        reminders.refresh()
         updateLevel()
     }
 
@@ -196,6 +207,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         isFocused = false
         wantsKeyboard = false
         noteView.isFocused = false
+        reminders.refresh()
         updateLevel()
     }
 
@@ -305,6 +317,8 @@ extension NoteWindow: NoteActions {
         case #selector(chooseLayer): tick(Layer.allCases.firstIndex(of: note.layer) == item.tag); return true
         case #selector(toggleTranslucent): tick(note.isTranslucent); return true
         case #selector(toggleCollapsed): tick(note.isCollapsed); return true
+        case #selector(remindMe): return true
+        case #selector(finishReminder), #selector(snoozeReminder): return reminders.isDue
         default: return super.validateMenuItem(item)
         }
         return !note.isCollapsed

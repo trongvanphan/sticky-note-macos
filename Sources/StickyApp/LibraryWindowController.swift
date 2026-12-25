@@ -148,7 +148,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         item.card.content = NoteCardView.Content(
             title: store.title(of: id), body: store.body(of: id), paper: note.paper, design: notes.preferences.textDesign,
             footer: note.deleted.map { Self.timeLeft(deleted: $0) } ?? Self.date(note.modified),
-            isOpen: note.isOpen && note.deleted == nil)
+            isOpen: note.isOpen && note.deleted == nil,
+            reminder: note.remindsAt.map { (notes.reminders?.system ?? ReminderSystem()).text.short($0) } ?? "")
     }
 
     private static let dateFormatter: DateFormatter = {
@@ -210,6 +211,13 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         pasteboard.setString(text.joined(separator: "\n\n"), forType: .string)
     }
 
+    /// The form lies on the note, so the note opens first.
+    @objc func remindSelection(_ sender: Any?) {
+        guard let id = selectedIDs.first else { return }
+        notes.show(id)
+        notes.window(for: id)?.reminders.openForm(fromBell: true)
+    }
+
     /// The context menu of the selected cards.
     func makeCardMenu() -> NSMenu {
         let menu = NSMenu()
@@ -217,6 +225,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         if section == .notes {
             add(L("Open"), #selector(openSelection))
             add(L("Copy Text"), #selector(copySelection))
+            if selectedIDs.count == 1 { add(L("Remind Me…"), #selector(remindSelection)) }
             menu.addItem(.separator())
             add(L("Delete"), #selector(deleteSelection))
         } else {
@@ -415,6 +424,8 @@ final class NoteCardView: NSView {
     struct Content: Equatable {
         var title = "", body = RichText(), paper = Paper.yellow, design = TextDesign.system
         var footer = "", isOpen = false
+        /// When the note reminds of itself, or empty.
+        var reminder = ""
     }
 
     var content = Content() { didSet { if content != oldValue { contentChanged() } } }
@@ -458,7 +469,8 @@ final class NoteCardView: NSView {
         laidOut = nil
         needsDisplay = true
         updateColors()
-        setAccessibilityLabel([content.title, content.footer, content.isOpen ? L("Open on the desktop") : ""]
+        setAccessibilityLabel([content.title, content.footer, content.isOpen ? L("Open on the desktop") : "",
+                               content.reminder.isEmpty ? "" : String(format: L("Reminder, %@"), content.reminder)]
             .filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
@@ -499,7 +511,15 @@ final class NoteCardView: NSView {
             .font: NSFont.systemFont(ofSize: 11), .foregroundColor: ink,
         ])
         let baseline = bounds.height - 12
-        footer.draw(with: NSRect(x: Self.inset, y: baseline - 14, width: width - 22, height: 16),
+        // The bell stands before the mark of an open note, and gives up its time before the date is cut.
+        let right = bounds.width - Self.inset - (content.isOpen ? 22 : 0)
+        let hasTime = Self.inset + footer.size().width + 8 + ReminderBadge.width(of: content.reminder) <= right
+        let reminder = content.reminder.isEmpty ? 0 : (hasTime ? ReminderBadge.width(of: content.reminder) : 12) + 6
+        if reminder > 0 {
+            ReminderBadge.drawBell("bell", hasTime ? content.reminder : "", ink, at: NSPoint(x: right - reminder + 6, y: baseline - 7),
+                                   font: .monospacedDigitSystemFont(ofSize: 11, weight: .regular))
+        }
+        footer.draw(with: NSRect(x: Self.inset, y: baseline - 14, width: right - reminder - Self.inset, height: 16),
                     options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
         guard content.isOpen else { return }
         let configuration = NSImage.SymbolConfiguration(pointSize: 11, weight: .regular).applying(.init(paletteColors: [ink]))

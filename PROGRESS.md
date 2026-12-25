@@ -12,6 +12,8 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 
 ## Known gaps
 
+- Reminders (F-21): nobody has yet seen a system notification, its click, the permission question or the System Settings
+  link in the installed app. The steps in `Tests/UI/main.swift` for reminders are compiled, not run.
 - `scripts/measure.sh` was tested with a stand-in app only. The first run on the real app has to confirm that it prints
   `launch_ms` and `new_note_ms`.
 - `scripts/install.sh` was rehearsed in a temporary folder, not in `/Applications`.

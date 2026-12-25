@@ -26,6 +26,7 @@ import Testing
             ("⌘1", #selector(NoteActions.choosePaper)), ("⌘8", #selector(NoteActions.choosePaper)),
             ("⌥⌘1", #selector(NoteActions.chooseLayer)), ("⌥⌘3", #selector(NoteActions.chooseLayer)),
             ("⌥⌘T", #selector(NoteActions.toggleTranslucent)), ("⇧⌘M", #selector(NoteActions.toggleCollapsed)),
+            ("⇧⌘R", #selector(NoteActions.remindMe)),
             ("⌘F", #selector(NSResponder.performTextFinderAction)), ("⇧⌘F", #selector(AppActions.searchLibrary)),
             ("⌥⇧⌘V", #selector(NSTextView.pasteAsPlainText)), ("⌘Z", Selector(("undo:"))), ("⇧⌘Z", Selector(("redo:"))),
         ]

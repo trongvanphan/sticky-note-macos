@@ -8,6 +8,7 @@ final class NoteHeaderView: NSView {
     let layerButton = HeaderButton(symbol: "square.3.layers.3d.bottom.filled", label: L("Layer"))
     let moreButton = HeaderButton(symbol: "ellipsis", label: L("More"))
     private let label = NSTextField(labelWithString: "")
+    let reminderBadge = ReminderBadge()
     private var buttons: [HeaderButton] { [closeButton, paperButton, layerButton, moreButton] }
     /// The note window moves itself.
     weak var mover: NoteMover?
@@ -25,6 +26,8 @@ final class NoteHeaderView: NSView {
         label.lineBreakMode = .byTruncatingTail
         label.cell?.truncatesLastVisibleLine = true
         addSubview(label)
+        reminderBadge.isHidden = true
+        addSubview(reminderBadge)
         for button in buttons {
             button.alphaValue = 0
             addSubview(button)
@@ -37,9 +40,18 @@ final class NoteHeaderView: NSView {
 
     func apply(_ look: NoteLook, layer: Layer) {
         label.textColor = look.secondaryInk
+        reminderBadge.look = look
         for button in buttons { button.tint = look.secondaryInk }
         layerButton.setSymbol(layer.symbol)
         layerButton.setAccessibilityValue(layer.title)
+    }
+
+    /// The time of the reminder, or nil without one.
+    func setReminder(_ time: String?, isDue: Bool) {
+        reminderBadge.isHidden = time == nil
+        reminderBadge.isDue = isDue
+        reminderBadge.time = time ?? ""
+        needsLayout = true
     }
 
     func setControls(visible: Bool, animated: Bool) {
@@ -70,6 +82,25 @@ final class NoteHeaderView: NSView {
         let height = label.intrinsicContentSize.height
         label.isHidden = width < 24
         label.frame = NSRect(x: taken, y: ((Metrics.headerHeight - height) / 2).rounded(), width: width, height: height)
+        if !reminderBadge.isHidden { layOutReminder() }
+    }
+
+    /// Count or title, and the bell beside it. Together they stay in the middle as long as the controls leave them there.
+    private func layOutReminder() {
+        let left = showsControls ? closeButton.frame.maxX + 2 : Metrics.textInset.width - ReminderBadge.padding
+        let right = showsControls ? paperButton.frame.minX - 2 : bounds.width - Metrics.textInset.width + ReminderBadge.padding
+        let room = right - left, words = text.isEmpty ? 0 : ceil(label.intrinsicContentSize.width) + 4, gap: CGFloat = 1
+        // A title can be cut, a count has to be whole; 48 is enough to know a title by.
+        let leastWords = min(words, 48), full = reminderBadge.fullWidth, bell = ReminderBadge.bellWidth
+        reminderBadge.showsTime = leastWords + gap + full <= room || words == 0 && full <= room
+        let badge = reminderBadge.showsTime ? full : bell
+        let shown = words > 0 && leastWords + gap + badge <= room ? min(words, room - gap - badge) : 0
+        let total = badge + (shown > 0 ? shown + gap : 0)
+        let x = max(left, min(right - total, ((bounds.width - total) / 2).rounded()))
+        label.isHidden = shown == 0
+        label.frame.origin.x = x
+        label.frame.size.width = shown
+        reminderBadge.frame = NSRect(x: x + total - badge, y: (Metrics.headerHeight - 22) / 2, width: badge, height: 22)
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {

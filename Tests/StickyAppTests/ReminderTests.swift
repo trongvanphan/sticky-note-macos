@@ -1,0 +1,609 @@
+import AppKit
+import StickyCore
+import Testing
+@testable import StickyApp
+
+/// A test desk with a clock that moves only when told, and a record of what the system was asked to announce.
+@MainActor
+final class ReminderDesk {
+    @MainActor final class State {
+        var now = at("2026-12-25 22:00")
+        var timer: (date: Date, action: @MainActor () -> Void)?
+        var timersSet = 0
+        var scheduled: [UUID: String] = [:]
+        var asked = 0
+        var isAllowed = true
+        var sounds = 0
+    }
+    let desk: TestDesk
+    let state = State()
+    let center: ReminderCenter
+    var store: NoteStore { desk.store }
+
+    init(_ prepare: (NoteStore) -> Void = { _ in }) throws {
+        desk = try TestDesk()
+        let state = state
+        prepare(desk.store)
+        desk.notes.start()
+        var system = ReminderSystem(now: { state.now }, calendar: { hanoi }, isMonthFirst: false, uses24Hours: true)
+        system.wake = { date, action in
+            state.timer = (date, action)
+            state.timersSet += 1
+            return { state.timer = nil }
+        }
+        system.announcer = ReminderAnnouncer(
+            schedule: { state.scheduled[$0] = "\($2) \(ReminderDesk.clock($1) ?? "")" },
+            withdraw: { state.scheduled[$0] = nil },
+            askPermission: { state.asked += 1; if state.isAllowed { $0() } },
+            isDenied: { $0(!state.isAllowed) },
+            playSound: { state.sounds += 1 })
+        center = ReminderCenter(notes: desk.notes, system: system)
+        center.start()
+    }
+
+    static func clock(_ date: Date?) -> String? {
+        date.map { ($0 + 7 * 3600).formatted(.iso8601).replacingOccurrences(of: "T", with: " ").dropLast(4).description }
+    }
+    /// What the timer waits for.
+    var next: String? { Self.clock(state.timer?.date) }
+
+    /// Time passes; the timer goes off when it is reached.
+    func wait(until time: String) {
+        state.now = at(time)
+        while let timer = state.timer, timer.date <= state.now {
+            state.timer = nil
+            timer.action()
+        }
+    }
+    /// Time passes while the Mac sleeps.
+    func sleep(until time: String) {
+        state.now = at(time)
+        center.timeChanged()
+    }
+
+    func note(_ text: String = "Họp", due: String? = nil, repeats: Recurrence? = nil, layer: Layer = .desktop,
+              isOpen: Bool = true, isCollapsed: Bool = false) -> UUID {
+        store.create(Note(layer: layer, isOpen: isOpen, isCollapsed: isCollapsed,
+                          reminder: due.map { Reminder(due: at($0), recurrence: repeats) }), body: RichText(text)).id
+    }
+    func due(_ id: UUID) -> String? { Self.clock(store[id]?.reminder?.due) }
+    func banner(_ id: UUID) -> ReminderBanner? { desk.notes.window(for: id)?.noteView.footer as? ReminderBanner }
+    func chip(_ id: UUID) -> ReminderChip? { desk.notes.window(for: id)?.noteView.footer as? ReminderChip }
+}
+
+@MainActor @Suite struct ReminderCenterTests {
+    private let desktopLevel = Int(CGWindowLevelForKey(.desktopIconWindow)) + 1
+
+    @Test func thereIsOneTimerForTheNextTime() throws {
+        let desk = try ReminderDesk()
+        #expect(desk.next == nil)
+        let first = desk.note(due: "2026-12-26 21:00")
+        #expect(desk.next == "2026-12-26 21:00")
+        let second = desk.note(due: "2026-12-26 09:00")
+        #expect(desk.next == "2026-12-26 09:00")
+        // What does not change the next time leaves the timer alone.
+        let count = desk.state.timersSet
+        desk.store.update(first) { $0.paper = .sky }
+        desk.store.setBody(RichText("khác"), of: first)
+        #expect(desk.state.timersSet == count)
+        desk.store.delete(second)
+        #expect(desk.next == "2026-12-26 21:00")
+        desk.center.remove(first)
+        #expect(desk.next == nil)
+    }
+
+    @Test func aDueNoteComesForwardWithoutTheKeyboard() throws {
+        let desk = try ReminderDesk()
+        let writing = try desk.desk.window(desk.desk.notes.newNote())
+        let id = desk.note(due: "2026-12-25 22:30")
+        let window = try desk.desk.window(id)
+        #expect(window.level.rawValue == desktopLevel)
+        desk.wait(until: "2026-12-25 22:30:01")
+        #expect(window.level == .floating)
+        #expect(desk.desk.frontWindow == ObjectIdentifier(window))
+        #expect(!window.isFocused && writing.isFocused)
+        #expect(!window.canBecomeKey)
+        #expect(desk.banner(id)?.text == "22:30")
+        #expect(desk.state.sounds == 1)
+        #expect(window.noteView.header.reminderBadge.isDue)
+
+        desk.banner(id)?.doneButton.performClick(nil)
+        #expect(desk.store[id]?.reminder == nil)
+        #expect(desk.banner(id) == nil)
+        #expect(window.level.rawValue == desktopLevel)
+        #expect(window.noteView.header.reminderBadge.isHidden)
+        #expect(!window.isFocused)
+    }
+
+    @Test func itStaysLiftedUntilTheUserClicksIntoIt() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30"), window = try desk.desk.window(id)
+        desk.wait(until: "2026-12-25 22:30")
+        desk.desk.clickElsewhere()
+        #expect(window.level == .floating)
+        desk.desk.click(window)
+        desk.desk.clickElsewhere()
+        #expect(window.level.rawValue == desktopLevel)
+        // Looking is no answer.
+        #expect(desk.banner(id) != nil)
+        #expect(desk.due(id) == "2026-12-25 22:30")
+    }
+
+    @Test func aClosedCollapsedNoteOpensAndExpands() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30", isOpen: false, isCollapsed: true)
+        #expect(desk.desk.notes.window(for: id) == nil)
+        desk.wait(until: "2026-12-25 22:30")
+        #expect(desk.desk.isVisible(try desk.desk.window(id)))
+        #expect(desk.store[id]?.isCollapsed == false)
+        #expect(desk.banner(id) != nil)
+    }
+
+    @Test func aDeletedNoteIsSilent() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30")
+        desk.store.delete(id)
+        #expect(desk.next == nil && desk.state.scheduled.isEmpty)
+        desk.sleep(until: "2026-12-25 23:00")
+        #expect(desk.state.sounds == 0)
+        #expect(desk.store[id]?.isOpen == false)
+    }
+
+    @Test func itShowsThoughAllNotesAreHidden() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30"), other = desk.note()
+        desk.desk.notes.hideAll()
+        desk.wait(until: "2026-12-25 22:30")
+        #expect(desk.desk.isVisible(try desk.desk.window(id)))
+        #expect(!desk.desk.isVisible(try desk.desk.window(other)))
+        desk.center.done(id)
+        #expect(!desk.desk.isVisible(try desk.desk.window(id)))
+    }
+
+    @Test func aNoteAmongTheWindowsOfOneSpaceShowsOnAll() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30", layer: .normal), window = try desk.desk.window(id)
+        #expect(!window.collectionBehavior.contains(.canJoinAllSpaces))
+        desk.wait(until: "2026-12-25 22:30")
+        #expect(window.collectionBehavior.contains(.canJoinAllSpaces))
+        desk.center.done(id)
+        #expect(!window.collectionBehavior.contains(.canJoinAllSpaces))
+        #expect(window.level == .normal)
+    }
+
+    @Test func severalAtOnceAllComeForward() throws {
+        let desk = try ReminderDesk()
+        let ids = [desk.note(due: "2026-12-25 22:30"), desk.note(due: "2026-12-25 22:30"), desk.note(due: "2026-12-25 22:31")]
+        desk.wait(until: "2026-12-25 22:31")
+        for id in ids {
+            #expect(try desk.desk.window(id).level == .floating)
+            #expect(desk.banner(id) != nil)
+        }
+    }
+
+    // MARK: Missed
+
+    @Test func whatWasMissedWhileTheMacSleptShowsOnceAndLate() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-26 08:00", repeats: .daily)
+        desk.sleep(until: "2026-12-28 10:00")
+        #expect(desk.banner(id)?.text == "Late · Sat 08:00")
+        #expect(desk.state.sounds == 1)
+        desk.center.timeChanged()
+        #expect(desk.state.sounds == 1)
+        desk.center.done(id)
+        #expect(desk.due(id) == "2026-12-29 08:00")
+        #expect(desk.banner(id) == nil)
+        #expect(desk.next == "2026-12-29 08:00")
+    }
+
+    @Test func whatWasMissedWhileTheAppWasClosedShowsAtLaunch() throws {
+        let desk = try ReminderDesk { store in
+            store.create(Note(isOpen: false, reminder: Reminder(due: at("2026-12-25 21:58"))), body: RichText("Họp"))
+        }
+        let id = try #require(desk.store.notes.first?.id)
+        #expect(desk.banner(id)?.text == "Late · 21:58")
+        #expect(desk.state.scheduled.isEmpty)
+    }
+
+    @Test func aMinuteIsNotLate() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30")
+        desk.sleep(until: "2026-12-25 22:31")
+        #expect(desk.banner(id)?.text == "22:30")
+    }
+
+    @Test func oneThatGotNoAnswerAsksAgainTheNextTime() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-26 08:00", repeats: .daily), window = try desk.desk.window(id)
+        desk.wait(until: "2026-12-26 08:00")
+        desk.desk.click(window)
+        desk.desk.clickElsewhere()
+        #expect(desk.next == "2026-12-27 08:00")
+        desk.wait(until: "2026-12-27 08:00")
+        #expect(desk.due(id) == "2026-12-27 08:00")
+        #expect(window.level == .floating)
+        #expect(desk.banner(id)?.text == "08:00")
+        #expect(desk.state.sounds == 2)
+    }
+
+    @Test func aClockThatIsPutBackSetsTheTimerAgain() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30")
+        // The timer goes off, but the clock now shows an earlier time.
+        let timer = try #require(desk.state.timer)
+        desk.state.timer = nil
+        desk.state.now = at("2026-12-25 21:30")
+        timer.action()
+        #expect(desk.banner(id) == nil)
+        #expect(desk.next == "2026-12-25 22:30")
+    }
+
+    // MARK: Answers
+
+    @Test func snoozeKeepsTheClockTimeOfTheRepetition() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-26 08:00", repeats: .daily)
+        desk.wait(until: "2026-12-26 08:00")
+        let menu = try desk.desk.window(id).reminders.snoozeMenu()
+        #expect(menu.items.map(\.title) == ["10 Minutes", "1 Hour", "Tomorrow, \(ReminderText.nineOClock)"])
+        menu.performActionForItem(at: 0)
+        #expect(desk.banner(id) == nil)
+        #expect(desk.due(id) == "2026-12-26 08:00")
+        #expect(desk.next == "2026-12-26 08:10")
+        #expect(try desk.desk.window(id).noteView.header.reminderBadge.time == "08:10")
+        #expect(desk.state.scheduled[id] == "Họp 2026-12-26 08:10")
+        desk.wait(until: "2026-12-26 08:10")
+        #expect(desk.banner(id)?.text == "08:10")
+        desk.center.done(id)
+        #expect(desk.due(id) == "2026-12-27 08:00")
+        #expect(desk.store[id]?.snoozed == nil)
+    }
+
+    @Test func snoozeOffersTomorrowMorning() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:05")
+        desk.wait(until: "2026-12-25 22:05")
+        let menu = try desk.desk.window(id).reminders.snoozeMenu()
+        menu.performActionForItem(at: 2)
+        #expect(desk.next == "2026-12-26 09:00")
+    }
+
+    /// Every action is in a menu (N-30).
+    @Test func theAnswersAreInTheMenusWhileItIsDue() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30"), window = try desk.desk.window(id)
+        let done = NSMenuItem(title: "", action: #selector(NoteActions.finishReminder), keyEquivalent: "")
+        #expect(!window.validateMenuItem(done))
+        #expect(!window.moreMenu().items.contains { $0.action == done.action })
+        desk.wait(until: "2026-12-25 22:30")
+        #expect(window.validateMenuItem(done))
+        let snooze = try #require(window.moreMenu().items.first { $0.title == "Snooze" }?.submenu)
+        #expect(snooze.items.map(\.title) == ["10 Minutes", "1 Hour", "Tomorrow, \(ReminderText.nineOClock)"])
+        snooze.performActionForItem(at: 1)
+        #expect(desk.next == "2026-12-25 23:30")
+        desk.wait(until: "2026-12-25 23:30")
+        window.finishReminder(nil)
+        #expect(desk.store[id]?.reminder == nil)
+    }
+
+    @Test func anotherTimeQuietsTheOldOne() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30")
+        desk.wait(until: "2026-12-25 22:30")
+        desk.center.set(Reminder(due: at("2026-12-27 09:00")), for: id)
+        #expect(desk.banner(id) == nil)
+        #expect(try desk.desk.window(id).level.rawValue == desktopLevel)
+    }
+
+    // MARK: The system's notifications
+
+    @Test func theSystemIsToldWhenTheReminderIsSetMovedAndRemoved() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note("Họp nhóm\nmang hợp đồng")
+        #expect(desk.state.asked == 0)
+        desk.center.set(Reminder(due: at("2026-12-26 21:00")), for: id)
+        #expect(desk.state.asked == 1)
+        #expect(desk.state.scheduled == [id: "Họp nhóm 2026-12-26 21:00"])
+        desk.store.setBody(RichText("Họp gia đình"), of: id)
+        #expect(desk.state.scheduled == [id: "Họp gia đình 2026-12-26 21:00"])
+        desk.center.set(Reminder(due: at("2026-12-27 21:00")), for: id)
+        #expect(desk.state.scheduled == [id: "Họp gia đình 2026-12-27 21:00"])
+        desk.center.remove(id)
+        #expect(desk.state.scheduled.isEmpty)
+    }
+
+    @Test func theAppTakesTheNotificationBackWhenItShowsTheNote() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-26 08:00", repeats: .weekdays)
+        #expect(desk.state.scheduled.count == 1)
+        desk.wait(until: "2026-12-26 08:00")
+        #expect(desk.state.scheduled.isEmpty)
+        desk.center.done(id)
+        #expect(desk.state.scheduled == [id: "Họp 2026-12-28 08:00"])
+    }
+
+    @Test func nobodyIsAskedForPermissionAtLaunch() throws {
+        let desk = try ReminderDesk { $0.create(Note(reminder: Reminder(due: at("2026-12-26 21:00"))), body: RichText("Họp")) }
+        #expect(desk.state.asked == 0)
+        #expect(desk.state.scheduled.count == 1)
+    }
+
+    @Test func outsideAnAppBundleThereAreNoNotifications() {
+        // Would stop the process if it asked the system.
+        ReminderAnnouncer.system { _ in }.schedule(UUID(), Date(), "x")
+    }
+
+    @Test func theNotificationComesShortlyAfterTheNoteWould() throws {
+        let id = UUID()
+        let request = ReminderAnnouncer.request(id, at("2026-12-26 21:00"), "")
+        #expect(request.identifier == "reminder.\(id.uuidString)")
+        #expect(request.content.title == "Reminder" && request.content.body.isEmpty)
+        let parts = try #require(request.trigger?.value(forKey: "dateComponents") as? DateComponents)
+        #expect(Calendar(identifier: .gregorian).date(from: parts) == at("2026-12-26 21:00:05"))
+    }
+}
+
+/// Setting a reminder from the note: chip, form and bell.
+@MainActor @Suite struct ReminderSettingTests {
+    let desk: ReminderDesk
+    let id: UUID
+    let window: NoteWindow
+    init() throws {
+        desk = try ReminderDesk()
+        id = desk.note("")
+        window = try desk.desk.window(id)
+        desk.desk.click(window)
+        window.makeFirstResponder(window.textView)
+    }
+    private var text: NoteTextView { window.textView }
+    private var form: ReminderForm { get throws { try #require(window.reminders.panel?.contentView as? ReminderForm) } }
+    private func write(_ words: String) throws {
+        try form.field.stringValue = words
+        try form.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification))
+    }
+    private func press(_ command: Selector) throws { _ = try form.control(form.field, textView: NSTextView(), doCommandBy: command) }
+
+    // MARK: Chip
+
+    @Test func aLineThatAsksOffersAChip() throws {
+        text.type("Gọi mẹ 9h tối mai\n")
+        #expect(desk.chip(id) == nil, "only a time is no request")
+        text.type("nhắc tôi")
+        #expect(desk.chip(id) == nil, "no time yet")
+        text.type(" 9h tối mai gọi mẹ")
+        let chip = try #require(desk.chip(id))
+        window.noteView.layoutSubtreeIfNeeded()
+        chip.layoutSubtreeIfNeeded()
+        #expect(chip.button.title == "Saturday, 26 December, 21:00")
+        #expect(desk.store[id]?.reminder == nil, "nothing is set without a confirmation")
+        #expect(window.firstResponder === text)
+
+        chip.button.performClick(nil)
+        #expect(desk.due(id) == "2026-12-26 21:00")
+        #expect(desk.chip(id) == nil)
+        #expect(window.noteView.header.reminderBadge.time == "Sat 21:00")
+        text.type(" nhé")
+        #expect(desk.chip(id) == nil, "this line was set")
+    }
+
+    @Test func theChipComesInVietnamese() throws {
+        try inVietnamese {
+            text.type("nhắc tôi 9h tối mai")
+            let chip = try #require(desk.chip(id))
+            chip.layoutSubtreeIfNeeded()
+            #expect(chip.button.title == "Thứ Bảy, 26 tháng 12, 21:00")
+        }
+    }
+
+    @Test func theChipNeverCoversTheLineBeingWritten() throws {
+        text.type((1...12).map { "dòng \($0)\n" }.joined() + "nhắc tôi 9h tối mai")
+        let view = window.noteView, chip = try #require(desk.chip(id))
+        view.layoutSubtreeIfNeeded()
+        #expect(view.scrollView.frame.maxY <= chip.frame.minY)
+        let layout = try #require(text.layoutManager)
+        let glyph = layout.glyphIndexForCharacter(at: (text.string as NSString).length - 1)
+        let line = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+            .offsetBy(dx: 0, dy: text.textContainerOrigin.y)
+        #expect(text.visibleRect.maxY >= line.maxY - 1)
+    }
+
+    @Test func aDismissedChipStaysAwayUntilTheTimeIsAnother() throws {
+        text.type("nhắc tôi 9h tối mai")
+        desk.chip(id)?.dismissButton.performClick(nil)
+        #expect(desk.chip(id) == nil)
+        text.type(" gọi mẹ")
+        #expect(desk.chip(id) == nil)
+        text.type("\nnhắc tôi 8h sáng mai")
+        #expect(desk.chip(id) != nil)
+    }
+
+    @Test func theChipFollowsTheLine() throws {
+        text.type("một\nnhắc tôi 9h tối mai")
+        #expect(desk.chip(id) != nil)
+        text.setSelectedRange(NSRange(location: 1, length: 0))
+        #expect(desk.chip(id) == nil)
+        text.setSelectedRange(NSRange(location: text.string.utf16.count, length: 0))
+        #expect(desk.chip(id) != nil)
+        desk.desk.clickElsewhere()
+        #expect(desk.chip(id) == nil)
+        desk.desk.click(window)
+        #expect(desk.chip(id) != nil)
+        text.select("nhắc")
+        text.type("gọi")
+        #expect(desk.chip(id) == nil, "the line no longer asks")
+    }
+
+    @Test func nothingIsReadInTheMiddleOfAComposition() {
+        text.type("nhắc tôi 9h tối ")
+        desk.chip(id)?.dismissButton.performClick(nil)
+        text.setMarkedText("mai", selectedRange: NSRange(location: 3, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(desk.chip(id) == nil)
+        text.unmarkText()
+        #expect(desk.chip(id) != nil)
+    }
+
+    @Test func aTimeThatHasPassedOffersTheNextOne() throws {
+        text.type("nhắc tôi 9h tối nay")
+        let chip = try #require(desk.chip(id))
+        chip.layoutSubtreeIfNeeded()
+        #expect(chip.button.title == "Saturday, 26 December, 21:00")
+    }
+
+    @Test func anotherReminderIsNotReplacedByOneClick() throws {
+        desk.center.set(Reminder(due: at("2026-12-28 09:00")), for: id)
+        text.type("nhắc tôi 9h tối mai")
+        desk.chip(id)?.button.performClick(nil)
+        #expect(desk.due(id) == "2026-12-28 09:00")
+        #expect(try form.removeButton != nil)
+        try press(#selector(NSResponder.insertNewline))
+        #expect(desk.due(id) == "2026-12-26 21:00")
+    }
+
+    @Test func aChipThatWaitedTooLongDoesNotSetThePast() throws {
+        text.type("nhắc tôi 15 phút nữa")
+        desk.state.now = at("2026-12-25 22:20")
+        desk.chip(id)?.button.performClick(nil)
+        #expect(desk.store[id]?.reminder == nil)
+        let chip = try #require(desk.chip(id))
+        chip.layoutSubtreeIfNeeded()
+        #expect(chip.button.title == "Friday, 25 December, 22:35")
+        chip.button.performClick(nil)
+        #expect(desk.due(id) == "2026-12-25 22:35")
+    }
+
+    // MARK: Form
+
+    @Test func commandAndReturnSetWhatTheLineSays() throws {
+        text.type("họp với chị Lan mai 9h")
+        window.remindMe(nil)
+        #expect(try form.field.stringValue == "mai 9h")
+        #expect(try form.reading?.alternative == at("2026-12-26 21:00"))
+        #expect(window.level == .floating, "the note stays above other windows while the form has the keyboard")
+        #expect(!window.isFocused)
+        try press(#selector(NSResponder.insertNewline))
+        #expect(desk.due(id) == "2026-12-26 09:00")
+        #expect(window.reminders.panel == nil)
+        #expect(window.isFocused)
+    }
+
+    @Test func theSelectionCountsBeforeTheLine() throws {
+        text.type("mai 9h hoặc thứ hai 8h")
+        text.select("thứ hai 8h")
+        window.remindMe(nil)
+        #expect(try form.field.stringValue == "thứ hai 8h")
+    }
+
+    @Test func theAlternativeIsAKeyAway() throws {
+        window.remindMe(nil)
+        try write("mùng 5")
+        try inVietnamese {
+            try write("mùng 5")
+            #expect(try form.alternativeButton?.title == "Hoặc mùng 5 tháng Chạp, T3 12/1, 09:00")
+        }
+        try press(#selector(NSResponder.moveDown))
+        #expect(try form.reading?.isLunar == true)
+        try press(#selector(NSResponder.insertNewline))
+        #expect(desk.due(id) == "2027-01-12 09:00")
+    }
+
+    @Test func thePastIsNeverSet() throws {
+        window.remindMe(nil)
+        try write("9h tối nay")
+        #expect(try form.setButton == nil)
+        try press(#selector(NSResponder.insertNewline))
+        #expect(desk.store[id]?.reminder == nil, "first the other time is shown")
+        try press(#selector(NSResponder.insertNewline))
+        #expect(desk.due(id) == "2026-12-26 21:00")
+    }
+
+    @Test func aFormThatWaitedTooLongReadsAgain() throws {
+        window.remindMe(nil)
+        try write("15 phút nữa")
+        desk.state.now = at("2026-12-25 22:20")
+        try press(#selector(NSResponder.insertNewline))
+        #expect(desk.store[id]?.reminder == nil)
+        try press(#selector(NSResponder.insertNewline))
+        #expect(desk.due(id) == "2026-12-25 22:35")
+    }
+
+    @Test func aRepetitionIsSetWithItsTime() throws {
+        window.remindMe(nil)
+        try write("mỗi sáng thứ 2")
+        try form.setButton?.performClick(nil)
+        #expect(desk.store[id]?.reminder == Reminder(due: at("2026-12-28 09:00"), recurrence: .weekly(interval: 1)))
+    }
+
+    @Test func quickChoicesWithTheKeyboard() throws {
+        window.remindMe(nil)
+        #expect(try form.choices.map { "\($0.button.title) \($0.button.detail)" } == ["In 1 Hour 23:00", "Tomorrow Sat 09:00", "Next Monday Mon 09:00"])
+        try press(#selector(NSResponder.moveDown))
+        try press(#selector(NSResponder.moveDown))
+        try press(#selector(NSResponder.insertNewline))
+        #expect(desk.due(id) == "2026-12-26 09:00")
+    }
+
+    @Test func nothingUnderstoodSetsNothing() throws {
+        window.remindMe(nil)
+        try write("mua sữa")
+        #expect(try form.reading == nil && form.setButton == nil)
+        try press(#selector(NSResponder.cancelOperation))
+        #expect(window.reminders.panel == nil)
+        #expect(desk.store[id]?.reminder == nil)
+        #expect(window.isFocused)
+    }
+
+    @Test func theBellShowsAndRemovesWhatIsSet() throws {
+        text.type("mai 9h")
+        desk.center.set(Reminder(due: at("2026-12-28 09:00")), for: id)
+        window.noteView.header.reminderBadge.performClick(nil)
+        #expect(try form.field.stringValue.isEmpty)
+        try form.removeButton?.performClick(nil)
+        #expect(desk.store[id]?.reminder == nil)
+        #expect(window.reminders.panel == nil)
+        #expect(desk.next == nil)
+    }
+
+    @Test func aClickElsewhereClosesTheFormAndTakesNoKeyboard() throws {
+        window.remindMe(nil)
+        desk.desk.clickElsewhere()
+        #expect(window.reminders.panel == nil)
+        #expect(!window.isFocused)
+        #expect(window.level != .floating)
+    }
+
+    @Test func theFormGoesWithItsNote() throws {
+        text.type("x")
+        window.remindMe(nil)
+        desk.store.delete(id)
+        #expect(window.reminders.panel == nil)
+    }
+
+    @Test func theFormSaysWhenNotificationsAreOff() throws {
+        desk.state.isAllowed = false
+        window.remindMe(nil)
+        #expect(try form.isDenied)
+        try write("mai 9h")
+        try press(#selector(NSResponder.insertNewline))
+        desk.wait(until: "2026-12-26 09:00")
+        #expect(desk.banner(id) != nil, "the note comes forward all the same")
+    }
+
+    @Test func theFormStaysOnTheScreen() throws {
+        desk.store.update(id) { $0.frame = CGRect(x: 1300, y: 10, width: 160, height: 90) }
+        window.remindMe(nil)
+        let panel = try #require(window.reminders.panel)
+        #expect(TestDesk.main.contains(panel.frame))
+        try write("mỗi sáng thứ 2")
+        #expect(TestDesk.main.contains(panel.frame))
+    }
+
+    // MARK: Header
+
+    @Test func theDayGoesFromTheHeaderWhenItComes() throws {
+        desk.center.set(Reminder(due: at("2026-12-26 21:00")), for: id)
+        #expect(window.noteView.header.reminderBadge.time == "Sat 21:00")
+        desk.sleep(until: "2026-12-26 07:00")
+        #expect(window.noteView.header.reminderBadge.time == "21:00")
+    }
+}
