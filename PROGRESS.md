@@ -22,3 +22,5 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - The Intel half of the universal copy is built, but has not been run on an Intel Mac.
 - Not tried by hand: VoiceOver, unplugging a second display, log out and log in, "New Sticky Note" in the Services menu of
   another app.
+- Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday), "9 tonight" (20:00), "thứ 2 và
+  thứ 4 hàng tuần" (Mondays only). The date is always shown before a reminder is set.

@@ -11,6 +11,11 @@ named here is offered beside it. Dates are 2026 for December and 2027 otherwise.
 4. A bare hour from 1 to 6 means afternoon; 7 to 12 is taken as written; 13 to 24 is literal. In English with no day, use the next time the clock shows that hour.
 5. A time already past is never silently moved if the user named the day. The result is marked as past, with the next possible time as the alternative.
 6. "h" after a number is a clock time. "h nữa", "tiếng nữa" and "in Xh" are durations.
+7. A phrase is understood completely or not at all. Words that belong to it and that we cannot read or express, such as "trừ chủ nhật", a 31st in a month without one, or "thứ 2 tháng sau", give no reminder.
+8. "Chiều" and "afternoon" are after noon for every hour from 1 to 11, without another reading beside it.
+9. In a range the start counts. The parts of the day and the day itself may stand at its end only: "7h tối đến 9h tối mai" starts tomorrow, "22h đến 6h sáng mai" starts tonight.
+10. Minutes in words count when a part of the day, a day or the end of the phrase follows, or from fifteen on. Not when they count something: "9 giờ ba người họp" is nine o'clock.
+11. Without accents "toi nay" is "tối nay" and "thang sau" is next month, never June. "Mốt" and "rằm" alone need their accents: "mot" is one, and "ram" is memory.
 
 ## Vietnamese phrases (from Friday 2026-12-25 22:00)
 ⚠ marks an ambiguous phrase. Dates are 2026 for December, 2027 otherwise.
@@ -129,3 +134,34 @@ Two traps for the tests:
 | 46 | weekdays at 8:30 | Mon–Fri 08:30, from 28/12 |
 | 47 | every other Friday ⚠ | Every 2 weeks 09:00, from 1/1 |
 | 48 | 5th of every month | Monthly 09:00, from 5/1 |
+
+## Complete or nothing (from Wednesday 2026-12-23 10:00)
+
+| Phrase | Meaning |
+|---|---|
+| nhac toi 9h toi nay | Wed 23/12 21:00 |
+| nhac toi toi nay goi me | Wed 23/12 20:00 |
+| tu do toi nay ("từ đó tới nay") | Nothing |
+| mai moi khach an 14h ("mai mời khách") | Thu 24/12 14:00 |
+| ngay 5 thang sau | Tue 5/1 09:00 |
+| 8h chiều | Wed 23/12 20:00 |
+| 11h chiều mai | Thu 24/12 23:00 |
+| rằm tháng 7 năm 2029 | 24/8/2029 09:00 |
+| rằm tháng 5 nhuận | 7/7/2028 09:00, the next year that has this month |
+| cuối tháng 3 năm 2028 | 31/3/2028 09:00 |
+| cuối năm 2028 | 31/12/2028 09:00 |
+| giao thừa năm 2028 | Nothing: the eve before that year, or the one that ends it |
+| chín giờ ba mươi tối nay | Wed 23/12 21:30 |
+| 7 giờ mười lăm tối nay | Wed 23/12 19:15 |
+| 9 giờ ba người họp ⚠ | Thu 24/12 09:00; alternative tonight 21:00 |
+| at nine thirty tomorrow ⚠ | Thu 24/12 09:30; alternative 21:30 |
+| tháng sau ngày 20 9h | Wed 20/1 09:00 |
+| tháng 3 ngày 5 14h | Fri 5/3 14:00 |
+| 9 tối mai | Thu 24/12 21:00 |
+| phòng 9 tối mai họp | Thu 24/12 20:00; 9 is the room |
+| 7h tối đến 9h tối mai | Thu 24/12 19:00 |
+| 10h tối đến 6h sáng mai | Wed 23/12 22:00 |
+| mỗi ngày trừ chủ nhật 7h sáng | Nothing |
+| ngày 31 tháng sau, said on 31/1 | Nothing |
+| thứ 2 tháng sau | Nothing |
+| 9h năm sau | Nothing |

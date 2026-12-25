@@ -329,6 +329,135 @@ func lunarPhrase(_ phrase: String, expected: String) {
     #expect(describe(parse(phrase)) == expected, "\(phrase)")
 }
 
+// MARK: - Understood completely, or not at all
+
+/// Wednesday 2026-12-23 10:00. The second table of reminder-phrases.md is in here and in `withoutAccents`.
+@Test(arguments: [
+    // "chiều" is after noon, whatever the hour.
+    ("8h chiều", "2026-12-23 20:00"),
+    ("9h30 chiều", "2026-12-23 21:30"),
+    ("11h chiều mai", "2026-12-24 23:00"),
+    ("12h chiều", "2026-12-23 12:00"),
+    ("5h chiều", "2026-12-23 17:00"),
+    // The year and the leap month.
+    ("rằm tháng 7 năm 2029", "2029-08-24 09:00 | lunar"),
+    ("rằm tháng 7 âm lịch năm 2029", "2029-08-24 09:00 | lunar"),
+    ("rằm tháng 5 nhuận", "2028-07-07 09:00 | lunar"),
+    ("rằm tháng 5 nhuận năm 2029", "nil"),
+    ("cuối tháng 3 năm 2028", "2028-03-31 09:00"),
+    ("cuối tháng 2 năm 2028", "2028-02-29 09:00"),
+    ("đầu tháng 3 năm 2028", "2028-03-01 09:00"),
+    ("cuối tháng 3 năm sau", "2027-03-31 09:00"),
+    ("cuối năm 2028", "2028-12-31 09:00"),
+    ("cuối năm sau", "2027-12-31 09:00"),
+    ("mùng 5 Tết năm 2028", "2028-01-30 09:00 | lunar"),
+    ("New Year's Eve 2028", "2028-12-31 20:00"),
+    ("Dec 30 next year", "2027-12-30 09:00"),
+    ("29/2 năm sau", "nil"),
+    ("giao thừa năm 2028", "nil"),
+    // Minutes in words.
+    ("chín giờ ba mươi tối nay", "2026-12-23 21:30"),
+    ("7 giờ mười lăm tối nay", "2026-12-23 19:15"),
+    ("chín giờ năm tối nay", "2026-12-23 21:05"),
+    ("chín giờ mười ngày mai", "2026-12-24 09:10 | or 2026-12-24 21:10"),
+    ("14 giờ ba mươi", "2026-12-23 14:30"),
+    ("chín giờ bốn mươi lăm họp", "2026-12-24 09:45 | or 2026-12-23 21:45"),
+    ("chín giờ ba mươi đến mười giờ tối nay", "2026-12-23 21:30"),
+    ("9 giờ ba người họp", "2026-12-24 09:00 | or 2026-12-23 21:00"),
+    ("9 giờ hai mươi người họp", "2026-12-24 09:00 | or 2026-12-23 21:00"),
+    ("9 giờ ba mẹ đến", "2026-12-24 09:00 | or 2026-12-23 21:00"),
+    ("9 giờ hai ngày nữa", "2026-12-25 09:00 | or 2026-12-25 21:00"),
+    ("at nine thirty tomorrow", "2026-12-24 09:30 | or 2026-12-24 21:30"),
+    // The month before the day.
+    ("tháng sau ngày 20 9h", "2027-01-20 09:00"),
+    ("tháng sau họp ngày 20", "2027-01-20 09:00"),
+    ("tháng này ngày 20", "2026-12-20 09:00 | or 2027-01-20 09:00 | past"),
+    ("tháng 3 ngày 5 14h", "2027-03-05 14:00"),
+    ("tháng 3 âm lịch ngày 5", "2027-04-11 09:00 | lunar"),
+    ("giỗ bà tháng 3 âm lịch", "nil"),
+    ("giữa tháng này", "2026-12-15 09:00 | or 2027-01-15 09:00 | past"),
+    ("mùng 5 Tết năm nay", "2027-02-10 09:00 | lunar"),
+    ("tuần sau, 30/12 14h", "2026-12-30 14:00"),
+    ("thứ 2 tháng sau", "nil"),
+    // The day after the end of a range.
+    ("7h tối đến 9h tối mai", "2026-12-24 19:00"),
+    ("từ 8h sáng đến 5h chiều mai", "2026-12-24 08:00"),
+    ("8h đến 5h chiều mai", "2026-12-24 08:00"),
+    ("7h đến 9h tối mai", "2026-12-24 19:00"),
+    ("10h tối đến 6h sáng mai", "2026-12-23 22:00"),
+    ("22h đến 6h sáng mai", "2026-12-23 22:00"),
+    ("10h tối đến 6h sáng thứ 7", "2026-12-25 22:00"),
+    ("from 10pm to 6am tomorrow", "2026-12-23 22:00"),
+    ("mai 10h tối đến 6h sáng", "2026-12-24 22:00"),
+    // An hour with only a part of the day.
+    ("9 tối mai", "2026-12-24 21:00"),
+    ("nhắc tôi 9 tối gọi mẹ", "2026-12-23 21:00"),
+    ("mai 9 tối", "2026-12-24 21:00"),
+    ("3 chiều thứ 6", "2026-12-25 15:00"),
+    ("phòng 9 tối mai họp", "2026-12-24 20:00"),
+    ("nhắc ba tối mai gọi", "2026-12-24 20:00"),
+    // We have no way to leave out a day.
+    ("mỗi ngày trừ chủ nhật 7h sáng", "nil"),
+    ("hàng ngày 7h sáng uống thuốc, trừ CN", "nil"),
+    ("hàng ngày 7h trừ ngày lễ", "nil"),
+    ("every day except Sunday at 7am", "nil"),
+    ("mai 14h trừ tiền nhà", "2026-12-24 14:00"),
+    ("9h năm sau", "nil"),
+    // A year that belongs to something else.
+    ("9h sáng mai họp kế hoạch năm 2028", "2026-12-24 09:00"),
+    // "mai" is one word, "một giờ" the next.
+    ("mai một giờ chiều họp", "2026-12-24 13:00"),
+    ("mai dịch tài liệu 14h", "2026-12-24 14:00"),
+    ("gọi Hoàng mai 14h", "2026-12-24 14:00"),
+])
+func understoodCompletely(_ phrase: String, expected: String) {
+    #expect(describe(parse(phrase, at: "2026-12-23 10:00")) == expected, "\(phrase)")
+}
+
+@Test func aDayTheMonthDoesNotHave() {
+    #expect(describe(parse("ngày 31 tháng sau", at: "2027-01-31 08:00")) == "nil")
+    #expect(describe(parse("tháng sau ngày 31 9h", at: "2027-01-31 08:00")) == "nil")
+    #expect(describe(parse("ngày 28 tháng sau", at: "2027-01-31 08:00")) == "2027-02-28 09:00")
+    #expect(describe(parse("rằm tháng 5 nhuận", at: "2028-01-05 10:00")) == "2028-07-07 09:00 | lunar")
+}
+
+/// People often type without accents. Wednesday 2026-12-23 10:00.
+@Test(arguments: [
+    ("nhac toi 9h toi nay", "2026-12-23 21:00"),
+    ("nhac toi toi nay goi me", "2026-12-23 20:00"),
+    ("nhac toi nay 9h goi me", "2026-12-23 21:00"),
+    ("nhac toi 9h toi nay gọi mẹ", "2026-12-23 21:00"),
+    ("mua do an cho toi nay", "2026-12-23 20:00"),
+    ("nhac toi toi goi me", "2026-12-23 20:00"),
+    ("moi toi 21h", "2026-12-23 21:00 | daily"),
+    ("mai moi khach an 14h", "2026-12-24 14:00"),
+    ("mai rua xe 14h", "2026-12-24 14:00"),
+    ("mai linh luong 14h", "2026-12-24 14:00"),
+    ("nhac ban mai 14h hop", "2026-12-24 14:00"),
+    ("nhac chau mai 14h hop", "2026-12-24 14:00"),
+    ("mai mot gio chieu hop", "2026-12-24 13:00"),
+    ("mai sau gio toi hop", "2026-12-24 18:00"),
+    ("sua may hom nay 14h", "2026-12-23 14:00"),
+    ("mai toi qua nha me 14h", "2026-12-24 14:00"),
+    ("mai sang qua nha me 14h", "2026-12-24 14:00"),
+    ("14h lien he khach", "2026-12-23 14:00"),
+    ("ngay 5 thang sau", "2027-01-05 09:00"),
+    ("ram thang sau", "2027-01-22 09:00 | lunar"),
+    ("ngay 10 thang 3 am lich", "2027-04-16 09:00 | lunar"),
+    ("10/3 am lich", "2027-04-16 09:00 | lunar"),
+    ("gio ong 10/3", "2027-04-16 09:00 | or 2027-03-10 09:00 | lunar"),
+    ("chin gio ba muoi toi nay", "2026-12-23 21:30"),
+    ("7h toi den 9h toi mai", "2026-12-24 19:00"),
+    ("9 toi mai", "2026-12-24 21:00"),
+    ("moi ngay tru chu nhat 7h sang", "nil"),
+    ("tu do toi nay", "nil"),
+    ("mai mot roi tinh", "nil"),
+    ("hoa mai vang", "nil"),
+])
+func withoutAccents(_ phrase: String, expected: String) {
+    #expect(describe(parse(phrase, at: "2026-12-23 10:00")) == expected, "\(phrase)")
+}
+
 // MARK: - Other clocks
 
 @Test func otherTimesOfDay() {

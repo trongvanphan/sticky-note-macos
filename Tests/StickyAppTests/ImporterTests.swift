@@ -52,6 +52,42 @@ import Testing
         }
     }
 
+    @Test func aDamagedUTF8FileIsReportedNotGarbled() throws {
+        try importer { importer, _, folder in
+            let whole = Data("Tiếng Việt có dấu".utf8)
+            var broken = whole
+            broken[broken.count / 2] = 0xFF
+            let files = [
+                "broken.txt": broken, "broken.md": broken,
+                "cut.txt": Data("Tiếng Việt".utf8).dropLast(2), "cut early.txt": Data("Tiế".utf8).dropLast(1),
+            ]
+            for (name, data) in files { try data.write(to: folder.appendingPathComponent(name)) }
+            let result = importer.importFiles([folder])
+            #expect(result.imported.isEmpty)
+            #expect(Set(result.failed.map(\.lastPathComponent)) == Set(files.keys))
+        }
+    }
+
+    @Test func otherEncodingsAreStillRead() throws {
+        try importer { importer, store, folder in
+            @MainActor func read(_ text: String, as encoding: String.Encoding) throws -> String? {
+                let file = folder.appendingPathComponent(UUID().uuidString + ".txt")
+                try #require(text.data(using: encoding)).write(to: file)
+                return importer.importFiles([file]).imported.first.map { store.body(of: $0).string }
+            }
+            let french = "Le café est « prêt » à côté"
+            let utf16 = try read("Tiếng Việt", as: .utf16), latin = try read(french, as: .isoLatin1), short = try read("voilà", as: .isoLatin1)
+            #expect(utf16 == "Tiếng Việt")
+            #expect(latin == french)
+            // Which code page the system takes these for is its own affair; they only must not count as damaged UTF-8.
+            #expect(short != nil)
+            let vietnamese = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
+                CFStringEncoding(CFStringEncodings.windowsVietnamese.rawValue)))
+            let old = try read("Ti\u{EA}\u{301}ng Vi\u{EA}\u{323}t, \u{111}\u{1B0}\u{1A1}\u{300}ng", as: vietnamese)
+            #expect(old != nil)
+        }
+    }
+
     @Test func richTextFromStickiesKeepsStylesListsAndImages() throws {
         try importer { importer, store, folder in
             func list(_ formats: NSTextList.MarkerFormat...) -> NSParagraphStyle {
