@@ -34,7 +34,11 @@ import Testing
 
     @Test func aNoteTakesTheKeyboardWithoutActivatingTheApp() throws {
         let window = try desk.note()
+        #expect(!window.canBecomeKey, "AppKit offers the keyboard at launch; a note must not take it")
+        desk.click(window)
         #expect(window.canBecomeKey)
+        desk.clickElsewhere()
+        #expect(!window.canBecomeKey)
         #expect(window.styleMask.isSuperset(of: [.nonactivatingPanel, .resizable]))
         #expect(!window.hidesOnDeactivate)
         #expect(!window.isReleasedWhenClosed)

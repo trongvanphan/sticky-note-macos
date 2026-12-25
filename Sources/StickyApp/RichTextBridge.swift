@@ -78,6 +78,7 @@ enum RichTextBridge {
 
     /// Text of another app: keeps our styles, links and images, and turns its bullets into ours.
     static func richText(foreign text: NSAttributedString, addImage: (Data) -> String?) -> RichText {
+        let text = text.withListMarkers()
         let result = NSMutableAttributedString()
         text.enumerateAttributes(in: NSRange(location: 0, length: text.length)) { found, range, _ in
             var string = (text.string as NSString).substring(with: range)
@@ -187,4 +188,28 @@ enum RichTextBridge {
 /// Which links a click may open. A note can come from anywhere, so none that start a program or open a local file.
 enum LinkPolicy {
     static func isSafe(_ url: URL) -> Bool { WebAddress.isWeb(url) || url.scheme?.lowercased() == "mailto" }
+}
+
+extension NSAttributedString {
+    /// Newer versions of macOS read a list from RTF without its markers in the text and only name the list in the
+    /// paragraph style; older ones have "⇥•⇥item". This gives the older form for both.
+    func withListMarkers() -> NSAttributedString {
+        let result = NSMutableAttributedString(attributedString: self)
+        var paragraphs: [NSRange] = []
+        (string as NSString).enumerateSubstrings(in: NSRange(location: 0, length: length), options: [.byParagraphs, .substringNotRequired]) {
+            _, range, _, _ in paragraphs.append(range)
+        }
+        for range in paragraphs.reversed() where range.length > 0 {
+            guard let style = attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle,
+                  let list = style.textLists.last,
+                  (string as NSString).range(of: "^\\t[^\\t]{1,8}\\t", options: .regularExpression, range: range).length == 0 else { continue }
+            let marker = switch list.markerFormat {
+            case .box: "☐"
+            case .check: "☑"
+            default: list.isOrdered ? "\(itemNumber(in: list, at: range.location))." : "•"
+            }
+            result.insert(NSAttributedString(string: "\t\(marker)\t", attributes: [.paragraphStyle: style]), at: range.location)
+        }
+        return result
+    }
 }

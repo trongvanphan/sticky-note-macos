@@ -77,7 +77,10 @@ final class TestDesk {
         key?.resignKey()
     }
     /// The user clicks the note.
-    func click(_ window: NoteWindow) { notes.desktop.focus(window) }
+    func click(_ window: NoteWindow) {
+        window.wantsKeyboard = true
+        notes.desktop.focus(window)
+    }
 
     /// A note with this text, open, with the cursor at its end.
     func note(_ text: String = "", at frame: CGRect? = nil, layer: Layer = .desktop) throws -> NoteWindow {

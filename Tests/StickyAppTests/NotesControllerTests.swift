@@ -76,10 +76,10 @@ import Testing
             window?.toggleCollapsed(nil)
             window?.closeNote(nil)
         }
-        #expect(window == nil)
-        // AppKit itself keeps a new text view until a block of its own has run, at most half a second later.
+        // AppKit itself keeps a new window and text view until a block of its own has run, at most half a second later.
         let limit = ContinuousClock.now + .seconds(5)
-        while text != nil, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(20)) }
+        while window != nil || text != nil, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(window == nil)
         #expect(text == nil)
         #expect(storage == nil)
     }

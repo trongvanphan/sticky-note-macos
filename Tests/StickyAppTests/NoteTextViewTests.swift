@@ -316,6 +316,17 @@ import Testing
         #expect(body.spans.last?.image != nil)
     }
 
+    /// What Apple Stickies puts on the pasteboard: macOS names the list in the paragraph style only.
+    @Test func aListPastedFromStickiesStaysAList() throws {
+        let window = try desk.note()
+        let style = NSMutableParagraphStyle()
+        style.textLists = [NSTextList(markerFormat: .disc, options: 0)]
+        let list = NSAttributedString(string: "gạo\nmuối", attributes: [.paragraphStyle: style])
+        let data = list.rtf(from: NSRange(location: 0, length: list.length))
+        paste(pasteboard { $0.setData(data, forType: .rtf) }, into: window.textView)
+        #expect(window.textView.string == "• gạo\n• muối")
+    }
+
     @Test func aCopyHasPlainTextAndRTFWithoutOurInk() throws {
         let window = try desk.note()
         let text = window.textView

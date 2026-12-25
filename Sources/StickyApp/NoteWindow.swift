@@ -9,6 +9,9 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
     private weak var controller: NotesController?
     /// Has the keyboard.
     private(set) var isFocused = false
+    /// The user asked to write here: a click, or a command. AppKit offers the keyboard to any window that can take it when
+    /// the app starts, becomes active or closes a window; without this, notes would steal it and jump forward.
+    var wantsKeyboard = false
     /// Ordered in, by the controller.
     var isShown = false
     /// The window follows the store for these two; it is not moved again while they stay the same.
@@ -57,7 +60,11 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         textView.onChange = { [weak self] in self?.save() }
     }
 
-    override var canBecomeKey: Bool { controller?.isReturningFocus != true }
+    override var canBecomeKey: Bool { isFocused || wantsKeyboard || NSWorkspace.shared.isVoiceOverEnabled }
+    override func sendEvent(_ event: NSEvent) {
+        if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(event.type) { wantsKeyboard = true }
+        super.sendEvent(event)
+    }
     override var canBecomeMain: Bool { false }
     /// Notes go where the user or `Placement` puts them.
     override func constrainFrameRect(_ frame: NSRect, to screen: NSScreen?) -> NSRect { frame }
@@ -187,6 +194,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
     override func resignKey() {
         super.resignKey()
         isFocused = false
+        wantsKeyboard = false
         noteView.isFocused = false
         updateLevel()
     }

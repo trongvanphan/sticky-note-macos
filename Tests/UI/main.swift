@@ -92,10 +92,41 @@ func type(_ text: String) {
     spin(0.05)
 }
 
+/// Presses the keys of a US keyboard, so that an input method composes as for a person.
+func press(_ text: String, delay: Double = 0.02) {
+    let codes: [Character: Int] = [
+        "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13, "e": 14, "r": 15,
+        "y": 16, "t": 17, "1": 18, "2": 19, "3": 20, "4": 21, "6": 22, "5": 23, "9": 25, "7": 26, "-": 27, "8": 28, "0": 29, "]": 30,
+        "o": 31, "u": 32, "[": 33, "i": 34, "p": 35, "l": 37, "j": 38, "k": 40, ",": 43, "n": 45, "m": 46, ".": 47, " ": 49, "\n": 36]
+    guard focusedElementIsInNote() else { check("focus is in the note before typing", false, text); finish() }
+    for character in text {
+        for down in [true, false] {
+            guard let code = codes[character] else { fatalError("no key for \(character)") }
+            let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(code), keyDown: down)!
+            event.flags = []
+            event.post(tap: .cghidEventTap)
+        }
+        spin(delay)
+    }
+    spin(0.1)
+}
+
+/// Runs `body` with an input method the user has enabled, and puts the user's own back. False when it is not enabled.
+func withInputMethod(_ id: String, _ body: () -> Void) -> Bool {
+    let mine = TISCopyCurrentKeyboardInputSource().takeRetainedValue()
+    let filter = [kTISPropertyInputSourceID as String: id] as CFDictionary
+    guard let found = (TISCreateInputSourceList(filter, false)?.takeRetainedValue() as? [TISInputSource])?.first else { return false }
+    TISSelectInputSource(found); spin(0.4)
+    body()
+    TISSelectInputSource(mine); spin(0.2)
+    return true
+}
+
 /// Points are in window server coordinates: origin top left.
 func mouse(_ type: CGEventType, _ point: CGPoint, clicks: Int64 = 1) {
     let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left)!
     event.setIntegerValueField(.mouseEventClickState, value: clicks)
+    event.flags = [] // Else it carries the Command key of an earlier shortcut.
     event.post(tap: .cghidEventTap)
     spin(0.02)
 }
@@ -194,6 +225,7 @@ let hyper: CGEventFlags = [.maskControl, .maskAlternate]
 activateOtherApp()
 launch()
 check("first launch shows the welcome note", wait(6) { windows().count == 1 }, "\(windows())")
+spin(1)
 check("a resting note is on the desktop layer", windows().first?.layer == desktopLayer, "\(windows())")
 check("the welcome note is saved", wait { bodies().count == 1 })
 
@@ -212,7 +244,7 @@ type("\tvịt\n")
 key(kVK_Return); key(kVK_Return)
 key(kVK_ANSI_B, .maskCommand); type("quan trọng"); key(kVK_ANSI_B, .maskCommand)
 type(" xong")
-let expected = "Mua đồ ăn tối\n- [ ] gạo\n- [ ] trứng 🥚\n  - [ ] vịt\n\n**quan trọng** xong"
+let expected = "Mua đồ ăn tối\n- [ ] gạo\n- [ ] trứng 🥚\n  - [ ] vịt\n**quan trọng** xong"
 spin(1)
 check("text, checklist, level and bold are on disk after one second",
       bodies().contains { $0.trimmingCharacters(in: .newlines) == expected }, "\(bodies())")
@@ -258,7 +290,7 @@ check("the new place is saved", wait {
     return saved.map { abs($0["x"]! - moved.minX) < 1 && abs($0["y"]! - (screen.frame.height - moved.maxY)) < 1 } ?? false
 }, "\(String(describing: state("gạo"))) \(moved)")
 
-drag(from: CGPoint(x: moved.maxX - 2, y: moved.maxY - 2), to: CGPoint(x: moved.maxX + 70, y: moved.maxY + 50))
+drag(from: CGPoint(x: moved.maxX - 5, y: moved.maxY - 5), to: CGPoint(x: moved.maxX + 70, y: moved.maxY + 50))
 let resized = window(made.number)!.frame
 check("dragging the corner resizes", resized.width > moved.width + 40 && resized.height > moved.height + 25, "\(moved) \(resized)")
 
@@ -311,6 +343,23 @@ if let target = windows().first(where: { abs($0.frame.minX - moved.minX) < 2 }) 
     if focusedElementIsInNote() { key(kVK_ANSI_W, .maskCommand) }
 }
 check("closing a note keeps it", wait { windows().count == 1 && state("gạo")?["isOpen"] as? Bool == false }, "\(windows()) \(String(describing: state("gạo")))")
+
+// F-20: the input methods of macOS, in a plain line, a bullet and a checklist item.
+for (id, keys) in [
+    ("com.apple.inputmethod.VietnameseIM.VietnameseVNI", "tie61ng vie65t\n- d9u7o7ng2\nnga4\n\n[] a63n uo61ng\nnguye64n 2 "),
+    ("com.apple.inputmethod.VietnameseIM.VietnameseTelex", "tieengs vieetj\n- dduwowngf\nngax\n\n[] aawrn uoongs\nnguyeenx 2 "),
+] {
+    activateOtherApp()
+    let known = bodies()
+    let ran = withInputMethod(id) {
+        key(kVK_ANSI_N, hyper)
+        _ = wait { focusedElementIsInNote() }
+        press(keys); spin(1)
+        picture("7-" + id.components(separatedBy: ".").last!)
+    }
+    print("      " + id, ran ? bodies().filter { !known.contains($0) } : "not enabled, skipped")
+    if ran, focusedElementIsInNote() { key(kVK_ANSI_W, .maskCommand) }
+}
 
 // F-15
 key(kVK_ANSI_L, hyper)

@@ -127,7 +127,7 @@ struct Importer {
 extension Importer {
     /// The same conversion as for pasted text.
     func richText(_ text: NSAttributedString) -> RichText {
-        var result = RichTextBridge.richText(foreign: text.withListMarkers()) { data in
+        var result = RichTextBridge.richText(foreign: text) { data in
             // A picture that cannot be stored must not cost the text around it.
             ImageFile.png(from: data).flatMap { try? store.addImage($0) }
         }
@@ -153,29 +153,5 @@ extension Importer {
             }
         }
         return body
-    }
-}
-
-extension NSAttributedString {
-    /// Newer versions of macOS read a list from RTF without its markers in the text and only name the list in the
-    /// paragraph style; older ones have "⇥•⇥item". This gives the older form for both.
-    func withListMarkers() -> NSAttributedString {
-        let result = NSMutableAttributedString(attributedString: self)
-        var paragraphs: [NSRange] = []
-        (string as NSString).enumerateSubstrings(in: NSRange(location: 0, length: length), options: [.byParagraphs, .substringNotRequired]) {
-            _, range, _, _ in paragraphs.append(range)
-        }
-        for range in paragraphs.reversed() where range.length > 0 {
-            guard let style = attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle,
-                  let list = style.textLists.last,
-                  (string as NSString).range(of: "^\\t[^\\t]{1,8}\\t", options: .regularExpression, range: range).length == 0 else { continue }
-            let marker = switch list.markerFormat {
-            case .box: "☐"
-            case .check: "☑"
-            default: list.isOrdered ? "\(itemNumber(in: list, at: range.location))." : "•"
-            }
-            result.insert(NSAttributedString(string: "\t\(marker)\t", attributes: [.paragraphStyle: style]), at: range.location)
-        }
-        return result
     }
 }

@@ -12,9 +12,6 @@ final class NotesController {
     let desktop: Desktop
     private(set) var isPeeking = false
     private(set) var isHidden = false
-    /// While true no note takes the keyboard. When a window with the keyboard goes away, AppKit offers it to our next
-    /// window, but it belongs to the app the user was in.
-    private(set) var isReturningFocus = false
     /// Peek took the keyboard from another app, so it gives it back.
     private var peekTookFocus = false
     private var windows: [UUID: NoteWindow] = [:]
@@ -158,13 +155,12 @@ final class NotesController {
     }
 
     private func hide(_ window: NoteWindow) {
-        isReturningFocus = true
         desktop.hide(window)
         window.isShown = false
-        isReturningFocus = false
     }
 
     private func focus(_ window: NoteWindow) {
+        window.wantsKeyboard = true
         desktop.focus(window)
         if window.note?.isCollapsed == false { window.makeFirstResponder(window.textView) }
     }
