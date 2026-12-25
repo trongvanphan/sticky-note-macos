@@ -1,3 +1,237 @@
 import AppKit
+import StickyCore
 
-@MainActor public func runStickyNote() { fatalError("stub") }
+@MainActor public func runStickyNote() {
+    let app = NSApplication.shared
+    let delegate = AppDelegate()
+    app.delegate = delegate
+    // `NSApplication` does not keep its delegate.
+    withExtendedLifetime(delegate) { app.run() }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItemValidation {
+    private let preferences: Preferences
+    private(set) var notes: NotesController?
+    private var menuBar: MenuBarController?
+    private var hotKeys: HotKeyCenter?
+    private var library: LibraryWindowController?
+    private var settings: SettingsWindowController?
+    private var showsDockIcon = false
+
+    init(preferences: Preferences = Preferences()) { self.preferences = preferences }
+
+    // MARK: Start and end
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        showsDockIcon = preferences.showsDockIcon
+        NSApp.setActivationPolicy(showsDockIcon ? .regular : .accessory)
+        let menu = MainMenu.make(target: self)
+        NSApp.mainMenu = menu
+        NSApp.windowsMenu = menu.items.last?.submenu
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let home = NoteStore.defaultHome
+        // Asked before the store makes the folder. Its presence also says that the welcome note was shown once.
+        let isFirstLaunch = Self.isFirstLaunch(home: home)
+        let store: NoteStore
+        do {
+            store = try NoteStore(home: home)
+        } catch NoteStore.StoreError.inUse {
+            exit(0)
+        } catch {
+            Self.alert(L("Your notes cannot be opened"), L("Sticky Note could not read or write this folder:"), home, error)
+            exit(1)
+        }
+        store.onError = { error in
+            // After the store is done, and from the run loop: the store must keep saving while the alert is up.
+            RunLoop.main.perform {
+                MainActor.assumeIsolated {
+                    Self.alert(L("Your notes cannot be saved"),
+                               L("Your text is kept in memory and saved again with the next change. The folder is:"), home, error)
+                }
+            }
+        }
+
+        let notes = NotesController(store: store, preferences: preferences)
+        self.notes = notes
+        notes.start()
+        let measurement = Measurement(notes: notes)
+        measurement?.reportLaunch()
+
+        let menuBar = MenuBarController(notes: notes, target: self)
+        menuBar.install()
+        self.menuBar = menuBar
+        let hotKeys = HotKeyCenter(preferences: preferences) { [weak self] action in
+            switch action {
+            case .newNote: self?.newNote(nil)
+            case .peek: self?.togglePeek(nil)
+            case .library: self?.showLibrary(nil)
+            }
+        }
+        hotKeys.start()
+        self.hotKeys = hotKeys
+
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(preferencesChanged), name: Preferences.didChange, object: preferences)
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(self, selector: #selector(save), name: NSWorkspace.willSleepNotification, object: nil)
+        workspace.addObserver(self, selector: #selector(save), name: NSWorkspace.willPowerOffNotification, object: nil)
+
+        if isFirstLaunch, store.notes.isEmpty { notes.newNote(body: welcomeText(preferences)) }
+        store.removeExpired()
+    }
+
+    static func isFirstLaunch(home: URL) -> Bool {
+        !FileManager.default.fileExists(atPath: home.appendingPathComponent("notes").path)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) { save() }
+    @objc private func save() { notes?.store.flush() }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        notes?.showAll()
+        return false
+    }
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let menu = NSMenu()
+        menu.add(L("New Note"), #selector(AppActions.newNote), target: self)
+        return menu
+    }
+
+    @objc private func preferencesChanged() {
+        guard preferences.showsDockIcon != showsDockIcon else { return }
+        showsDockIcon = preferences.showsDockIcon
+        NSApp.setActivationPolicy(showsDockIcon ? .regular : .accessory)
+        // macOS deactivates an app that leaves the Dock, which would put Settings behind other windows.
+        settings?.window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private static func alert(_ title: String, _ text: String, _ folder: URL, _ error: Error) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = "\(text)\n\(folder.path)\n\n\(error.localizedDescription)"
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
+    }
+
+    // MARK: AppActions
+
+    func newNote(_ sender: Any?) { notes?.newNote() }
+    func togglePeek(_ sender: Any?) { notes?.togglePeek() }
+    func toggleHidden(_ sender: Any?) {
+        guard let notes else { return }
+        if notes.isHidden { notes.showAll() } else { notes.hideAll() }
+    }
+    func tidyUp(_ sender: Any?) { notes?.tidyUp() }
+    func stack(_ sender: Any?) { notes?.stack() }
+    func openNote(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? UUID { notes?.show(id) }
+    }
+
+    func showLibrary(_ sender: Any?) { libraryController()?.show() }
+    func searchLibrary(_ sender: Any?) {
+        guard let library = libraryController() else { return }
+        library.show()
+        library.focusSearch()
+    }
+    private func libraryController() -> LibraryWindowController? {
+        if library == nil, let notes { library = LibraryWindowController(notes: notes) }
+        return library
+    }
+
+    func showSettings(_ sender: Any?) {
+        guard let notes, let hotKeys else { return }
+        let settings = settings ?? SettingsWindowController(preferences: preferences, hotKeys: hotKeys, home: notes.store.home)
+        self.settings = settings
+        settings.show()
+    }
+
+    func importNotes(_ sender: Any?) {
+        guard let notes else { return }
+        Importer(store: notes.store, preferences: preferences).askAndImport { [weak self] in self?.showLibrary(nil) }
+    }
+    func exportNotes(_ sender: Any?) {
+        guard let notes else { return }
+        Importer(store: notes.store, preferences: preferences).askAndExport()
+    }
+
+    /// The end of the responder chain: Command-W reaches this in every window that is not a note.
+    @objc func closeNote(_ sender: Any?) { NSApp.keyWindow?.performClose(sender) }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        switch item.action {
+        case #selector(toggleHidden):
+            item.title = notes?.isHidden == true ? L("Show All Notes") : L("Hide All Notes")
+            return hasOpenNotes
+        case #selector(togglePeek):
+            item.state = notes?.isPeeking == true ? .on : .off
+            return hasOpenNotes
+        case #selector(tidyUp), #selector(stack): return hasOpenNotes
+        case #selector(exportNotes): return notes?.store.notes.isEmpty == false
+        case #selector(closeNote): return NSApp.keyWindow?.styleMask.contains(.closable) == true
+        default: return true
+        }
+    }
+    private var hasOpenNotes: Bool { notes?.store.notes.contains(where: \.isOpen) == true }
+}
+
+/// The note a new user finds: what the app is for, by using it.
+@MainActor
+func welcomeText(_ preferences: Preferences) -> RichText {
+    func keys(_ action: GlobalAction) -> String { (preferences.shortcut(for: action) ?? action.defaultShortcut).glyphs }
+    return RichText([
+        L("Welcome to Sticky Note"),
+        "☑ " + L("Open the app"),
+        "☐ " + String(format: L("Press %@ for a new note, wherever you are"), keys(.newNote)),
+        "☐ " + String(format: L("Press %@ to see your notes above every window"), keys(.peek)),
+        "☐ " + L("Tick this line with a click"),
+    ].joined(separator: "\n"))
+}
+
+/// Prints times for scripts/measure.sh, only when `STICKY_NOTE_MEASURE` is set.
+@MainActor
+final class Measurement: NSObject {
+    static let newNote = Notification.Name("io.github.trongvanphan.sticky-note.measure.new")
+    private let notes: NotesController
+
+    init?(notes: NotesController, environment: [String: String] = ProcessInfo.processInfo.environment) {
+        guard environment["STICKY_NOTE_MEASURE"] != nil else { return nil }
+        self.notes = notes
+        super.init()
+        // The notification centre does not keep its observer; this one stays until the process ends.
+        _ = Unmanaged.passRetained(self)
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(measureNewNote), name: Self.newNote, object: nil, suspensionBehavior: .deliverImmediately)
+    }
+
+    func reportLaunch() {
+        guard let start = Self.processStart else { return }
+        report("launch_ms", Date().timeIntervalSince(start))
+    }
+
+    @objc private func measureNewNote() {
+        let start = Date()
+        notes.newNote()
+        report("new_note_ms", Date().timeIntervalSince(start))
+    }
+
+    private func report(_ name: String, _ time: TimeInterval) {
+        print("\(name)=\(Int((time * 1000).rounded()))")
+        fflush(stdout)
+    }
+
+    /// When the kernel made this process, so that loading the binary counts too.
+    static var processStart: Date? {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var name = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&name, UInt32(name.count), &info, &size, nil, 0) == 0, size > 0 else { return nil }
+        let start = info.kp_proc.p_starttime
+        return Date(timeIntervalSince1970: Double(start.tv_sec) + Double(start.tv_usec) / 1_000_000)
+    }
+}

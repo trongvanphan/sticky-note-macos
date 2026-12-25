@@ -1,0 +1,275 @@
+import AppKit
+import ServiceManagement
+import StickyCore
+
+/// What macOS says about opening the app at login. Tests pass their own, so they never register anything.
+@MainActor
+struct LoginItem {
+    var status: () -> SMAppService.Status = { SMAppService.mainApp.status }
+    var setEnabled: (Bool) throws -> Void = { enabled in
+        if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+    }
+}
+
+/// The settings window (F-17). Every control writes at once; there is nothing to confirm.
+@MainActor
+final class SettingsWindowController: NSWindowController, NSWindowDelegate {
+    private let preferences: Preferences
+    private let hotKeys: HotKeyCenter
+    private let home: URL
+    private let loginItem: LoginItem
+
+    let loginBox = NSButton(checkboxWithTitle: L("Open at login"), target: nil, action: nil)
+    let loginMessage = SettingsWindowController.caption("")
+    let loginButton = NSButton(title: L("Open Login Items…"), target: nil, action: nil)
+    let dockBox = NSButton(checkboxWithTitle: L("Show icon in the Dock"), target: nil, action: nil)
+    let paperMenu = NSPopUpButton()
+    let layerMenu = NSPopUpButton()
+    let designMenu = NSPopUpButton()
+    private(set) var recorders: [GlobalAction: ShortcutRecorder] = [:]
+    let shortcutMessage = SettingsWindowController.caption("")
+
+    init(preferences: Preferences, hotKeys: HotKeyCenter, home: URL, loginItem: LoginItem = LoginItem()) {
+        self.preferences = preferences
+        self.hotKeys = hotKeys
+        self.home = home
+        self.loginItem = loginItem
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400), styleMask: [.titled, .closable],
+                              backing: .buffered, defer: true)
+        window.title = L("Settings")
+        window.isReleasedWhenClosed = false
+        super.init(window: window)
+        window.delegate = self
+        window.contentView = makeForm()
+        refresh()
+        fit()
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    func show() {
+        guard let window else { return }
+        if !window.isVisible {
+            refresh()
+            window.center()
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// The user may come back from System Settings, where the login item can be changed too.
+    func windowDidBecomeKey(_ notification: Notification) { refreshLoginItem() }
+    func windowWillClose(_ notification: Notification) { window?.makeFirstResponder(nil) }
+
+    // MARK: Form
+
+    private func makeForm() -> NSView {
+        connect(loginBox, #selector(changeLogin))
+        connect(loginButton, #selector(openLoginItems))
+        loginButton.controlSize = .small
+        loginButton.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        connect(dockBox, #selector(changeDock))
+
+        for paper in Paper.allCases {
+            paperMenu.addItem(withTitle: paper.displayName)
+            paperMenu.lastItem?.image = .swatch(paper)
+        }
+        connect(paperMenu, #selector(changePaper))
+        for layer in Layer.allCases { layerMenu.addItem(withTitle: layer.displayName) }
+        connect(layerMenu, #selector(changeLayer))
+        for design in TextDesign.allCases {
+            designMenu.addItem(withTitle: design.displayName)
+            designMenu.lastItem?.attributedTitle = NSAttributedString(
+                string: design.displayName, attributes: [.font: design.font(ofSize: NSFont.systemFontSize)])
+        }
+        connect(designMenu, #selector(changeDesign))
+
+        for action in GlobalAction.allCases { recorders[action] = makeRecorder(action) }
+        let folder = NSButton(title: L("Show in Finder"), target: self, action: #selector(showFolder))
+        folder.setAccessibilityLabel(L("Show the notes folder in Finder"))
+
+        let login = NSStackView(views: [loginMessage, loginButton])
+        login.orientation = .vertical
+        login.alignment = .leading
+        login.spacing = 6
+        login.edgeInsets.left = 20
+
+        let empty = NSGridCell.emptyContentView
+        let grid = NSGridView(views: [
+            [Self.label(L("General:")), loginBox],
+            [empty, login],
+            [empty, dockBox],
+            [Self.label(L("Paper for new notes:")), paperMenu],
+            [Self.label(L("Layer for new notes:")), layerMenu],
+            [Self.label(L("Text in all notes:")), designMenu],
+        ] + GlobalAction.allCases.map { [Self.label($0.displayName + ":"), recorders[$0]!] } + [
+            [empty, shortcutMessage],
+            [Self.label(L("Notes folder:")), folder],
+        ])
+        grid.rowSpacing = 8
+        grid.columnSpacing = 10
+        grid.rowAlignment = .firstBaseline
+        grid.column(at: 0).xPlacement = .trailing
+        grid.column(at: 1).xPlacement = .leading
+        // A little air where the subject changes.
+        for control in [paperMenu, recorders[.newNote]!, folder] { grid.cell(for: control)?.row?.topPadding = 14 }
+        for recorder in recorders.values {
+            grid.cell(for: recorder)?.row?.rowAlignment = .none
+            grid.cell(for: recorder)?.row?.yPlacement = .center
+        }
+        loginRow = grid.cell(for: login)?.row
+        messageRow = grid.cell(for: shortcutMessage)?.row
+
+        for popUp in [paperMenu, layerMenu, designMenu] {
+            popUp.widthAnchor.constraint(equalToConstant: 190).isActive = true
+        }
+        for recorder in recorders.values { recorder.widthAnchor.constraint(equalToConstant: 160).isActive = true }
+        for text in [loginMessage, shortcutMessage] { text.widthAnchor.constraint(equalToConstant: 230).isActive = true }
+
+        let content = NSView()
+        grid.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(grid)
+        NSLayoutConstraint.activate([
+            grid.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
+            grid.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -24),
+            grid.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 36),
+            grid.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -36),
+        ])
+        return content
+    }
+    private var loginRow: NSGridRow?
+    private var messageRow: NSGridRow?
+
+    private func connect(_ control: NSControl, _ action: Selector) {
+        control.target = self
+        control.action = action
+    }
+
+    private func makeRecorder(_ action: GlobalAction) -> ShortcutRecorder {
+        let recorder = ShortcutRecorder(label: action.displayName)
+        recorder.shortcut = preferences.shortcut(for: action)
+        recorder.onChange = { [preferences] in preferences.setShortcut($0, for: action) }
+        recorder.onRecording = { [hotKeys] in hotKeys.isSuspended = $0 }
+        recorder.onMessage = { [weak self] in self?.showShortcutMessage($0) }
+        recorder.problem = { [hotKeys] shortcut in
+            switch hotKeys.problem(with: shortcut, for: action) {
+            case nil: nil
+            case .usedBySystem: String(format: L("macOS already uses %@."), shortcut.glyphs)
+            case .usedByOtherAction: String(format: L("%@ is already used by another shortcut here."), shortcut.glyphs)
+            case .refused: String(format: L("%@ cannot be used. Another app may have it."), shortcut.glyphs)
+            }
+        }
+        return recorder
+    }
+
+    private static func label(_ text: String) -> NSTextField {
+        let label = NSTextField(labelWithString: text)
+        label.alignment = .right
+        return label
+    }
+
+    private static func caption(_ text: String) -> NSTextField {
+        let label = NSTextField(wrappingLabelWithString: text)
+        label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        label.textColor = .secondaryLabelColor
+        label.isSelectable = false
+        return label
+    }
+
+    // MARK: State to controls
+
+    private func refresh() {
+        dockBox.state = preferences.showsDockIcon ? .on : .off
+        paperMenu.selectItem(at: Paper.allCases.firstIndex(of: preferences.newNotePaper)!)
+        layerMenu.selectItem(at: Layer.allCases.firstIndex(of: preferences.newNoteLayer)!)
+        designMenu.selectItem(at: TextDesign.allCases.firstIndex(of: preferences.textDesign)!)
+        for (action, recorder) in recorders { recorder.shortcut = preferences.shortcut(for: action) }
+        showShortcutMessage(nil)
+        refreshLoginItem()
+    }
+
+    private func refreshLoginItem() {
+        let status = loginItem.status()
+        loginBox.state = status == .enabled || status == .requiresApproval ? .on : .off
+        showLoginMessage(status == .requiresApproval ? L("Allow Sticky Note in System Settings to finish this.") : nil,
+                         offersSettings: true)
+    }
+
+    private func showLoginMessage(_ message: String?, offersSettings: Bool) {
+        loginMessage.stringValue = message ?? ""
+        loginButton.isHidden = !offersSettings
+        loginRow?.isHidden = message == nil
+        fit()
+    }
+
+    private func showShortcutMessage(_ message: String?) {
+        shortcutMessage.stringValue = message ?? ""
+        messageRow?.isHidden = message == nil
+        if let message, let window {
+            NSAccessibility.post(element: window, notification: .announcementRequested, userInfo: [
+                .announcement: message, .priority: NSAccessibilityPriorityLevel.high.rawValue,
+            ])
+        }
+        fit()
+    }
+
+    /// Keeps the title bar where it is while the form grows or shrinks.
+    private func fit() {
+        guard let window, let content = window.contentView else { return }
+        content.layoutSubtreeIfNeeded()
+        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: content.fittingSize))
+        frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
+        if frame != window.frame { window.setFrame(frame, display: true) }
+    }
+
+    // MARK: Controls to state
+
+    @objc private func changeLogin() {
+        do {
+            try loginItem.setEnabled(loginBox.state == .on)
+            refreshLoginItem()
+        } catch {
+            refreshLoginItem()
+            // Turning it on while approval is missing throws too; that message is already there and says what to do.
+            if loginItem.status() != .requiresApproval { showLoginMessage(error.localizedDescription, offersSettings: false) }
+        }
+    }
+    @objc private func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
+    @objc private func changeDock() { preferences.showsDockIcon = dockBox.state == .on }
+    @objc private func changePaper() { preferences.newNotePaper = Paper.allCases[paperMenu.indexOfSelectedItem] }
+    @objc private func changeLayer() { preferences.newNoteLayer = Layer.allCases[layerMenu.indexOfSelectedItem] }
+    @objc private func changeDesign() { preferences.textDesign = TextDesign.allCases[designMenu.indexOfSelectedItem] }
+    @objc private func showFolder() { NSWorkspace.shared.activateFileViewerSelecting([home]) }
+}
+
+extension GlobalAction {
+    var displayName: String {
+        switch self {
+        case .newNote: L("New Note")
+        case .peek: L("Peek")
+        case .library: L("Library")
+        }
+    }
+}
+
+extension TextDesign {
+    var displayName: String {
+        switch self {
+        case .system: L("System")
+        case .rounded: L("Rounded")
+        case .serif: L("Serif")
+        case .monospaced: L("Monospaced")
+        }
+    }
+
+    func font(ofSize size: CGFloat, weight: NSFont.Weight = .regular) -> NSFont {
+        let design: NSFontDescriptor.SystemDesign = switch self {
+        case .system: .default
+        case .rounded: .rounded
+        case .serif: .serif
+        case .monospaced: .monospaced
+        }
+        let font = NSFont.systemFont(ofSize: size, weight: weight)
+        return font.fontDescriptor.withDesign(design).flatMap { NSFont(descriptor: $0, size: size) } ?? font
+    }
+}
