@@ -2,7 +2,7 @@
 
 Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
 
-**[Hướng dẫn tiếng Việt](docs/huong-dan.md)** · the long version with diagrams is `docs/huong-dan.html`: download it and open it in a browser
+**[Hướng dẫn tiếng Việt](https://trongvanphan.github.io/sticky-note-macos/)** · [short version](docs/huong-dan.md)
 
 ![Notes on a desktop: checklists, a recipe, an outline](docs/images/hero.png)
 

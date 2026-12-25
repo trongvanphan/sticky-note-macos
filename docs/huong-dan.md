@@ -2,7 +2,7 @@
 
 Ghi chú dán ngay trên màn hình máy Mac. Miễn phí, nhẹ, không cần tài khoản, không gửi gì lên mạng.
 
-Bản đầy đủ có hình vẽ và phần cho lập trình viên: tải `huong-dan.html` trong cùng thư mục rồi mở bằng trình duyệt.
+Bản đầy đủ có hình vẽ và phần cho lập trình viên: <https://trongvanphan.github.io/sticky-note-macos/>
 
 ![Ghi chú trên màn hình](images/hero.png)
 

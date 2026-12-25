@@ -12,6 +12,8 @@ an ADR instead.
 - **The long guide is one HTML file with its pictures inside**, so that it can be sent and opened without a network. It is
   built from `update-guide/guide.html`. The drawing kit is a personal skill of the owner and is not copied here; the
   finished files do not need it.
+- **GitHub Pages serves the long guide and nothing else** (<https://trongvanphan.github.io/sticky-note-macos/>). Serving the
+  `docs/` folder would also turn reports and factory records into web pages.
 - **Closing a note that is due answers it, like Done.** Before, it came back at every launch. Who closes it has seen it.
 - **A note with a reminder is never "empty".** Closing it without text used to remove the reminder without a word.
 - **Unit tests never call `becomeKey`, `makeKey` or `activate`.** AppKit reports them to the window server, and the person at

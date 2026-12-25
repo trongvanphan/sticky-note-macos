@@ -12,6 +12,9 @@ description: Redraws the diagrams in context/00-product/diagrams and rebuilds th
 | `diagrams.py` here | Draws every `context/00-product/diagrams/*.svg` |
 | `docs/huong-dan.md` | The short guide that GitHub shows. Edit by hand; it must not contradict the long one |
 
+A push to `main` that changes `docs/huong-dan.html` publishes it at <https://trongvanphan.github.io/sticky-note-macos/>
+(`.github/workflows/pages.yml`). Only that one file is published.
+
 ## Text
 
 Edit `guide.html`, then:
