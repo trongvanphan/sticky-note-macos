@@ -44,7 +44,8 @@ public final class NoteStore {
 
     /// Dates earlier versions. Tests set it, so that none of them has to wait.
     var now: () -> Date = { Date() }
-    /// Where unused images go. Tests set it, so that none of them fills the user's Trash.
+    /// Where unused images go, and texts of removed notes that another program wrote. Tests set it, so that none of them
+    /// fills the user's Trash.
     var trash: @Sendable (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
 
     private let files: NoteFiles
@@ -134,12 +135,12 @@ public final class NoteStore {
             .replacingOccurrences(of: "đ", with: "d")
     }
 
-    /// Nothing would be lost with it: no text or image now, and none earlier.
+    /// Nothing would be lost with it: no text or image now, none on disk, and none earlier.
     private func isWorthless(_ id: UUID) -> Bool {
         guard body(of: id).isBlank else { return false }
         // The text may have gone a moment ago. Saving makes the copy; if that fails, we do not know enough to remove it.
         flush()
-        return pending[id] == nil && files.revisions(of: id) { $0.isEmpty }
+        return pending[id] == nil && files.isWorthless(id)
     }
 
     /// Newest first.
@@ -209,8 +210,12 @@ public final class NoteStore {
     }
 
     /// To Recently Deleted. A note that is empty and always was is removed for good.
-    public func delete(_ id: UUID, now: Date = Date()) {
+    /// `now` is when it is deleted, by default the current time.
+    public func delete(_ id: UUID, now: Date? = nil) {
         if isWorthless(id) { return remove(id) }
+        // Saved after the deletion, our own text would look like an edit by somebody else to `removeExpired`.
+        if pending[id, default: []].union(writing[id, default: []]).contains(.body) { flush() }
+        let now = now ?? Date()
         update(id) {
             // Deleting it again does not give it another 30 days.
             $0.deleted = $0.deleted ?? now
@@ -235,7 +240,12 @@ public final class NoteStore {
     /// Removes notes deleted more than 30 days ago, and moves images that no note uses to the Trash.
     public func removeExpired(now: Date = Date()) {
         for note in deletedNotes {
-            if let deleted = note.deleted, now.timeIntervalSince(deleted) > 30 * 86_400 { remove(note.id) }
+            guard let deleted = note.deleted, now.timeIntervalSince(deleted) > 30 * 86_400 else { continue }
+            // Edited since by another program: somebody wants that text, so it gets another 30 days.
+            // The state file cuts dates off after the millisecond.
+            if let modified = files.bodyModified(note.id), modified > deleted + 0.001 {
+                update(note.id) { $0.deleted = now }
+            } else { remove(note.id) }
         }
         // An image goes only when the files on disk do not need it either: they are what a crash leaves behind.
         // A note we could not read may use any of them. Without any note, the folder with them is probably missing.
@@ -322,8 +332,8 @@ public final class NoteStore {
 
     private func jobs(for changes: [UUID: Parts]) -> [NoteFiles.Job] {
         let now = now()
-        return changes.map { id, parts in
-            guard let note = entries[id]?.note else { return .remove(id) }
+        return changes.map { [trash] id, parts in
+            guard let note = entries[id]?.note else { return .remove(id, trash: trash) }
             return .write(id, body: parts.contains(.body) ? body(of: id) : nil, state: parts.contains(.state) ? note : nil, now: now)
         }
     }
@@ -335,17 +345,16 @@ public final class NoteStore {
             if failure.state { parts.insert(.state) }
             pending[failure.id, default: []].formUnion(parts)
         }
-        let copy = failures.first(where: \.copy)
-        if copy == nil { isCopyFailing = false }
+        if !failures.contains(where: \.copy) { isCopyFailing = false }
         if let unsaved = failures.first(where: { !$0.copy }) {
-            // Says more than the copy would.
-            guard !isFailing else { return }
-            isFailing = true
-            onError?(unsaved.error)
-        } else {
-            isFailing = false
-            if let copy { reportCopy(copy.error) }
-        }
+            if !isFailing {
+                isFailing = true
+                onError?(unsaved.error)
+            }
+        } else { isFailing = false }
+        // Where the new text could not be saved either, the old one is still in its file.
+        let unsavedBodies = Set(failures.filter(\.body).map(\.id))
+        if let copy = failures.first(where: { $0.copy && !unsavedBodies.contains($0.id) }) { reportCopy(copy.error) }
     }
 
     private func reportCopy(_ error: any Error) {

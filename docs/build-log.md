@@ -5,6 +5,9 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **Removing for good spares what the user never saw** (ADR 0007, F-08). A file that another program changed goes to the
+  Trash. A deleted note whose file was modified after the deletion gets another 30 days in Recently Deleted instead of being
+  opened. A failed copy is now told also while another note cannot be saved, because that old text is really gone.
 - **A due reminder is announced once.** The system's notification is scheduled 5 seconds after the time. When the app
   runs, it brings the note forward on time and takes the notification back, so that only the note speaks. When it does
   not run, the notification comes. The note plays a sound only if the user allowed our notifications with sound. That

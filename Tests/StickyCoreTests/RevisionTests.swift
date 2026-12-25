@@ -426,10 +426,11 @@ private let shopping = "Đi chợ 🧺 mua sữa, đường, trứng, gạo, cà
         let store = try desk.open()
         let id = note(store, "hai")
         let other = note(store, "hai")
-        store.delete(id, now: noon)
+        let deleted = Date() + minute
+        store.delete(id, now: deleted)
         store.flush()
         #expect(store.previews(id) == ["một"], "Recently Deleted keeps them")
-        store.removeExpired(now: noon + 31 * day)
+        store.removeExpired(now: deleted + 31 * day)
         #expect(!FileManager.default.fileExists(atPath: desk.folder(id).path))
         #expect(store.previews(id) == [])
         #expect(store.previews(other) == ["một"])

@@ -18,10 +18,12 @@ struct BodyHistory {
     private(set) var fingerprint: Int?
     /// The longest text that was replaced and has no copy yet. Held only while the file has less text than this.
     fileprivate var longest: (data: Data, text: String)?
+    /// A copy failed. Stays set: once a later copy succeeds, that copy keeps the note anyway.
+    var hasLostText = false
 
     init(read data: Data? = nil) { fingerprint = data.map(Self.fingerprint) }
 
-    fileprivate func isForeign(_ data: Data) -> Bool { fingerprint != Self.fingerprint(data) }
+    func isForeign(_ data: Data) -> Bool { fingerprint != Self.fingerprint(data) }
 
     mutating func wrote(_ data: Data, text: String) {
         fingerprint = Self.fingerprint(data)

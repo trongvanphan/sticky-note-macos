@@ -8,7 +8,8 @@ final class NoteFiles: Sendable {
         /// `nil` parts did not change and are not written.
         /// `now` dates the copy of the text that is replaced (ADR 0007).
         case write(UUID, body: RichText?, state: Note?, now: Date)
-        case remove(UUID)
+        /// `trash` gets the body when it is not the one we last read or wrote.
+        case remove(UUID, trash: @Sendable (URL) throws -> Void)
     }
     /// What is not on disk, and why.
     struct Failure: Sendable {
@@ -126,6 +127,23 @@ final class NoteFiles: Sendable {
         RevisionFolder(url: revisions.appendingPathComponent(id.uuidString, isDirectory: true))
     }
 
+    /// Neither the body on disk nor an earlier version has anything a person wrote, and no text went without a copy.
+    /// What cannot be read may have something.
+    func isWorthless(_ id: UUID) -> Bool {
+        queue.sync {
+            guard histories[id]?.hasLostText != true, revisionFolder(id).isEmpty else { return false }
+            do {
+                return try Markdown.read(Self.text(of: url(id, "md"))).isBlank
+            } catch CocoaError.fileReadNoSuchFile { return true } catch { return false }
+        }
+    }
+
+    /// When the body on disk was last written, by anyone. `nil` when there is none.
+    func bodyModified(_ id: UUID) -> Date? {
+        // If the disk does not say it, removing the body fails too and is reported.
+        queue.sync { try? FileManager.default.attributesOfItem(atPath: url(id, "md").path)[.modificationDate] as? Date }
+    }
+
     /// The Markdown of every earlier version, also of a note that is not there now: somebody may bring it back.
     private func revisionTexts() throws -> [String] {
         let folders: [String]
@@ -188,6 +206,7 @@ final class NoteFiles: Sendable {
                     do {
                         try revisionFolder(id).keepText(of: url(id, "md"), before: body, history: &histories[id, default: .init()], now: now)
                     } catch {
+                        histories[id]?.hasLostText = true
                         failures.append(Failure(id: id, copy: true, error: error))
                     }
                     do {
@@ -203,13 +222,12 @@ final class NoteFiles: Sendable {
                         failures.append(Failure(id: id, state: true, error: error))
                     }
                 }
-            case .remove(let id):
-                // Earlier versions first: without their note nothing would remove them later. Then the body: state without a
-                // body is not a note, a body without state would come back as one.
+            case .remove(let id, let trash):
+                // The body first: if it cannot go, the note comes back, and then with its versions and state.
                 do {
-                    try revisionFolder(id).remove()
-                    try remove(url(id, "md"))
+                    try removeBody(id, trash: trash)
                     histories[id] = nil
+                    try revisionFolder(id).remove()
                     try remove(url(id, "json"))
                 } catch {
                     failures.append(Failure(id: id, error: error))
@@ -217,6 +235,15 @@ final class NoteFiles: Sendable {
             }
         }
         return failures
+    }
+
+    /// A text that somebody else wrote was never seen here, so it can be taken back from the Trash.
+    private func removeBody(_ id: UUID, trash: (URL) throws -> Void) throws {
+        let file = url(id, "md")
+        do {
+            let data = try Data(contentsOf: file)
+            if histories[id, default: .init()].isForeign(data) { try trash(file) } else { try remove(file) }
+        } catch CocoaError.fileReadNoSuchFile {}
     }
 
     private func remove(_ file: URL) throws {
