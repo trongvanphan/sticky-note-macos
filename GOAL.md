@@ -1,0 +1,43 @@
+# GOAL: Sticky Note for macOS
+
+## Goal
+
+A native macOS app that sticks notes on the desktop. It should feel like part of the system: instant to open,
+nothing to notice while idle, and good-looking enough to leave on screen all day.
+
+The first user is the owner, every day, on one Mac with displays that come and go. Everyone else is welcome (MIT).
+
+## What we take from each reference
+
+Ideas only. No code, artwork or text is copied from any of them. Details: `context/00-product/reference-apps.md`.
+
+| Reference | What we take | What we do differently |
+|---|---|---|
+| **Stickies** (Apple) | A note is a window, no "document" to manage; collapse to its title bar; float on top; translucent | Closing a note never deletes it; every note is searchable in one place |
+| **Stickier** | Menu bar access, global shortcut, checkboxes, snapping | Return continues a checklist, Tab indents it, and turning lines into a list never loses text (its reviews ask for these) |
+| **Notel** | Notes glued to the desktop, Peek with one keystroke, tidy piles, a palette per note, drag files in | A small set of features done well, not eighty |
+
+## Principles, in order
+
+1. **Never lose a word.** Saving is automatic and atomic; deleting is reversible for 30 days.
+2. **Fast and light.** The budgets in `context/02-requirements/non-functional.md` are requirements, and
+   `scripts/measure.sh` checks them.
+3. **Beautiful by restraint.** Paper, ink and a soft shadow. Controls appear when the pointer does.
+4. **Your files.** Each note is a Markdown file that any editor can open.
+5. **Private.** No network code at all.
+
+## Build order
+
+| Milestone | Deliverable | Done when |
+|---|---|---|
+| M0 | Goal, specifications, decisions, agent setup | A new session can start from these documents alone |
+| M1 | `StickyCore`: model, Markdown, store, geometry, list editing | Its tests pass, round trip included |
+| M2 | Note windows: write, format, colour, layers, collapse, snap | F-01 to F-10 hold in the running app |
+| M3 | Menu bar, shortcuts, library, settings, import and export | F-11 to F-18 hold |
+| M4 | App bundle, icon, CI, measurements | Installed on the owner's Mac; every budget is met |
+
+Later, only if daily use asks for it: reminders, revisions, sync through a folder of the user's choice, tables.
+
+## Non-goals
+
+An account, a server, telemetry, plugins, AI features, collaboration, an iOS app, a general notes app with folders.

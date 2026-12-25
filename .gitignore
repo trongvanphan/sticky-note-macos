@@ -1,0 +1,12 @@
+.build/
+/dist/
+.DS_Store
+*.swp
+.swiftpm/
+.vscode/
+.idea/
+*.log
+.env
+.env.*
+.claude/settings.local.json
+docs/factory/*/evidence-*

@@ -1,0 +1,16 @@
+# Verification
+
+What has to pass for a change, by the paths it touches. Report results as they are; say what was not run.
+
+| Changed | Run |
+|---|---|
+| Any Swift file | `scripts/test.sh` |
+| `Sources/StickyApp/**`, `Resources/**` | also `scripts/build-app.sh`, then look at `scripts/render.sh` output |
+| Launch, store, windows, text drawing | also `scripts/measure.sh` |
+| `scripts/**`, `.github/**` | the script itself, and `bash -n` |
+| `context/**`, `docs/**` only | links and names mentioned still exist |
+
+`scripts/check.sh` runs the tests, the release build and the budgets in one go. CI runs tests and the app build.
+
+`scripts/render.sh` draws sample notes and windows to `dist/render/*.png` without showing a window and without any
+permission. Open the pictures: a green test does not mean it looks right.

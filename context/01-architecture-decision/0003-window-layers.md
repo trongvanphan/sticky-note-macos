@@ -1,0 +1,34 @@
+# 0003. Give each note one of three layers and lift it while it is edited
+
+- Status: Accepted
+- Date: 2026-12-25
+
+## Context
+"Stuck on the desktop" means below the windows. A note there cannot be seen while you type into it if a window covers
+it, and a new note from the global shortcut would open out of sight.
+
+## Decision
+Each note rests on a layer. The note with keyboard focus is lifted, and returns when it loses focus.
+
+| Layer | Window level at rest | Spaces |
+|---|---|---|
+| Desktop (default) | just above the desktop icons | all, stationary |
+| Normal | normal | the one it is in |
+| Floating | floating | all, over full-screen apps too |
+
+- Focused note, or any note during Peek: floating level.
+- Notes are `NSPanel`s with `.nonactivatingPanel`: they take the keyboard without activating our app, so the app the
+  user was in stays frontmost and gets focus back.
+- The app runs as an accessory (no Dock icon) unless the user turns the Dock icon on.
+- We move windows ourselves. Only a move by the user changes a note's home frame. When displays change, every note is
+  placed again from its home frame, clamped to a screen that exists.
+
+## Alternatives considered
+| Option | For | Against |
+|---|---|---|
+| Only normal and floating | Simple | Not "on the desktop"; it is what Stickies does |
+| Always below windows | Pure | Cannot write in a covered note |
+| WidgetKit | Real desktop widgets | No text editing in a widget |
+
+## Consequences
+- Positions set by third-party window managers are not remembered after a restart.

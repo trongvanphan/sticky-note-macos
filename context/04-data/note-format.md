@@ -1,0 +1,45 @@
+# Note format
+
+## Folder
+```
+~/Library/Application Support/StickyNote/     (STICKY_NOTE_HOME overrides it, for tests and development)
+├── notes/<uuid>.md        body
+├── notes/<uuid>.json      state
+├── attachments/<uuid>.png images
+└── lock                   held by the running app
+```
+
+## Body
+UTF-8 Markdown, one editor line per line. Editor text on the left, file on the right.
+
+| Editor | File |
+|---|---|
+| `⇥• item` (one tab per level) | `  - item` (two spaces per level) |
+| `☐ item` | `- [ ] item` |
+| `☑ item` | `- [x] item` |
+| bold, italic | `**bold**`, `*italic*` |
+| strikethrough, highlight, underline | `~~s~~`, `==h==`, `<u>u</u>` |
+| link | `[text](url)` |
+| image | `![](../attachments/<uuid>.png)` |
+
+Rules of our dialect:
+- A marker switches its style on or off. Styles do not have to nest, and they end with the line.
+- The writer never puts a marker next to the inside of a space: a style is trimmed to its first and last visible
+  character, so other editors read it the same way.
+- `\` escapes `\ * [ ]`, and the first character of `==`, `~~`, `<u>`, `</u>`, `![`, and of a list marker that is
+  meant as plain text.
+- A marker with a space (or line edge) on both sides, or without a partner on its line, is plain text.
+  `2 * 3 = 6` therefore reads as written.
+- `* item`, `+ item`, a tab per level and `[X]` are read as lists, and written back in the form above.
+
+Reading what was written gives the same text and styles. The tests check this on generated input.
+
+## State
+```json
+{ "version": 1, "id": "…", "created": "…", "modified": "…", "paper": "yellow", "layer": "desktop",
+  "frame": {"x":0,"y":0,"width":260,"height":240}, "isOpen": true, "isCollapsed": false,
+  "isTranslucent": false, "fontSize": 14, "deleted": null }
+```
+- Dates are ISO 8601. `frame` is the home frame when expanded, in AppKit screen coordinates.
+- Every field but `id` may be missing and then has its default. An unknown paper or layer reads as the default.
+- Unknown fields are dropped on the next save. A change that breaks this format raises `version` and gets an ADR.
