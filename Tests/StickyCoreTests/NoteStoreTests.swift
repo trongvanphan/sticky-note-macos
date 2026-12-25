@@ -416,17 +416,19 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         let first = store.create(Note(), body: RichText("một")).id
         let second = store.create(Note(), body: RichText("hai")).id
         let empty = store.create(Note()).id
-        store.delete(first, now: date(0))
-        store.delete(second, now: date(day))
-        store.delete(first, now: date(20 * day))
+        // After the bodies are written: a later edit would give 30 more days.
+        let start = Date() + 60
+        store.delete(first, now: start)
+        store.delete(second, now: start + day)
+        store.delete(first, now: start + 20 * day)
         store.delete(empty)
         #expect(store.notes.isEmpty)
         #expect(store.deletedNotes.map(\.id) == [second, first])
         #expect(store[first]?.isOpen == false)
 
-        store.removeExpired(now: date(30 * day))
+        store.removeExpired(now: start + 30 * day)
         #expect(store.deletedNotes.map(\.id) == [second, first])
-        store.removeExpired(now: date(30 * day + 1))
+        store.removeExpired(now: start + 30 * day + 1)
         #expect(store.deletedNotes.map(\.id) == [second])
         #expect(home.text(first) == nil)
 
@@ -466,6 +468,150 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
     }
 }
 
+/// What the user never saw, or what has no copy, is not removed for good.
+@MainActor @Suite struct RemovingForGood {
+    private let home = Home()
+
+    private func versions(_ id: UUID) -> Set<String> { names(in: home.url.appendingPathComponent("revisions/\(id.uuidString)")) }
+    /// `revisions/` cannot be made, while `notes/` takes every change.
+    private func setCopiesPossible(_ isPossible: Bool) throws {
+        try FileManager.default.setAttributes([.posixPermissions: isPossible ? 0o755 : 0o555], ofItemAtPath: home.url.path)
+    }
+
+    @Test func aTextFromAnotherProgramGoesToTheTrash() throws {
+        let store = try home.open()
+        let id = store.create(Note(), body: RichText("một")).id
+        let unchanged = store.create(Note(), body: RichText("hai")).id
+        store.delete(id)
+        store.delete(unchanged)
+        store.flush()
+        try home.put("sửa ở nơi khác", "\(id.uuidString).md")
+        store.remove(id)
+        store.remove(unchanged)
+        store.flush()
+        #expect(names(in: home.notes) == [])
+        #expect(names(in: home.trash) == ["\(id.uuidString).md"])
+        #expect(try String(contentsOf: home.trash.appendingPathComponent("\(id.uuidString).md"), encoding: .utf8) == "sửa ở nơi khác")
+    }
+
+    @Test func withoutATrashATextFromAnotherProgramStays() throws {
+        let store = try home.open()
+        store.trash = { _ in throw CocoaError(.featureUnsupported) }
+        var errors = 0
+        store.onError = { _ in errors += 1 }
+        let id = store.create(Note(), body: RichText("một")).id
+        store.flush()
+        try home.put("sửa ở nơi khác", "\(id.uuidString).md")
+        store.remove(id)
+        store.flush()
+        #expect(home.text(id) == "sửa ở nơi khác")
+        #expect(errors == 1)
+    }
+
+    @Test func aDeletedNoteEditedWhileTheAppWasClosedGetsAnother30Days() throws {
+        var store: NoteStore? = try home.open()
+        let id = try #require(store?.create(Note(), body: RichText("một")).id)
+        store?.delete(id, now: Date() - 31 * day)
+        store?.flush()
+        store = nil
+        try home.put("sửa ở nơi khác", "\(id.uuidString).md")
+
+        store = try home.open()
+        let launch = Date() + 60
+        store?.removeExpired(now: launch)
+        store?.flush()
+        #expect(home.text(id) == "sửa ở nơi khác")
+        #expect(store?.deletedNotes.map(\.id) == [id])
+        #expect(store?[id]?.deleted == launch)
+        store?.removeExpired(now: launch + 30 * day)
+        #expect(store?.deletedNotes.map(\.id) == [id])
+        store?.removeExpired(now: launch + 30 * day + 1)
+        #expect(store?.deletedNotes.isEmpty == true)
+        #expect(home.text(id) == nil)
+    }
+
+    /// Our own last save is not an edit after the deletion, also when the state was read from its file, which has only milliseconds.
+    @Test func aNoteDeletedRightAfterTypingGoesAfter30Days() throws {
+        var store: NoteStore? = try home.open()
+        for number in 1...30 {
+            let id = try #require(store?.create(Note(), body: RichText("một")).id)
+            store?.flush()
+            store?.setBody(RichText(number.isMultiple(of: 2) ? "" : "hai"), of: id)
+            store?.delete(id)
+        }
+        store?.flush()
+        store = nil
+        store = try home.open()
+        #expect(store?.deletedNotes.count == 30)
+        store?.removeExpired(now: Date() + 30 * day + 1)
+        #expect(store?.deletedNotes.count == 0)
+    }
+
+    @Test(arguments: ["sửa ở nơi khác", "", "- [ ] \n"]) func anEmptyNoteWithTextOnDiskIsKeptWhenItIsClosed(text: String) throws {
+        let store = try home.open()
+        let id = store.create(Note()).id
+        store.flush()
+        try home.put(text, "\(id.uuidString).md")
+        store.close(id)
+        store.flush()
+        #expect((store[id]?.deleted != nil) == (text == "sửa ở nơi khác"))
+        #expect(home.text(id) == (text == "sửa ở nơi khác" ? text : nil))
+    }
+
+    @Test func anEmptiedNoteIsKeptWhenItsTextCouldNotBeCopied() throws {
+        let store = try home.open()
+        let id = store.create(Note(), body: RichText("Mật khẩu wifi")).id
+        store.flush()
+        try setCopiesPossible(false)
+        defer { try? setCopiesPossible(true) }
+        store.setBody(RichText(), of: id)
+        store.flush()
+        #expect(!store.hasUnsavedChanges)
+        // Nothing to copy this time, but the text before is still without a copy.
+        store.setBody(RichText(" "), of: id)
+        store.close(id)
+        #expect(store[id]?.deleted != nil)
+    }
+
+    @Test func aFailedCopyIsReportedWhileAnotherNoteCannotBeSaved() throws {
+        let store = try home.open()
+        var errors: [any Error] = []
+        store.onError = { errors.append($0) }
+        let stuck = store.create(Note(), body: RichText("một")).id
+        let id = store.create(Note(), body: RichText("hai")).id
+        store.flush()
+        // Nothing can be written in place of a folder.
+        try FileManager.default.removeItem(at: home.file(stuck, "json"))
+        try FileManager.default.createDirectory(at: home.file(stuck, "json").appendingPathComponent("x"), withIntermediateDirectories: true)
+        store.update(stuck) { $0.paper = .pink }
+        store.flush()
+        #expect(errors.count == 1)
+        try setCopiesPossible(false)
+        defer { try? setCopiesPossible(true) }
+        store.setBody(RichText(), of: id)
+        store.flush()
+        store.flush()
+        #expect(errors.count == 2 && errors.last is NoteStore.CopyError)
+    }
+
+    @Test func aNoteThatCannotBeRemovedKeepsItsVersions() throws {
+        var store: NoteStore? = try home.open()
+        let id = try #require(store?.create(Note(), body: RichText("một")).id)
+        store?.flush()
+        store?.setBody(RichText("hai"), of: id)
+        store?.flush()
+        #expect(versions(id).count == 1)
+        try home.setWritable(false)
+        store?.remove(id)
+        store?.flush()
+        store = nil
+        try home.setWritable(true)
+        store = try home.open()
+        #expect(store?.body(of: id).string == "hai")
+        #expect(store?.revisions(of: id).map(\.preview) == ["một"])
+    }
+}
+
 @MainActor @Suite struct Images {
     private let home = Home()
 
@@ -476,30 +622,31 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         let open = try #require(store?.create(Note(), body: image(used[0], before: "Ảnh ")).id)
         let deleted = try #require(store?.create(Note(), body: image(used[1])).id)
         let expired = try #require(store?.create(Note(), body: image(used[2])).id)
-        store?.delete(deleted, now: date(20 * day))
-        store?.delete(expired, now: date(0))
+        let start = Date() + 60
+        store?.delete(deleted, now: start + 20 * day)
+        store?.delete(expired, now: start)
         try png.write(to: home.attachments.appendingPathComponent("holiday.png"))
 
-        store?.removeExpired(now: date(40 * day))
+        store?.removeExpired(now: start + 40 * day)
         #expect(names(in: home.attachments) == Set(used + ["holiday.png"]), "undo may bring back this session's images")
         store = nil
 
         store = try home.open()
         // Read the text of one note and not of the other.
         #expect(store?.body(of: open) == image(used[0], before: "Ảnh "))
-        store?.removeExpired(now: date(40 * day))
+        store?.removeExpired(now: start + 40 * day)
         #expect(names(in: home.attachments) == [used[0], used[1], "holiday.png"])
         #expect(names(in: home.trash) == Set(used[2...]), "they can be taken back")
         #expect(try Data(contentsOf: #require(store?.imageURL(used[0]))) == png)
 
         // Taken out of the text in this session: undo can still bring it back.
         store?.setBody(RichText("Ảnh"), of: open)
-        store?.removeExpired(now: date(40 * day))
+        store?.removeExpired(now: start + 40 * day)
         #expect(names(in: home.attachments) == [used[0], used[1], "holiday.png"])
         store = nil
 
         store = try home.open()
-        store?.removeExpired(now: date(40 * day))
+        store?.removeExpired(now: start + 40 * day)
         #expect(names(in: home.attachments) == [used[0], used[1], "holiday.png"], "an earlier version names it (ADR 0007)")
     }
 

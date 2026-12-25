@@ -22,6 +22,9 @@ contain lost notes.
   Checked when a copy is made, so the versions of a note nobody edits stay.
 - The note's menu offers "Earlier Versions". Restoring first saves the current text as a revision, so it can be undone.
 - A note that is empty now but has revisions is not empty when it is closed or deleted: it goes to Recently Deleted.
+  So does one whose file has text from another program, and one whose text could not be copied while the app runs.
+- When a note is removed for good and its file is not what the app last read or wrote, the file goes to the Trash. If that
+  fails, it stays and the user is told. The body is removed before the versions, so a note that cannot go keeps them.
 - Images named in a kept revision count as used.
 
 ## Alternatives considered
