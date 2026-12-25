@@ -1,0 +1,131 @@
+# Reminder phrases
+
+The behaviour of `ReminderParser`, and its test cases. The clock stands at Friday 2026-12-25 22:00 in Asia/Ho_Chi_Minh.
+Decided in ADR 0006. ⚠ marks a phrase that people read in two ways: the first reading is ours, and an alternative that is
+named here is offered beside it. Dates are 2026 for December and 2027 otherwise.
+
+## Rules
+1. Dates are day/month in Vietnamese. In English they follow the system region.
+2. Weeks start on Monday. "Tuần sau" and "next + weekday" both mean the next calendar week.
+3. Default times, all adjustable: morning or date only 09:00, noon 12:00, afternoon 15:00, evening 20:00, night 23:00.
+4. A bare hour from 1 to 6 means afternoon; 7 to 12 is taken as written; 13 to 24 is literal. In English with no day, use the next time the clock shows that hour.
+5. A time already past is never silently moved if the user named the day. The result is marked as past, with the next possible time as the alternative.
+6. "h" after a number is a clock time. "h nữa", "tiếng nữa" and "in Xh" are durations.
+
+## Vietnamese phrases (from Friday 2026-12-25 22:00)
+⚠ marks an ambiguous phrase. Dates are 2026 for December, 2027 otherwise.
+
+| # | Phrase | Meaning |
+|---|---|---|
+| 1 | nhắc tôi 9h tối mai | Sat 26/12 21:00 |
+| 2 | 21h mai họp | Sat 26/12 21:00 |
+| 3 | 9 giờ rưỡi tối mai | Sat 26/12 21:30 |
+| 4 | 9h30 sáng mai | Sat 26/12 09:30 |
+| 5 | 9g30 sáng mai (Southern "g") | Sat 26/12 09:30 |
+| 6 | 9h kém 15 tối mai | Sat 26/12 20:45 |
+| 7 | tối mai gọi mẹ | Sat 26/12 20:00 |
+| 8 | sáng mai | Sat 26/12 09:00 |
+| 9 | trưa mai | Sat 26/12 12:00 |
+| 10 | 3h chiều mai | Sat 26/12 15:00 |
+| 11 | mai 9h ⚠ | Sat 26/12 09:00; alternative 21:00 |
+| 12 | 9h30 ⚠ | Sat 26/12 09:30; alternative 21:30 |
+| 13 | 21h | Sat 26/12 21:00 (today's has passed) |
+| 14 | 11h ⚠ | Sat 26/12 11:00; offer tonight 23:00 |
+| 15 | 3h họp ⚠ | Sat 26/12 15:00; alternative 03:00 |
+| 16 | 15p nữa | Fri 25/12 22:15 |
+| 17 | nửa tiếng nữa | Fri 25/12 22:30 |
+| 18 | 1 tiếng rưỡi nữa | Fri 25/12 23:30 |
+| 19 | 2h nữa | Sat 26/12 00:00 |
+| 20 | tối nay ⚠ | 20:00 has passed; suggest 23:00 |
+| 21 | 9h tối nay ⚠ | Passed; ask, offer tomorrow 21:00 |
+| 22 | 12h đêm nay ⚠ | Sat 26/12 00:00 |
+| 23 | 1h sáng mai ⚠ | Sat 26/12 01:00, only 3 hours away |
+| 24 | ngày kia ⚠ | Sun 27/12 09:00 |
+| 25 | mốt (Southern) | Sun 27/12 09:00 |
+| 26 | 3 ngày nữa ⚠ | Mon 28/12 09:00; alternative 22:00 |
+| 27 | 1 tuần nữa ⚠ | Fri 1/1 09:00; alternative 22:00 |
+| 28 | thứ hai 9h | Mon 28/12 09:00 |
+| 29 | thứ hai tuần sau ⚠ | Mon 28/12 09:00; some mean 4/1 |
+| 30 | thứ 2 tuần sau nữa | Mon 4/1 09:00 |
+| 31 | thứ 6 ⚠ | Fri 1/1 09:00 (today is Friday) |
+| 32 | thứ 6 tuần này ⚠ | Today; time has passed, ask |
+| 33 | chiều T7 | Sat 26/12 15:00 |
+| 34 | CN 8h sáng | Sun 27/12 08:00 |
+| 35 | tối thứ 4 | Wed 30/12 20:00 |
+| 36 | cuối tuần ⚠ | Sat 26/12 09:00; alternative Sunday |
+| 37 | cuối tuần sau ⚠ | Sat 2/1 09:00 |
+| 38 | đầu tuần sau | Mon 28/12 09:00 |
+| 39 | cuối tháng ⚠ | Thu 31/12 09:00 |
+| 40 | đầu tháng sau ⚠ | Fri 1/1 09:00 |
+| 41 | ngày 5 | Tue 5/1 09:00 |
+| 42 | mùng 5 ⚠ | Tue 5/1 09:00; offer lunar Tue 12/1 |
+| 43 | mùng 5 Tết | Wed 10/2 09:00 |
+| 44 | rằm này | Fri 22/1 09:00 (lunar 15/12) |
+| 45 | 30/12 lúc 14h | Wed 30/12 14:00 |
+| 46 | 5/1 9h | Tue 5/1 09:00 |
+| 47 | ngày 20/12 ⚠ | Passed; ask, offer 20/12/2027 |
+| 48 | giao thừa ⚠ | Fri 5/2 20:00; alternative 31/12 |
+| 49 | mỗi sáng thứ 2 | Every Monday 09:00, from 28/12 |
+| 50 | hàng ngày 8h sáng | Daily 08:00, from 26/12 |
+| 51 | ngày 5 hàng tháng | Monthly on the 5th 09:00, from 5/1 |
+| 52 | mùng 1 âm hàng tháng | Every lunar month 09:00, from Fri 8/1 |
+| 53 | nhac toi 9h toi mai (no accents) | Sat 26/12 21:00 |
+| 54 | 9h gọi chị Mai ⚠ | Sat 26/12 09:00; "Mai" is a name here |
+| 55 | 8h–9h sáng mai họp | Sat 26/12 08:00 (start of range) |
+
+Two traps for the tests:
+- "toi" without accents can be "tôi" (me) or "tối" (evening).
+- "mai", "ba", "tư" and "năm" are also ordinary words or names.
+
+## English phrases
+
+| # | Phrase | Meaning |
+|---|---|---|
+| 1 | remind me at 9pm tomorrow | Sat 26/12 21:00 |
+| 2 | tomorrow at 9 ⚠ | Sat 26/12 09:00; alternative 21:00 |
+| 3 | tomorrow 9:30am | Sat 26/12 09:30 |
+| 4 | half past nine tomorrow ⚠ | Sat 26/12 09:30 |
+| 5 | quarter to 9 tomorrow night | Sat 26/12 20:45 |
+| 6 | tomorrow morning | Sat 26/12 09:00 |
+| 7 | tomorrow noon | Sat 26/12 12:00 |
+| 8 | tomorrow afternoon | Sat 26/12 15:00 |
+| 9 | tomorrow night | Sat 26/12 20:00 |
+| 10 | at 9 | Sat 26/12 09:00 |
+| 11 | at 11 ⚠ | Fri 25/12 23:00; alternative tomorrow 11:00 |
+| 12 | at 3 ⚠ | Sat 26/12 15:00; alternative 03:00 |
+| 13 | 21:00 | Sat 26/12 21:00 |
+| 14 | in 15 minutes | Fri 25/12 22:15 |
+| 15 | in 15m ⚠ | Fri 25/12 22:15; never metres or months |
+| 16 | in half an hour | Fri 25/12 22:30 |
+| 17 | in an hour and a half | Fri 25/12 23:30 |
+| 18 | in 2h | Sat 26/12 00:00 |
+| 19 | tonight ⚠ | 20:00 has passed; suggest 23:00 |
+| 20 | tonight at 9 ⚠ | Passed; ask |
+| 21 | midnight ⚠ | Sat 26/12 00:00 |
+| 22 | tomorrow at midnight ⚠ | Sun 27/12 00:00; alternative 26/12 00:00 |
+| 23 | day after tomorrow | Sun 27/12 09:00 |
+| 24 | in 3 days ⚠ | Mon 28/12 09:00; alternative 22:00 |
+| 25 | in a week ⚠ | Fri 1/1 09:00 |
+| 26 | Monday 9am | Mon 28/12 09:00 |
+| 27 | next Monday ⚠ | Mon 28/12 09:00; alternative 4/1 (Apple's reading) |
+| 28 | Monday after next ⚠ | Mon 4/1 09:00 |
+| 29 | Friday ⚠ | Fri 1/1 09:00 |
+| 30 | this Friday ⚠ | Today; time has passed, ask |
+| 31 | next Friday | Fri 1/1 09:00 |
+| 32 | next Sunday ⚠ | Sun 3/1 09:00; alternative 27/12 |
+| 33 | Wed evening | Wed 30/12 20:00 |
+| 34 | this weekend ⚠ | Sat 26/12 09:00 |
+| 35 | next weekend ⚠ | Sat 2/1 09:00 |
+| 36 | early next week ⚠ | Mon 28/12 09:00 |
+| 37 | next week ⚠ | Mon 28/12 09:00 |
+| 38 | next month ⚠ | Fri 1/1 09:00; alternative 25/1 |
+| 39 | end of the month | Thu 31/12 09:00 |
+| 40 | on the 5th | Tue 5/1 09:00 |
+| 41 | Dec 30 at 2pm | Wed 30/12 14:00 |
+| 42 | 5/1 at 9am ⚠ | Tue 5/1 in Vietnam's region; 1 May in the US region |
+| 43 | New Year's Eve 8pm | Thu 31/12 20:00 |
+| 44 | every Monday morning | Weekly 09:00, from 28/12 |
+| 45 | every day at 8am | Daily, from 26/12 |
+| 46 | weekdays at 8:30 | Mon–Fri 08:30, from 28/12 |
+| 47 | every other Friday ⚠ | Every 2 weeks 09:00, from 1/1 |
+| 48 | 5th of every month | Monthly 09:00, from 5/1 |
