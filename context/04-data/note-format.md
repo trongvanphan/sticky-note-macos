@@ -5,7 +5,7 @@
 ~/Library/Application Support/StickyNote/     (STICKY_NOTE_HOME overrides it, for tests and development)
 ├── notes/<uuid>.md        body
 ├── notes/<uuid>.json      state
-├── revisions/<uuid>/<time>.md  earlier versions (ADR 0007)
+├── revisions/<uuid>/<time>.md  earlier versions (ADR 0007), <time> in UTC: 2026-12-25T120000.000Z
 ├── attachments/<uuid>.png images
 └── lock                   held by the running app
 ```

@@ -6,7 +6,8 @@ final class NoteFiles: Sendable {
     /// What a note's files should become.
     enum Job: Sendable {
         /// `nil` parts did not change and are not written.
-        case write(UUID, body: RichText?, state: Note?)
+        /// `now` dates the copy of the text that is replaced (ADR 0007).
+        case write(UUID, body: RichText?, state: Note?, now: Date)
         case remove(UUID)
     }
     /// What is not on disk, and why.
@@ -14,6 +15,8 @@ final class NoteFiles: Sendable {
         var id: UUID
         var body = false
         var state = false
+        /// The text that was replaced has no copy. Nothing is left to write again.
+        var copy = false
         var error: any Error
     }
     struct Loaded {
@@ -26,12 +29,14 @@ final class NoteFiles: Sendable {
 
     let notes: URL
     let attachments: URL
+    private let revisions: URL
     private let lock: FolderLock
     private let queue = DispatchQueue(label: "StickyNote.files", qos: .userInitiated)
 
     init(home: URL) throws {
         notes = home.appendingPathComponent("notes", isDirectory: true)
         attachments = home.appendingPathComponent("attachments", isDirectory: true)
+        revisions = home.appendingPathComponent("revisions", isDirectory: true)
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         lock = try FolderLock(home.appendingPathComponent("lock"))
         try createFolders()
@@ -53,10 +58,7 @@ final class NoteFiles: Sendable {
             let known = UUID(uuidString: file.deletingPathExtension().lastPathComponent)
                 .flatMap { file.lastPathComponent == "\($0.uuidString).md" ? $0 : nil }
             do {
-                var markdown = try Self.text(of: file)
-                // Some editors begin a file with this invisible character.
-                if markdown.unicodeScalars.first == "\u{FEFF}" { markdown.unicodeScalars.removeFirst() }
-
+                let markdown = try Self.text(of: file)
                 let id = known ?? UUID()
                 let dates = try FileManager.default.attributesOfItem(atPath: file.path)
                 // A `.md` with another name was put here by a person. It becomes a note by being renamed: its bytes stay
@@ -78,11 +80,29 @@ final class NoteFiles: Sendable {
         return loaded
     }
 
-    private static func text(of file: URL) throws -> String {
-        guard let text = String(data: try Data(contentsOf: file), encoding: .utf8) else {
+    static func text(of file: URL) throws -> String {
+        guard var text = String(data: try Data(contentsOf: file), encoding: .utf8) else {
             throw CocoaError(.fileReadInapplicableStringEncoding, userInfo: [NSURLErrorKey: file])
         }
+        // Some editors begin a file with this invisible character.
+        if text.unicodeScalars.first == "\u{FEFF}" { text.unicodeScalars.removeFirst() }
         return text
+    }
+
+    /// Earlier versions of one note. `action` runs after all jobs that were asked for before.
+    func revisions<T>(of id: UUID, _ action: (RevisionFolder) throws -> T) rethrows -> T {
+        try queue.sync { try action(revisionFolder(id)) }
+    }
+
+    private func revisionFolder(_ id: UUID) -> RevisionFolder {
+        RevisionFolder(url: revisions.appendingPathComponent(id.uuidString, isDirectory: true))
+    }
+
+    /// The Markdown of every earlier version, also of a note that is not there now: somebody may bring it back.
+    private func revisionTexts() throws -> [String] {
+        let folders: [String]
+        do { folders = try FileManager.default.contentsOfDirectory(atPath: revisions.path) } catch CocoaError.fileReadNoSuchFile { return [] }
+        return try folders.compactMap(UUID.init).flatMap { try revisionFolder($0).texts() }
     }
 
     // MARK: Writing
@@ -107,12 +127,21 @@ final class NoteFiles: Sendable {
         }
     }
 
-    /// Removes the images we made that are not in use. Other files in the folder are not ours to remove.
+    /// Removes the images we made that neither the caller nor an earlier version uses. Other files in the folder are not
+    /// ours to remove.
     func removeImages(where isUnused: (String) -> Bool) {
         queue.sync {
             // Failing here loses nothing: the images stay and the next launch tries again.
-            for name in (try? FileManager.default.contentsOfDirectory(atPath: attachments.path)) ?? []
-            where name.hasSuffix(".png") && UUID(uuidString: String(name.dropLast(4))) != nil && isUnused(name) {
+            var unused = ((try? FileManager.default.contentsOfDirectory(atPath: attachments.path)) ?? []).filter {
+                $0.hasSuffix(".png") && UUID(uuidString: String($0.dropLast(4))) != nil && isUnused($0)
+            }
+            // Earlier versions are read only when there is something to decide. One that cannot be read may use any image.
+            guard !unused.isEmpty, let texts = try? revisionTexts() else { return }
+            for text in texts where text.contains("attachments/") {
+                let text = text.lowercased()
+                unused.removeAll { text.contains($0.lowercased()) }
+            }
+            for name in unused {
                 try? FileManager.default.removeItem(at: attachments.appendingPathComponent(name))
             }
         }
@@ -124,9 +153,13 @@ final class NoteFiles: Sendable {
         var failures: [Failure] = []
         for job in jobs {
             switch job {
-            case .write(let id, let body, let state):
+            case .write(let id, let body, let state, let now):
                 // One after the other, each on its own: they hold independent facts (ADR 0002).
                 if let body {
+                    // The new text is worth more than a copy of the old one: failing here does not stop it.
+                    do { try revisionFolder(id).keepText(of: url(id, "md"), before: body, now: now) } catch {
+                        failures.append(Failure(id: id, copy: true, error: error))
+                    }
                     do { try Data(Markdown.write(body).utf8).write(to: url(id, "md"), options: .atomic) } catch {
                         failures.append(Failure(id: id, body: true, error: error))
                     }
@@ -137,8 +170,9 @@ final class NoteFiles: Sendable {
                     }
                 }
             case .remove(let id):
-                // The body first: state without a body is not a note, a body without state would come back as one.
-                do { try remove(url(id, "md")); try remove(url(id, "json")) } catch {
+                // Earlier versions first: without their note nothing would remove them later. Then the body: state without a
+                // body is not a note, a body without state would come back as one.
+                do { try revisionFolder(id).remove(); try remove(url(id, "md")); try remove(url(id, "json")) } catch {
                     failures.append(Failure(id: id, error: error))
                 }
             }
