@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(scripts/test.sh *)",
+      "Bash(scripts/swift.sh build *)",
+      "Bash(scripts/render.sh *)",
+      "Bash(scripts/build-app.sh)",
+      "Bash(scripts/measure.sh)",
+      "Bash(scripts/check.sh)",
+      "Bash(swift scripts/make-icon.swift *)",
+      "Bash(git fetch origin)",
+      "Bash(gh issue view *)",
+      "Bash(gh issue list *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh run view *)",
+      "Bash(gh run list *)",
+      "Bash(gh run watch *)"
+    ],
+    "ask": [
+      "Bash(gh release *)",
+      "Bash(gh repo edit *)",
+      "Bash(gh repo delete *)"
+    ],
+    "deny": [
+      "Read(~/Library/Application Support/StickyNote/**)",
+      "Edit(~/Library/Application Support/StickyNote/**)",
+      "Bash(*Application Support/StickyNote*)",
+      "Bash(*Application\\ Support/StickyNote*)",
+      "Bash(defaults write io.github.trongvanphan.sticky-note*)",
+      "Bash(defaults delete io.github.trongvanphan.sticky-note*)",
+      "Bash(open *Sticky Note.app*)",
+      "Bash(open *Sticky\\ Note.app*)",
+      "Bash(killall *)",
+      "Bash(pkill *)",
+      "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Bash(git push --mirror*)",
+      "Bash(git push * --mirror*)"
+    ]
+  }
+}
