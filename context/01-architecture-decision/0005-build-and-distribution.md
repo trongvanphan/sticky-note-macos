@@ -15,7 +15,7 @@ The app must build on a Mac that has only the Command Line Tools. There is no pa
 ## Alternatives considered
 | Option | For | Against |
 |---|---|---|
-| SwiftPM and a script (chosen) | Text files only, works everywhere, same in CI | We own about 40 lines of packaging |
+| SwiftPM and a script (chosen) | Text files only, works everywhere, same scripts in CI | We own the packaging scripts |
 | Xcode project | Usual | Needs Xcode; a project file agents edit badly |
 
 ## Consequences

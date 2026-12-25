@@ -151,6 +151,7 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         try home.setWritable(true)
         store.update(second) { $0.paper = .pink }
         while home.text(first) != "một!" { await Task.yield() }
+        store.flush()
         #expect(errors == 1)
     }
 
