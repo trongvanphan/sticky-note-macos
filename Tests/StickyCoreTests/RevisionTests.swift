@@ -325,6 +325,42 @@ private let shopping = "Đi chợ 🧺 mua sữa, đường, trứng, gạo, cà
         #expect(store.previews(id) == [String(repeating: "ở", count: 200)])
     }
 
+    // MARK: Closing an emptied note (F-08)
+
+    @Test(arguments: [true, false]) func aNoteEmptiedByMistakeGoesToRecentlyDeletedWithItsVersions(closes: Bool) throws {
+        let store = try desk.open()
+        let id = store.create(Note(), body: RichText("Mật khẩu wifi: bún chả 🍜")).id
+        store.flush()
+        store.setBody(RichText(), of: id)
+        // At once: the empty text has not been saved yet.
+        if closes { store.close(id) } else { store.delete(id) }
+        #expect(store[id]?.deleted != nil)
+        #expect(store[id]?.isOpen == false)
+        let version = try #require(store.revisions(of: id).first)
+        #expect(version.preview == "Mật khẩu wifi: bún chả 🍜")
+        store.restore(id)
+        store.restoreRevision(version.id, of: id)
+        #expect(store.body(of: id).string == "Mật khẩu wifi: bún chả 🍜")
+    }
+
+    /// The first copy is of the first word only, because the note was new.
+    @Test func aShortTextIsKeptWhenAllOfItGoes() throws {
+        let store = try desk.open()
+        let id = note(store, "một hai")
+        store.save("", id)
+        #expect(store.previews(id) == ["một hai", "một"])
+    }
+
+    @Test func anEmptyNoteWithoutVersionsStillLeavesNothing() throws {
+        let store = try desk.open()
+        let closed = store.create(Note(), body: RichText("☐ ")).id, deleted = store.create(Note()).id
+        store.close(closed)
+        store.delete(deleted)
+        store.flush()
+        #expect(store[closed] == nil && store[deleted] == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: desk.home.appendingPathComponent("notes").path).isEmpty)
+    }
+
     @Test func restoringCanBeUndoneTheSameWay() throws {
         let store = try desk.open()
         let id = note(store, "hai")

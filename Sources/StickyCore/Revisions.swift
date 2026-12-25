@@ -43,6 +43,9 @@ struct RevisionFolder {
         return (try? NoteFiles.text(of: url.appendingPathComponent(name))).map(Markdown.read)
     }
 
+    /// No copies. A folder that cannot be read may have some.
+    var isEmpty: Bool { (try? files())?.isEmpty ?? false }
+
     /// The Markdown of all copies.
     func texts() throws -> [String] {
         try files().map { try NoteFiles.text(of: url.appendingPathComponent($0.name)) }
@@ -72,7 +75,8 @@ struct RevisionFolder {
         // Written and read again, because the file does not hold everything the editor does (styles are trimmed).
         if let old, old.isBlank || old == Markdown.read(Markdown.write(body)) { return }
         let hasRecent = try files().contains { Self.isRecent($0, now) }
-        if hasRecent, let old, !Self.removesMost(of: old.string, in: body.string) { return }
+        // A text that goes completely is kept however short it is: the note may be closed next.
+        if hasRecent, let old, !body.isBlank, !Self.removesMost(of: old.string, in: body.string) { return }
         try keep(data, now: now)
     }
 

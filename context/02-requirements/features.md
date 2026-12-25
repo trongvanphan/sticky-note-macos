@@ -12,7 +12,7 @@ Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen
 | F-05 | Collapse | Double-click the header, or Command-Shift-M. Only the header stays, with the title. | T A |
 | F-06 | Paper | Eight papers, each with a light and a dark version that follow the system. Ink contrast is at least 7:1. | T A |
 | F-07 | Translucent | Per note. The paper becomes see-through, the text does not. | A |
-| F-08 | Close, delete | Closing keeps the note in the Library. Closing an empty note removes it. Delete moves it to Recently Deleted; after 30 days it is removed. | T |
+| F-08 | Close, delete | Closing keeps the note in the Library. Closing an empty note removes it, unless it has earlier versions (F-23): then it goes to Recently Deleted. Delete moves it to Recently Deleted; after 30 days it is removed. | T |
 
 ## Writing
 | Id | Feature | Acceptance | Check |

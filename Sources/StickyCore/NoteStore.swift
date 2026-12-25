@@ -120,8 +120,12 @@ public final class NoteStore {
             .replacingOccurrences(of: "đ", with: "d")
     }
 
-    private func isEmpty(_ id: UUID) -> Bool {
-        body(of: id).isBlank
+    /// Nothing would be lost with it: no text or image now, and none earlier.
+    private func isWorthless(_ id: UUID) -> Bool {
+        guard body(of: id).isBlank else { return false }
+        // The text may have gone a moment ago. Saving makes the copy; if that fails, we do not know enough to remove it.
+        flush()
+        return pending[id] == nil && files.revisions(of: id) { $0.isEmpty }
     }
 
     /// Newest first.
@@ -184,14 +188,15 @@ public final class NoteStore {
         setBody(old, of: id)
     }
 
-    /// Closes the note; removes it for good if it has no text or image (F-08).
+    /// Closes the note. One without text or image goes to Recently Deleted if it has earlier versions, and is removed for
+    /// good if not (F-08).
     public func close(_ id: UUID) {
-        if isEmpty(id) { remove(id) } else { update(id) { $0.isOpen = false } }
+        if body(of: id).isBlank { delete(id) } else { update(id) { $0.isOpen = false } }
     }
 
-    /// To Recently Deleted. An empty note is removed for good.
+    /// To Recently Deleted. A note that is empty and always was is removed for good.
     public func delete(_ id: UUID, now: Date = Date()) {
-        if isEmpty(id) { return remove(id) }
+        if isWorthless(id) { return remove(id) }
         update(id) {
             // Deleting it again does not give it another 30 days.
             $0.deleted = $0.deleted ?? now
