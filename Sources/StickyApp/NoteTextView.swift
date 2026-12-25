@@ -2,7 +2,7 @@ import AppKit
 import StickyCore
 
 /// The writing surface of a note. Holds text and our own style attributes; the look is derived after each edit.
-final class NoteTextView: NSTextView, NSTextStorageDelegate {
+class NoteTextView: NSTextView, NSTextStorageDelegate {
     /// After every change of the text by the user, undo included.
     var onChange: (() -> Void)?
     var onEscape: (() -> Void)?
@@ -47,6 +47,7 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         isAutomaticQuoteSubstitutionEnabled = false
         isAutomaticDashSubstitutionEnabled = false
         isAutomaticSpellingCorrectionEnabled = false
+        isAutomaticTextReplacementEnabled = false
         isAutomaticLinkDetectionEnabled = false
         isContinuousSpellCheckingEnabled = false
         // A prediction is marked text, and nothing about lists happens while there is marked text.
@@ -206,10 +207,22 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         apply(ListEditing.indent(in: string, selection: selectedRange(), by: -1))
     }
 
+    /// When the key was pressed; `nil` for one that is held down, or no key. Tests have no events and set their own.
+    var keyTime: () -> TimeInterval? = {
+        NSApp.currentEvent.flatMap { $0.type == .keyDown && !$0.isARepeat ? $0.timestamp : nil }
+    }
+    private var lastBackspace: TimeInterval?
+
     override func deleteBackward(_ sender: Any?) {
-        guard !hasMarkedText(), apply(ListEditing.backspace(in: string, selection: selectedRange())) else {
+        let time = keyTime()
+        defer { lastBackspace = time }
+        guard !hasMarkedText(), let edit = ListEditing.backspace(in: string, selection: selectedRange()) else {
             return super.deleteBackward(sender)
         }
+        // OpenKey and EVKey take letters back with Backspaces a few milliseconds apart. One too many must not take the
+        // marker too. No person presses a key twice in 30 ms, and theirs would only have to be pressed once more.
+        if let time, let lastBackspace, lastBackspace < time, time - lastBackspace < 0.03 { return }
+        apply(edit)
     }
 
     override func insertText(_ string: Any, replacementRange: NSRange) {
@@ -415,10 +428,21 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         return true
     }
 
-    override func pasteAsPlainText(_ sender: Any?) {
-        guard let text = NSPasteboard.general.string(forType: .string) else { return }
+    override func pasteAsPlainText(_ sender: Any?) { pastePlainText(from: .general) }
+
+    /// The characters and nothing else: no style, link or list of the other app (F-24). They get the style at the cursor.
+    func pastePlainText(from pasteboard: NSPasteboard) {
+        guard isEditable, var text = pasteboard.string(forType: .string) else { return }
+        for lineBreak in ["\r\n", "\r", "\u{2028}", "\u{2029}"] { text = text.replacingOccurrences(of: lineBreak, with: "\n") }
+        // Would count as an image, and there is none.
+        text = text.replacingOccurrences(of: "\u{FFFC}", with: "")
+        guard !text.isEmpty else { return }
         commitComposition()
-        insert(RichTextBridge.richText(plain: text))
+        leaveLink()
+        breakUndoCoalescing()
+        // As typed, but not through our own `insertText`, which makes lists.
+        super.insertText(text, replacementRange: selectedRange())
+        breakUndoCoalescing()
     }
 
     /// Puts text in place of the selection, as one step for undo.

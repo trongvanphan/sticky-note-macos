@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
     private var hotKeys: HotKeyCenter?
     private var library: LibraryWindowController?
     private var settings: SettingsWindowController?
+    private var service: SelectionService?
     private var showsDockIcon = false
 
     init(preferences: Preferences = Preferences()) { self.preferences = preferences }
@@ -74,6 +75,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         }
         hotKeys.start()
         self.hotKeys = hotKeys
+        // The app does not keep it.
+        let service = SelectionService(notes: notes)
+        NSApp.servicesProvider = service
+        self.service = service
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(preferencesChanged), name: Preferences.didChange, object: preferences)
@@ -147,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
     }
     func tidyUp(_ sender: Any?) { notes?.tidyUp() }
     func stack(_ sender: Any?) { notes?.stack() }
+    func gatherNotes(_ sender: Any?) { notes?.gather() }
     func openNote(_ sender: NSMenuItem) {
         if let id = sender.representedObject as? UUID { notes?.show(id) }
     }
@@ -194,7 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         case #selector(togglePeek):
             item.state = notes?.isPeeking == true ? .on : .off
             return hasOpenNotes
-        case #selector(tidyUp), #selector(stack): return hasOpenNotes
+        case #selector(tidyUp), #selector(stack), #selector(gatherNotes): return hasOpenNotes
         case #selector(exportNotes): return notes?.store.notes.isEmpty == false
         case #selector(closeNote): return NSApp.keyWindow?.styleMask.contains(.closable) == true
         default: return true

@@ -20,6 +20,9 @@ final class ImageCell: NSTextAttachmentCell {
     let url: URL
     /// In points; read from the file's header without decoding it.
     private let natural: NSSize?
+    /// For pages, which are not endless as a note is. AppKit asks for the frame without promising the main thread; this is
+    /// set before the only layout that reads another value.
+    nonisolated(unsafe) var maximumHeight = CGFloat.greatestFiniteMagnitude
     /// Decoded at the size it is shown, not at the size it is stored.
     private var picture: (image: CGImage, side: CGFloat)?
 
@@ -35,7 +38,7 @@ final class ImageCell: NSTextAttachmentCell {
     ) -> NSRect {
         let size = natural ?? NSSize(width: 120, height: 72)
         let room = max(16, line.width - glyphPosition.x)
-        let scale = min(1, room / max(size.width, 1))
+        let scale = min(1, room / max(size.width, 1), maximumHeight / max(size.height, 1))
         return NSRect(x: 0, y: 0, width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
     }
 

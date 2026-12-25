@@ -68,6 +68,9 @@ struct RevisionFolder {
         return (try? NoteFiles.text(of: url.appendingPathComponent(name))).map(Markdown.read)
     }
 
+    /// No copies. A folder that cannot be read may have some.
+    var isEmpty: Bool { (try? files())?.isEmpty ?? false }
+
     /// The Markdown of all copies.
     func texts() throws -> [String] {
         try files().map { try NoteFiles.text(of: url.appendingPathComponent($0.name)) }
@@ -98,17 +101,19 @@ struct RevisionFolder {
         // Written and read again, because the file does not hold everything the editor does (styles are trimmed).
         if old.isBlank || old == Markdown.read(Markdown.write(body)) { return }
 
+        // A text that goes completely counts however short it is: the note may be closed next.
+        func isRemoval(of text: String) -> Bool { body.isBlank || Self.removesMost(of: text, in: body.string) }
         // Remembered before anything can fail, so that the next save tries again.
         if old.string.utf16.count >= history.longest?.text.utf16.count ?? 0 { history.longest = (data, old.string) }
         let hadRecent = try files().contains { Self.isRecent($0, now) }
         // Against the longest text and not only the last one: many small steps remove as much as a big one.
-        if let longest = history.longest, Self.removesMost(of: longest.text, in: body.string) {
+        if let longest = history.longest, isRemoval(of: longest.text) {
             if try !isKept(longest.data, now: now) { try keep(longest.data, now: now) }
             history.longest = nil
         }
         if history.isForeign(data) {
             try keep(data, now: now)
-        } else if !hadRecent || Self.removesMost(of: old.string, in: body.string), try !isKept(data, now: now) {
+        } else if !hadRecent || isRemoval(of: old.string), try !isKept(data, now: now) {
             try keep(data, now: now)
         } else { return }
         if history.longest?.data == data { history.longest = nil }

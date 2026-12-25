@@ -219,14 +219,20 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     func makeCardMenu() -> NSMenu {
         let menu = NSMenu()
         func add(_ title: String, _ action: Selector) { menu.add(title, action, target: self) }
+        func addVersions() {
+            let ids = selectedIDs
+            if ids.count == 1 { menu.add(EarlierVersionsMenu { [notes] in (notes, ids[0]) }) }
+        }
         if section == .notes {
             add(L("Open"), #selector(openSelection))
             add(L("Copy Text"), #selector(copySelection))
+            addVersions()
             menu.addItem(.separator())
             add(L("Delete"), #selector(deleteSelection))
         } else {
             add(L("Restore"), #selector(openSelection))
             add(L("Copy Text"), #selector(copySelection))
+            addVersions()
             menu.addItem(.separator())
             add(L("Delete Now"), #selector(deleteSelectionNow))
         }

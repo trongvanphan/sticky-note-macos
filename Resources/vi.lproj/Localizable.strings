@@ -58,6 +58,7 @@
 "Delete %d notes now?" = "Xóa %d ghi chú ngay?";
 "You cannot get the text back." = "Bạn sẽ không lấy lại được nội dung.";
 "Cancel" = "Hủy";
+"There is no text to make a note from." = "Không có văn bản để tạo ghi chú.";
 
 /* Welcome note */
 "Welcome to Sticky Note" = "Chào mừng đến với Sticky Note";
@@ -76,6 +77,9 @@
 "The folder has no text, Markdown or RTF files with text in them." = "Thư mục không có tệp văn bản, Markdown hoặc RTF nào có nội dung.";
 "Some files could not be read" = "Không đọc được một số tệp";
 "Choose a folder. Every note is written there as a Markdown file." = "Chọn một thư mục. Mỗi ghi chú được ghi vào đó thành một tệp Markdown.";
+"Export as PDF…" = "Xuất thành PDF…";
+"The PDF could not be saved" = "Không lưu được tệp PDF";
+"Print…" = "In…";
 "The notes could not be exported" = "Không xuất được ghi chú";
 
 /* Menus */
@@ -87,7 +91,7 @@
 "Cut" = "Cắt";
 "Copy" = "Sao chép";
 "Paste" = "Dán";
-"Paste and Match Style" = "Dán và khớp kiểu";
+"Paste as Plain Text" = "Dán dạng văn bản thuần";
 "Select All" = "Chọn tất cả";
 "Find" = "Tìm";
 "Find…" = "Tìm…";
@@ -122,6 +126,9 @@
 "Show All Notes" = "Hiện tất cả ghi chú";
 "Tidy Up" = "Sắp xếp gọn";
 "Stack" = "Xếp chồng";
+"Earlier Versions" = "Các phiên bản trước";
+"No Earlier Versions" = "Không có phiên bản trước";
+"Bring Notes to This Screen" = "Đưa ghi chú về màn hình này";
 "Window" = "Cửa sổ";
 "Minimize" = "Thu nhỏ";
 "Zoom" = "Thu phóng";

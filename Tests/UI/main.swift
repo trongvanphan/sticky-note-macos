@@ -390,6 +390,45 @@ if let target = windows().first(where: { abs($0.frame.minX - moved.minX) < 2 }) 
 }
 check("closing a note keeps it", wait { windows().count == 1 && state("gạo")?["isOpen"] as? Bool == false }, "\(windows()) \(String(describing: state("gạo")))")
 
+key(kVK_ANSI_S, hyper) // Peek ends here.
+check("Peek ends after a note was closed in it", wait { windows().allSatisfy { $0.layer == desktopLayer } }, "\(windows())")
+
+// F-20: OpenKey and EVKey let the key through, then send Backspace and the letters again, all at once.
+func retype(_ steps: [(erase: Int, text: String)]) {
+    for step in steps {
+        for _ in 0..<step.erase {
+            for down in [true, false] {
+                let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_Delete), keyDown: down)!
+                event.flags = []
+                event.post(tap: .cghidEventTap)
+            }
+        }
+        for down in [true, false] {
+            let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down)!
+            event.flags = []
+            let units = Array(step.text.utf16)
+            event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+            event.post(tap: .cghidEventTap)
+        }
+        spin(0.02)
+    }
+}
+activateOtherApp()
+key(kVK_ANSI_N, hyper)
+_ = wait { focusedElementIsInNote() }
+spin(0.3)
+if focusedElementIsInNote() {
+    let word: [(Int, String)] = [(0, "t"), (0, "i"), (0, "e"), (1, "ê"), (0, "n"), (0, "g"), (3, "ếng"), (0, " ")]
+    let short: [(Int, String)] = [(0, "a"), (1, "ă"), (0, "n"), (0, " ")]
+    retype(word); key(kVK_Return)
+    type("- "); retype(short); key(kVK_Return)
+    retype(short); key(kVK_Return); key(kVK_Return)
+    type("[] "); retype(short); retype(word)
+    check("retyping input methods work in a line, a bullet and a checklist",
+          wait { bodies().contains { $0 == "tiếng \n- ăn \n- ăn \n- [ ] ăn tiếng " } }, "\(bodies())")
+    key(kVK_ANSI_W, .maskCommand)
+}
+
 // F-20: the input methods of macOS, in a plain line, a bullet and a checklist item.
 for (id, keys) in [
     ("com.apple.inputmethod.VietnameseIM.VietnameseVNI", "tie61ng vie65t\n- d9u7o7ng2\nnga4\n\n[] a63n uo61ng\nnguye64n 2 "),

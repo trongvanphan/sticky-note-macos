@@ -54,6 +54,14 @@ final class NotesController {
         return note.id
     }
 
+    /// A new note from another app: to be seen now, above the window the user is in, which keeps the keyboard.
+    func present(_ body: RichText) {
+        guard let window = windows[newNote(body: body, takesFocus: false)] else { return }
+        window.isPresented = true
+        window.updateLevel()
+        desktop.show(window)
+    }
+
     /// Opens (or restores) the note, brings it forward and gives it the keyboard.
     func show(_ id: UUID) {
         guard let note = store[id] else { return }
@@ -84,6 +92,7 @@ final class NotesController {
     func endPeek() {
         guard isPeeking else { return }
         isPeeking = false
+        windows.values.forEach { $0.isPresented = false }
         if peekTookFocus, let focused = windows.values.first(where: \.isFocused) {
             // A panel gives up the keyboard only by leaving the screen for a moment.
             hide(focused)
@@ -124,6 +133,7 @@ final class NotesController {
         isPeeking = false
         peekTookFocus = false
         isHidden = true
+        windows.values.forEach { $0.isPresented = false }
         updateWindows()
     }
 
@@ -133,20 +143,24 @@ final class NotesController {
     }
 
     /// Newest note first, by creation: tidying again after some writing leaves every note where it is.
-    func tidyUp() {
-        arrange(store.notes.sorted { ($0.created, $0.id.uuidString) > ($1.created, $1.id.uuidString) }, Placement.tidy)
-    }
+    func tidyUp() { arrange(newestFirst, Placement.tidy) }
+
+    /// Every open note, wherever it is, in columns on the screen with the pointer (F-27).
+    func gather() { arrange(newestFirst, Placement.tidy, on: screen(at: desktop.pointer())) }
+
+    private var newestFirst: [Note] { store.notes.sorted { ($0.created, $0.id.uuidString) > ($1.created, $1.id.uuidString) } }
 
     /// Newest edit on top.
     func stack() { arrange(store.notes, Placement.stack) }
 
-    private func arrange(_ notes: [Note], _ layOut: ([CGSize], CGRect) -> [CGRect]) {
+    /// Each note stays on its screen unless there is a `target` for all.
+    private func arrange(_ notes: [Note], _ layOut: ([CGSize], CGRect) -> [CGRect], on target: CGRect? = nil) {
         showAll()
         animatesPlacing = true
         defer { animatesPlacing = false }
         let screens = desktop.screens()
         let groups = Dictionary(grouping: notes.compactMap { windows[$0.id] }) { window in
-            screens.firstIndex(of: screen(at: CGPoint(x: window.frame.midX, y: window.frame.midY)) ?? .null) ?? 0
+            screens.firstIndex(of: target ?? screen(at: CGPoint(x: window.frame.midX, y: window.frame.midY)) ?? .null) ?? 0
         }
         for (index, group) in groups where screens.indices.contains(index) {
             for (window, frame) in zip(group, layOut(group.map(\.frame.size), screens[index])).reversed() {
@@ -155,7 +169,7 @@ final class NotesController {
                     let height = note.isCollapsed ? note.frame.height : frame.height
                     note.frame = CGRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height)
                 }
-                desktop.show(window)
+                if target == nil { desktop.show(window) } else { desktop.gather(window) }
             }
         }
     }

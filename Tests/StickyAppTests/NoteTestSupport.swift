@@ -43,6 +43,7 @@ final class TestDesk {
             normal.insert(number, at: other.flatMap(normal.firstIndex).map { $0 + 1 } ?? 0)
         }
         func remove(_ number: Int) { normal.removeAll { $0 == number } }
+        var gathered: [ObjectIdentifier] = []
     }
     /// The windows on the normal level, front to back: notes, and windows of other apps that a test makes up.
     var normalWindows: [Int] { state.normalWindows() }
@@ -58,6 +59,9 @@ final class TestDesk {
         get { state.pointer }
         set { state.pointer = newValue }
     }
+
+    /// The windows that were brought to the space in front.
+    var gathered: [ObjectIdentifier] { state.gathered }
 
     init() throws {
         NSApplication.shared.setActivationPolicy(.prohibited)
@@ -76,6 +80,10 @@ final class TestDesk {
             _ = state.number(window)
             state.visible.removeAll { $0 == ObjectIdentifier(window) }
             state.visible.append(ObjectIdentifier(window))
+        }
+        desktop.gather = { window in
+            state.gathered.append(ObjectIdentifier(window))
+            desktop.show(window)
         }
         desktop.focus = { window in
             state.visible.removeAll { $0 == ObjectIdentifier(window) }

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import StickyApp
 
 private let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
@@ -20,6 +21,22 @@ private func keysInCode() throws -> [String: String] {
 private func strings(_ language: String) throws -> [String: String] {
     let file = root.appendingPathComponent("Resources/\(language).lproj/Localizable.strings")
     return try #require(PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil) as? [String: String])
+}
+
+/// The system reads the title of the service from files of its own (F-25).
+@Test func theServiceHasATitleInEveryLanguageAndAMethod() throws {
+    let info = try #require(PropertyListSerialization.propertyList(
+        from: Data(contentsOf: root.appendingPathComponent("Resources/Info.plist")), format: nil) as? [String: Any])
+    let service = try #require((info["NSServices"] as? [[String: Any]])?.first)
+    let title = try #require((service["NSMenuItem"] as? [String: String])?["default"])
+    #expect(title == "New Sticky Note")
+    for language in try #require(info["CFBundleLocalizations"] as? [String]) {
+        let file = root.appendingPathComponent("Resources/\(language).lproj/ServicesMenu.strings")
+        let strings = try #require(PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil) as? [String: String])
+        #expect(strings[title]?.isEmpty == false, "\(language)")
+    }
+    let message = try #require(service["NSMessage"] as? String)
+    #expect(SelectionService.instancesRespond(to: Selector("\(message):userData:error:")))
 }
 
 private func specifiers(_ text: String) -> [String] { text.matches(of: /%(?:\d+\$)?(?:@|l*d|%)/).map { String($0.0) }.sorted() }
