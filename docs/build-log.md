@@ -5,6 +5,11 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **A reminder phrase is understood completely or gives nothing.** "Trừ chủ nhật" or a year that was not read used to be
+  dropped in silence, and the form showed a wrong time as understood. In a text without accents, idioms whose letters are
+  also ordinary words ("tới nay", "mai mối") no longer count; "tối nay" and "mai mời" are what people type.
+- **A damaged UTF-8 file is reported as not imported.** Repairing it would need a second list in the report. It counts as
+  UTF-8 when it has more bytes in valid UTF-8 characters than invalid places; older encodings hardly have any.
 - **A due reminder is announced once.** The system's notification is scheduled 5 seconds after the time. When the app
   runs, it brings the note forward on time and takes the notification back, so that only the note speaks. When it does
   not run, the notification comes. The note plays a sound only if the user allowed our notifications with sound. That

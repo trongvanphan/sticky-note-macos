@@ -71,7 +71,7 @@ private enum Period: Equatable, Sendable {
         switch self {
         case .morning: hour % 12
         case .noon: hour <= 3 ? hour + 12 : hour
-        case .afternoon: hour < 8 ? hour + 12 : hour
+        case .afternoon: hour == 12 ? 12 : hour + 12
         case .evening, .night: hour % 12 < 5 ? hour % 12 + 24 : hour + 12
         }
     }
@@ -88,6 +88,10 @@ private struct ClockTime: Equatable, Sendable {
     /// "noon" and "midnight" say it themselves.
     var period: Period?
     var isEnglish = false
+    /// `hour` counts from the midnight before, whatever part of the day the phrase names: see `settle`.
+    var isSettled = false
+    /// "22h đến 6h sáng mai": the day that follows is the one the range ends on.
+    var startsDayBefore = false
 }
 
 private enum Week: Equatable, Sendable {
@@ -111,7 +115,7 @@ private enum DayName: Equatable, Sendable {
     case nextMonth
     /// A year below 100 counts from this one: 1 is next year.
     case date(day: Int, month: Int, year: Int?)
-    case endOfMonth(Int)
+    case endOfMonth(Int, year: Int?)
     case lunarMonthDay(Int, ahead: Int?)
     case lunarDate(day: Int, month: Int, isLeap: Bool, year: Int?)
     case lunarNewYearsEve
@@ -258,14 +262,18 @@ private enum Words {
         let ones = ["", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"]
         let tens = [1: "mười", 2: "hai mươi", 3: "ba mươi", 4: "bốn mươi", 5: "năm mươi"]
         var list: [(String, Int)] = (1...9).map { (ones[$0], $0) } + [("tư", 4), ("bẩy", 7)]
+        let english = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+        list += english.enumerated().map { ($1, $0 + 1) } + [("fifteen", 15)]
+        for (ten, name) in [(20, "twenty"), (30, "thirty"), (40, "forty"), (50, "fifty")] {
+            list.append((name, ten))
+            for one in 1...9 { list.append(("\(name) \(english[one - 1])", ten + one)) }
+        }
         for (ten, name) in tens {
             list.append((name, ten * 10))
             for one in 1...9 { list.append(("\(name) \(ones[one])", ten * 10 + one)) }
             list += [("\(name) lăm", ten * 10 + 5), ("\(name) mốt", ten * 10 + 1), ("\(name) tư", ten * 10 + 4)]
         }
-        let english = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
-        list += english.enumerated().map { ($1, $0 + 1) }
-        return Table(list + [("fifteen", 15), ("twenty", 20), ("thirty", 30), ("forty", 40), ("forty five", 45)])
+        return Table(list)
     }()
 
     static let periods: Table<Period> = [
@@ -333,6 +341,7 @@ private enum Words {
         "cuối mỗi tháng|cuối hàng tháng|end of every month|end of each month": Span(.monthEnd(ahead: nil), every: .month),
         "đầu mỗi tháng|đầu hàng tháng": Span(.monthDay(1, ahead: nil), every: .month),
         "đầu tháng": Span(.monthDay(1, ahead: nil)), "giữa tháng": Span(.monthDay(15, ahead: nil)),
+        "đầu tháng này": Span(.monthDay(1, ahead: 0)), "giữa tháng này": Span(.monthDay(15, ahead: 0)),
         "đầu tháng sau|đầu tháng tới|early next month": Span(.monthDay(1, ahead: 1)),
         "beginning of next month|start of next month|first of next month": Span(.monthDay(1, ahead: 1)),
         "giữa tháng sau|giữa tháng tới|middle of next month": Span(.monthDay(15, ahead: 1)),
@@ -383,14 +392,22 @@ private enum Words {
     static let at: Table<Bool> = ["lúc|at|at about|at around|lúc khoảng": true]
     static let to: Table<Bool> = ["-|–|—|đến|tới|to|until|till": true]
 
-    /// Phrases with a time word in them that do not speak of a time.
+    /// Phrases with a time word in them that do not speak of a time. False: only in a text with accents, because without
+    /// them the same letters are ordinary words, "tối nay", "mai mời khách", "nhắc cháu mai …".
     static let idioms: Table<Bool> = [
-        "mai mốt|mai kia|nay mai|mai sau|ban mai|sao mai|hoa mai|cây mai|cành mai|chậu mai|mai vàng|mai mối|mai táng": true,
-        "mai một|mai rùa|hoàng mai|bạch mai|mai châu|mai dịch|mai linh|mai thúy|tương lai mai": true,
-        "hiện nay|ngày nay|lâu nay|xưa nay|năm nay|đến nay|tới nay|mấy hôm nay|mấy ngày nay|mấy bữa nay": true,
+        "mai mốt|mai kia|nay mai|sao mai|hoa mai|cây mai|tương lai mai": true,
+        "mai sau|ban mai|cành mai|chậu mai|mai vàng|mai mối|mai táng|mai rùa|mai châu|mai linh|mai thúy": false,
+        "hoàng mai|bạch mai|tới nay|mấy hôm nay|mấy ngày nay|mấy bữa nay": false,
+        "hiện nay|ngày nay|lâu nay|xưa nay|năm nay|đến nay": true,
+        "từ đó tới nay|từ trước tới nay|từ xưa tới nay|từ nhỏ tới nay": true,
         "cho tôi|gọi tôi|giúp tôi|báo tôi|với tôi|của tôi|gọi cho tôi|tôi cần|tôi phải|tôi sẽ": true,
         "good morning|good afternoon|good evening|good night|black friday|24 / 7|chào buổi sáng": true,
     ]
+    /// Before a day that is left out of a repetition. We cannot do that.
+    static let exceptions: Table<Bool> = [
+        "trừ|trừ ra|ngoại trừ|không tính|không kể|except|except on|except for|excluding|but not|but not on": true,
+    ]
+    static let holidays: Set<String> = ["ngày", "ngay", "lễ", "le", "tết", "tet", "holidays", "weekends"]
     static let leadIns: Set<String> = ["lúc", "vào", "từ", "khoảng", "đúng", "trong", "at", "on", "by", "from"]
     /// Words that may stand between two pieces that belong together.
     static let links: Set<String> = ["lúc", "vào", "ngày", "của", "từ", "khoảng", "at", "on", "of", "in", "the", "from", "(", "-"]
@@ -426,6 +443,9 @@ private enum Words {
         "floor", "street", "st", "avenue", "ave", "row", "page", "time", "day", "try", "attempt", "place", "level", "line",
         "grade", "anniversary", "birthday", "edition", "chapter", "one",
     ]
+    /// "phòng 9 tối mai" is a room, tomorrow evening.
+    static let numbered: Set<String> = ["phong", "lop", "so", "ban", "tang", "thang", "ngay", "doi", "nhom", "quan", "bai", "room"]
+    static let family: Set<String> = ["ong", "ba", "bo", "me", "cu", "co", "chu", "bac", "to", "noi", "ngoai", "cha"]
     /// Bare words that are no Vietnamese words of their own, so they are read even in a text with accents.
     static let onlyLazy: Set<String> = ["toi", "chieu", "trua", "nua", "gio", "tuan", "phut", "tieng", "nhac"]
     static let vietnamese: Set<String> = [
@@ -436,7 +456,6 @@ private enum Words {
         "at", "on", "the", "tomorrow", "with", "and", "pm", "remind", "for", "next", "call", "meet", "meeting", "me", "my",
         "is", "of", "every", "from",
     ]
-    
 }
 
 // MARK: - Finding the pieces
@@ -463,6 +482,8 @@ private struct Piece {
     var cycle: Cycle?
     var elapsed: Elapsed?
     var isPast = false
+    /// "trừ chủ nhật"
+    var isException = false
 }
 
 private struct Phrase {
@@ -571,10 +592,11 @@ private struct Reader {
     // MARK: From pieces to a phrase
 
     func phrase() -> Phrase? {
-        let pieces = supported(findPieces())
+        let found = findPieces(), pieces = supported(found.filter { !$0.isException })
         var phrase: Phrase?, count = 0, stands = false, isTold = false
         func isEnough() -> Bool { phrase != nil && (stands || count > 1 || asks) }
         for (index, piece) in pieces.enumerated() {
+            var piece = piece
             let end = phrase?.tokens.upperBound ?? piece.from
             if (end..<piece.from).contains(where: endsSentence) {
                 if isEnough() { break }
@@ -582,7 +604,11 @@ private struct Reader {
             }
             if piece.isPast {
                 // "hôm qua họp 9h" tells what happened. It ends where another day is named.
-                if phrase?.day != nil { break }
+                if phrase?.day != nil {
+                    // "mai toi qua nha me 14h": "tôi qua", not "tối qua".
+                    if isBareQua(piece) { continue }
+                    break
+                }
                 (phrase, isTold) = (nil, true)
                 continue
             }
@@ -591,7 +617,14 @@ private struct Reader {
             let hasDay = piece.day != nil || next.map { $0.day != nil && touch(piece, $0) } ?? false
             if isTold, !hasDay, piece.elapsed == nil, piece.cycle == nil { continue }
             isTold = false
+            if let day = piece.day, let known = phrase, known.day == nil, known.time?.startsDayBefore ?? false {
+                guard let before = dayBefore(day) else { return nil }
+                piece.day = before
+            }
             guard let joined = join(phrase, piece) else {
+                // "thứ 2 tháng sau", "tuần sau ngày 30": two names that belong together, and we do not know how.
+                if let day = piece.day, let known = phrase?.day, isLoose(day) || isLoose(known),
+                   (end..<piece.from).allSatisfy(isLink) { return nil }
                 // "8h và 20h hàng ngày", "rằm và mùng 1 hàng tháng": the first counts, and what follows may be about both.
                 if (end..<piece.from).allSatisfy({ Words.and.contains(text($0)) }) { continue }
                 break
@@ -602,12 +635,48 @@ private struct Reader {
             stands = stands || piece.strength != .withOther
             if piece.elapsed != nil, joined.day == nil { break }
         }
-        guard isEnough(), var phrase else { return nil }
+        guard isEnough(), var phrase, !isLeftOver(around: phrase.tokens, found.filter(\.isException)) else { return nil }
         while let before = token(phrase.tokens.lowerBound - 1),
               Words.leadIns.contains(before.text) || !hasAccents && ["luc", "vao"].contains(before.text) {
             phrase.tokens = phrase.tokens.lowerBound - 1..<phrase.tokens.upperBound
         }
         return phrase
+    }
+
+    /// Whether words beside the phrase change its meaning, and were not read: "9h năm sau", "hàng ngày 7h trừ chủ nhật".
+    private func isLeftOver(around tokens: Range<Int>, _ exceptions: [Piece]) -> Bool {
+        if let (year, _) = year(at: tokens.upperBound), year != 0 { return true }
+        // "thứ 2 tháng sau", "thứ sáu cuối tháng"
+        if ["nhuận", "nhuan"].contains(text(tokens.upperBound)) || find(Words.spans, at: tokens.upperBound) != nil { return true }
+        for start in requestEnds.union([0]) where start < tokens.lowerBound {
+            guard let (year, next) = year(at: start), year != 0 else { continue }
+            if (next..<max(next, tokens.lowerBound)).allSatisfy({ isLink($0) || text($0) == "," }) { return true }
+        }
+        return exceptions.contains { exception in
+            let between = exception.from < tokens.lowerBound ? exception.to..<tokens.lowerBound
+                : min(tokens.upperBound, exception.from)..<exception.from
+            return !between.contains(where: endsSentence)
+        }
+    }
+
+    private func isBareQua(_ piece: Piece) -> Bool {
+        !hasAccents && text(piece.to - 1) == "qua" && ["toi", "sang", "trua", "chieu", "dem"].contains(text(piece.from))
+    }
+
+    /// A stretch of days, which another name can narrow down.
+    private func isLoose(_ day: DayName) -> Bool {
+        switch day {
+        case .week, .nextMonth: true
+        default: false
+        }
+    }
+
+    private func dayBefore(_ day: DayName) -> DayName? {
+        switch day {
+        case .fromToday(let days): .fromToday(days - 1)
+        case .weekday(let day, let week) where day > 0 || week == .nearest: .weekday((day + 6) % 7, week)
+        default: nil
+        }
     }
 
     /// The phrase with one more piece, or nil when it already says something else there: "9h họp, 14h gặp khách".
@@ -624,7 +693,7 @@ private struct Reader {
                 let between = phrase!.tokens.upperBound..<piece.from
                 let touches = between.allSatisfy { isLink($0) || isOne(of: ",", at: $0) }
                 guard let day = join(known, day, touches: touches) else { return nil }
-                if day != known { joined.otherDay = piece.otherDay }
+                if day == piece.day, day != known { joined.otherDay = piece.otherDay }
                 joined.day = day
             } else {
                 (joined.day, joined.otherDay) = (day, piece.otherDay)
@@ -653,6 +722,11 @@ private struct Reader {
         switch (one, two) {
         case (.weekday(let day, .nearest), .week(let weeks)), (.week(let weeks), .weekday(let day, .nearest)):
             return .weekday(day, .after(weeks))
+        case (.nextMonth, .monthDay(let day, nil)): return .monthDay(day, ahead: 1)
+        case (.nextMonth, .lunarMonthDay(let day, nil)): return .lunarMonthDay(day, ahead: 1)
+        // "tuần sau, 30/12"
+        case (.week, .date), (.nextMonth, .date): return touches ? two : nil
+        case (.date, .week), (.date, .nextMonth): return touches ? one : nil
         case (.weekday, _) where touches && two.isDate, (.fromToday, _) where touches && two.isDate: return two
         case (_, .weekday) where touches && one.isDate, (_, .fromToday) where touches && one.isDate: return one
         case (.fromToday, .weekday) where touches: return one
@@ -671,6 +745,9 @@ private struct Reader {
                 // "tôi" or "tối", "sang" or "sáng"? The time stands right after it, or a clock time right before.
                 let next = pieces.indices.contains(index + 1) ? pieces[index + 1] : nil
                 let previous = index > 0 ? pieces[index - 1] : nil
+                // "nhac toi toi goi me", "moi toi"
+                if text(piece.from) == "toi", text(piece.from - 1) == "toi", requestEnds.contains(piece.from) { return true }
+                if previous?.to == piece.from, case .each? = previous?.cycle { return true }
                 return next?.from == piece.to && (next?.day != nil || next?.time != nil)
                     || previous?.to == piece.from && previous?.time != nil
             }
@@ -689,10 +766,11 @@ private struct Reader {
     private func findPieces() -> [Piece] {
         var pieces: [Piece] = [], index = 0
         while index < tokens.count {
-            if let (_, next) = find(Words.idioms, at: index) ?? find(Words.requests, at: index) {
+            if let next = idiom(at: index) ?? find(Words.requests, at: index)?.next {
                 // "nhắc chị Mai": the name is looked at with its title.
-                index = next
-            } else if let piece = piece(at: index) {
+                // "cho toi nay" is "cho tối nay": nobody says "tôi nay".
+                index = !hasAccents && text(next - 1) == "toi" && text(next) == "nay" ? next - 1 : next
+            } else if let piece = piece(at: index, afterDay: pieces.last.map { $0.day != nil && $0.to == index } ?? false) {
                 pieces.append(piece)
                 index = piece.to
             } else {
@@ -702,10 +780,28 @@ private struct Reader {
         return pieces
     }
 
-    private func piece(at index: Int) -> Piece? {
+    /// The end of the idiom that starts here.
+    private func idiom(at index: Int) -> Int? {
+        guard let (isAlsoBare, next) = find(Words.idioms, at: index) else { return nil }
+        // In a text with some accents "toi nay" is still "tối nay".
+        if !isAlsoBare, !hasAccents || text(index) == "toi" { return nil }
+        if text(index) == "mai" {
+            // "mai một giờ", "mai sau gio"
+            if time(at: next - 1) != nil { return nil }
+        } else if text(next - 1) == "mai", index > 0, tokens[index].isCapitalized, !tokens[next - 1].isCapitalized {
+            return nil // "gọi Hoàng mai 9h"
+        }
+        return next
+    }
+
+    /// `afterDay`: a day was named right before.
+    private func piece(at index: Int, afterDay: Bool = false) -> Piece? {
+        if let (_, next) = find(Words.exceptions, at: index), Words.holidays.contains(text(next)) || piece(at: next) != nil {
+            return Piece(from: index, to: next, isException: true)
+        }
         if let (_, next) = find(Words.past, at: index) { return Piece(from: index, to: next, isPast: true) }
         return duration(at: index) ?? cycle(at: index) ?? date(at: index) ?? weekday(at: index)
-            ?? span(at: index) ?? relativeDay(at: index) ?? time(at: index) ?? period(at: index)
+            ?? span(at: index) ?? relativeDay(at: index) ?? time(at: index, afterDay: afterDay) ?? period(at: index)
     }
 
     // MARK: Durations
@@ -828,7 +924,7 @@ private struct Reader {
         guard ["rằm", "ram"].contains(text(start)) else { return nil }
         var next = start + 1, day = DayName.lunarMonthDay(15, ahead: nil)
         if let (month, _, after) = self.month(at: next) {
-            (day, next) = (.lunarDate(day: 15, month: month, isLeap: false, year: nil), after)
+            return finish(from: index, to: after, day: 15, month: month, year: nil, isLunar: true)
         } else if let (ahead, after) = find(Words.whichMonth, at: next) {
             guard let ahead else { return Piece(from: index, to: after, isPast: true) }
             (day, next) = (.lunarMonthDay(15, ahead: ahead), after)
@@ -844,13 +940,25 @@ private struct Reader {
     /// "tháng 7", "tháng giêng"
     private func month(at index: Int) -> (month: Int, isLunar: Bool, next: Int)? {
         if let (month, next) = find(Words.lunarMonths, at: index) { return (month, true, next) }
-        guard ["tháng", "thang"].contains(text(index)), let (month, next) = number(at: index + 1), (1...12).contains(month),
-              endsClean(next), !isMeasure(next) else { return nil }
+        // "thang sau" is next month; June is "thang 6" for people who write without accents.
+        guard ["tháng", "thang"].contains(text(index)), text(index + 1) != "sau",
+              let (month, next) = number(at: index + 1), (1...12).contains(month),
+              endsClean(next), !isMeasure(next) || dayOfMonth(at: next) != nil else { return nil }
         return (month, false, next)
     }
 
     /// "ngày 5", "mùng 5 Tết", "ngày 10 tháng 3 âm lịch", "30/12", "ngày 5 tháng sau"
     private func vietnameseDate(at index: Int) -> Piece? {
+        // "tháng 3 ngày 5", "tháng này ngày 28"
+        if let (month, isLunar, next) = month(at: index) {
+            let mark = find(Words.calendars, at: next), year = year(at: mark?.next ?? next)
+            guard let day = dayOfMonth(at: year?.next ?? mark?.next ?? next) else { return nil }
+            return finish(from: index, to: day.next, day: day.value, month: month, year: year?.value,
+                          isLunar: mark?.value ?? (isLunar ? true : nil))
+        }
+        if let (ahead, next) = find(Words.whichMonth, at: index), let ahead, let day = dayOfMonth(at: next) {
+            return Piece(from: index, to: day.next, day: .monthDay(day.value, ahead: ahead))
+        }
         let isEarly = ["mùng", "mồng", "mung", "mong"].contains(text(index))
         let isNamed = isEarly || ["ngày", "ngay"].contains(text(index)) && !(hasAccents && text(index) == "ngay")
         let start = isNamed ? index + 1 : index
@@ -859,15 +967,21 @@ private struct Reader {
             return Piece(from: index, to: piece.to, day: piece.day, otherDay: piece.otherDay)
         }
         guard endsClean(afterDay) else { return nil }
-        if ["tết", "tet"].contains(text(afterDay)), isEarly || day >= 23 && day <= 30 {
-            return Piece(from: index, to: afterDay + 1, day: .lunarDate(day: day, month: isEarly ? 1 : 12, isLeap: false, year: nil))
+        if ["tết", "tet"].contains(text(afterDay)), isEarly {
+            // "Tết năm nay" is the next one, also in December.
+            let end = find(Words.whichYear, at: afterDay + 1).flatMap { $0.value == 0 ? $0.next : nil }
+            return finish(from: index, to: end ?? afterDay + 1, day: day, month: 1, year: nil, isLunar: true)
+        }
+        if ["tết", "tet"].contains(text(afterDay)), day >= 23 && day <= 30 {
+            return Piece(from: index, to: afterDay + 1, day: .lunarDate(day: day, month: 12, isLeap: false, year: nil))
         }
         if let (month, isLunar, next) = month(at: afterDay) {
             return finish(from: index, to: next, day: day, month: month, year: nil, isLunar: isLunar ? true : nil, isEarly: isEarly)
         }
         // "ngày 2 lần" is twice a day.
         guard !isMeasure(afterDay) || find(Words.whichMonth, at: afterDay) != nil else { return nil }
-        if let (isLunar, next) = find(Words.calendars, at: afterDay), isNamed || isLunar && text(afterDay) != "am" {
+        if let (isLunar, next) = find(Words.calendars, at: afterDay), isNamed || isLunar && text(afterDay) != "am",
+           !["tháng", "thang"].contains(text(index - 1)) {
             if isLunar, day > 30 { return nil }
             return Piece(from: index, to: next, day: isLunar ? .lunarMonthDay(day, ahead: nil) : .monthDay(day, ahead: nil))
         }
@@ -881,6 +995,19 @@ private struct Reader {
         // The first of the month is kept by the moon, like "rằm" (F-22). Other days with "mùng" are read both ways.
         if isEarly, day == 1 { return Piece(from: index, to: next, day: lunar, otherDay: solar) }
         return Piece(from: index, to: next, day: solar, otherDay: isEarly ? lunar : nil)
+    }
+
+    /// "ngày 5", and nothing that makes it another kind of date.
+    private func dayOfMonth(at index: Int) -> (value: Int, next: Int)? {
+        guard ["ngày", "ngay"].contains(text(index)), let (day, next) = number(at: index + 1), (1...31).contains(day),
+              endsClean(next), !isMeasure(next), !["/", "-"].contains(text(next)) else { return nil }
+        return (day, next)
+    }
+
+    /// "năm 2028", "năm sau". Below 100 it counts from this one.
+    private func year(at index: Int) -> (value: Int, next: Int)? {
+        if ["năm", "nam"].contains(text(index)), let value = token(index + 1)?.number, value > 1900 { return (value, index + 2) }
+        return find(Words.whichYear, at: index)
     }
 
     /// 30/12, 30/12/2026, 30.12.2026, 28-30/12
@@ -919,15 +1046,18 @@ private struct Reader {
     ) -> Piece? {
         var next = to, year = year, isLunar = known, isLeap = false
         if ["nhuận", "nhuan"].contains(text(next)) { (isLeap, isLunar, next) = (true, true, next + 1) }
-        if let (value, after) = find(Words.calendars, at: next), text(next) != "am" { (isLunar, next) = (value, after) }
-        if year == nil, ["năm", "nam"].contains(text(next)), let value = token(next + 1)?.number, value > 1900 {
-            (year, next) = (value, next + 2)
-        } else if year == nil, let (ahead, after) = find(Words.whichYear, at: next) {
-            (year, next) = (ahead, after)
+        // "am" is "âm" after a month, but the morning in English.
+        func readCalendar() {
+            guard let (value, after) = find(Words.calendars, at: next),
+                  text(next) != "am" || isVietnamese || text(next + 1) == "lich" else { return }
+            (isLunar, next) = (value, after)
         }
-        if let (value, after) = find(Words.calendars, at: next), text(next) != "am" { (isLunar, next) = (value, after) }
-        let isAnniversary = isLunar == nil && tokens.contains { $0.text == "giỗ" }
-        let lunar = DayName.lunarDate(day: day, month: month, isLeap: isLeap, year: year)
+        readCalendar()
+        if year == nil, let (value, after) = self.year(at: next) { (year, next) = (value, after) }
+        readCalendar()
+        let isDeathDay = self.isDeathDay, isAnniversary = isLunar == nil && isDeathDay
+        // A giỗ in a leap month is kept every year, in the month it repeats.
+        let lunar = DayName.lunarDate(day: day, month: month, isLeap: isLeap && !isDeathDay, year: year)
         let solar = DayName.date(day: day, month: month, year: year)
         let canBeLunar = isValid(day: day, month: month, year: year, isLunar: true)
         let canBeSolar = isValid(day: day, month: month, year: year, isLunar: false)
@@ -936,6 +1066,15 @@ private struct Reader {
         // A giỗ is kept by the moon.
         if isAnniversary, canBeLunar { return Piece(from: from, to: next, day: lunar, otherDay: canBeSolar ? solar : nil) }
         return Piece(from: from, to: next, day: solar, otherDay: isEarly && isLunar == nil ? lunar : nil)
+    }
+
+    private var isDeathDay: Bool {
+        tokens.indices.contains { index in
+            if text(index) == "giỗ" { return true }
+            // "gio" is "giờ" too.
+            guard !hasAccents, text(index) == "gio" else { return false }
+            return ["dam", "cung", "an", "lam", "ngay"].contains(text(index - 1)) || index == 0 && Words.family.contains(text(1))
+        }
     }
 
     private func isValid(day: Int, month: Int, year: Int?, isLunar: Bool) -> Bool {
@@ -983,6 +1122,9 @@ private struct Reader {
     private func withEnglishYear(from: Int, to: Int, day: Int, month: Int) -> Piece? {
         let start = text(to) == "," ? to + 1 : to
         let year = text(start).count == 4 ? token(start)?.number : nil
+        if year == nil, let (ahead, next) = find(Words.whichYear, at: to) {
+            return Piece(from: from, to: next, day: .date(day: day, month: month, year: ahead))
+        }
         guard isValid(day: day, month: month, year: year, isLunar: false) else { return nil }
         return Piece(from: from, to: year == nil ? to : start + 1, day: .date(day: day, month: month, year: year))
     }
@@ -1037,15 +1179,31 @@ private struct Reader {
         guard token(index - 1)?.kind != .number, let (span, next) = find(Words.spans, at: index), endsClean(next) else { return nil }
         var piece = Piece(from: index, to: next, day: span.day, period: span.period, cycle: span.cycle)
         if let (month, isLunar, after) = month(at: next - 1) {
-            // "cuối tháng 3", "đầu tháng chạp", "đầu tháng 2 âm lịch"
-            let mark = find(Words.calendars, at: after), isLunar = mark?.value ?? isLunar
-            func lunar(_ day: Int) -> DayName { .lunarDate(day: day, month: month, isLeap: false, year: nil) }
-            switch span.day {
-            case .monthEnd(nil): piece.day = isLunar ? lunar(30) : .endOfMonth(month)
-            case .monthDay(let day, nil): piece.day = isLunar ? lunar(day) : .date(day: day, month: month, year: nil)
-            default: return piece
+            // "cuối tháng 3", "đầu tháng chạp", "đầu tháng 2 âm lịch năm 2028"
+            let first: Int? = switch span.day {
+            case .monthEnd(nil): 1
+            case .monthDay(let day, nil): day
+            default: nil
             }
-            piece.to = mark?.next ?? after
+            guard let first, var date = finish(from: index, to: after, day: first, month: month, year: nil, isLunar: isLunar ? true : nil)
+            else { return piece }
+            if span.day == .monthEnd(ahead: nil) {
+                date.otherDay = nil
+                switch date.day {
+                case .date(_, _, let year): date.day = .endOfMonth(month, year: year)
+                case .lunarDate(_, _, let isLeap, let year): date.day = .lunarDate(day: 30, month: month, isLeap: isLeap, year: year)
+                default: break
+                }
+            }
+            return date
+        }
+        if case .date(let day, let month, nil) = span.day {
+            // "cuối năm | sau", "cuối năm 2028", "New Year's Eve 2028"
+            if let (year, after) = year(at: next - 1) ?? year(at: next) {
+                (piece.day, piece.to) = (.date(day: day, month: month, year: year), max(after, next))
+            } else if !isVietnamese, let year = token(next)?.number, (2000...2200).contains(year), text(next).count == 4 {
+                (piece.day, piece.to) = (.date(day: day, month: month, year: year), next + 1)
+            }
         }
         return piece
     }
@@ -1090,21 +1248,51 @@ private struct Reader {
 
     // MARK: Clock times
 
-    private func time(at index: Int) -> Piece? {
+    private func time(at index: Int, afterDay: Bool = false) -> Piece? {
         let at = find(Words.at, at: index), start = at?.next ?? index
         guard startsClean(start), !Words.howLong.contains(text(index - 1)) else { return nil }
         if at == nil, let range = timeRange(at: start) { return range }
-        guard var (time, next) = clock(at: start, afterAt: at != nil) else { return nil }
+        guard var (time, next) = clock(at: start, afterAt: at != nil, afterDay: afterDay) else { return nil }
         time.isEnglish = !isVietnamese
-        // "8h–9h", "9am to 10am": the start counts, and takes "pm" from the end.
-        if let (_, second) = find(Words.to, at: next), startsClean(second) || tokens[second].isGlued,
+        // "8h–9h", "9am to 10am", "7h tối đến 9h tối": the start counts, and takes "pm" from the end.
+        let period = find(Words.periods, at: next)
+        if let (_, second) = find(Words.to, at: period?.next ?? next), startsClean(second) || tokens[second].isGlued,
            let (end, after) = clock(at: second, afterAt: false), endsClean(after) {
             next = after
-            if time.isPM == nil, !time.isLiteral { time.isPM = end.isPM.map { time.hour % 12 <= end.hour % 12 ? $0 : !$0 } }
+            if time.isPM == nil, !time.isLiteral, period == nil {
+                time.isPM = end.isPM.map { time.hour % 12 <= end.hour % 12 ? $0 : !$0 }
+            }
+            settle(&time, period?.value, until: end, find(Words.periods, at: after)?.value)
         }
         // "2h nữa" went before; "2h trước" is past, "24 giờ liền" how long.
-        guard endsClean(next), !(find(Words.lasting, at: next)?.value ?? false) else { return nil }
+        guard endsClean(next), !isLasting(next) else { return nil }
         return Piece(from: index, to: next, time: time)
+    }
+
+    /// "9h liền" is how long; "9h lien he" is "liên hệ".
+    private func isLasting(_ index: Int) -> Bool {
+        if !hasAccents, text(index) == "lien", ["he", "lac", "quan", "hoan"].contains(text(index + 1)) { return false }
+        return find(Words.lasting, at: index)?.value ?? false
+    }
+
+    /// The start of a range, when parts of the day say where it lies: "9h-5h chiều" starts in the morning, "22h đến 6h
+    /// sáng mai" the evening before.
+    private func settle(_ time: inout ClockTime, _ own: Period?, until end: ClockTime, _ period: Period?) {
+        guard time.period == nil, end.period == nil else { return }
+        guard own != nil || period != nil || time.hour > 12 || time.isPM != nil else { return }
+        func minutes(_ hour: Int, _ time: ClockTime) -> Int { hour * 60 + time.minute - time.less }
+        func fixed(_ time: ClockTime, _ period: Period?) -> Int? {
+            if let isPM = time.isPM { return time.hour % 12 + (isPM ? 12 : 0) }
+            return time.hour > 12 ? time.hour : period.map { $0.hour(time.hour) }
+        }
+        let known = fixed(time, own)
+        // "7h tối đến 9h": the next nine o'clock.
+        let last = fixed(end, period) ?? (minutes(end.hour, end) <= minutes(known!, time) && end.hour < 12 && !end.isLiteral
+            ? end.hour + 12 : end.hour)
+        var hour = known ?? time.hour % 12 + 24
+        while known == nil, minutes(hour, time) >= minutes(last, end) { hour -= 12 }
+        time.startsDayBefore = hour < 0 || minutes(hour, time) >= minutes(last, end)
+        (time.hour, time.isSettled) = (hour < 0 ? hour + 24 : hour, true)
     }
 
     /// "8-9h", "from 9 to 10am"
@@ -1112,13 +1300,15 @@ private struct Reader {
         guard let first = token(index)?.number, first < 24, let (_, second) = find(Words.to, at: index + 1),
               case (var time, let next)? = clock(at: second, afterAt: false), endsClean(next),
               find(Words.fromNow, at: next) == nil else { return nil }
+        let end = time
         if let isPM = time.isPM { time.isPM = first % 12 <= time.hour % 12 ? isPM : !isPM }
         (time.hour, time.minute, time.less) = (first, 0, 0)
         (time.isLiteral, time.isEnglish) = (first > 12 || first == 0, !isVietnamese)
+        settle(&time, nil, until: end, find(Words.periods, at: next)?.value)
         return Piece(from: index, to: next, time: time)
     }
 
-    private func clock(at index: Int, afterAt: Bool) -> (ClockTime, next: Int)? {
+    private func clock(at index: Int, afterAt: Bool, afterDay: Bool = false) -> (ClockTime, next: Int)? {
         if let (_, next) = find(Words.noon, at: index) { return (ClockTime(hour: 12, period: .noon), next) }
         if let (_, next) = find(Words.midnight, at: index) { return (ClockTime(hour: 12, period: .night), next) }
         if let spoken = spokenClock(at: index, afterAt: afterAt) { return spoken }
@@ -1148,13 +1338,29 @@ private struct Reader {
         } else if let (_, after) = find(Words.andHalf, at: next), text(next) != "and", hour > 0,
                   afterAt || find(Words.periods, at: after) != nil {
             (time.minute, next) = (30, after)
+        } else if isHour(hour, from: index, to: next, afterDay: afterDay) {
+            // "9 tối mai"
         } else {
             // "at 9", but not "at 9 people" or "at 3 Main Street"
             guard afterAt, hour > 0, !isMeasure(next), find(Words.units, at: next) == nil else { return nil }
             if (next + 1...next + 2).contains(where: { Words.streets.contains(text($0)) }) { return nil }
+            // "at nine thirty"
+            if !isVietnamese, token(next)?.kind == .word, let (minute, after) = number(at: next), minute >= 10, !isMeasure(after) {
+                (time.minute, next) = (minute, after)
+                if let (isPM, after) = meridiem(at: next) { (time.isPM, next) = (isPM, after) }
+            }
         }
         guard time.minute < 60, hour < 24 || time.minute == 0 else { return nil }
         return (time, next)
+    }
+
+    /// Whether a number with nothing but a part of the day after it is an hour: "9 tối mai", "mai 9 tối", "nhắc tôi 9 tối".
+    private func isHour(_ hour: Int, from index: Int, to next: Int, afterDay: Bool) -> Bool {
+        guard (1...12).contains(hour), let (_, end) = find(Words.periods, at: next), let before = token(index - 1) ?? tokens.first,
+              index == 0 || !Words.numbered.contains(before.bare) && !Words.ordinals.contains(before.text) else { return false }
+        // "ba tối mai" is dad, "anh Bảy" a name.
+        if tokens[index].kind == .word, hour < 7 || tokens[index].isCapitalized || Words.titles.contains(before.text) { return false }
+        return afterDay || requestEnds.contains(index) || piece(at: end)?.day != nil
     }
 
     /// "half past nine", "quarter to 9", "20 past 9"
@@ -1199,8 +1405,29 @@ private struct Reader {
                         && (token(after)?.kind != .word || piece(at: after) != nil) && ![":", "/"].contains(text(after)) {
                 // "9 giờ 30 họp" stays nine o'clock: it could be thirty of anything.
                 (time.minute, next) = (minute, after)
+            } else if isMinute(minute, from: next, to: after) {
+                (time.minute, next) = (minute, after)
             }
         }
+    }
+
+    /// Whether a number in words after "9 giờ" is minutes: "chín giờ ba mươi tối nay", but not "9 giờ ba người họp".
+    private func isMinute(_ minute: Int, from index: Int, to next: Int) -> Bool {
+        let isBeforeDay = ["ngày", "ngay"].contains(text(next)) && piece(at: next)?.day != nil
+        guard tokens[index].kind == .word, !isMeasure(next) || isBeforeDay, !["khách", "khach"].contains(text(next)),
+              // "9 giờ năm nay", "9 giờ ba mươi tháng chạp"
+              idiom(at: index) == nil, date(at: index) == nil else { return false }
+        // Fifteen and more is no small count.
+        if minute >= 15 { return true }
+        if minute < 10, tokens[index].isCapitalized, index > 0, !tokens[index - 1].isCapitalized { return false }
+        guard let after = token(next), after.kind != .symbol, after.kind != .lineBreak else {
+            if let (_, second) = find(Words.to, at: next) { return clock(at: second, afterAt: false) != nil }
+            return true
+        }
+        if let (_, second) = find(Words.to, at: next), clock(at: second, afterAt: false) != nil { return true }
+        // "9 gio ba sang": "bà sang" is as likely.
+        if !hasAccents, ["toi", "sang"].contains(after.text) { return piece(at: next + 1)?.day != nil }
+        return after.kind == .word && piece(at: next) != nil
     }
 
     private func meridiem(at index: Int) -> (isPM: Bool, next: Int)? {
@@ -1261,6 +1488,7 @@ private struct Resolver {
     private func minutes(of phrase: Phrase) -> (Int, other: Int?) {
         guard let time = phrase.time else { return ((phrase.period?.defaultHour ?? 9) * 60, nil) }
         func total(_ hour: Int) -> Int { hour * 60 + time.minute - time.less }
+        if time.isSettled { return (total(time.hour), nil) }
         if let isPM = time.isPM { return (total(time.hour % 12 + (isPM ? 12 : 0)), nil) }
         if let period = time.period ?? phrase.period {
             guard time.hour <= 12 else { return (total(time.hour), nil) }
@@ -1360,23 +1588,26 @@ private struct Resolver {
         case .monthDay(let day, let ahead):
             let months = (0...3).map { (ahead ?? 0) + $0 }
             // Not every month has a 31st.
-            let days = months.map { self.day(monthsAhead: $0, day) }.filter { JulianDay.date($0).day == day }
-            return (days, ahead != nil)
+            let days = months.map { self.day(monthsAhead: $0, day) }
+            func exists(_ number: Int) -> Bool { JulianDay.date(number).day == day }
+            if ahead != nil, !exists(days[0]) { return ([], true) }
+            return (days.filter(exists), ahead != nil)
         case .monthEnd(let ahead): return ((0...1).map { day(monthsAhead: (ahead ?? 0) + $0, 31) }, ahead != nil)
         case .nextMonth: return ([day(monthsAhead: 1, 1)], true)
         case .date(let day, let month, let given):
             return yearly(given: given, around: year) { year in
                 day <= JulianDay.length(ofMonth: month, year: year) ? JulianDay.number(year: year, month: month, day: day) : nil
             }
-        case .endOfMonth(let month):
-            return yearly(given: nil, around: year) { JulianDay.clamped(year: $0, month: month, day: 31) }
+        case .endOfMonth(let month, let given):
+            return yearly(given: given, around: year) { JulianDay.clamped(year: $0, month: month, day: 31) }
         case .lunarMonthDay(let day, let ahead):
             let months = LunarCalendar.months(from: today, count: 3 + (ahead ?? 0)).dropFirst(ahead ?? 0)
             return (months.map { $0.start + min(day, $0.length) - 1 }, ahead != nil)
         case .lunarDate(let day, let month, let isLeap, let given):
             return yearly(given: given, around: LunarCalendar.lunar(today).year) { year in
-                let leap = isLeap ? LunarCalendar.month(month, leap: true, year: year) : nil
-                return leap.map { $0.start + min(day, $0.length) - 1 } ?? LunarCalendar.yearlyDay(day, month: month, year: year)
+                // Few years have that leap month; in the others there is no such day.
+                isLeap ? LunarCalendar.month(month, leap: true, year: year).map { $0.start + min(day, $0.length) - 1 }
+                    : LunarCalendar.yearlyDay(day, month: month, year: year)
             }
         case .lunarNewYearsEve:
             return yearly(given: nil, around: LunarCalendar.lunar(today).year) { LunarCalendar.yearlyDay(30, month: 12, year: $0) }
@@ -1387,8 +1618,8 @@ private struct Resolver {
         // Eight years ahead: 29 February was not in 2100, for instance.
         let all = (year - 1...year + 8).lazy.compactMap(day)
         if let given {
-            let first = [day(given < 100 ? year + given : given)].compactMap(\.self)
-            return (first + all.filter { $0 >= today }.prefix(2), true)
+            guard let first = day(given < 100 ? year + given : given) else { return ([], true) }
+            return ([first] + all.filter { $0 >= today }.prefix(2), true)
         }
         return (Array(all.filter { $0 >= today - Self.recentDays }.prefix(3)), true)
     }

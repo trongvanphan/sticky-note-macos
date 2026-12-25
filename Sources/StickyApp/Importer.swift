@@ -116,6 +116,8 @@ struct Importer {
         var text: NSString?
         if let utf8 = String(data: data, encoding: .utf8) {
             text = utf8 as NSString
+        } else if isDamagedUTF8(data) {
+            throw CocoaError(.fileReadCorruptFile)
         } else if NSString.stringEncoding(for: data, encodingOptions: nil, convertedString: &text, usedLossyConversion: nil) == 0 {
             throw CocoaError(.fileReadUnknownStringEncoding)
         }
@@ -123,6 +125,22 @@ struct Importer {
         if result.hasPrefix("\u{FEFF}") { result.removeFirst() }
         while result.hasSuffix("\n") { result.removeLast() }
         return result.replacingOccurrences(of: "\0", with: "")
+    }
+
+    /// Whether data that is not UTF-8 was: one bad byte, or cut off within a character. Read as anything else, "Tiếng Việt"
+    /// would become "Tiáº¿ng Viá»‡t". Text in an older encoding has hardly a byte sequence that is a character in UTF-8.
+    private func isDamagedUTF8(_ data: Data) -> Bool {
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) { return false }
+        var good = 0, bad = 0
+        for scalar in String(decoding: data, as: UTF8.self).unicodeScalars where !scalar.isASCII {
+            if scalar == "\u{FFFD}" { bad += 1 } else { good += UTF8.width(scalar) }
+        }
+        // Nothing but the beginning of a character at the very end, two bytes of it or more.
+        let isCut = bad == 1 && (2...3).contains { count in
+            guard let lead = data.suffix(count).first, data.suffix(count).dropFirst().allSatisfy({ $0 & 0xC0 == 0x80 }) else { return false }
+            return count == 2 ? (0xE0...0xF4).contains(lead) : (0xF0...0xF4).contains(lead)
+        }
+        return good > bad || isCut
     }
 }
 
