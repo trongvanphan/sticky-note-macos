@@ -1,0 +1,322 @@
+// Drives the real app with real mouse and keyboard events, and checks what a user would see:
+// windows (from the window server) and files (from the notes folder). Run by scripts/ui-test.sh.
+//
+// It takes over the pointer and keyboard for about a minute. It works on a temporary notes folder, and it types only
+// after checking that the app under test has a focused note. The process itself plays "the other app": it owns a large
+// window that covers the middle of the screen, so that nothing of the user's is clicked.
+import AppKit
+import Carbon.HIToolbox
+
+setvbuf(stdout, nil, _IOLBF, 0)
+let arguments = CommandLine.arguments
+guard arguments.count == 4 else { print("usage: ui-test <app binary> <empty folder> <picture folder>"); exit(2) }
+let binary = URL(fileURLWithPath: arguments[1])
+let home = URL(fileURLWithPath: arguments[2])
+let pictures = URL(fileURLWithPath: arguments[3])
+guard AXIsProcessTrusted(), CGPreflightScreenCaptureAccess() else {
+    print("The terminal needs Accessibility and Screen Recording permission for this test."); exit(2)
+}
+
+// MARK: - The other app
+
+let app = NSApplication.shared
+app.setActivationPolicy(.regular)
+app.finishLaunching()
+let screen = NSScreen.screens[0]
+let cover = NSWindow(contentRect: screen.visibleFrame.insetBy(dx: 60, dy: 40), styleMask: [.titled, .closable],
+                     backing: .buffered, defer: false)
+cover.title = "Other app"
+cover.backgroundColor = .windowBackgroundColor
+let field = NSTextView(frame: NSRect(x: 20, y: 20, width: 300, height: 40))
+cover.contentView?.addSubview(field)
+
+func spin(_ seconds: Double) {
+    let end = Date().addingTimeInterval(seconds)
+    while Date() < end {
+        if let event = app.nextEvent(matching: .any, until: min(end, Date().addingTimeInterval(0.02)), inMode: .default, dequeue: true) {
+            app.sendEvent(event)
+        }
+    }
+}
+
+/// Waits until the condition holds, for at most `seconds`.
+func wait(_ seconds: Double = 3, until condition: () -> Bool) -> Bool {
+    let end = Date().addingTimeInterval(seconds)
+    while Date() < end { if condition() { return true }; spin(0.03) }
+    return condition()
+}
+
+func activateOtherApp() {
+    cover.makeKeyAndOrderFront(nil)
+    app.activate(ignoringOtherApps: true)
+    cover.makeFirstResponder(field)
+    _ = wait { NSWorkspace.shared.frontmostApplication?.processIdentifier == getpid() }
+}
+
+// MARK: - Results
+
+var failures = 0
+func check(_ name: String, _ passed: Bool, _ detail: @autoclosure () -> String = "") {
+    print((passed ? "ok    " : "FAIL  ") + name + (passed ? "" : "  " + detail()))
+    if !passed { failures += 1 }
+}
+
+// MARK: - Input
+
+let source = CGEventSource(stateID: .hidSystemState)
+func key(_ code: Int, _ flags: CGEventFlags = []) {
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(code), keyDown: down)!
+        event.flags = flags
+        event.post(tap: .cghidEventTap)
+        spin(0.015)
+    }
+    spin(0.03)
+}
+
+/// Types into the focused note. Stops the test rather than typing into something else.
+func type(_ text: String) {
+    guard focusedElementIsInNote() else { check("focus is in the note before typing", false, text); finish() }
+    for character in text {
+        if character == "\n" { key(kVK_Return); continue }
+        if character == "\t" { key(kVK_Tab); continue }
+        for down in [true, false] {
+            let event = CGEvent(keyboardEventSource: source, virtualKey: character == " " ? CGKeyCode(kVK_Space) : 0, keyDown: down)!
+            event.flags = []
+            let units = Array(String(character).utf16)
+            event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+            event.post(tap: .cghidEventTap)
+        }
+        spin(0.012)
+    }
+    spin(0.05)
+}
+
+/// Points are in window server coordinates: origin top left.
+func mouse(_ type: CGEventType, _ point: CGPoint, clicks: Int64 = 1) {
+    let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left)!
+    event.setIntegerValueField(.mouseEventClickState, value: clicks)
+    event.post(tap: .cghidEventTap)
+    spin(0.02)
+}
+func click(_ point: CGPoint, count: Int = 1) {
+    mouse(.mouseMoved, point); spin(0.05)
+    for n in 1...count { mouse(.leftMouseDown, point, clicks: Int64(n)); mouse(.leftMouseUp, point, clicks: Int64(n)) }
+    spin(0.1)
+}
+func drag(from: CGPoint, to: CGPoint) {
+    mouse(.mouseMoved, from); spin(0.05)
+    mouse(.leftMouseDown, from)
+    for step in 1...12 {
+        let t = CGFloat(step) / 12
+        mouse(.leftMouseDragged, CGPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t))
+    }
+    mouse(.leftMouseUp, to); spin(0.1)
+}
+
+// MARK: - What is on screen and on disk
+
+var child = Process()
+var output = Pipe()
+func launch() {
+    child = Process()
+    child.executableURL = binary
+    child.environment = ProcessInfo.processInfo.environment.merging(["STICKY_NOTE_HOME": home.path]) { $1 }
+    child.arguments = ["-AppleLanguages", "(en)", "-newNoteLayer", "desktop", "-showsDockIcon", "NO"]
+    try! child.run()
+}
+func quit() {
+    kill(child.processIdentifier, SIGTERM)
+    _ = wait(5) { !child.isRunning }
+}
+
+struct Window { let number: Int; let layer: Int; let frame: CGRect }
+/// The note windows of the app under test, front to back.
+func windows() -> [Window] {
+    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
+    return list.compactMap { info in
+        guard info[kCGWindowOwnerPID as String] as? Int32 == child.processIdentifier,
+              let bounds = info[kCGWindowBounds as String] as? NSDictionary,
+              let frame = CGRect(dictionaryRepresentation: bounds), frame.width >= 100, frame.height >= 20
+        else { return nil }
+        let layer = info[kCGWindowLayer as String] as! Int
+        guard layer < 20 else { return nil } // Menu bar item and menus.
+        return Window(number: info[kCGWindowNumber as String] as! Int, layer: layer, frame: frame)
+    }
+}
+func window(_ number: Int) -> Window? { windows().first { $0.number == number } }
+
+func focusedElementIsInNote() -> Bool {
+    var focused: CFTypeRef?
+    let element = AXUIElementCreateApplication(child.processIdentifier)
+    AXUIElementCopyAttributeValue(element, kAXFocusedUIElementAttribute as CFString, &focused)
+    guard let focused else { return false }
+    var role: CFTypeRef?
+    AXUIElementCopyAttributeValue(focused as! AXUIElement, kAXRoleAttribute as CFString, &role)
+    return role as? String == kAXTextAreaRole
+}
+
+func bodies() -> [String] {
+    let folder = home.appendingPathComponent("notes")
+    let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+    return files.filter { $0.pathExtension == "md" }.compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+}
+/// State of the note whose body contains `text`.
+func state(_ text: String) -> [String: Any]? {
+    let folder = home.appendingPathComponent("notes")
+    let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+    guard let body = files.first(where: {
+        $0.pathExtension == "md" && ((try? String(contentsOf: $0, encoding: .utf8)) ?? "").contains(text)
+    }), let data = try? Data(contentsOf: body.deletingPathExtension().appendingPathExtension("json")) else { return nil }
+    return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+}
+
+func picture(_ name: String) {
+    let task = Process()
+    task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    task.arguments = ["-x", "-D", "1", pictures.appendingPathComponent(name + ".png").path]
+    try? task.run(); task.waitUntilExit()
+}
+
+func finish() -> Never {
+    if child.isRunning { quit() }
+    if child.isRunning { kill(child.processIdentifier, SIGKILL) }
+    print(failures == 0 ? "UI test passed" : "UI test: \(failures) failed")
+    exit(failures == 0 ? 0 : 1)
+}
+
+// MARK: - The test
+
+let desktopLayer = Int(CGWindowLevelForKey(.desktopIconWindow)) + 1
+let floatingLayer = Int(CGWindowLevelForKey(.floatingWindow))
+let hyper: CGEventFlags = [.maskControl, .maskAlternate]
+
+activateOtherApp()
+launch()
+check("first launch shows the welcome note", wait(6) { windows().count == 1 }, "\(windows())")
+check("a resting note is on the desktop layer", windows().first?.layer == desktopLayer, "\(windows())")
+check("the welcome note is saved", wait { bodies().count == 1 })
+
+// F-01, F-14: global shortcut, focus, front app unchanged.
+let before = Set(windows().map(\.number))
+key(kVK_ANSI_N, hyper)
+check("the shortcut opens a note", wait { windows().count == before.count + 1 }, "\(windows())")
+guard let made = windows().first(where: { !before.contains($0.number) }) else { finish() }
+check("the new note is lifted", wait { window(made.number)?.layer == floatingLayer }, "\(String(describing: window(made.number)))")
+check("the note has the keyboard", wait { focusedElementIsInNote() })
+check("the front app is still the other app", NSWorkspace.shared.frontmostApplication?.processIdentifier == getpid())
+
+// F-09, F-10, N-10: typing, lists, styles, on disk within a second.
+type("Mua đồ ăn tối\n[] gạo\ntrứng 🥚\n")
+type("\tvịt\n")
+key(kVK_Return); key(kVK_Return)
+key(kVK_ANSI_B, .maskCommand); type("quan trọng"); key(kVK_ANSI_B, .maskCommand)
+type(" xong")
+let expected = "Mua đồ ăn tối\n- [ ] gạo\n- [ ] trứng 🥚\n  - [ ] vịt\n\n**quan trọng** xong"
+spin(1)
+check("text, checklist, level and bold are on disk after one second",
+      bodies().contains { $0.trimmingCharacters(in: .newlines) == expected }, "\(bodies())")
+picture("1-typing")
+
+// Undo reaches the file.
+key(kVK_ANSI_Z, .maskCommand); spin(1)
+check("undo changes the file", !bodies().contains { $0.contains("xong") }, "\(bodies())")
+key(kVK_ANSI_Z, [.maskCommand, .maskShift]); spin(1)
+check("redo brings it back", bodies().contains { $0.contains("xong") }, "\(bodies())")
+
+// F-10: click the first checkbox. Second line of text: below header and first line.
+var frame = window(made.number)!.frame
+var ticked = false
+for y in stride(from: frame.minY + 44, to: frame.minY + 90, by: 7) where !ticked {
+    click(CGPoint(x: frame.minX + 22, y: y))
+    ticked = wait(0.8) { bodies().contains { $0.contains("- [x] gạo") } }
+}
+check("clicking a checkbox ticks it", ticked, "\(bodies())")
+picture("2-ticked")
+
+// F-02: focus leaves, the note goes back under the other window.
+click(CGPoint(x: cover.frame.minX + 200, y: screen.frame.height - cover.frame.maxY + 14))
+check("the note returns to the desktop", wait { window(made.number)?.layer == desktopLayer }, "\(String(describing: window(made.number)))")
+check("the other app has the keyboard", wait { cover.isKeyWindow })
+
+// Peek.
+key(kVK_ANSI_S, hyper)
+check("Peek lifts every note", wait { windows().count == 2 && windows().allSatisfy { $0.layer >= floatingLayer } }, "\(windows())")
+spin(0.3); picture("3-peek")
+key(kVK_ANSI_S, hyper)
+check("Peek again puts them back", wait { windows().allSatisfy { $0.layer == desktopLayer } }, "\(windows())")
+
+// F-03: the rest works on the desktop itself, so take the cover away.
+key(kVK_ANSI_S, hyper); spin(0.3)
+frame = window(made.number)!.frame
+let grip = CGPoint(x: frame.midX, y: frame.minY + 12)
+drag(from: grip, to: CGPoint(x: grip.x + 137, y: grip.y + 61))
+var moved = window(made.number)!.frame
+check("dragging the header moves the note", abs(moved.minX - frame.minX - 137) <= 9 && abs(moved.minY - frame.minY - 61) <= 9, "\(frame) \(moved)")
+check("the new place is saved", wait {
+    let saved = state("gạo")?["frame"] as? [String: Double]
+    return saved.map { abs($0["x"]! - moved.minX) < 1 && abs($0["y"]! - (screen.frame.height - moved.maxY)) < 1 } ?? false
+}, "\(String(describing: state("gạo"))) \(moved)")
+
+drag(from: CGPoint(x: moved.maxX - 2, y: moved.maxY - 2), to: CGPoint(x: moved.maxX + 70, y: moved.maxY + 50))
+let resized = window(made.number)!.frame
+check("dragging the corner resizes", resized.width > moved.width + 40 && resized.height > moved.height + 25, "\(moved) \(resized)")
+
+// F-05
+click(CGPoint(x: resized.midX, y: resized.minY + 12), count: 2)
+check("double-click collapses to the header", wait { window(made.number).map { $0.frame.height <= 40 && abs($0.frame.minY - resized.minY) < 2 } ?? false },
+      "\(String(describing: window(made.number)))")
+picture("4-collapsed")
+spin(0.6)
+click(CGPoint(x: resized.midX, y: resized.minY + 12), count: 2)
+check("double-click expands again", wait { window(made.number).map { abs($0.frame.height - resized.height) < 2 } ?? false },
+      "\(String(describing: window(made.number)))")
+moved = window(made.number)!.frame
+
+// F-06, F-02 by keyboard.
+click(CGPoint(x: moved.midX, y: moved.maxY - 20))
+key(kVK_ANSI_5, .maskCommand)
+check("Command-5 chooses the sky paper", wait { state("gạo")?["paper"] as? String == "sky" }, "\(String(describing: state("gạo")))")
+key(kVK_ANSI_3, [.maskCommand, .maskAlternate])
+check("Command-Option-3 makes it floating", wait { state("gạo")?["layer"] as? String == "floating" })
+key(kVK_ANSI_1, [.maskCommand, .maskAlternate])
+picture("5-sky")
+
+// N-13
+let second = Process()
+second.executableURL = binary
+second.environment = child.environment
+try! second.run()
+check("a second copy quits by itself", wait(5) { !second.isRunning })
+if second.isRunning { second.terminate() }
+
+// N-10 the hard way: kill, start again.
+type(" sống sót"); spin(1)
+kill(child.processIdentifier, SIGKILL)
+_ = wait { !child.isRunning }
+launch()
+check("after a crash both notes are back", wait(6) { windows().count == 2 }, "\(windows())")
+check("the last words survived", bodies().contains { $0.contains("sống sót") }, "\(bodies())")
+check("the note is where it was", wait { windows().contains { abs($0.frame.minX - moved.minX) < 2 && abs($0.frame.minY - moved.minY) < 2 && abs($0.frame.width - moved.width) < 2 } }, "\(moved) \(windows())")
+
+// F-08: close keeps, closing an empty one removes.
+activateOtherApp()
+key(kVK_ANSI_N, hyper)
+_ = wait { windows().count == 3 && focusedElementIsInNote() }
+if focusedElementIsInNote() { key(kVK_ANSI_W, .maskCommand) }
+check("closing an empty note removes it", wait { windows().count == 2 && bodies().count == 2 }, "\(windows().count) \(bodies().count)")
+key(kVK_ANSI_S, hyper); spin(0.3)
+if let target = windows().first(where: { abs($0.frame.minX - moved.minX) < 2 }) {
+    click(CGPoint(x: target.frame.midX, y: target.frame.maxY - 20))
+    if focusedElementIsInNote() { key(kVK_ANSI_W, .maskCommand) }
+}
+check("closing a note keeps it", wait { windows().count == 1 && state("gạo")?["isOpen"] as? Bool == false }, "\(windows()) \(String(describing: state("gạo")))")
+
+// F-15
+key(kVK_ANSI_L, hyper)
+check("the shortcut opens the Library", wait { windows().contains { $0.frame.width > 400 } }, "\(windows())")
+spin(0.6); picture("6-library")
+
+quit()
+check("it quits when asked", !child.isRunning)
+finish()
