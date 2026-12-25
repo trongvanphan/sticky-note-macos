@@ -24,7 +24,7 @@ public enum NotePictures {
         view.header.isLocked = note.isLocked
         view.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         view.apply(NoteLook(
-            paper: note.paper, isDark: dark, isTranslucent: note.isTranslucent,
+            paper: note.paper, isDark: dark, isTranslucent: note.isTranslucent && note.picture == nil,
             design: TextDesign(rawValue: design) ?? .system, fontSize: note.fontSize), layer: note.layer)
         view.textView.load(body)
         view.isCollapsed = note.isCollapsed

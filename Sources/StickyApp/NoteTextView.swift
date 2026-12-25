@@ -317,11 +317,11 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     }
 
     override func mouseMoved(with event: NSEvent) {
-        if checkbox(at: convert(event.locationInWindow, from: nil)) != nil { NSCursor.pointingHand.set() } else { super.mouseMoved(with: event) }
+        if isEditable, checkbox(at: convert(event.locationInWindow, from: nil)) != nil { NSCursor.pointingHand.set() } else { super.mouseMoved(with: event) }
     }
 
     override func cursorUpdate(with event: NSEvent) {
-        if checkbox(at: convert(event.locationInWindow, from: nil)) != nil { NSCursor.pointingHand.set() } else { super.cursorUpdate(with: event) }
+        if isEditable, checkbox(at: convert(event.locationInWindow, from: nil)) != nil { NSCursor.pointingHand.set() } else { super.cursorUpdate(with: event) }
     }
 
     override func clicked(onLink link: Any, at index: Int) {

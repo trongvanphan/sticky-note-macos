@@ -4,7 +4,8 @@ The object is a piece of good paper. Everything that is not paper, ink or shadow
 
 ## Papers
 Eight, by name: yellow, peach, pink, lilac, sky, mint, sand, graphite. Values live only in
-`Sources/StickyCore/Paper.swift`; tests hold ink on paper to 7:1 and secondary ink to 4.5:1, light and dark.
+`Sources/StickyCore/Paper.swift`; tests hold ink on paper to 7:1 (on a picture 4.5:1) and
+secondary ink to 4.5:1, light and dark.
 - Light papers are pale and warm, with ink that is a very dark tone of the same hue, not black.
 - Dark papers are deep and muted, with ink that is a very light tone of the same hue, not white.
 

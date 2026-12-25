@@ -100,7 +100,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
         noteView.header.isLocked = note.isLocked
         if textView.isEditable == note.isLocked { textView.isEditable = !note.isLocked }
         noteView.apply(NoteLook(
-            paper: note.paper, isDark: noteView.effectiveAppearance.isDark, isTranslucent: note.isTranslucent,
+            paper: note.paper, isDark: noteView.effectiveAppearance.isDark, isTranslucent: note.isTranslucent && note.picture == nil,
             design: controller.preferences.textDesign, fontSize: note.fontSize), layer: note.layer)
         updateLevel()
         if placed?.home != note.frame || placed?.isCollapsed != note.isCollapsed || placed?.isLocked != note.isLocked {
@@ -176,7 +176,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
 
     /// The user moved or resized the note: this is its home now.
     private func saveFrame() {
-        guard let note, let controller else { return }
+        guard let note, !note.isLocked, let controller else { return }
         var home = frame
         if note.isCollapsed {
             home.size.height = note.frame.height

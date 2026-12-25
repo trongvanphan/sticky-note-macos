@@ -103,6 +103,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     func sort(by order: NoteOrder) {
         notes.preferences.libraryOrder = order
         refresh()
+        configureVisibleCards()
     }
 
     // MARK: Content
@@ -137,7 +138,11 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     }
 
     private func describeEmptiness() {
-        if !query.isEmpty {
+        if !query.isEmpty, let paper {
+            // Without the paper it would sound as if the note were gone.
+            emptyView.show("magnifyingglass", L("No Results"),
+                           String(format: L("No note with the paper “%@” contains “%@”."), paper.title, query))
+        } else if !query.isEmpty {
             emptyView.show("magnifyingglass", L("No Results"), String(format: L("No note contains “%@”."), query))
         } else if let paper {
             emptyView.show("paintpalette", L("No Results"), String(format: L("No note here has the paper “%@”."), paper.title))
@@ -174,7 +179,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         }
         item.card.content = NoteCardView.Content(
             title: store.title(of: id), body: store.body(of: id), paper: note.paper, picture: note.picture, design: notes.preferences.textDesign,
-            footer: note.deleted.map { Self.timeLeft(deleted: $0) } ?? Self.date(note.modified),
+            footer: note.deleted.map { Self.timeLeft(deleted: $0) } ?? Self.date(notes.preferences.libraryOrder == .created ? note.created : note.modified),
             isOpen: note.isOpen && note.deleted == nil,
             reminder: note.remindsAt.map { (notes.reminders?.system ?? ReminderSystem()).text.short($0) } ?? "")
     }
@@ -299,7 +304,9 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         menu.removeAllItems()
         menu.addItem(.sectionHeader(title: L("Sort By")))
         for (index, order) in NoteOrder.allCases.enumerated() {
-            let item = menu.add(order.title, #selector(chooseOrder), target: self)
+            // Recently Deleted has the newest deletion first.
+            let title = order == .edited && section == .deleted ? L("Date Deleted") : order.title
+            let item = menu.add(title, #selector(chooseOrder), target: self)
             item.tag = index
             item.state = order == notes.preferences.libraryOrder ? .on : .off
         }

@@ -44,11 +44,11 @@ import Testing
         let desk = try TestDesk(), window = try desk.note("một")
         window.textView.type(" hai")
         window.toggleLocked(nil)
-        window.textView.undo()
-        #expect(window.textView.string == "một hai")
+        // The window answers `undo:`, so this is what turns the command off.
+        #expect(!window.validateMenuItem(NSMenuItem(title: "", action: Selector(("undo:")), keyEquivalent: "")))
         window.toggleLocked(nil)
-        window.textView.type("!")
-        #expect(window.textView.string == "một hai!")
+        window.textView.undo()
+        #expect(window.textView.string == "một")
     }
 
     @Test func aHalfTypedWordIsKept() throws {
@@ -148,9 +148,35 @@ import Testing
     }
 
     @Test func aMissingPictureLeavesPlainPaper() throws {
-        let note = Note(picture: "gone.png")
-        var veil: CGFloat? = 1
-        _ = NotePictures.draw(note, body: RichText("a"), dark: false) { veil = $0.textView.look.veil }
-        #expect(veil == nil)
+        let note = Note(isTranslucent: true, picture: "gone.png")
+        var look: NoteLook?
+        _ = NotePictures.draw(note, body: RichText("a"), dark: false) { look = $0.textView.look }
+        #expect(look?.veil == nil)
+        #expect(look?.isTranslucent == false)
+    }
+
+    /// From the file to the contrast: bars as wide as a letter must not be taken for the grey between them.
+    @Test(arguments: [[260, 240, 8], [800, 600, 12], [800, 600, 20]] as [[Double]])
+    func textIsReadableOnBars(_ numbers: [Double]) throws {
+        let size = CGSize(width: numbers[0], height: numbers[1]), bar = numbers[2]
+        let desk = try TestDesk()
+        let bitmap = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        for (index, x) in stride(from: 0, to: size.width, by: bar).enumerated() {
+            (index.isMultiple(of: 2) ? NSColor.black : .white).setFill()
+            CGRect(x: x, y: 0, width: bar, height: size.height).fill()
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        let file = try file(try #require(bitmap.representation(using: .png, properties: [:])), desk)
+        let picture = try #require(BackdropImage.load(file, filling: size, scale: 2))
+        for tone in Paper.allCases.flatMap({ [$0.tone(dark: false), $0.tone(dark: true)] }) {
+            let veil = tone.veil(darkest: picture.darkest, lightest: picture.lightest)
+            for color in [RGB(0x000000), RGB(0xFFFFFF)] {
+                #expect(tone.background.over(color, alpha: veil).contrast(with: tone.ink) >= 4.4)
+            }
+        }
     }
 }

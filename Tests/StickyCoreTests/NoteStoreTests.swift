@@ -786,6 +786,20 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         #expect(store.unreadableFiles.isEmpty)
     }
 
+    @Test func noPictureGoesWhileAStateCannotBeOpened() throws {
+        var (picture, state) = ("", URL(fileURLWithPath: "/"))
+        do {
+            let store = try home.open()
+            picture = try store.addImage(png)
+            state = home.file(store.create(Note(picture: picture), body: RichText("a")).id, "json")
+            store.flush()
+        }
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: state.path)
+        let store = try home.open()
+        store.removeExpired()
+        #expect(names(in: home.attachments) == [picture])
+    }
+
     @Test func aPictureNameNeverLeadsOutOfTheFolder() throws {
         let id = UUID()
         try home.put("a", "\(id.uuidString).md")

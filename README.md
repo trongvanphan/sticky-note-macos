@@ -26,11 +26,11 @@ Measured by `scripts/measure.sh` on the Mac it was built on, an Apple Silicon on
 
 | | Measured | Limit we set |
 |---|---|---|
-| Start until the notes can be used | 344 ms | 500 ms |
-| New note | 32 ms | 50 ms |
-| Memory | 62 MB | 80 MB |
+| Start until the notes can be used | 363 ms | 500 ms |
+| New note | 31 ms | 50 ms |
+| Memory with 20 notes, 5 of them with a picture | 70 MB | 80 MB |
 | Processor while nothing happens | 0.0 % | 0.5 % |
-| App on disk, for one kind of processor | 2.3 MB | 5 MB |
+| App on disk, for one kind of processor | 2.4 MB | 5 MB |
 
 ## Install
 

@@ -5,14 +5,18 @@ import UniformTypeIdentifiers
 /// The picture under a note's paper (F-28), decoded, with what the veil over it has to know.
 struct BackdropImage: Sendable {
     let image: CGImage
-    /// Lowest and highest value of each channel in the whole picture, so that resizing the note changes nothing.
+    /// Lowest and highest value of each channel in the whole picture, also in the parts that are cut off.
     let darkest, lightest: RGB
 
     /// `size` in points is what it has to fill. `nil` when the file is missing or no image.
     static func load(_ url: URL, filling size: CGSize, scale: CGFloat) -> BackdropImage? {
-        guard let natural = ImageFile.size(of: url), let image = ImageFile.thumbnail(of: url, side: side(natural, filling: size) * scale),
+        guard let natural = ImageFile.size(of: url) else { return nil }
+        let zoom = max(size.width / natural.width, size.height / natural.height)
+        let shown = CGSize(width: natural.width * zoom, height: natural.height * zoom)
+        let side = min(max(shown.width, shown.height) * scale, CGFloat(Metrics.maximumImageSide))
+        guard let image = ImageFile.thumbnail(of: url, side: side),
               // What shines through the picture may be anything between black and white.
-              let onBlack = pixels(of: image, over: 0), let onWhite = pixels(of: image, over: 1),
+              let onBlack = pixels(of: image, over: 0, shown: shown), let onWhite = pixels(of: image, over: 1, shown: shown),
               let part = middle(of: image, like: size) else { return nil }
         func channel(_ pixels: [UInt8], _ offset: Int, _ pick: (UInt8, UInt8) -> UInt8) -> Double {
             Double(stride(from: offset + 4, to: pixels.count, by: 4).reduce(pixels[offset]) { pick($0, pixels[$1]) }) / 255
@@ -37,24 +41,18 @@ struct BackdropImage: Sendable {
         return context.makeImage()
     }
 
-    /// The longer side of a picture that covers `size` completely.
-    private static func side(_ natural: CGSize, filling size: CGSize) -> CGFloat {
-        let scale = max(size.width / natural.width, size.height / natural.height)
-        return min(max(natural.width, natural.height) * scale, CGFloat(Metrics.maximumImageSide))
-    }
-
-    /// Small, because single dark dots do not make a letter unreadable; an area does.
-    private static func pixels(of image: CGImage, over gray: CGFloat) -> [UInt8]? {
-        let side = 32
+    /// The picture in cells of about 3 points as shown: smaller dots do not make a letter unreadable, larger areas do.
+    private static func pixels(of image: CGImage, over gray: CGFloat, shown: CGSize) -> [UInt8]? {
+        let (columns, rows) = (max(1, Int((shown.width / 3).rounded(.up))), max(1, Int((shown.height / 3).rounded(.up))))
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: space,
+              let context = CGContext(data: nil, width: columns, height: rows, bitsPerComponent: 8, bytesPerRow: columns * 4, space: space,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        let all = CGRect(x: 0, y: 0, width: side, height: side)
+        let all = CGRect(x: 0, y: 0, width: columns, height: rows)
         context.setFillColor(red: gray, green: gray, blue: gray, alpha: 1)
         context.fill(all)
         context.interpolationQuality = .medium
         context.draw(image, in: all)
-        return context.data.map { Array(UnsafeRawBufferPointer(start: $0, count: side * side * 4)) }
+        return context.data.map { Array(UnsafeRawBufferPointer(start: $0, count: columns * rows * 4)) }
     }
 }
 
@@ -89,7 +87,7 @@ final class BackdropView: NSView {
     }
     private var url: URL?
     /// What `picture` was decoded for, or is being decoded for.
-    private var filled: CGSize = .zero
+    private var filled: (size: CGSize, scale: CGFloat) = (.zero, 0)
     private var loading: Task<Void, Never>?
 
     init() {
@@ -101,21 +99,27 @@ final class BackdropView: NSView {
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    /// The note came to a sharper display.
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        if filled.size != .zero { show(url, filling: filled.size) }
+    }
+
     /// `size` is that of the expanded note. While the user drags its edge, the picture that is there is stretched.
     func show(_ url: URL?, filling size: CGSize) {
         if url != self.url {
             self.url = url
             loading?.cancel()
-            filled = .zero
+            filled = (.zero, 0)
             if picture != nil { picture = nil }
         }
-        guard let url, size.width > filled.width || size.height > filled.height else { return }
-        let size = CGSize(width: max(filled.width, size.width), height: max(filled.height, size.height))
-        filled = size
+        let scale = window?.backingScaleFactor ?? 2
+        // A display that is less sharp needs nothing new.
+        guard let url, size != filled.size || scale > filled.scale else { return }
+        filled = (size, scale)
         loading?.cancel()
         if loadsAtOnce { return picture = BackdropImage.load(url, filling: size, scale: 2) }
         // Decoding twenty photos on the main thread would be felt at launch (N-01).
-        let scale = window?.backingScaleFactor ?? 2
         loading = Task { [weak self] in
             let picture = await Decoder.shared.load(url, filling: size, scale: scale)
             guard !Task.isCancelled else { return }

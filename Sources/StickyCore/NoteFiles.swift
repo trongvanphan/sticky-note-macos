@@ -78,9 +78,12 @@ final class NoteFiles: Sendable {
                 let modified = dates[.modificationDate] as? Date ?? Date()
                 let fallback = Note(id: id, created: dates[.creationDate] as? Date ?? modified, modified: modified)
                 // No state, or state that cannot be read, is the same: the body counts, the rest has defaults.
-                let state = try? Data(contentsOf: url(id, "json"))
-                // Damaged: it may have named a picture, which must not go to the Trash as unused.
-                if let state, (try? JSONSerialization.jsonObject(with: state)) as? [String: Any] == nil { loaded.isComplete = false }
+                var state: Data?
+                do {
+                    state = try Data(contentsOf: url(id, "json"))
+                    // Damaged or, below, not to be opened: it may have named a picture, which must not go to the Trash as unused.
+                    if let state, (try? JSONSerialization.jsonObject(with: state)) as? [String: Any] == nil { loaded.isComplete = false }
+                } catch CocoaError.fileReadNoSuchFile {} catch { loaded.isComplete = false }
                 histories[id] = BodyHistory(read: data)
                 loaded.notes.append((state.map { Note(stateFile: $0, fallback: fallback) } ?? fallback, markdown))
             } catch {

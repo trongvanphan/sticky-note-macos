@@ -60,7 +60,7 @@ import Testing
     }
 
     @Test func theNoteIsDarkInkOnWhiteWhateverItsPaper() throws {
-        let document = try pdf(RichText("Mua gạo"), Note(paper: .graphite, isTranslucent: true))
+        let document = try pdf(RichText("Mua gạo"), Note(paper: .graphite, isTranslucent: true, picture: "a.png"))
         #expect(document.pageCount == 1)
         #expect(words(document).trimmingCharacters(in: .whitespacesAndNewlines) == "Mua gạo")
         let rows = try rows(try #require(document.page(at: 0)))

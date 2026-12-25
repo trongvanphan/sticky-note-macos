@@ -11,6 +11,8 @@ an ADR instead.
   could not close it otherwise.
 - **The lock is a rule of the note window, not of the store.** A store that refuses a text would leave words on the screen that
   are not on disk. Only bringing back an earlier version is refused by the store.
+- **A picture is measured in cells of its shown size, not in a fixed grid.** Shrunk to 32 x 32, black and white bars became grey
+  and the text had 2.5:1. Two reviewers found it; the test with ideal black and white had not.
 - **Decoded pictures are not cached between notes.** Each has its own file; a cache would keep those of closed notes.
 - **The project's memory is in `.claude/memory/`, in the repository.** The owner wants nothing about it in the global folder.
   The setting that points there needs an absolute path, so it stays in the local settings file.
