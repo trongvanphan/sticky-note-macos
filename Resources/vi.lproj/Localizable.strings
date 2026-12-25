@@ -1,0 +1,161 @@
+/* Từ dùng thống nhất: note = ghi chú, paper = giấy, layer = lớp, Library = Thư viện, Peek = Xem nhanh. */
+
+/* App */
+"Sticky Note" = "Sticky Note";
+"About Sticky Note" = "Giới thiệu về Sticky Note";
+"Settings…" = "Cài đặt…";
+"Settings" = "Cài đặt";
+"Services" = "Dịch vụ";
+"Hide Sticky Note" = "Ẩn Sticky Note";
+"Hide Others" = "Ẩn ứng dụng khác";
+"Show All" = "Hiện tất cả";
+"Quit Sticky Note" = "Thoát Sticky Note";
+"Your notes cannot be opened" = "Không mở được ghi chú của bạn";
+"Sticky Note could not read or write this folder:" = "Sticky Note không đọc hoặc ghi được thư mục này:";
+"Your notes cannot be saved" = "Không lưu được ghi chú của bạn";
+"Your text is kept in memory and saved again with the next change. The folder is:" = "Nội dung vẫn được giữ trong bộ nhớ và sẽ được lưu lại ở lần thay đổi kế tiếp. Thư mục là:";
+
+/* Notes and the Library */
+"New Note" = "Ghi chú mới";
+"Notes" = "Ghi chú";
+"Note" = "Ghi chú";
+"Open Notes" = "Ghi chú đang mở";
+"Empty Note" = "Ghi chú trống";
+"Image" = "Hình ảnh";
+"Library" = "Thư viện";
+"Search Library" = "Tìm trong Thư viện";
+"Search" = "Tìm kiếm";
+"Show" = "Hiển thị";
+"Recently Deleted" = "Đã xóa gần đây";
+"1 note" = "1 ghi chú";
+"%d notes" = "%d ghi chú";
+"1 day left" = "Còn 1 ngày";
+"%d days left" = "Còn %d ngày";
+"Open on the desktop" = "Đang mở trên màn hình";
+"No Notes" = "Chưa có ghi chú";
+"Press %@ in any app to write one." = "Nhấn %@ trong bất kỳ ứng dụng nào để viết.";
+"Choose New Note in the menu bar to write one." = "Chọn Ghi chú mới trên thanh menu để viết.";
+"No Results" = "Không có kết quả";
+"No note contains “%@”." = "Không có ghi chú nào chứa “%@”.";
+"No Deleted Notes" = "Không có ghi chú đã xóa";
+"Notes you delete stay here for 30 days." = "Ghi chú bạn xóa được giữ ở đây 30 ngày.";
+"Open" = "Mở";
+"Copy Text" = "Sao chép nội dung";
+"Restore" = "Khôi phục";
+"Delete" = "Xóa";
+"Delete Now" = "Xóa ngay";
+"Delete this note now?" = "Xóa ghi chú này ngay?";
+"Delete %d notes now?" = "Xóa %d ghi chú ngay?";
+"You cannot get the text back." = "Bạn sẽ không lấy lại được nội dung.";
+"Cancel" = "Hủy";
+
+/* Welcome note */
+"Welcome to Sticky Note" = "Chào mừng đến với Sticky Note";
+"Open the app" = "Mở ứng dụng";
+"Press %@ for a new note, wherever you are" = "Nhấn %@ để tạo ghi chú mới, dù đang ở ứng dụng nào";
+"Press %@ to see your notes above every window" = "Nhấn %@ để xem ghi chú phía trên mọi cửa sổ";
+"Tick this line with a click" = "Nhấp để đánh dấu dòng này";
+
+/* Import and export */
+"Import…" = "Nhập…";
+"Import" = "Nhập";
+"Export All Notes…" = "Xuất tất cả ghi chú…";
+"Export" = "Xuất";
+"Choose text, Markdown or RTF files, or a folder of them. Each file becomes a note." = "Chọn các tệp văn bản, Markdown hoặc RTF, hoặc thư mục chứa chúng. Mỗi tệp trở thành một ghi chú.";
+"There was nothing to import" = "Không có gì để nhập";
+"The folder has no text, Markdown or RTF files with text in them." = "Thư mục không có tệp văn bản, Markdown hoặc RTF nào có nội dung.";
+"Some files could not be read" = "Không đọc được một số tệp";
+"Choose a folder. Every note is written there as a Markdown file." = "Chọn một thư mục. Mỗi ghi chú được ghi vào đó thành một tệp Markdown.";
+"The notes could not be exported" = "Không xuất được ghi chú";
+
+/* Menus */
+"File" = "Tệp";
+"Close" = "Đóng";
+"Edit" = "Sửa";
+"Undo" = "Hoàn tác";
+"Redo" = "Làm lại";
+"Cut" = "Cắt";
+"Copy" = "Sao chép";
+"Paste" = "Dán";
+"Paste and Match Style" = "Dán và khớp kiểu";
+"Select All" = "Chọn tất cả";
+"Find" = "Tìm";
+"Find…" = "Tìm…";
+"Find Next" = "Tìm mục tiếp theo";
+"Find Previous" = "Tìm mục trước";
+"Use Selection for Find" = "Tìm theo vùng chọn";
+"Jump to Selection" = "Chuyển đến vùng chọn";
+"Spelling and Grammar" = "Chính tả và ngữ pháp";
+"Show Spelling and Grammar" = "Hiển thị chính tả và ngữ pháp";
+"Check Document Now" = "Kiểm tra ngay";
+"Check Spelling While Typing" = "Kiểm tra chính tả khi nhập";
+"Check Grammar With Spelling" = "Kiểm tra ngữ pháp cùng chính tả";
+"Correct Spelling Automatically" = "Tự động sửa chính tả";
+"Format" = "Định dạng";
+"Bold" = "Đậm";
+"Italic" = "Nghiêng";
+"Underline" = "Gạch chân";
+"Strikethrough" = "Gạch ngang";
+"Highlight" = "Tô sáng";
+"Checklist" = "Danh sách việc cần làm";
+"Bullets" = "Dấu đầu dòng";
+"Tick or Untick" = "Đánh dấu hoặc bỏ đánh dấu";
+"More" = "Thêm";
+"Text Size" = "Cỡ chữ";
+"Bigger" = "To hơn";
+"Smaller" = "Nhỏ hơn";
+"Normal Size" = "Cỡ thường";
+"Translucent" = "Trong mờ";
+"Collapse" = "Thu gọn";
+"View" = "Xem";
+"Peek" = "Xem nhanh";
+"Hide All Notes" = "Ẩn tất cả ghi chú";
+"Show All Notes" = "Hiện tất cả ghi chú";
+"Tidy Up" = "Sắp xếp gọn";
+"Stack" = "Xếp chồng";
+"Window" = "Cửa sổ";
+"Minimize" = "Thu nhỏ";
+"Zoom" = "Thu phóng";
+
+/* Papers and layers */
+"Paper" = "Giấy";
+"Yellow" = "Vàng";
+"Peach" = "Đào";
+"Pink" = "Hồng";
+"Lilac" = "Tím nhạt";
+"Sky" = "Xanh da trời";
+"Mint" = "Bạc hà";
+"Sand" = "Cát";
+"Graphite" = "Than chì";
+"Layer" = "Lớp";
+"Desktop" = "Trên màn hình nền";
+"Normal" = "Bình thường";
+"Floating" = "Nổi trên cùng";
+
+/* Settings */
+"General:" = "Chung:";
+"Open at login" = "Mở khi đăng nhập";
+"Allow Sticky Note in System Settings to finish this." = "Hãy cho phép Sticky Note trong Cài đặt hệ thống để hoàn tất.";
+"Open Login Items…" = "Mở Mục đăng nhập…";
+"Show icon in the Dock" = "Hiện biểu tượng trên Dock";
+"Paper for new notes:" = "Giấy cho ghi chú mới:";
+"Layer for new notes:" = "Lớp cho ghi chú mới:";
+"Text in all notes:" = "Kiểu chữ của mọi ghi chú:";
+"System" = "Hệ thống";
+"Rounded" = "Bo tròn";
+"Serif" = "Có chân";
+"Monospaced" = "Đơn cách";
+"Notes folder:" = "Thư mục ghi chú:";
+"Show in Finder" = "Hiện trong Finder";
+"Show the notes folder in Finder" = "Hiện thư mục ghi chú trong Finder";
+
+/* Recording a shortcut */
+"These work in every app." = "Dùng được trong mọi ứng dụng.";
+"Type Shortcut" = "Nhấn phím tắt";
+"None" = "Không có";
+"Press to record a shortcut" = "Nhấn để ghi phím tắt";
+"Clear Shortcut" = "Xóa phím tắt";
+"Add Control, Option or Command to the key." = "Hãy nhấn kèm Control, Option hoặc Command.";
+"macOS already uses %@." = "macOS đã dùng %@.";
+"%@ is already used by another shortcut here." = "%@ đã được dùng cho một phím tắt khác ở đây.";
+"%@ cannot be used. Another app may have it." = "Không dùng được %@. Có thể ứng dụng khác đang giữ nó.";
