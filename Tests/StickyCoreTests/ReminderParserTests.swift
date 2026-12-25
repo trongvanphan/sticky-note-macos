@@ -403,3 +403,14 @@ func lunarPhrase(_ phrase: String, expected: String) {
     let time = ContinuousClock().measure { for _ in 0..<50 { _ = parse(text) } } / 50
     #expect(time < .milliseconds(20), "\(time)")
 }
+
+@Test(arguments: [
+    ("mùng 5", false, true), ("giao thừa", true, false), ("rằm này", true, false), ("mai 9h", false, false),
+    // The 15th of the month before last has passed, the next one is lunar too.
+    ("rằm tháng 11 9h", true, true),
+])
+func theAlternativeSaysWhichCalendarItIsIn(text: String, isLunar: Bool, isAlternativeLunar: Bool) throws {
+    let match = try #require(parse(text))
+    #expect(match.isLunar == isLunar)
+    #expect(match.isAlternativeLunar == isAlternativeLunar)
+}

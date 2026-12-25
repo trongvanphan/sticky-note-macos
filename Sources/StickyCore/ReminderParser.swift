@@ -7,6 +7,8 @@ public struct ReminderMatch: Equatable, Sendable {
     /// The phrase named a day and time that have passed; `alternative` is then the next possible time.
     public var isPast: Bool
     public var isLunar: Bool
+    /// "Mùng 5" can be the fifth of either calendar.
+    public var isAlternativeLunar = false
     /// UTF-16 range of the words that were understood.
     public var range: NSRange
 
@@ -1240,7 +1242,17 @@ private struct Resolver {
             match = soon(phrase, minutes, other, range)
         }
         match?.isLunar = phrase.day?.isLunar ?? false
+        guard var match else { return nil }
+        match.isAlternativeLunar = isAlternativeLunar(match, phrase)
         return match
+    }
+
+    private func isAlternativeLunar(_ match: ReminderMatch, _ phrase: Phrase) -> Bool {
+        guard let alternative = match.alternative else { return false }
+        if clock.day(of: alternative) == clock.day(of: match.reminder.due) || match.isPast { return match.isLunar }
+        if let other = phrase.otherDay { return other.isLunar }
+        // The other New Year's Eve is 31 December.
+        return match.isLunar && phrase.day != .lunarNewYearsEve
     }
 
     private func moment(_ day: Int, _ minutes: Int) -> Date? { clock.date(day: day, time: minutes * 60) }
