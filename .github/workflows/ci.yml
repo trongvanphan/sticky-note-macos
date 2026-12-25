@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    # A fixed version, so that a new system or Xcode arrives with a commit and not by surprise.
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: scripts/test.sh
+      - run: scripts/build-app.sh
+      # ditto keeps what a plain upload of the folder would lose: the executable bit and the signature.
+      - run: ditto -c -k --keepParent "dist/Sticky Note.app" dist/Sticky-Note.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/Sticky-Note.zip
+          archive: false # it is a zip already
+          if-no-files-found: error
+      # The budgets are not measured here: shared runners are too noisy. Run scripts/measure.sh on a Mac.
