@@ -5,17 +5,20 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 | Milestone | Status | Notes |
 |---|---|---|
 | M0 Goal, specifications, decisions, agent setup | Done | |
-| M1 `StickyCore` | In progress | |
-| M2 Note windows | In progress | |
-| M3 Around the notes | In progress | |
-| M4 Bundle, icon, CI, measurements | In progress | Bundle, icon and scripts exist. Open: budgets on the real app, a first CI run, the installation |
+| M1 `StickyCore` | Done | |
+| M2 Note windows | Done | |
+| M3 Around the notes | Done | |
+| M4 Bundle, icon, CI, measurements | Done | Budgets measured on the real bundle; see the report in `docs/` |
+| M5 Version 1.1 (F-20 to F-27) | Done | Reminders, lunar dates, earlier versions, printing, Services |
 
 ## Known gaps
 
-- Reminders (F-21): nobody has yet seen a system notification, its click, the permission question or the System Settings
-  link in the installed app. The steps in `Tests/UI/main.swift` for reminders are compiled, not run.
-- `scripts/measure.sh` was tested with a stand-in app only. The first run on the real app has to confirm that it prints
-  `launch_ms` and `new_note_ms`.
-- `scripts/install.sh` was rehearsed in a temporary folder, not in `/Applications`.
-- The bundle has the architecture of the Mac that builds it (`arm64` in CI). An Intel Mac has to build its own.
-- The app is signed ad hoc and not notarized (ADR 0005): a downloaded copy is stopped by Gatekeeper.
+- **Not notarized** (ADR 0005). A downloaded copy is stopped by Gatekeeper until the user allows it. Needs a paid Apple
+  developer account, and should be solved before the app is offered to many people.
+- Nobody has seen a system notification of a reminder, its click, the permission question or the System Settings link in
+  the installed app. The note that comes forward while the app runs was seen.
+- Nobody has typed with OpenKey or EVKey for real. The UI test sends what they send. Telex of macOS was not enabled on the
+  test Mac; VNI was tested with real keys.
+- The Intel half of the universal copy is built, but has not been run on an Intel Mac.
+- Not tried by hand: VoiceOver, unplugging a second display, log out and log in, "New Sticky Note" in the Services menu of
+  another app.

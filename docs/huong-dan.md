@@ -85,6 +85,7 @@ Trong Stickies, chọn Tệp, Xuất tất cả vào thư mục. Rồi trong Sti
 |---|---|
 | Phím tắt không chạy | Có thể ứng dụng khác đang dùng phím đó. Đổi trong Cài đặt |
 | "Trong mờ" không thấy khác gì | macOS đang bật Giảm độ trong suốt, trong Cài đặt hệ thống, Trợ năng, Màn hình |
+| Lần đầu in, macOS hỏi về "mạng nội bộ" | Đó là cửa sổ In của macOS đi tìm máy in. Cho phép nếu bạn dùng máy in qua mạng; không thì từ chối, mọi thứ khác vẫn chạy |
 | Không có thông báo nhắc việc | Cài đặt hệ thống, Thông báo, Sticky Note, cho phép |
 
 Báo lỗi hoặc góp ý: <https://github.com/trongvanphan/sticky-note-macos/issues>. Đừng dán ghi chú riêng tư vào đó.

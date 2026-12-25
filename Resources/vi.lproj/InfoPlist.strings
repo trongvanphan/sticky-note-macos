@@ -1,0 +1,2 @@
+/* Texts of Info.plist. */
+NSLocalNetworkUsageDescription = "Chỉ dùng khi in: cửa sổ In của macOS tìm máy in ở gần. Bản thân Sticky Note không gửi gì qua mạng, và mọi việc khác vẫn chạy nếu bạn không cho phép.";

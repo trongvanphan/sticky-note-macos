@@ -472,6 +472,64 @@ if searches {
     key(kVK_ANSI_S, hyper)
 }
 
+// F-13, F-17: the menu in the menu bar, and Settings.
+func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+    var value: CFTypeRef?
+    AXUIElementCopyAttributeValue(element, name as CFString, &value)
+    return value
+}
+func children(_ element: AXUIElement) -> [AXUIElement] { attribute(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] }
+func centre(_ element: AXUIElement) -> CGPoint {
+    var origin = CGPoint.zero, size = CGSize.zero
+    if let value = attribute(element, kAXPositionAttribute) { AXValueGetValue(value as! AXValue, .cgPoint, &origin) }
+    if let value = attribute(element, kAXSizeAttribute) { AXValueGetValue(value as! AXValue, .cgSize, &size) }
+    return CGPoint(x: origin.x + size.width / 2, y: origin.y + size.height / 2)
+}
+func front() -> pid_t? { NSWorkspace.shared.frontmostApplication?.processIdentifier }
+activateOtherApp()
+let tested = AXUIElementCreateApplication(child.processIdentifier)
+if let bar = attribute(tested, kAXExtrasMenuBarAttribute), let status = children(bar as! AXUIElement).first {
+    click(centre(status)); spin(0.4)
+    let items = children(status).first.map(children) ?? []
+    let titles = items.compactMap { attribute($0, kAXTitleAttribute) as? String }
+    check("the menu bar offers the commands", ["New Note", "Peek", "Library", "Settings…", "More", "Quit Sticky Note"].allSatisfy(titles.contains), "\(titles)")
+    picture("11-menu")
+    if let settings = items.first(where: { attribute($0, kAXTitleAttribute) as? String == "Settings…" }) {
+        click(centre(settings))
+        let opened = wait { front() == child.processIdentifier && windows().contains { $0.layer == 0 && $0.frame.width > 300 } }
+        check("Settings opens in front", opened, "\(windows())")
+        spin(0.4); picture("12-settings")
+        if opened {
+            key(kVK_ANSI_W, .maskCommand)
+            check("Command-W closes Settings", wait { !windows().contains { $0.layer == 0 } }, "\(windows())")
+            check("the other app is in front after Settings", wait { front() == getpid() })
+        }
+    } else { key(kVK_Escape) }
+} else {
+    check("the app is in the menu bar", false)
+}
+
+// F-26: the print window comes and goes, and the user's app has the keyboard again. Only when asked for: the print window
+// of macOS looks for printers, and the first time macOS asks the owner whether this app may look at the local network.
+// That answer is theirs, so nothing here presses a key while the question may be in front.
+if ProcessInfo.processInfo.environment["UI_TEST_PRINT"] == "1" {
+    activateOtherApp()
+    key(kVK_ANSI_N, hyper)
+    _ = wait { focusedElementIsInNote() }
+    type("in thử")
+    let shown = Set(windows().map(\.number))
+    key(kVK_ANSI_P, .maskCommand)
+    let isNew = { (window: Window) in !shown.contains(window.number) && window.frame.width > 300 }
+    check("Command-P shows the print window", wait(8) { windows().contains(where: isNew) }, "\(windows())")
+    spin(1.5); picture("13-print")
+    if let panel = windows().first(where: isNew)?.frame {
+        click(CGPoint(x: panel.maxX - 138, y: panel.maxY - 33)) // Cancel
+        check("Cancel closes the print window", wait(5) { !windows().contains(where: isNew) }, "\(windows())")
+        check("the other app is in front after printing", wait { front() == getpid() },
+              "\(String(describing: NSWorkspace.shared.frontmostApplication?.localizedName))")
+    }
+}
+
 // F-21: a line that asks, Command-Shift-R, Return.
 activateOtherApp()
 key(kVK_ANSI_N, hyper)

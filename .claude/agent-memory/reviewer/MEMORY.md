@@ -6,3 +6,5 @@ One line per lesson, details in a file beside this one. A lesson is a lead: chec
 - [Lowering a window's level](lowering-a-level.md): it lands in front of its new peers; check the Normal layer too
 - [Rules that are right alone](rules-that-meet.md): read the rules for closing, deleting and versions together
 - [Promises kept in memory](kept-in-memory.md): follow each one through quit
+- [Guards on removal](removal-needs-the-same-guard.md): each check before an overwrite is also needed before a delete
+- [Merged branches](merged-branches-miss-new-rules.md): after a merge, look for callers a new rule applies to

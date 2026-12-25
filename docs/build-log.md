@@ -5,6 +5,14 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **Closing a note that is due answers it, like Done.** Before, it came back at every launch. Who closes it has seen it.
+- **A note with a reminder is never "empty".** Closing it without text used to remove the reminder without a word.
+- **Unit tests never call `becomeKey`, `makeKey` or `activate`.** AppKit reports them to the window server, and the person at
+  the Mac lost the words they were typing. Windows get `keyboardCame()` and `keyboardLeft()` instead (`KeyboardUser`).
+- **The print step of the UI test runs only with `UI_TEST_PRINT=1`.** The print window looks for printers, so macOS asks
+  about the local network once. The owner answers that, not a test. `Info.plist` says in both languages why it asks.
+- **A copy for other people is universal** (`build-app.sh --universal`); one for the own Mac is not, which is faster to build.
+
 - **A due reminder is announced once.** The system's notification is scheduled 5 seconds after the time. When the app
   runs, it brings the note forward on time and takes the notification back, so that only the note speaks. When it does
   not run, the notification comes. The note plays a sound only if the user allowed our notifications with sound. That
