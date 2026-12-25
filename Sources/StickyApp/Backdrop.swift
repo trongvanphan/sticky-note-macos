@@ -65,6 +65,16 @@ extension Paper.Tone {
     }
 }
 
+/// Decodes one picture after the other, off the main thread: a decoder needs far more memory than the picture it makes, and
+/// the heap keeps what several of them needed at once (N-02).
+private actor Decoder {
+    static let shared = Decoder()
+    func load(_ url: URL, filling size: CGSize, scale: CGFloat) -> BackdropImage? {
+        guard !Task.isCancelled else { return nil }
+        return autoreleasepool { BackdropImage.load(url, filling: size, scale: scale) }
+    }
+}
+
 /// Lies below the paper of a note, which is then the veil. Fills the note, cutting off what does not fit.
 final class BackdropView: NSView {
     /// The picture is there, or is gone.
@@ -107,7 +117,7 @@ final class BackdropView: NSView {
         // Decoding twenty photos on the main thread would be felt at launch (N-01).
         let scale = window?.backingScaleFactor ?? 2
         loading = Task { [weak self] in
-            let picture = await Task.detached(priority: .userInitiated) { BackdropImage.load(url, filling: size, scale: scale) }.value
+            let picture = await Decoder.shared.load(url, filling: size, scale: scale)
             guard !Task.isCancelled else { return }
             self?.picture = picture
         }
