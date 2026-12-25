@@ -367,6 +367,51 @@ key(kVK_ANSI_L, hyper)
 check("the shortcut opens the Library", wait { windows().contains { $0.frame.width > 400 } }, "\(windows())")
 spin(0.6); picture("6-library")
 
+// F-21: a line that asks, Command-Shift-R, Return.
+activateOtherApp()
+key(kVK_ANSI_N, hyper)
+_ = wait { focusedElementIsInNote() }
+type("nhắc tôi 9h tối mai uống thuốc")
+spin(0.3); picture("8-reminder-chip")
+key(kVK_ANSI_R, [.maskCommand, .maskShift]); spin(0.5)
+picture("9-reminder-form")
+check("the front app stays while the form has the keyboard", NSWorkspace.shared.frontmostApplication?.processIdentifier == getpid())
+key(kVK_Return)
+let calendar = Calendar(identifier: .gregorian)
+let tomorrowAtNine = calendar.date(bySettingHour: 21, minute: 0, second: 0, of: calendar.date(byAdding: .day, value: 1, to: Date())!)!
+func due(_ text: String) -> String? { (state(text)?["reminder"] as? [String: Any])?["due"] as? String }
+check("the reminder is stored for tomorrow at 21:00", wait { due("uống thuốc") == tomorrowAtNine.formatted(.iso8601) },
+      "\(String(describing: state("uống thuốc")))")
+check("the note has the keyboard again", wait { focusedElementIsInNote() })
+
 quit()
 check("it quits when asked", !child.isRunning)
+
+// F-21: a reminder that is due shortly after launch, in a note under the other window.
+let reminded = UUID().uuidString, place = CGRect(x: cover.frame.midX - 130, y: cover.frame.midY - 120, width: 260, height: 240)
+let folder = home.appendingPathComponent("notes")
+let fields: [String: Any] = [
+    "version": 1, "id": reminded, "layer": "desktop", "isOpen": true, "paper": "pink",
+    "frame": ["x": place.minX, "y": place.minY, "width": place.width, "height": place.height],
+    "reminder": ["due": Date().addingTimeInterval(10).formatted(.iso8601)]]
+try! "Tưới cây".write(to: folder.appendingPathComponent(reminded + ".md"), atomically: true, encoding: .utf8)
+try! JSONSerialization.data(withJSONObject: fields).write(to: folder.appendingPathComponent(reminded + ".json"))
+activateOtherApp()
+launch()
+func remindedWindow() -> Window? {
+    windows().first { abs($0.frame.minX - place.minX) < 2 && abs($0.frame.minY - (screen.frame.height - place.maxY)) < 2 }
+}
+check("before its time the note is on the desktop layer", wait(6) { remindedWindow()?.layer == desktopLayer }, "\(windows())")
+check("when it is due the note comes forward", wait(15) { remindedWindow()?.layer == floatingLayer }, "\(windows())")
+check("the other app keeps the keyboard", cover.isKeyWindow && NSWorkspace.shared.frontmostApplication?.processIdentifier == getpid())
+spin(0.4); picture("10-reminder-due")
+if let target = remindedWindow()?.frame {
+    // "Done" is the button in the bottom right corner.
+    click(CGPoint(x: target.maxX - 35, y: target.maxY - 25))
+}
+check("Done clears the reminder in the file", wait { state("Tưới cây").map { $0["reminder"] == nil } ?? false }, "\(String(describing: state("Tưới cây")))")
+check("the note goes back to the desktop", wait { remindedWindow()?.layer == desktopLayer }, "\(windows())")
+check("the other app still has the keyboard", cover.isKeyWindow)
+
+quit()
 finish()
