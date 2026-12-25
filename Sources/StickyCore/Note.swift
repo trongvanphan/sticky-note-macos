@@ -1,0 +1,47 @@
+import CoreGraphics
+import Foundation
+
+/// How high a note rests when nobody is writing in it (ADR 0003).
+public enum Layer: String, Codable, CaseIterable, Sendable {
+    case desktop, normal, floating
+}
+
+/// The state of a note: everything except its text. Stored as `<id>.json` (context/04-data/note-format.md).
+public struct Note: Identifiable, Equatable, Sendable {
+    public static let defaultSize = CGSize(width: 260, height: 240)
+    public static let defaultFontSize: CGFloat = 14
+    public static let fontSizes: ClosedRange<CGFloat> = 11...28
+
+    public let id: UUID
+    public var created: Date
+    public var modified: Date
+    public var paper: Paper
+    public var layer: Layer
+    /// The home frame: where the user put the note, expanded, in AppKit screen coordinates.
+    public var frame: CGRect
+    public var isOpen: Bool
+    public var isCollapsed: Bool
+    public var isTranslucent: Bool
+    public var fontSize: CGFloat
+    /// When the note was moved to Recently Deleted.
+    public var deleted: Date?
+
+    public init(
+        id: UUID = UUID(), created: Date = Date(), modified: Date? = nil, paper: Paper = .yellow,
+        layer: Layer = .desktop, frame: CGRect = CGRect(origin: .zero, size: Note.defaultSize),
+        isOpen: Bool = true, isCollapsed: Bool = false, isTranslucent: Bool = false,
+        fontSize: CGFloat = Note.defaultFontSize, deleted: Date? = nil
+    ) {
+        self.id = id
+        self.created = created
+        self.modified = modified ?? created
+        self.paper = paper
+        self.layer = layer
+        self.frame = frame
+        self.isOpen = isOpen
+        self.isCollapsed = isCollapsed
+        self.isTranslucent = isTranslucent
+        self.fontSize = fontSize
+        self.deleted = deleted
+    }
+}

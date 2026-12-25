@@ -1,0 +1,49 @@
+import AppKit
+import StickyCore
+
+/// A string a person sees. English is the key; other languages are in `Resources/<language>.lproj`.
+func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+
+/// The numbers of context/03-design/design-system.md.
+enum Metrics {
+    static let headerHeight: CGFloat = 28
+    static let textInset = NSSize(width: 14, height: 12)
+    static let cornerRadius: CGFloat = 12
+    static let listIndent: CGFloat = 20
+    static let minimumSize = NSSize(width: 160, height: 90)
+    static let animation: TimeInterval = 0.15
+}
+
+extension NSColor {
+    convenience init(_ rgb: RGB, alpha: CGFloat = 1) {
+        self.init(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: alpha)
+    }
+}
+
+extension NSAppearance {
+    var isDark: Bool { bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
+}
+
+/// Actions the main menu sends to the focused note through the responder chain (target nil).
+/// The note window or its text view implements them, with `validateMenuItem` for titles and ticks.
+@MainActor @objc protocol NoteActions {
+    func toggleBold(_ sender: Any?)
+    func toggleItalic(_ sender: Any?)
+    func toggleUnderline(_ sender: Any?)
+    func toggleStrikethrough(_ sender: Any?)
+    func toggleHighlight(_ sender: Any?)
+    func toggleBullets(_ sender: Any?)
+    func toggleChecklist(_ sender: Any?)
+    func toggleDone(_ sender: Any?)
+    func makeTextBigger(_ sender: Any?)
+    func makeTextSmaller(_ sender: Any?)
+    func resetTextSize(_ sender: Any?)
+    /// `tag` is the index in `Paper.allCases`.
+    func choosePaper(_ sender: NSMenuItem)
+    /// `tag` is the index in `Layer.allCases`.
+    func chooseLayer(_ sender: NSMenuItem)
+    func toggleTranslucent(_ sender: Any?)
+    func toggleCollapsed(_ sender: Any?)
+    func closeNote(_ sender: Any?)
+    func deleteNote(_ sender: Any?)
+}

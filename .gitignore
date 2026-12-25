@@ -10,3 +10,4 @@
 .env.*
 .claude/settings.local.json
 docs/factory/*/evidence-*
+.claude/worktrees/
