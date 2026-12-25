@@ -271,7 +271,7 @@ public final class NoteStore {
         var used = keptImages
         var texts = ""
         for entry in entries.values {
-            if let picture = entry.note.picture { used.insert(picture) }
+            if let picture = entry.note.picture { texts += picture.lowercased() + "\n" }
             let text: String
             switch entry.body {
             case .unread(let markdown): text = markdown

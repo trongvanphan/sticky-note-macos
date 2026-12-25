@@ -33,4 +33,4 @@ The picture lies below the paper, and the paper over it becomes a veil whose str
 - Version 1.1.0 does not know `picture`. If it opens the folder afterwards, it moves the pictures to the Trash at launch and
   drops the field at the next change of a note.
 - A state file that is damaged or cannot be opened may have named a picture, so then no image is cleaned up at that launch.
-- Pictures cost memory: about 1 MB for a note of the usual size. `scripts/measure.sh` has five of them among its 20 notes.
+- Pictures cost memory: about 1.6 MB for a note of the usual size, so N-02 holds for about ten of them. `scripts/measure.sh` has five of them among its 20 notes.

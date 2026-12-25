@@ -24,5 +24,6 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - Not tried by hand: VoiceOver, unplugging a second display, log out and log in, "New Sticky Note" in the Services menu of
   another app.
 - Nobody has used the file panel of "Choose Picture…", the edges of a locked note or the Library's sort menu by hand.
+- More than about ten open notes with a picture go over the memory budget (N-02).
 - Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday), "9 tonight" (20:00), "thứ 2 và
   thứ 4 hàng tuần" (Mondays only). The date is always shown before a reminder is set.

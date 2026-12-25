@@ -176,7 +176,8 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
 
     /// The user moved or resized the note: this is its home now.
     private func saveFrame() {
-        guard let note, !note.isLocked, let controller else { return }
+        guard let note, let controller else { return }
+        if note.isLocked { return place() }
         var home = frame
         if note.isCollapsed {
             home.size.height = note.frame.height

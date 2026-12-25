@@ -762,7 +762,8 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
             let store = try home.open()
             (old, new, deleted) = (try store.addImage(png), try store.addImage(png), try store.addImage(png))
             let id = store.create(Note(picture: old), body: RichText("a")).id
-            store.create(Note(picture: deleted, deleted: Date()), body: RichText("b"))
+            // As somebody may have written it by hand: the disk does not care about case.
+            store.create(Note(picture: deleted.lowercased(), deleted: Date()), body: RichText("b"))
             store.update(id) { $0.picture = new }
             store.flush()
         }

@@ -1,6 +1,7 @@
 # Non-functional requirements
 
-Budgets are for a release build on Apple silicon with 20 open notes. `scripts/measure.sh` measures the first five.
+Budgets are for a release build on Apple silicon with 20 open notes, five of them with a
+picture. `scripts/measure.sh` measures the first five.
 
 | Id | Requirement | Budget |
 |---|---|---|
