@@ -87,6 +87,25 @@ import Testing
         }
     }
 
+    @Test func aStyleOverTheFinalLineBreakIsNotLost() throws {
+        try importer { importer, _, _ in
+            let text = NSAttributedString(string: "đậm\n\n", attributes: [
+                .font: NSFont.boldSystemFont(ofSize: 18), .link: URL(string: "https://example.com/a")!,
+            ])
+            #expect(importer.richText(text) == RichText("đậm", spans: [
+                .init(range: NSRange(location: 0, length: 3), style: .bold, link: "https://example.com/a"),
+            ]))
+        }
+    }
+
+    @Test func zeroCharactersAreLeftOut() throws {
+        try importer { importer, store, folder in
+            for name in ["a.txt", "b.md"] { try Data("m\0ột **hai\0**".utf8).write(to: folder.appendingPathComponent(name)) }
+            let result = importer.importFiles([folder])
+            #expect(result.imported.map { store.body(of: $0).string } == ["một **hai**", "một hai"])
+        }
+    }
+
     @Test func markersInTheTextAreNotDoubled() throws {
         try importer { importer, _, _ in
             @MainActor func expect(_ text: NSAttributedString, _ expected: String) {

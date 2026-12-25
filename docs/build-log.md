@@ -18,9 +18,27 @@ an ADR instead.
   its notifications with the owner's.
 - **Words for dates are formats in the strings files.** Only words that exist in Vietnamese alone (rằm, mùng, Giêng, Chạp)
   and English ordinals are in `ReminderText`.
+- **Activation goes back with `yieldActivation` and `activate(from:)`, not with `NSApp.hide`.** Hiding would leave the notes
+  in a hidden app, and what macOS does with their windows then is not documented.
+- **"Show Spelling and Grammar" is gone.** Its panel hides while another app is active, which is nearly always. Suggestions
+  are in the context menu, and "Check Document Now" goes to the next mistake.
+- **The context menu keeps Transformations.** Making words upper case is something the user asks for, unlike a
+  substitution while typing (F-20).
 
 ## 2026-12-25
 
+- **An emptied note is kept if it has earlier versions**, even if they are only the first letters of a new note that was
+  given up. An "Empty Note" too many in Recently Deleted is better than a lost text. For the same reason a text that goes
+  completely is always copied, also a short one (ADR 0007).
+- **The Backspace rule for input methods uses the times of the events, not who sent them.** Key remappers and remote control
+  send Backspaces for a person too. Events without a time never trigger the rule.
+- **Baselines are rounded up.** Rounded to the nearest point, `Ẫ` stood up to 0.7 pt out of its line at some sizes between 15
+  and 25 pt. The default size does not change.
+- **"Paste as Plain Text" no longer turns `- [ ]` or the bullets of other apps into lists.** Characters only means that. The
+  ordinary Paste still does it.
+- **A service is found by the bundle id**, not by `NSPortName` (seen in the names a test app registered), so the name in
+  Info.plist follows the documentation and nothing depends on it.
+- **PDF export runs the print operation** instead of drawing pages itself, so that both have the same page breaks.
 - **The factory works without pull requests.** An item is a branch; CI runs on every pushed branch, and `main` is
   fast-forwarded to it when CI is green. With one developer a pull request adds a step and no reader.
 - **The factory does not install the app.** It would replace the copy the owner is writing in.

@@ -22,7 +22,25 @@ struct NoteStyler {
     }
     private var cache = Cache()
 
+    private var textWidth = CGFloat.greatestFiniteMagnitude
+
     init(look: NoteLook) { self.look = look }
+
+    /// Whether this changes how styled text has to look: only with items so deep that their indent is limited.
+    @discardableResult
+    mutating func setTextWidth(_ width: CGFloat) -> Bool {
+        guard width != textWidth else { return false }
+        let before = limit
+        textWidth = width
+        guard cache.paragraphs.keys.contains(where: { min(indent($0), before) != min(indent($0), limit) }) else { return false }
+        cache = Cache()
+        return true
+    }
+
+    /// Wrapped lines keep at least half of the width, or a deep item in a narrow note has one letter per line.
+    /// A view that is not laid out yet has no width; no note is narrower than the smallest one.
+    private var limit: CGFloat { (max(textWidth, Metrics.minimumSize.width - 2 * Metrics.textInset.width) / 2).rounded(.down) }
+    private func indent(_ kind: ParagraphKind) -> CGFloat { look.listIndent * CGFloat(kind.level + (kind.isItem ? 1 : 0)) }
 
     private struct Cache {
         var attributes: [InlineStyle: [NSAttributedString.Key: Any]] = [:]
@@ -130,7 +148,7 @@ struct NoteStyler {
         let style = NSMutableParagraphStyle()
         style.tabStops = []
         style.defaultTabInterval = look.listIndent
-        style.headIndent = look.listIndent * CGFloat(kind.level + (kind.isItem ? 1 : 0))
+        style.headIndent = min(indent(kind), limit)
         style.minimumLineHeight = look.lineHeight
         // One height for every line, also with emoji or marks from another font. Images need theirs.
         if !kind.hasImage { style.maximumLineHeight = look.lineHeight }

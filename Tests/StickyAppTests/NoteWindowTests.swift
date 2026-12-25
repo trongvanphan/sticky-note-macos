@@ -44,7 +44,50 @@ import Testing
         #expect(!window.isReleasedWhenClosed)
     }
 
+    @Test func aNormalNoteStaysOnItsLevelWhileItIsEdited() throws {
+        let window = try desk.note(layer: .normal)
+        desk.click(window)
+        #expect(window.isFocused && window.level == .normal, "lowering it afterwards would put it in front of the other app")
+    }
+
+    @Test func onlyThePrimaryClickAsksForTheKeyboard() throws {
+        func click(_ type: NSEvent.EventType, _ flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+            try #require(NSEvent.mouseEvent(with: type, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
+                                            context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        }
+        #expect(NoteWindow.asksForKeyboard(try click(.leftMouseDown)))
+        #expect(!NoteWindow.asksForKeyboard(try click(.rightMouseDown)))
+        #expect(!NoteWindow.asksForKeyboard(try click(.otherMouseDown)))
+        #expect(!NoteWindow.asksForKeyboard(try click(.leftMouseDown, .control)), "this is a right click")
+    }
+
+    @Test func voiceOverGivesTheTextTheKeyboard() throws {
+        let one = try desk.note("một"), two = try desk.note("hai")
+        one.textView.setAccessibilityFocused(true)
+        #expect(one.isFocused && one.firstResponder === one.textView)
+        #expect(two.textView.accessibilityPerformPress())
+        #expect(two.isFocused && !one.isFocused)
+    }
+
+    @Test func aRestingNoteActsOnTheFirstClickAndSaysWhatItsButtonsDo() throws {
+        let window = try desk.note("☐ a")
+        let header = window.noteView.header
+        for view in [header, header.closeButton, header.moreButton, window.textView] as [NSView] {
+            #expect(view.acceptsFirstMouse(for: nil))
+        }
+        #expect(window.allowsToolTipsWhenApplicationIsInactive)
+    }
+
     // MARK: Moving (F-03, F-04)
+
+    @Test func aNoteDraggedOffTheScreenComesBackToTheSamePlace() throws {
+        let window = try desk.note(at: CGRect(x: 0, y: 300, width: 260, height: 240))
+        window.beginMove(at: CGPoint(x: 100, y: 530))
+        window.move(to: CGPoint(x: -140, y: 530), snaps: false)
+        #expect(window.frame.minX == -240)
+        window.endMove()
+        #expect(window.frame == CGRect(x: 0, y: 300, width: 260, height: 240))
+    }
 
     @Test func draggingSnapsUnlessCommandIsHeld() throws {
         let window = try desk.note(at: CGRect(x: 300, y: 300, width: 260, height: 240))

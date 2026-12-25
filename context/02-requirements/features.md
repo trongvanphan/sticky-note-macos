@@ -6,13 +6,13 @@ Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen
 | Id | Feature | Acceptance | Check |
 |---|---|---|---|
 | F-01 | New note | From the global shortcut, the menu bar, Command-N. The note opens under or near the pointer's screen centre, never exactly over another note, with the cursor in it. The front app stays front. | T A |
-| F-02 | Layers | Desktop, normal, floating, per note. A focused note is lifted and goes back when focus leaves (ADR 0003). | T A |
+| F-02 | Layers | Desktop, normal, floating, per note. A focused note can be seen, and goes back when focus leaves (ADR 0003). | T A |
 | F-03 | Move, snap, resize | Drag by the header. Edges snap to other notes and the screen within 8 pt; holding Command turns that off. Smallest size 160 x 90. | T A |
 | F-04 | Displays | A note whose display is gone moves onto one that exists. When the display returns, so does the note. | T |
 | F-05 | Collapse | Double-click the header, or Command-Shift-M. Only the header stays, with the title. | T A |
 | F-06 | Paper | Eight papers, each with a light and a dark version that follow the system. Ink contrast is at least 7:1. | T A |
 | F-07 | Translucent | Per note. The paper becomes see-through, the text does not. | A |
-| F-08 | Close, delete | Closing keeps the note in the Library. Closing an empty note removes it. Delete moves it to Recently Deleted; after 30 days it is removed. | T |
+| F-08 | Close, delete | Closing keeps the note in the Library. Closing an empty note removes it, unless it has earlier versions (F-23): then it goes to Recently Deleted. Delete moves it to Recently Deleted; after 30 days it is removed. | T |
 
 ## Writing
 | Id | Feature | Acceptance | Check |
@@ -25,7 +25,7 @@ Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen
 ## Around the notes
 | Id | Feature | Acceptance | Check |
 |---|---|---|---|
-| F-13 | Menu bar | New note, Peek, Hide or Show all, Tidy Up, Stack, Library, Settings, Quit. Open notes listed by title. | A |
+| F-13 | Menu bar | New note, Peek, Hide or Show all, Tidy Up, Stack, Library, Settings, Quit; Import, Export and About under More. Open notes listed by title. | A |
 | F-14 | Global shortcuts | Control-Option-N new note, Control-Option-S Peek, Control-Option-L Library. Each can be changed or cleared. No accessibility permission needed. | T A |
 | F-15 | Library | All notes as cards, newest edit first. Search ignores case and accents. Recently Deleted with restore. | T A |
 | F-16 | Arrange | Tidy Up places open notes in columns without overlap on the screen each is on. Stack makes one pile per screen. | T |
@@ -44,8 +44,8 @@ Chosen from `../00-product/research-2026-12.md` for the people the app is offere
 | F-22 | Lunar dates | `rằm`, `mùng 1`, `mùng 5 Tết`, `10/3 âm lịch`, and yearly days such as a giỗ, with leap months and 29-day months. A lunar day 30 falls on day 29 in a short month; a leap month counts for a yearly date only when the month itself is missing. | T |
 | F-23 | Earlier versions | ADR 0007 | T A |
 | F-24 | Paste plain | Command-Shift-Option-V pastes characters only | T |
-| F-25 | From other apps | Select text anywhere, Services, "New Sticky Note" | A |
-| F-26 | Print, PDF | Command-P prints the note on white with dark ink; the print window can save a PDF | T A |
+| F-25 | From other apps | Select text anywhere, Services, "New Sticky Note". The note is seen, the keyboard stays with the other app | T A |
+| F-26 | Print, PDF | Command-P prints the note on white with dark ink, "Export as PDF…" saves the same pages. No line or image is cut by the end of a page | T A |
 | F-27 | Gather | "Bring Notes to This Screen" moves every open note onto the screen with the pointer, tidied | T |
 
 Considered and left for later: a note that shows only with a chosen app, links between notes, calculations, Shortcuts

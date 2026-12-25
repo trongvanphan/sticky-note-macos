@@ -52,6 +52,7 @@ final class NoteReminders: NSObject {
     var isCalling = false
     /// Due, and on the screen though the notes are hidden.
     var isSummoned = false
+    /// It takes the keyboard from the note, which must not sink under other windows for that.
     private(set) var panel: ReminderPanel?
     private var offer: Offer?
     /// Phrases that were set or dismissed, and on which day: tomorrow, "9h mai" is another time.
@@ -69,9 +70,6 @@ final class NoteReminders: NSObject {
 
     private var center: ReminderCenter? { window.reminderCenter }
     private var system: ReminderSystem { center?.system ?? ReminderSystem() }
-    /// The form takes the keyboard from the note, which must not sink under other windows for it.
-    var isLifted: Bool { isCalling || panel != nil }
-
     /// Draws what the store and the clock say.
     func refresh() {
         guard let note = window.note else { return }
@@ -231,8 +229,7 @@ final class NoteReminders: NSObject {
         window.desktop?.hide(panel)
         panel.close()
         if returnsFocus, window.isShown {
-            window.wantsKeyboard = true
-            window.desktop?.focus(window)
+            window.controller?.focus(window)
         }
         window.updateLevel()
     }

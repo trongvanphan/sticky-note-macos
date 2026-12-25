@@ -10,4 +10,7 @@ import Testing
             #expect(tone.ink.contrast(with: tone.highlight) >= 4.5, "\(paper) dark: \(dark)")
         }
     }
+    #expect(Paper.printed.ink.contrast(with: Paper.printed.background) >= 7)
+    #expect(Paper.printed.secondaryInk.contrast(with: Paper.printed.background) >= 4.5)
+    #expect(Paper.printed.ink.contrast(with: Paper.printed.highlight) >= 4.5)
 }

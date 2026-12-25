@@ -14,9 +14,13 @@ final class NotesController {
     private(set) var isHidden = false
     /// Peek took the keyboard from another app, so it gives it back.
     private var peekTookFocus = false
+    /// Notes of the normal layer that other windows were in front of when Peek began, with those windows. Nearest first.
+    private var covered: [(id: UUID, by: [Int])] = []
     private var windows: [UUID: NoteWindow] = [:]
     private var animatesPlacing = false
     var reminders: ReminderCenter?
+    /// The same for a note of the normal layer that a reminder brought forward.
+    private var coveredBeforeCall: [UUID: [Int]] = [:]
 
     init(store: NoteStore, preferences: Preferences, desktop: Desktop = Desktop()) {
         self.store = store
@@ -53,6 +57,14 @@ final class NotesController {
         return note.id
     }
 
+    /// A new note from another app: to be seen now, above the window the user is in, which keeps the keyboard.
+    func present(_ body: RichText) {
+        guard let window = windows[newNote(body: body, takesFocus: false)] else { return }
+        window.isPresented = true
+        window.updateLevel()
+        desktop.show(window)
+    }
+
     /// Opens (or restores) the note, brings it forward and gives it the keyboard.
     func show(_ id: UUID) {
         guard let note = store[id] else { return }
@@ -62,6 +74,7 @@ final class NotesController {
             $0.isCollapsed = false
         }
         isHidden = false
+        covered.removeAll { $0.id == id }
         updateWindows()
         windows[id].map(focus)
     }
@@ -70,6 +83,8 @@ final class NotesController {
 
     private func beginPeek() {
         guard !windows.isEmpty else { return }
+        // One that a reminder lifted is not on the normal level now, but was covered before.
+        covered = coveredNotes() + coveredBeforeCall.map { ($0.key, $0.value) }
         isPeeking = true
         peekTookFocus = !windows.values.contains(where: \.isFocused)
         updateWindows()
@@ -81,19 +96,53 @@ final class NotesController {
     func endPeek() {
         guard isPeeking else { return }
         isPeeking = false
+        windows.values.forEach { $0.isPresented = false }
         if peekTookFocus, let focused = windows.values.first(where: \.isFocused) {
             // A panel gives up the keyboard only by leaving the screen for a moment.
             hide(focused)
         }
         peekTookFocus = false
         updateWindows()
+        // A note that is due stays in front, and goes back when it has its answer.
+        for note in covered where windows[note.id]?.reminders.isCalling == true { coveredBeforeCall[note.id] = note.by }
+        coverAgain(covered.filter { windows[$0.id]?.reminders.isCalling != true })
+        covered = []
+    }
+
+    /// A window that comes down to the normal level lands in front of the windows there, so Peek has to remember more than
+    /// the level (ADR 0003).
+    // shortcut: a note in another space is not in the list and comes back in front of its neighbours there. Peek does not
+    // show it either; look again if Peek ever reaches other spaces.
+    private func coveredNotes() -> [(id: UUID, by: [Int])] {
+        let order = desktop.normalWindows()
+        return windows.compactMap { id, window -> (id: UUID, by: [Int])? in
+            guard window.isShown, window.note?.layer == .normal,
+                  let place = order.firstIndex(of: desktop.number(window)), place > 0 else { return nil }
+            return (id, order[..<place].reversed())
+        }.sorted { $0.by.count < $1.by.count }
+    }
+
+    /// Front note first, because it may be the window that covers the next one.
+    private func coverAgain(_ covered: [(id: UUID, by: [Int])]) {
+        guard !covered.isEmpty else { return }
+        let normal = windows.values.filter { $0.isShown && $0.note?.layer == .normal }
+        let present = Set(desktop.normalWindows() + normal.map(desktop.number))
+        for (id, by) in covered {
+            // A window that went away meanwhile was behind the next one in the list.
+            guard let window = windows[id], normal.contains(window), !window.isFocused,
+                  let front = by.first(where: present.contains) else { continue }
+            desktop.putBehind(window, front)
+        }
     }
 
     func hideAll() {
         isPeeking = false
         peekTookFocus = false
         isHidden = true
-        windows.values.forEach { $0.reminders.isSummoned = false }
+        windows.values.forEach {
+            $0.isPresented = false
+            $0.reminders.isSummoned = false
+        }
         updateWindows()
     }
 
@@ -103,20 +152,24 @@ final class NotesController {
     }
 
     /// Newest note first, by creation: tidying again after some writing leaves every note where it is.
-    func tidyUp() {
-        arrange(store.notes.sorted { ($0.created, $0.id.uuidString) > ($1.created, $1.id.uuidString) }, Placement.tidy)
-    }
+    func tidyUp() { arrange(newestFirst, Placement.tidy) }
+
+    /// Every open note, wherever it is, in columns on the screen with the pointer (F-27).
+    func gather() { arrange(newestFirst, Placement.tidy, on: screen(at: desktop.pointer())) }
+
+    private var newestFirst: [Note] { store.notes.sorted { ($0.created, $0.id.uuidString) > ($1.created, $1.id.uuidString) } }
 
     /// Newest edit on top.
     func stack() { arrange(store.notes, Placement.stack) }
 
-    private func arrange(_ notes: [Note], _ layOut: ([CGSize], CGRect) -> [CGRect]) {
+    /// Each note stays on its screen unless there is a `target` for all.
+    private func arrange(_ notes: [Note], _ layOut: ([CGSize], CGRect) -> [CGRect], on target: CGRect? = nil) {
         showAll()
         animatesPlacing = true
         defer { animatesPlacing = false }
         let screens = desktop.screens()
         let groups = Dictionary(grouping: notes.compactMap { windows[$0.id] }) { window in
-            screens.firstIndex(of: screen(at: CGPoint(x: window.frame.midX, y: window.frame.midY)) ?? .null) ?? 0
+            screens.firstIndex(of: target ?? screen(at: CGPoint(x: window.frame.midX, y: window.frame.midY)) ?? .null) ?? 0
         }
         for (index, group) in groups where screens.indices.contains(index) {
             for (window, frame) in zip(group, layOut(group.map(\.frame.size), screens[index])).reversed() {
@@ -125,7 +178,7 @@ final class NotesController {
                     let height = note.isCollapsed ? note.frame.height : frame.height
                     note.frame = CGRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height)
                 }
-                desktop.show(window)
+                if target == nil { desktop.show(window) } else { desktop.gather(window) }
             }
         }
     }
@@ -133,6 +186,7 @@ final class NotesController {
     /// A reminder is due: the note opens and comes in front of every window, also while the notes are hidden. The
     /// keyboard stays with the app the user is in.
     func summon(_ id: UUID) {
+        if !isPeeking, windows[id]?.reminders.isCalling != true { coveredBeforeCall[id] = coveredNotes().first { $0.id == id }?.by }
         store.update(id) {
             $0.isOpen = true
             $0.isCollapsed = false
@@ -146,10 +200,15 @@ final class NotesController {
 
     /// The reminder has its answer: back to where the note rests.
     func dismiss(_ id: UUID) {
+        let by = coveredBeforeCall.removeValue(forKey: id)
         guard let window = windows[id] else { return }
+        // Where the user has clicked into it, it is in front by their wish.
+        let goesBack = window.reminders.isCalling
         window.reminders.isCalling = false
         window.reminders.isSummoned = false
         updateWindows()
+        guard goesBack, let by else { return }
+        if isPeeking { covered.append((id, by)) } else { coverAgain([(id, by)]) }
     }
 
     // MARK: - Windows
@@ -180,11 +239,13 @@ final class NotesController {
     }
 
     private func hide(_ window: NoteWindow) {
+        let hadKeyboard = window.isFocused
         desktop.hide(window)
         window.isShown = false
+        if hadKeyboard { desktop.giveBack() }
     }
 
-    private func focus(_ window: NoteWindow) {
+    func focus(_ window: NoteWindow) {
         window.wantsKeyboard = true
         desktop.focus(window)
         if window.note?.isCollapsed == false { window.makeFirstResponder(window.textView) }

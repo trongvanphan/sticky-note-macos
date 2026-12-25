@@ -52,8 +52,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
             window.setFrameAutosaveName("Library")
             activate()
         }
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
+        Activation.shared.open(window)
         if window.firstResponder === window { window.makeFirstResponder(grid) }
     }
 
@@ -127,7 +126,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
             let hint = notes.preferences.shortcut(for: .newNote).map {
                 String(format: L("Press %@ in any app to write one."), $0.glyphs)
             }
-            emptyView.show("note.text", L("No Notes"), hint ?? L("Choose New Note in the menu bar to write one."))
+            emptyView.show("note.text", L("No Notes"), hint ?? L("Choose New Note in the menu bar to write one."), offersImport: true)
         }
     }
 
@@ -145,6 +144,12 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     private func configure(_ item: NoteCardItem, _ id: UUID) {
         guard let note = store[id] else { return }
         item.card.image = { [weak self] in self?.thumbnail($0) }
+        item.card.onPress = { [weak self] in
+            // As a click: a deleted note is not opened by accident.
+            guard let self, section == .notes else { return false }
+            notes.show(id)
+            return true
+        }
         item.card.content = NoteCardView.Content(
             title: store.title(of: id), body: store.body(of: id), paper: note.paper, design: notes.preferences.textDesign,
             footer: note.deleted.map { Self.timeLeft(deleted: $0) } ?? Self.date(note.modified),
@@ -222,15 +227,21 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     func makeCardMenu() -> NSMenu {
         let menu = NSMenu()
         func add(_ title: String, _ action: Selector) { menu.add(title, action, target: self) }
+        func addVersions() {
+            let ids = selectedIDs
+            if ids.count == 1 { menu.add(EarlierVersionsMenu { [notes] in (notes, ids[0]) }) }
+        }
         if section == .notes {
             add(L("Open"), #selector(openSelection))
             add(L("Copy Text"), #selector(copySelection))
             if selectedIDs.count == 1 { add(L("Remind Me…"), #selector(remindSelection)) }
+            addVersions()
             menu.addItem(.separator())
             add(L("Delete"), #selector(deleteSelection))
         } else {
             add(L("Restore"), #selector(openSelection))
             add(L("Copy Text"), #selector(copySelection))
+            addVersions()
             menu.addItem(.separator())
             add(L("Delete Now"), #selector(deleteSelectionNow))
         }
@@ -431,6 +442,9 @@ final class NoteCardView: NSView {
     var content = Content() { didSet { if content != oldValue { contentChanged() } } }
     var image: (String) -> NSImage? = { _ in nil }
     var isSelected = false { didSet { updateColors() } }
+    /// VoiceOver presses the card. Says whether that did something.
+    var onPress: () -> Bool = { false }
+    override func accessibilityPerformPress() -> Bool { onPress() }
 
     private let storage = NSTextStorage()
     private let layoutManager = NoteLayoutManager()
@@ -548,6 +562,7 @@ final class NoteCardView: NSView {
         layoutManager.look = look
         container.size = size
         var styler = NoteStyler(look: look)
+        styler.setTextWidth(size.width)
         styler.style(storage, in: NSRange(location: 0, length: storage.length))
         // The first line with words is what the note is called everywhere else.
         for line in ListEditing.lines(in: storage.string, covering: NSRange(location: 0, length: storage.length))
@@ -628,6 +643,8 @@ final class LibraryEmptyView: NSStackView {
     private let icon = NSImageView()
     let title = NSTextField(labelWithString: "")
     let detail = NSTextField(wrappingLabelWithString: "")
+    /// Without a target: the app delegate is the end of the responder chain.
+    private let importButton = NSButton(title: L("Import…"), target: nil, action: #selector(AppActions.importNotes))
 
     init() {
         super.init(frame: .zero)
@@ -639,13 +656,15 @@ final class LibraryEmptyView: NSStackView {
         detail.textColor = .secondaryLabelColor
         detail.alignment = .center
         detail.isSelectable = false
-        for view in [icon, title, detail] { addArrangedSubview(view) }
+        for view in [icon, title, detail, importButton] { addArrangedSubview(view) }
         setCustomSpacing(12, after: icon)
+        setCustomSpacing(14, after: detail)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    func show(_ symbol: String, _ title: String, _ detail: String) {
+    func show(_ symbol: String, _ title: String, _ detail: String, offersImport: Bool = false) {
+        importButton.isHidden = !offersImport
         icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         self.title.stringValue = title
         self.detail.stringValue = detail

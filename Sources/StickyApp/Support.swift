@@ -57,6 +57,8 @@ extension NSAppearance {
     func snoozeReminder(_ sender: NSMenuItem)
     func closeNote(_ sender: Any?)
     func deleteNote(_ sender: Any?)
+    func printNote(_ sender: Any?)
+    func exportNoteAsPDF(_ sender: Any?)
 }
 
 extension Metrics {

@@ -9,11 +9,14 @@ import StickyCore
     func toggleHidden(_ sender: Any?)
     func tidyUp(_ sender: Any?)
     func stack(_ sender: Any?)
+    /// Moves every open note to the screen with the pointer.
+    func gatherNotes(_ sender: Any?)
     func showLibrary(_ sender: Any?)
     func searchLibrary(_ sender: Any?)
     func showSettings(_ sender: Any?)
     func importNotes(_ sender: Any?)
     func exportNotes(_ sender: Any?)
+    func showAbout(_ sender: Any?)
     /// `representedObject` is the note's `UUID`.
     func openNote(_ sender: NSMenuItem)
 }
@@ -58,6 +61,9 @@ enum MainMenu {
         menu.add(L("Close"), #selector(NoteActions.closeNote), "w")
         menu.add(L("Delete"), #selector(NoteActions.deleteNote), "\u{8}")
         menu.addItem(.separator())
+        menu.add(L("Export as PDF…"), #selector(NoteActions.exportNoteAsPDF))
+        menu.add(L("Print…"), #selector(NoteActions.printNote), "p")
+        menu.addItem(.separator())
         menu.add(L("Import…"), #selector(AppActions.importNotes), target: target)
         menu.add(L("Export All Notes…"), #selector(AppActions.exportNotes), target: target)
         return menu
@@ -71,7 +77,7 @@ enum MainMenu {
         menu.add(L("Cut"), #selector(NSText.cut(_:)), "x")
         menu.add(L("Copy"), #selector(NSText.copy(_:)), "c")
         menu.add(L("Paste"), #selector(NSText.paste(_:)), "v")
-        menu.add(L("Paste and Match Style"), #selector(NSTextView.pasteAsPlainText(_:)), "v", [.command, .option, .shift])
+        menu.add(L("Paste as Plain Text"), #selector(NSTextView.pasteAsPlainText(_:)), "v", [.command, .option, .shift])
         menu.add(L("Select All"), #selector(NSResponder.selectAll(_:)), "a")
         menu.addItem(.separator())
 
@@ -87,7 +93,7 @@ enum MainMenu {
         menu.add(find)
 
         let spelling = NSMenu(title: L("Spelling and Grammar"))
-        spelling.add(L("Show Spelling and Grammar"), #selector(NSText.showGuessPanel(_:)), ":")
+        // Without the spelling panel: it hides whenever another app is active. Suggestions are in the context menu.
         spelling.add(L("Check Document Now"), #selector(NSText.checkSpelling(_:)), ";")
         spelling.addItem(.separator())
         spelling.add(L("Check Spelling While Typing"), #selector(NSTextView.toggleContinuousSpellChecking(_:)))
@@ -130,6 +136,10 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.add(L("Translucent"), #selector(NoteActions.toggleTranslucent), "t", [.command, .option])
         menu.add(L("Collapse"), #selector(NoteActions.toggleCollapsed), "m", [.command, .shift])
+        menu.addItem(.separator())
+        menu.add(EarlierVersionsMenu {
+            (NSApp.keyWindow as? NoteWindow).flatMap { window in window.controller.map { ($0, window.id) } }
+        })
         return menu
     }
 
@@ -165,6 +175,8 @@ enum MainMenu {
         let menu = NSMenu(title: L("Window"))
         menu.add(L("Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m")
         menu.add(L("Zoom"), #selector(NSWindow.performZoom(_:)))
+        menu.addItem(.separator())
+        menu.add(L("Bring Notes to This Screen"), #selector(AppActions.gatherNotes), target: target)
         menu.addItem(.separator())
         menu.add(L("Library"), #selector(AppActions.showLibrary), target: target)
         menu.add(L("Search Library"), #selector(AppActions.searchLibrary), "f", [.command, .shift], target: target)

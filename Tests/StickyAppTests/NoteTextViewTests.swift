@@ -202,6 +202,62 @@ import Testing
         #expect(desk.store.body(of: window.id) == RichText("đậm thường", spans: [.init(range: NSRange(location: 0, length: 3), style: .bold)]))
     }
 
+    // MARK: Mouse, menu, size
+
+    private func event(_ type: NSEvent.EventType, _ text: NoteTextView, at point: NSPoint) throws -> NSEvent {
+        try #require(NSEvent.mouseEvent(with: type, location: text.convert(point, to: nil), modifierFlags: [], timestamp: 0,
+                                        windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+    }
+
+    @Test func tickingWithAClickDoesNotScroll() throws {
+        let window = try desk.note("☐ gạo\n" + (1...60).map { "dòng \($0)" }.joined(separator: "\n"))
+        window.noteView.layoutSubtreeIfNeeded()
+        let text = window.textView
+        text.layoutManager?.ensureLayout(for: try #require(text.textContainer))
+        text.sizeToFit()
+        text.scroll(.zero)
+        text.mouseDown(with: try event(.leftMouseDown, text, at: NSPoint(x: 22, y: 12)))
+        #expect(text.string.hasPrefix("☑ gạo"))
+        #expect(text.visibleRect.minY == 0, "the cursor is at the end of the note, the user is not")
+    }
+
+    @Test func theContextMenuHasNothingThatANoteCannotKeep() throws {
+        let window = try desk.note("xin chao")
+        window.noteView.layoutSubtreeIfNeeded()
+        let menu = try #require(window.textView.menu(for: event(.rightMouseDown, window.textView, at: NSPoint(x: 40, y: 12))))
+        func actions(_ menu: NSMenu) -> [String] {
+            menu.items.flatMap { [$0.action.map(NSStringFromSelector) ?? ""] + ($0.submenu.map(actions) ?? []) }
+        }
+        let all = actions(menu)
+        for action in ["changeLayoutOrientation:", "orderFrontSubstitutionsPanel:", "toggleAutomaticQuoteSubstitution:",
+                       "toggleAutomaticSpellingCorrection:", "orderFrontFontPanel:", "addFontTrait:", "showGuessPanel:"] {
+            #expect(!all.contains(action), "\(action)")
+        }
+        for action in ["cut:", "copy:", "paste:", "checkSpelling:", "toggleContinuousSpellChecking:"] {
+            #expect(all.contains(action), "\(action)")
+        }
+    }
+
+    @Test func deepItemsKeepRoomForTheirTextInANarrowNote() throws {
+        let window = try desk.note("\t\t\t\t\t\t☐ rất sâu trong danh sách", at: CGRect(x: 300, y: 300, width: 160, height: 240))
+        window.noteView.layoutSubtreeIfNeeded()
+        func indent() -> CGFloat? { (window.textView.attribute(.paragraphStyle, on: "sâu") as? NSParagraphStyle)?.headIndent }
+        #expect(indent() == 66, "half of the 132 points that the text has")
+        window.setFrame(CGRect(x: 300, y: 300, width: 400, height: 240), display: false)
+        window.noteView.layoutSubtreeIfNeeded()
+        #expect(indent() == 140, "with room, wrapped lines start under the text")
+    }
+
+    @Test func anImageIsDecodedAgainForASharperDisplay() throws {
+        let file = desk.home.appendingPathComponent("a.png")
+        try samplePNG(width: 800, height: 400).write(to: file)
+        let cell = ImageCell(url: file)
+        let size = NSSize(width: 200, height: 100)
+        #expect(cell.image(for: size, scale: 1)?.width == 200)
+        #expect(cell.image(for: size, scale: 2)?.width == 400)
+        #expect(cell.image(for: size, scale: 1)?.width == 400, "going back costs nothing")
+    }
+
     // MARK: Pasteboard
 
     private func pasteboard(_ fill: (NSPasteboard) -> Void) -> NSPasteboard {
@@ -267,6 +323,41 @@ import Testing
         ])
     }
 
+    @Test func aSpanThatRunsPastTheEndIsCutAndNotDropped() throws {
+        let window = try desk.note()
+        window.textView.load(RichText("đậm", spans: [
+            .init(range: NSRange(location: 0, length: 9), style: .bold), .init(range: NSRange(location: 9, length: 2), style: .italic),
+        ]))
+        #expect(window.textView.content == RichText("đậm", spans: [.init(range: NSRange(location: 0, length: 3), style: .bold)]))
+    }
+
+    @Test func zeroCharactersAreNotPasted() throws {
+        let window = try desk.note()
+        paste(pasteboard { $0.setString("m\0ột\0", forType: .string) }, into: window.textView)
+        #expect(window.textView.string == "một")
+        window.textView.selectAll(nil)
+        paste(pasteboard { $0.setString("<p>h\0ai&#0; <b>ba</b></p>", forType: .html) }, into: window.textView)
+        #expect(window.textView.string == "hai ba")
+    }
+
+    /// A Genmoji is an image that a note file cannot hold; the system then offers it as an ordinary one or not at all.
+    @Test func genmojiAreNotTaken() throws {
+        guard #available(macOS 15, *) else { return }
+        let window = try desk.note()
+        #expect(!window.textView.supportsAdaptiveImageGlyph)
+    }
+
+    @Test func aLongPageIsPastedInTimeThatGrowsWithItsLength() throws {
+        let line = "<p>Dòng <b>số</b> một của <a href=\"https://example.com/a\">một trang</a> dài, <i>khá dài</i> đấy</p><ul><li>việc</li></ul>"
+        let html = String(repeating: line, count: 600_000 / line.utf8.count)
+        let window = try desk.note()
+        let clock = ContinuousClock()
+        let time = clock.measure { paste(pasteboard { $0.setString(html, forType: .html) }, into: window.textView) }
+        #expect(window.textView.string.hasSuffix("đấy\n• việc"))
+        // Quadratic, it took 27 seconds in a debug build.
+        #expect(time < .seconds(10))
+    }
+
     @Test func listsOfOtherAppsBecomeOurs() throws {
         let window = try desk.note()
         paste(pasteboard { $0.setString("• một\r\n\t◦\thai\r\n- [ ] ba\r\n- [x] bốn\r\n- năm", forType: .string) }, into: window.textView)
@@ -280,6 +371,35 @@ import Testing
         let full = try desk.note("☐ gạo ")
         paste(pasteboard { $0.setString("• một\n• hai", forType: .string) }, into: full.textView)
         #expect(full.textView.string == "☐ gạo một\n• hai")
+    }
+
+    @Test func pastingPlainTakesTheCharactersAndTheStyleAtTheCursor() throws {
+        let window = try desk.note("☐ gạo")
+        let text = window.textView
+        window.toggleBold(nil)
+        let board = pasteboard {
+            $0.setString("<b>x</b>", forType: .html)
+            $0.setString(" nếp\r\n- [ ] trứng 🥚\u{2028}https://example.com/a", forType: .string)
+        }
+        text.pastePlainText(from: board)
+        board.releaseGlobally()
+        let all = "☐ gạo nếp\n- [ ] trứng 🥚\nhttps://example.com/a"
+        #expect(desk.store.body(of: window.id) == RichText(all, spans: [
+            .init(range: NSRange(location: 5, length: (all as NSString).length - 5), style: .bold),
+        ]))
+        #expect(text.selectedRange() == NSRange(location: (all as NSString).length, length: 0))
+        text.undo()
+        #expect(desk.store.body(of: window.id) == RichText("☐ gạo"))
+    }
+
+    @Test func pastingPlainReplacesTheSelection() throws {
+        let window = try desk.note("mua gạo tẻ")
+        window.textView.select("gạo")
+        // Not a link, which is what an ordinary paste makes of it.
+        let board = pasteboard { $0.setString("https://example.com", forType: .string) }
+        window.textView.pastePlainText(from: board)
+        board.releaseGlobally()
+        #expect(desk.store.body(of: window.id) == RichText("mua https://example.com tẻ"))
     }
 
     @Test func aLargeImageIsStoredSmallerAndNeverWiderThanTheNote() throws {

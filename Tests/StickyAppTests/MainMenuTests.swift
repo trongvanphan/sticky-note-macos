@@ -18,7 +18,7 @@ import Testing
     @Test func everyShortcutOfTheDesignIsInTheMenu() {
         let expected: [(String, Selector)] = [
             ("⌘N", #selector(AppActions.newNote)), ("⌘W", #selector(NoteActions.closeNote)), ("⌘⌫", #selector(NoteActions.deleteNote)),
-            ("⌘B", #selector(NoteActions.toggleBold)), ("⌘I", #selector(NoteActions.toggleItalic)), ("⌘U", #selector(NoteActions.toggleUnderline)),
+            ("⌘P", #selector(NoteActions.printNote)), ("⌘B", #selector(NoteActions.toggleBold)), ("⌘I", #selector(NoteActions.toggleItalic)), ("⌘U", #selector(NoteActions.toggleUnderline)),
             ("⇧⌘X", #selector(NoteActions.toggleStrikethrough)), ("⇧⌘H", #selector(NoteActions.toggleHighlight)),
             ("⇧⌘L", #selector(NoteActions.toggleChecklist)), ("⇧⌘U", #selector(NoteActions.toggleBullets)), ("⌘↩", #selector(NoteActions.toggleDone)),
             ("⌘+", #selector(NoteActions.makeTextBigger)), ("⌘=", #selector(NoteActions.makeTextBigger)),
@@ -39,6 +39,11 @@ import Testing
     @Test func noShortcutIsUsedTwice() {
         let used = items(MainMenu.make(target: delegate)).map(keys).filter { !$0.isEmpty }
         #expect(Dictionary(grouping: used) { $0 }.filter { $1.count > 1 }.isEmpty)
+    }
+
+    /// Its panel hides whenever another app is active, which is nearly always.
+    @Test func thereIsNoCommandForAPanelThatCannotBeSeen() {
+        #expect(!items(MainMenu.make(target: delegate)).contains { $0.action == #selector(NSText.showGuessPanel(_:)) })
     }
 
     @Test func noteActionsGoToTheFocusedNote() {

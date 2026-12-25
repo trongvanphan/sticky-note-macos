@@ -16,12 +16,15 @@ import Testing
                 let menu = NSMenu()
                 MenuBarController(notes: NotesController(store: store, preferences: preferences, desktop: .none), target: target).menuNeedsUpdate(menu)
                 #expect(menu.items.map(\.title) == [
-                    "New Note", "Peek", "Hide All Notes", "", "Tidy Up", "Stack", "", "Open Notes", "trứng 🥚", "Empty Note", "",
-                    "Library", "Settings…", "", "Quit Sticky Note",
+                    "New Note", "Peek", "Hide All Notes", "", "Tidy Up", "Stack", "Bring Notes to This Screen", "", "Open Notes", "trứng 🥚", "Empty Note", "",
+                    "Library", "Settings…", "", "More", "Quit Sticky Note",
                 ])
+                let more = try #require(menu.items.first { $0.title == "More" }?.submenu)
+                #expect(more.items.map(\.title) == ["Import…", "Export All Notes…", "", "About Sticky Note"])
+                #expect(more.items.allSatisfy { $0.isSeparatorItem || $0.target === target })
                 #expect(menu.items[0].keyEquivalentModifierMask == [.control, .option] && !menu.items[0].keyEquivalent.isEmpty)
                 #expect(menu.items[1].keyEquivalent.isEmpty)
-                #expect(menu.items[8].image != nil)
+                #expect(menu.items[9].image != nil)
             }
         }
     }
@@ -35,6 +38,19 @@ import Testing
                 #expect(menu.items.filter { $0.title.hasPrefix("note ") }.count == 15)
             }
         }
+    }
+
+    @Test func openingTheAppAgainShowsTheNotesAboveEverything() throws {
+        let desk = try TestDesk()
+        let window = try desk.note("một")
+        desk.notes.hideAll()
+        target.notes = desk.notes
+        _ = target.applicationShouldHandleReopen(.shared, hasVisibleWindows: false)
+        #expect(desk.notes.isPeeking && desk.isVisible(window))
+        _ = target.applicationShouldHandleReopen(.shared, hasVisibleWindows: false)
+        #expect(desk.notes.isPeeking, "opening it once more does not put them away")
+        desk.notes.endPeek()
+        #expect(desk.isVisible(window), "the earlier Hide All is over")
     }
 
     @Test func theWelcomeNoteIsAChecklistWithTheShortcuts() throws {

@@ -171,6 +171,24 @@ final class ReminderDesk {
         #expect(window.level == .normal)
     }
 
+    /// Peek in between, which takes the keyboard to the note, changes nothing.
+    @Test(arguments: [false, true]) func aNoteThatWasCoveredIsCoveredAgainAfterTheAnswer(peeks: Bool) throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(due: "2026-12-25 22:30", layer: .normal), window = try desk.desk.window(id), other = 7
+        let note = desk.desk.number(window)
+        desk.desk.raiseOther(other)
+        #expect(desk.desk.normalWindows == [other, note])
+        desk.wait(until: "2026-12-25 22:30")
+        #expect(window.level == .floating)
+        if peeks {
+            desk.desk.notes.togglePeek()
+            desk.desk.notes.togglePeek()
+        }
+        desk.center.done(id)
+        #expect(window.level == .normal)
+        #expect(desk.desk.normalWindows == [other, note])
+    }
+
     @Test func severalAtOnceAllComeForward() throws {
         let desk = try ReminderDesk()
         let ids = [desk.note(due: "2026-12-25 22:30"), desk.note(due: "2026-12-25 22:30"), desk.note(due: "2026-12-25 22:31")]

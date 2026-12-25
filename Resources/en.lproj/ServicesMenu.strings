@@ -1,0 +1,2 @@
+/* The system looks up the title of the service here (NSServices in Info.plist). */
+"New Sticky Note" = "New Sticky Note";

@@ -11,7 +11,10 @@
 ```
 
 ## Body
-UTF-8 Markdown, one editor line per line. Editor text on the left, file on the right.
+UTF-8 Markdown, one editor line per line. UTF-16 with a byte order mark is read too; the file becomes UTF-8 when the text
+changes, after a copy of the original went to `revisions/`. A file in any other encoding is left alone, is not shown as a
+note, and is named in an alert at launch.
+Editor text on the left, file on the right.
 
 | Editor | File |
 |---|---|
@@ -36,6 +39,9 @@ Rules of our dialect:
 
 Reading what was written gives the same text and styles, except that styles are trimmed, list markers carry no style, and
 line breaks become `\n`. The tests check this on generated input.
+
+An image in `attachments/` that no note and no earlier version uses is moved to the Trash at launch. Nothing is moved when a
+note could not be read or when there was no note at all, because then the notes folder is probably missing.
 
 ## State
 ```json

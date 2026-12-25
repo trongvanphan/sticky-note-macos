@@ -13,7 +13,7 @@ import Testing
 
 extension Desktop {
     /// Shows nothing: the notes of these tests must not appear on the screen of whoever runs them.
-    static let none = Desktop(screens: { [TestDesk.main] }, show: { _ in }, focus: { _ in }, hide: { _ in }, animates: { false })
+    static let none = Desktop(screens: { [TestDesk.main] }, show: { _ in }, gather: { _ in }, focus: { _ in }, hide: { _ in }, animates: { false })
 }
 
 @MainActor @Suite struct LibraryTests {
@@ -163,6 +163,31 @@ extension Desktop {
         library.openSelection(nil)
         #expect(desk.store[note.id]?.deleted == nil)
         #expect(desk.isVisible(try desk.window(note.id)))
+    }
+
+    @Test func voiceOverOpensACard() throws {
+        let desk = try TestDesk()
+        let id = try desk.note("one").id
+        desk.store.close(id)
+        let library = LibraryWindowController(notes: desk.notes)
+        library.activate()
+        #expect(try card(library, 0).accessibilityPerformPress())
+        #expect(desk.isVisible(try desk.window(id)))
+    }
+
+    @Test func anEmptyLibraryOffersToImport() throws {
+        try withStore { store in
+            try library(store) { library in
+                @MainActor func button() -> NSButton? { library.emptyView.arrangedSubviews.compactMap { $0 as? NSButton }.first }
+                #expect(button()?.title == "Import…" && button()?.isHidden == false)
+                #expect(button()?.action == #selector(AppActions.importNotes))
+                library.search("x")
+                #expect(button()?.isHidden != false, "not an answer to a search without results")
+                library.search("")
+                library.select(.deleted)
+                #expect(button()?.isHidden != false)
+            }
+        }
     }
 
     @Test func aCardLeavesOutEmptyLinesAndKeepsStyles() {

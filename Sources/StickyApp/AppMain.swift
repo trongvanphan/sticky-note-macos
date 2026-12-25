@@ -12,11 +12,13 @@ import StickyCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItemValidation {
     private let preferences: Preferences
-    private(set) var notes: NotesController?
+    /// Set at launch, and by tests.
+    var notes: NotesController?
     private var menuBar: MenuBarController?
     private var hotKeys: HotKeyCenter?
     private var library: LibraryWindowController?
     private var settings: SettingsWindowController?
+    private var service: SelectionService?
     private var showsDockIcon = false
 
     init(preferences: Preferences = Preferences()) { self.preferences = preferences }
@@ -48,12 +50,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
             // After the store is done, and from the run loop: the store must keep saving while the alert is up.
             RunLoop.main.perform {
                 MainActor.assumeIsolated {
-                    Self.alert(L("Your notes cannot be saved"),
-                               L("Your text is kept in memory and saved again with the next change. The folder is:"), home, error)
+                    let (title, text) = StoreAlerts.failure(error)
+                    Self.alert(title, text, home, (error as? NoteStore.CopyError)?.underlying ?? error)
                 }
             }
         }
 
+        Activation.shared.start()
         let notes = NotesController(store: store, preferences: preferences)
         self.notes = notes
         notes.start()
@@ -72,15 +75,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         }
         hotKeys.start()
         self.hotKeys = hotKeys
+        // The app does not keep it.
+        let service = SelectionService(notes: notes)
+        NSApp.servicesProvider = service
+        self.service = service
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(preferencesChanged), name: Preferences.didChange, object: preferences)
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(self, selector: #selector(save), name: NSWorkspace.willSleepNotification, object: nil)
-        workspace.addObserver(self, selector: #selector(save), name: NSWorkspace.willPowerOffNotification, object: nil)
+        // Log out and shut down ask `applicationShouldTerminate`, which saves too and can say what is wrong.
 
         if isFirstLaunch, store.notes.isEmpty { notes.newNote(body: welcomeText(preferences), takesFocus: false) }
         store.removeExpired()
+        if !store.unreadableFiles.isEmpty {
+            // From the run loop: the app is ready while the alert is up.
+            RunLoop.main.perform { MainActor.assumeIsolated { StoreAlerts.showUnreadable(store.unreadableFiles) } }
+        }
 
         // The centre is kept by the controller. The system's notifications need it before the launch is over: a click on
         // one may be what started the app.
@@ -93,11 +104,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         !FileManager.default.fileExists(atPath: home.appendingPathComponent("notes").path)
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let notes else { return .terminateNow }
+        return Quitting(store: notes.store).mayQuit() ? .terminateNow : .terminateCancel
+    }
+
     func applicationWillTerminate(_ notification: Notification) { save() }
     @objc private func save() { notes?.store.flush() }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        notes?.showAll()
+        guard NSApp.modalWindow == nil, let notes else { return false }
+        if hasOpenNotes {
+            notes.showAll()
+            // On the desktop they may all be covered, and then nothing would seem to happen.
+            if !notes.isPeeking { notes.togglePeek() }
+        } else {
+            showLibrary(nil)
+        }
         return false
     }
 
@@ -112,8 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         showsDockIcon = preferences.showsDockIcon
         NSApp.setActivationPolicy(showsDockIcon ? .regular : .accessory)
         // macOS deactivates an app that leaves the Dock, which would put Settings behind other windows.
-        settings?.window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        if let window = settings?.window { Activation.shared.open(window) }
     }
 
     private static func alert(_ title: String, _ text: String, _ folder: URL, _ error: Error) {
@@ -123,6 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         alert.informativeText = "\(text)\n\(folder.path)\n\n\(error.localizedDescription)"
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
+        Activation.shared.giveBack(closing: alert.window)
     }
 
     // MARK: AppActions
@@ -135,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
     }
     func tidyUp(_ sender: Any?) { notes?.tidyUp() }
     func stack(_ sender: Any?) { notes?.stack() }
+    func gatherNotes(_ sender: Any?) { notes?.gather() }
     func openNote(_ sender: NSMenuItem) {
         if let id = sender.representedObject as? UUID { notes?.show(id) }
     }
@@ -166,6 +190,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         Importer(store: notes.store, preferences: preferences).askAndExport()
     }
 
+    func showAbout(_ sender: Any?) {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(sender)
+    }
+
     /// The end of the responder chain: Command-W reaches this in every window that is not a note.
     @objc func closeNote(_ sender: Any?) { NSApp.keyWindow?.performClose(sender) }
 
@@ -177,7 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         case #selector(togglePeek):
             item.state = notes?.isPeeking == true ? .on : .off
             return hasOpenNotes
-        case #selector(tidyUp), #selector(stack): return hasOpenNotes
+        case #selector(tidyUp), #selector(stack), #selector(gatherNotes): return hasOpenNotes
         case #selector(exportNotes): return notes?.store.notes.isEmpty == false
         case #selector(closeNote): return NSApp.keyWindow?.styleMask.contains(.closable) == true
         default: return true

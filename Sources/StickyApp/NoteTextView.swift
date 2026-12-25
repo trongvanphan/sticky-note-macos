@@ -2,10 +2,12 @@ import AppKit
 import StickyCore
 
 /// The writing surface of a note. Holds text and our own style attributes; the look is derived after each edit.
-final class NoteTextView: NSTextView, NSTextStorageDelegate {
+class NoteTextView: NSTextView, NSTextStorageDelegate {
     /// After every change of the text by the user, undo included.
     var onChange: (() -> Void)?
     var onEscape: (() -> Void)?
+    /// VoiceOver wants to write here.
+    var onKeyboardRequest: (() -> Void)?
     /// Command-Delete with nothing before the cursor.
     var onDeleteNote: (() -> Void)?
 
@@ -45,6 +47,7 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         isAutomaticQuoteSubstitutionEnabled = false
         isAutomaticDashSubstitutionEnabled = false
         isAutomaticSpellingCorrectionEnabled = false
+        isAutomaticTextReplacementEnabled = false
         isAutomaticLinkDetectionEnabled = false
         isContinuousSpellCheckingEnabled = false
         // A prediction is marked text, and nothing about lists happens while there is marked text.
@@ -55,6 +58,7 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         autoresizingMask = .width
         setAccessibilityLabel(L("Note"))
+        styler.setTextWidth(container.size.width)
         applyLook()
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -65,6 +69,9 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
     override var textContainerOrigin: NSPoint { NSPoint(x: Metrics.textInset.width, y: Self.topInset) }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    /// A Genmoji is an attachment of its own kind, which neither the styler nor a note file can hold.
+    @available(macOS 15, *) override var supportsAdaptiveImageGlyph: Bool { false }
 
     // MARK: - Text and look
 
@@ -104,6 +111,16 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         isStyling = true
         styler.style(paragraphs, in: range)
         isStyling = false
+    }
+
+    /// In a narrow note deep items are indented less, so the width matters to the styles.
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        // Styling changes the height of the view, which ends up here in the middle of the styler's work.
+        guard !isStyling, let width = textContainer?.size.width, styler.setTextWidth(width) else { return }
+        let all = NSRange(location: 0, length: paragraphs.length)
+        // While an input method composes, the text is styled when it has finished.
+        if hasMarkedText() { unstyled = all } else { restyle(all) }
     }
 
     /// Called by the storage in the middle of an edit: only remembers where it was.
@@ -149,9 +166,9 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
 
     // MARK: - Lists
 
-    /// Applies the change as one step for undo.
+    /// Applies the change as one step for undo. A click does not scroll: the cursor may be far from what the user sees.
     @discardableResult
-    func apply(_ edit: TextEdit?) -> Bool {
+    func apply(_ edit: TextEdit?, scrolls: Bool = true) -> Bool {
         guard let edit, isEditable else { return false }
         if !edit.replacements.isEmpty {
             breakUndoCoalescing()
@@ -166,7 +183,7 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
             breakUndoCoalescing()
         }
         setSelectedRange(edit.selection)
-        scrollRangeToVisible(edit.selection)
+        if scrolls { scrollRangeToVisible(edit.selection) }
         return true
     }
 
@@ -190,10 +207,22 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         apply(ListEditing.indent(in: string, selection: selectedRange(), by: -1))
     }
 
+    /// When the key was pressed; `nil` for one that is held down, or no key. Tests have no events and set their own.
+    var keyTime: () -> TimeInterval? = {
+        NSApp.currentEvent.flatMap { $0.type == .keyDown && !$0.isARepeat ? $0.timestamp : nil }
+    }
+    private var lastBackspace: TimeInterval?
+
     override func deleteBackward(_ sender: Any?) {
-        guard !hasMarkedText(), apply(ListEditing.backspace(in: string, selection: selectedRange())) else {
+        let time = keyTime()
+        defer { lastBackspace = time }
+        guard !hasMarkedText(), let edit = ListEditing.backspace(in: string, selection: selectedRange()) else {
             return super.deleteBackward(sender)
         }
+        // OpenKey and EVKey take letters back with Backspaces a few milliseconds apart. One too many must not take the
+        // marker too. No person presses a key twice in 30 ms, and theirs would only have to be pressed once more.
+        if let time, let lastBackspace, lastBackspace < time, time - lastBackspace < 0.03 { return }
+        apply(edit)
     }
 
     override func insertText(_ string: Any, replacementRange: NSRange) {
@@ -242,10 +271,43 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
     override func mouseDown(with event: NSEvent) {
         if let index = checkbox(at: convert(event.locationInWindow, from: nil)) {
             commitComposition()
-            apply(ListEditing.toggleCheckbox(in: string, at: index, selection: selectedRange()))
+            apply(ListEditing.toggleCheckbox(in: string, at: index, selection: selectedRange()), scrolls: false)
         } else {
             super.mouseDown(with: event)
         }
+    }
+
+    /// Without what a note cannot keep (fonts, vertical text) or must not do (rewrite what was typed, F-20).
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event)
+        for item in menu?.items ?? [] {
+            if let submenu = item.submenu {
+                for unwanted in submenu.items where unwanted.action.map(Self.unwantedCommands.contains) == true {
+                    submenu.removeItem(unwanted)
+                }
+                if submenu.items.contains(where: { $0.action.map(Self.unwantedMenus.contains) == true }) { menu?.removeItem(item) }
+            }
+        }
+        return menu
+    }
+
+    /// A submenu with one of these goes as a whole: Substitutions, Layout Orientation, Font.
+    private static let unwantedMenus: Set<Selector> = [
+        #selector(orderFrontSubstitutionsPanel(_:)), #selector(changeLayoutOrientation(_:)),
+        #selector(NSFontManager.orderFrontFontPanel(_:)), #selector(NSFontManager.addFontTrait(_:)),
+    ]
+    /// The spelling panel hides while another app is active, which is nearly always.
+    private static let unwantedCommands: Set<Selector> = [
+        #selector(NSText.showGuessPanel(_:)), #selector(toggleAutomaticSpellingCorrection(_:)),
+    ]
+
+    override func setAccessibilityFocused(_ focused: Bool) {
+        if focused { onKeyboardRequest?() }
+        super.setAccessibilityFocused(focused)
+    }
+    override func accessibilityPerformPress() -> Bool {
+        onKeyboardRequest?()
+        return true
     }
 
     override func mouseMoved(with event: NSEvent) {
@@ -366,10 +428,21 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         return true
     }
 
-    override func pasteAsPlainText(_ sender: Any?) {
-        guard let text = NSPasteboard.general.string(forType: .string) else { return }
+    override func pasteAsPlainText(_ sender: Any?) { pastePlainText(from: .general) }
+
+    /// The characters and nothing else: no style, link or list of the other app (F-24). They get the style at the cursor.
+    func pastePlainText(from pasteboard: NSPasteboard) {
+        guard isEditable, var text = pasteboard.string(forType: .string) else { return }
+        for lineBreak in ["\r\n", "\r", "\u{2028}", "\u{2029}"] { text = text.replacingOccurrences(of: lineBreak, with: "\n") }
+        // Would count as an image, and there is none.
+        text = text.replacingOccurrences(of: "\u{FFFC}", with: "")
+        guard !text.isEmpty else { return }
         commitComposition()
-        insert(RichTextBridge.richText(plain: text))
+        leaveLink()
+        breakUndoCoalescing()
+        // As typed, but not through our own `insertText`, which makes lists.
+        super.insertText(text, replacementRange: selectedRange())
+        breakUndoCoalescing()
     }
 
     /// Puts text in place of the selection, as one step for undo.

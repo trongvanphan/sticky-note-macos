@@ -20,8 +20,11 @@ final class ImageCell: NSTextAttachmentCell {
     let url: URL
     /// In points; read from the file's header without decoding it.
     private let natural: NSSize?
+    /// For pages, which are not endless as a note is. AppKit asks for the frame without promising the main thread; this is
+    /// set before the only layout that reads another value.
+    nonisolated(unsafe) var maximumHeight = CGFloat.greatestFiniteMagnitude
     /// Decoded at the size it is shown, not at the size it is stored.
-    private var picture: (image: CGImage, width: CGFloat)?
+    private var picture: (image: CGImage, side: CGFloat)?
 
     init(url: URL) {
         self.url = url
@@ -35,11 +38,21 @@ final class ImageCell: NSTextAttachmentCell {
     ) -> NSRect {
         let size = natural ?? NSSize(width: 120, height: 72)
         let room = max(16, line.width - glyphPosition.x)
-        let scale = min(1, room / max(size.width, 1))
+        let scale = min(1, room / max(size.width, 1), maximumHeight / max(size.height, 1))
         return NSRect(x: 0, y: 0, width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
     }
 
     override func cellBaselineOffset() -> NSPoint { .zero }
+
+    /// Decoded again when more pixels are needed: the note got wider, or moved to a sharper display.
+    func image(for size: NSSize, scale: CGFloat) -> CGImage? {
+        // The side that was asked for, not the one of the result: a small file never gets larger.
+        let side = max(size.width, size.height) * scale
+        if picture == nil || picture!.side < side {
+            picture = ImageFile.thumbnail(of: url, side: side).map { ($0, side) }
+        }
+        return picture?.image
+    }
 
     override func draw(withFrame frame: NSRect, in view: NSView?) {
         guard frame.width > 0, frame.height > 0 else { return }
@@ -47,13 +60,9 @@ final class ImageCell: NSTextAttachmentCell {
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         let shape = NSBezierPath(roundedRect: frame, xRadius: 6, yRadius: 6)
-        let scale = view?.window?.backingScaleFactor ?? 2
-        if picture == nil || picture!.width < frame.width {
-            picture = ImageFile.thumbnail(of: url, side: max(frame.width, frame.height) * scale).map { ($0, frame.width) }
-        }
-        if let picture {
+        if let picture = image(for: frame.size, scale: view?.window?.backingScaleFactor ?? 2) {
             shape.addClip()
-            let image = NSImage(cgImage: picture.image, size: frame.size)
+            let image = NSImage(cgImage: picture, size: frame.size)
             image.draw(in: frame, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         } else {
             ink.withAlphaComponent(0.12).setFill()

@@ -6,10 +6,12 @@ struct NoteLook: Equatable {
     var paper: Paper = .yellow
     var isDark = false
     var isTranslucent = false
+    /// On a printer's paper instead of the note's own.
+    var isPrinted = false
     var design: TextDesign = .system
     var fontSize: CGFloat = Note.defaultFontSize
 
-    var tone: Paper.Tone { paper.tone(dark: isDark) }
+    var tone: Paper.Tone { isPrinted ? Paper.printed : paper.tone(dark: isDark) }
     var ink: NSColor { NSColor(tone.ink) }
     var secondaryInk: NSColor { NSColor(tone.secondaryInk) }
     var background: NSColor { NSColor(tone.background) }
@@ -24,7 +26,8 @@ struct NoteLook: Equatable {
     /// From the top of a line to its baseline, with the extra line spacing shared above and below.
     var baseline: CGFloat {
         let font = baseFont
-        return ((lineHeight - font.ascender + font.descender) / 2 + font.ascender).rounded()
+        // Up, because accents stand on capitals (Ẫ): below there is more room than any letter needs.
+        return ((lineHeight - font.ascender + font.descender) / 2 + font.ascender).rounded(.up)
     }
     var baseFont: NSFont { font([]).font }
 

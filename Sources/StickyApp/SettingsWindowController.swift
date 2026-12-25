@@ -53,8 +53,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             refresh()
             window.center()
         }
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
+        Activation.shared.open(window)
     }
 
     /// The user may come back from System Settings, where the login item can be changed too.

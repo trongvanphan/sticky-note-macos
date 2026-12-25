@@ -62,6 +62,7 @@ extension NoteWindow {
         add(L("Bigger"), #selector(makeTextBigger(_:)), "+", to: size)
         add(L("Smaller"), #selector(makeTextSmaller(_:)), "-", to: size)
         add(L("Normal Size"), #selector(resetTextSize(_:)), "0", to: size)
+        add(L("Paste as Plain Text"), #selector(NSTextView.pasteAsPlainText(_:)), "v", [.command, .option, .shift], to: menu).target = textView
         for (title, submenu) in [(L("Format"), style), (L("Text Size"), size)] {
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             item.submenu = submenu
@@ -71,8 +72,16 @@ extension NoteWindow {
         add(L("Translucent"), #selector(toggleTranslucent(_:)), "t", [.command, .option], to: menu)
         add(L("Collapse"), #selector(toggleCollapsed(_:)), "m", [.command, .shift], to: menu)
         menu.addItem(.separator())
+        menu.add(earlierVersions())
+        add(L("Export as PDF…"), #selector(exportNoteAsPDF(_:)), "", to: menu)
+        add(L("Print…"), #selector(printNote(_:)), "p", to: menu)
+        menu.addItem(.separator())
         add(L("Delete"), #selector(deleteNote(_:)), "\u{8}", to: menu)
         return menu
+    }
+
+    private func earlierVersions() -> NSMenu {
+        EarlierVersionsMenu { [weak self] in self.flatMap { window in window.controller.map { ($0, window.id) } } }
     }
 
     @discardableResult

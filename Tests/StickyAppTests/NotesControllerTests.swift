@@ -77,7 +77,8 @@ import Testing
             window?.closeNote(nil)
         }
         // AppKit itself keeps a new window and text view until a block of its own has run, at most half a second later.
-        let limit = ContinuousClock.now + .seconds(5)
+        // Other tests keep the main thread busy meanwhile, for more than five seconds in all.
+        let limit = ContinuousClock.now + .seconds(40)
         while window != nil || text != nil, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(20)) }
         #expect(window == nil)
         #expect(text == nil)
@@ -157,6 +158,39 @@ import Testing
         #expect(!desk.notes.isHidden && desk.isVisible(window))
     }
 
+    /// 1, 2 and 3 are windows of other apps.
+    @Test func peekPutsNormalNotesBackBehindTheWindowsThatCoveredThem() throws {
+        let one = try desk.note("một", layer: .normal), two = try desk.note("hai", layer: .normal)
+        for other in [3, 2] { desk.raiseOther(other) }
+        let front = try desk.note("ba", layer: .normal)
+        desk.raiseOther(1)
+        let before = [1, desk.number(front), 2, 3, desk.number(two), desk.number(one)]
+        #expect(desk.normalWindows == before)
+
+        desk.notes.togglePeek()
+        #expect(desk.normalWindows == [1, 2, 3], "all notes are above")
+        desk.notes.togglePeek()
+        #expect(desk.normalWindows == before)
+
+        // The window directly above is gone when Peek ends: the next one counts.
+        desk.notes.togglePeek()
+        #expect(desk.normalWindows == [1, 2, 3])
+        desk.closeOther(3)
+        desk.notes.togglePeek()
+        #expect(desk.normalWindows == [1, desk.number(front), 2, desk.number(two), desk.number(one)])
+    }
+
+    @Test func aNormalNoteInUseAfterPeekStaysInFront() throws {
+        let window = try desk.note("một", layer: .normal)
+        desk.click(window)
+        desk.raiseOther(1)
+        desk.notes.togglePeek()
+        #expect(desk.normalWindows == [1])
+        desk.notes.togglePeek()
+        #expect(window.isFocused)
+        #expect(desk.normalWindows == [desk.number(window), 1])
+    }
+
     // MARK: Arrange (F-16)
 
     @Test func tidyUpUsesTheScreenEachNoteIsOnAndMovesItsHome() throws {
@@ -175,6 +209,64 @@ import Testing
         let before = notes.map(\.frame)
         desk.notes.tidyUp()
         #expect(notes.map(\.frame) == before)
+    }
+
+    @Test func gatherBringsEveryOpenNoteToThePointersScreen() throws {
+        desk.screens = [TestDesk.main, TestDesk.second]
+        let size = CGSize(width: 260, height: 240)
+        let here = try desk.note("đây", at: CGRect(origin: CGPoint(x: 100, y: 100), size: size))
+        let there = try desk.note("kia", at: CGRect(origin: CGPoint(x: 2000, y: 100), size: size), layer: .normal)
+        // Its display is gone.
+        let lost = try desk.note("xa", at: CGRect(origin: CGPoint(x: -3000, y: 100), size: size), layer: .floating)
+        lost.toggleCollapsed(nil)
+        desk.notes.hideAll()
+        desk.pointer = CGPoint(x: 700, y: 400)
+        desk.notes.gather()
+        let windows = [here, there, lost]
+        for window in windows {
+            #expect(TestDesk.main.contains(window.frame) && desk.isVisible(window))
+            #expect(window.note?.frame.height == 240 && window.note?.frame.maxY == window.frame.maxY)
+            #expect(!windows.contains { $0 !== window && $0.frame.intersects(window.frame) })
+        }
+        #expect(desk.gathered.count == 3, "also from other spaces")
+        desk.pointer = CGPoint(x: 2000, y: 500)
+        desk.notes.gather()
+        #expect(windows.allSatisfy { TestDesk.second.contains($0.frame) })
+    }
+
+    // MARK: Services (F-25)
+
+    @Test func aNoteFromAnotherAppIsSeenButLeavesTheKeyboardAlone() throws {
+        let rtf = NSMutableAttributedString(string: "Hẹn đậm")
+        rtf.addAttribute(.font, value: NSFont.boldSystemFont(ofSize: 12), range: NSRange(location: 4, length: 3))
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        board.clearContents()
+        board.setData(rtf.rtf(from: NSRange(location: 0, length: rtf.length)), forType: .rtf)
+        board.setString("Hẹn đậm", forType: .string)
+
+        var problem: NSString = ""
+        SelectionService(notes: desk.notes).newNoteFromSelection(board, userData: "", error: &problem)
+        #expect(problem == "")
+        let window = try desk.window(try #require(desk.store.notes.first).id)
+        #expect(desk.store.body(of: window.id) == RichText("Hẹn đậm", spans: [.init(range: NSRange(location: 4, length: 3), style: .bold)]))
+        #expect(desk.isVisible(window) && !window.isFocused)
+        #expect(window.level == .floating, "a new note rests under the window of the other app, where nobody would see it")
+
+        desk.click(window)
+        desk.clickElsewhere()
+        #expect(window.level.rawValue == desktopLevel)
+    }
+
+    @Test func nothingSelectedMakesNoNote() throws {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        board.clearContents()
+        board.setString(" \n", forType: .string)
+        var problem: NSString = ""
+        SelectionService(notes: desk.notes).newNoteFromSelection(board, userData: "", error: &problem)
+        #expect(desk.store.notes.isEmpty)
+        #expect(problem != "")
     }
 
     @Test func stackPutsTheLastEditedNoteInFront() throws {

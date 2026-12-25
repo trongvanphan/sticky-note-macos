@@ -6,7 +6,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
     let id: UUID
     let noteView: NoteView
     let store: NoteStore
-    private weak var controller: NotesController?
+    private(set) weak var controller: NotesController?
     private(set) lazy var reminders = NoteReminders(window: self)
     var reminderCenter: ReminderCenter? { controller?.reminders }
     var desktop: Desktop? { controller?.desktop }
@@ -15,6 +15,8 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
     /// The user asked to write here: a click, or a command. AppKit offers the keyboard to any window that can take it when
     /// the app starts, becomes active or closes a window; without this, notes would steal it and jump forward.
     var wantsKeyboard = false
+    /// Made by another app and not looked at yet. Lifted until the user has been in it, or puts all notes back.
+    var isPresented = false
     /// Ordered in, by the controller.
     var isShown = false
     /// The window follows the store for these two; it is not moved again while they stay the same.
@@ -48,6 +50,8 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         tabbingMode = .disallowed
         isExcludedFromWindowsMenu = true
         acceptsMouseMovedEvents = true
+        // Another app is active nearly always.
+        allowsToolTipsWhenApplicationIsInactive = true
         contentView = noteView
         delegate = self
         initialFirstResponder = textView
@@ -55,6 +59,10 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         noteView.header.mover = self
         connectButtons()
         textView.onEscape = { [weak self] in self?.controller?.endPeek() }
+        textView.onKeyboardRequest = { [weak self] in
+            guard let self, !isFocused else { return }
+            self.controller?.focus(self)
+        }
         textView.onDeleteNote = { [weak self] in self?.deleteNote(nil) }
         noteView.onAppearanceChange = { [weak self] in self?.refresh() }
         refresh()
@@ -66,12 +74,18 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         }
     }
 
-    override var canBecomeKey: Bool { isFocused || wantsKeyboard || NSWorkspace.shared.isVoiceOverEnabled }
+    override var canBecomeKey: Bool { isFocused || wantsKeyboard }
+    static func asksForKeyboard(_ event: NSEvent) -> Bool {
+        // With Control it is a right click, which opens a menu and leaves the keyboard where it is.
+        event.type == .leftMouseDown && !event.modifierFlags.contains(.control)
+    }
     override func sendEvent(_ event: NSEvent) {
-        if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(event.type),
-           // Answering a reminder leaves the keyboard where it is.
-           !noteView.isFooter(at: event.locationInWindow) { wantsKeyboard = true }
+        // Answering a reminder leaves the keyboard where it is.
+        let asks = Self.asksForKeyboard(event) && !noteView.isFooter(at: event.locationInWindow)
+        if asks { wantsKeyboard = true }
         super.sendEvent(event)
+        // Else the note would accept the keyboard later, when AppKit offers it and the user is elsewhere.
+        if asks, !isFocused { wantsKeyboard = false }
     }
     override var canBecomeMain: Bool { false }
     /// Notes go where the user or `Placement` puts them.
@@ -164,8 +178,8 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         }
         home = Placement.place(home, on: controller.desktop.screens())
         store.update(id) { $0.frame = home }
-        // Also when the store saw no change, for example after a snap back to the same place.
-        if placed?.home != home || frame.maxY != home.maxY { place() }
+        // Also when the store saw no change: a note dragged off the screen may come back to the place it had.
+        place()
     }
 
     func windowDidEndLiveResize(_ notification: Notification) { saveFrame() }
@@ -176,7 +190,10 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
 
     func updateLevel() {
         guard let note else { return }
-        let isLifted = isFocused || controller?.isPeeking == true || reminders.isLifted
+        // Not a focused note of the normal layer: it is in front there, and lowering it later would put it in front of the
+        // app the user went to.
+        let isLifted = isPresented || reminders.isCalling || controller?.isPeeking == true
+            || (isFocused || reminders.panel != nil) && note.layer != .normal
         let resting: NSWindow.Level = switch note.layer {
         case .desktop: Self.desktopLevel
         case .normal: .normal
@@ -200,12 +217,15 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         noteView.isFocused = true
         reminders.refresh()
         updateLevel()
+        // It is not lifted, and AppKit may leave a window of an inactive app behind the one the user is in.
+        if note?.layer == .normal { controller?.desktop.show(self) }
     }
 
     override func resignKey() {
         super.resignKey()
         isFocused = false
         wantsKeyboard = false
+        isPresented = false
         noteView.isFocused = false
         reminders.refresh()
         updateLevel()
@@ -296,6 +316,15 @@ extension NoteWindow: NoteActions {
         store.delete(id)
     }
 
+    func printNote(_ sender: Any?) { printer.askAndPrint() }
+    func exportNoteAsPDF(_ sender: Any?) { printer.askAndExport() }
+    var printer: NotePrinter {
+        textView.commitComposition()
+        let store = store
+        return NotePrinter(note: note ?? Note(), body: textView.content, title: store.title(of: id),
+                           design: textView.look.design) { store.imageURL($0) }
+    }
+
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard let note else { return false }
         func tick(_ on: Bool) { item.state = on ? .on : .off }
@@ -315,6 +344,7 @@ extension NoteWindow: NoteActions {
         case #selector(makeTextSmaller): return note.fontSize > Note.fontSizes.lowerBound
         case #selector(choosePaper): tick(Paper.allCases.firstIndex(of: note.paper) == item.tag); return true
         case #selector(chooseLayer): tick(Layer.allCases.firstIndex(of: note.layer) == item.tag); return true
+        case #selector(printNote), #selector(exportNoteAsPDF): return !textView.string.isEmpty
         case #selector(toggleTranslucent): tick(note.isTranslucent); return true
         case #selector(toggleCollapsed): tick(note.isCollapsed); return true
         case #selector(remindMe): return true

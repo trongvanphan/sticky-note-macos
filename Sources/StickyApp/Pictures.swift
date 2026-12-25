@@ -13,7 +13,7 @@ public enum Pictures {
 
     static func library(store: NoteStore, showsDeleted: Bool = false, query: String = "", selected: [Int] = [],
                         size: NSSize, dark: Bool, reminders: ReminderSystem) -> NSBitmapImageRep? {
-        let notes = NotesController(store: store, preferences: samplePreferences(), desktop: Desktop(show: { _ in }, focus: { _ in }))
+        let notes = NotesController(store: store, preferences: samplePreferences(), desktop: Desktop(show: { _ in }, gather: { _ in }, focus: { _ in }))
         // Not started: nothing rings in a picture.
         _ = ReminderCenter(notes: notes, system: reminders)
         let library = LibraryWindowController(notes: notes)

@@ -8,6 +8,8 @@ Eight, by name: yellow, peach, pink, lilac, sky, mint, sand, graphite. Values li
 - Light papers are pale and warm, with ink that is a very dark tone of the same hue, not black.
 - Dark papers are deep and muted, with ink that is a very light tone of the same hue, not white.
 
+Printed notes use `Paper.printed`: nearly black on white, with a paler highlight.
+
 ## Type
 System font, 14 pt by default (11 to 28). Line spacing 1.15. The first line gets no special size: a note is not a
 document. Header title 11 pt medium.
