@@ -24,7 +24,8 @@ struct NoteLook: Equatable {
     /// From the top of a line to its baseline, with the extra line spacing shared above and below.
     var baseline: CGFloat {
         let font = baseFont
-        return ((lineHeight - font.ascender + font.descender) / 2 + font.ascender).rounded()
+        // Up, because accents stand on capitals (Ẫ): below there is more room than any letter needs.
+        return ((lineHeight - font.ascender + font.descender) / 2 + font.ascender).rounded(.up)
     }
     var baseFont: NSFont { font([]).font }
 

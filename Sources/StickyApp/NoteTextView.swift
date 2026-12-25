@@ -45,6 +45,7 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         isAutomaticQuoteSubstitutionEnabled = false
         isAutomaticDashSubstitutionEnabled = false
         isAutomaticSpellingCorrectionEnabled = false
+        isAutomaticTextReplacementEnabled = false
         isAutomaticLinkDetectionEnabled = false
         isContinuousSpellCheckingEnabled = false
         // A prediction is marked text, and nothing about lists happens while there is marked text.
@@ -190,10 +191,22 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         apply(ListEditing.indent(in: string, selection: selectedRange(), by: -1))
     }
 
+    /// When the key was pressed; `nil` for one that is held down, or no key. Tests have no events and set their own.
+    var keyTime: () -> TimeInterval? = {
+        NSApp.currentEvent.flatMap { $0.type == .keyDown && !$0.isARepeat ? $0.timestamp : nil }
+    }
+    private var lastBackspace: TimeInterval?
+
     override func deleteBackward(_ sender: Any?) {
-        guard !hasMarkedText(), apply(ListEditing.backspace(in: string, selection: selectedRange())) else {
+        let time = keyTime()
+        defer { lastBackspace = time }
+        guard !hasMarkedText(), let edit = ListEditing.backspace(in: string, selection: selectedRange()) else {
             return super.deleteBackward(sender)
         }
+        // OpenKey and EVKey take letters back with Backspaces a few milliseconds apart. One too many must not take the
+        // marker too. No person presses a key twice in 30 ms, and theirs would only have to be pressed once more.
+        if let time, let lastBackspace, lastBackspace < time, time - lastBackspace < 0.03 { return }
+        apply(edit)
     }
 
     override func insertText(_ string: Any, replacementRange: NSRange) {
