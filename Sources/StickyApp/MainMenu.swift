@@ -9,6 +9,8 @@ import StickyCore
     func toggleHidden(_ sender: Any?)
     func tidyUp(_ sender: Any?)
     func stack(_ sender: Any?)
+    /// Moves every open note to the screen with the pointer.
+    func gatherNotes(_ sender: Any?)
     func showLibrary(_ sender: Any?)
     func searchLibrary(_ sender: Any?)
     func showSettings(_ sender: Any?)
@@ -71,7 +73,7 @@ enum MainMenu {
         menu.add(L("Cut"), #selector(NSText.cut(_:)), "x")
         menu.add(L("Copy"), #selector(NSText.copy(_:)), "c")
         menu.add(L("Paste"), #selector(NSText.paste(_:)), "v")
-        menu.add(L("Paste and Match Style"), #selector(NSTextView.pasteAsPlainText(_:)), "v", [.command, .option, .shift])
+        menu.add(L("Paste as Plain Text"), #selector(NSTextView.pasteAsPlainText(_:)), "v", [.command, .option, .shift])
         menu.add(L("Select All"), #selector(NSResponder.selectAll(_:)), "a")
         menu.addItem(.separator())
 
@@ -161,6 +163,8 @@ enum MainMenu {
         let menu = NSMenu(title: L("Window"))
         menu.add(L("Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m")
         menu.add(L("Zoom"), #selector(NSWindow.performZoom(_:)))
+        menu.addItem(.separator())
+        menu.add(L("Bring Notes to This Screen"), #selector(AppActions.gatherNotes), target: target)
         menu.addItem(.separator())
         menu.add(L("Library"), #selector(AppActions.showLibrary), target: target)
         menu.add(L("Search Library"), #selector(AppActions.searchLibrary), "f", [.command, .shift], target: target)

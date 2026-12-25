@@ -21,6 +21,7 @@ final class TestDesk {
         var pointer = CGPoint(x: 700, y: 400)
         var visible: [ObjectIdentifier] = []
         weak var key: NSWindow?
+        var gathered: [ObjectIdentifier] = []
     }
     var screens: [CGRect] {
         get { state.screens }
@@ -30,6 +31,9 @@ final class TestDesk {
         get { state.pointer }
         set { state.pointer = newValue }
     }
+
+    /// The windows that were brought to the space in front.
+    var gathered: [ObjectIdentifier] { state.gathered }
 
     init() throws {
         NSApplication.shared.setActivationPolicy(.prohibited)
@@ -44,6 +48,10 @@ final class TestDesk {
         desktop.show = { window in
             state.visible.removeAll { $0 == ObjectIdentifier(window) }
             state.visible.append(ObjectIdentifier(window))
+        }
+        desktop.gather = { window in
+            state.gathered.append(ObjectIdentifier(window))
+            desktop.show(window)
         }
         desktop.focus = { window in
             state.visible.removeAll { $0 == ObjectIdentifier(window) }

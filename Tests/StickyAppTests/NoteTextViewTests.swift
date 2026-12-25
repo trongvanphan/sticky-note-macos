@@ -282,6 +282,35 @@ import Testing
         #expect(full.textView.string == "☐ gạo một\n• hai")
     }
 
+    @Test func pastingPlainTakesTheCharactersAndTheStyleAtTheCursor() throws {
+        let window = try desk.note("☐ gạo")
+        let text = window.textView
+        window.toggleBold(nil)
+        let board = pasteboard {
+            $0.setString("<b>x</b>", forType: .html)
+            $0.setString(" nếp\r\n- [ ] trứng 🥚\u{2028}https://example.com/a", forType: .string)
+        }
+        text.pastePlainText(from: board)
+        board.releaseGlobally()
+        let all = "☐ gạo nếp\n- [ ] trứng 🥚\nhttps://example.com/a"
+        #expect(desk.store.body(of: window.id) == RichText(all, spans: [
+            .init(range: NSRange(location: 5, length: (all as NSString).length - 5), style: .bold),
+        ]))
+        #expect(text.selectedRange() == NSRange(location: (all as NSString).length, length: 0))
+        text.undo()
+        #expect(desk.store.body(of: window.id) == RichText("☐ gạo"))
+    }
+
+    @Test func pastingPlainReplacesTheSelection() throws {
+        let window = try desk.note("mua gạo tẻ")
+        window.textView.select("gạo")
+        // Not a link, which is what an ordinary paste makes of it.
+        let board = pasteboard { $0.setString("https://example.com", forType: .string) }
+        window.textView.pastePlainText(from: board)
+        board.releaseGlobally()
+        #expect(desk.store.body(of: window.id) == RichText("mua https://example.com tẻ"))
+    }
+
     @Test func aLargeImageIsStoredSmallerAndNeverWiderThanTheNote() throws {
         let window = try desk.note("ảnh")
         window.noteView.layoutSubtreeIfNeeded()

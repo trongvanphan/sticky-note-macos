@@ -13,7 +13,7 @@ import Testing
 
 extension Desktop {
     /// Shows nothing: the notes of these tests must not appear on the screen of whoever runs them.
-    static let none = Desktop(screens: { [TestDesk.main] }, show: { _ in }, focus: { _ in }, hide: { _ in }, animates: { false })
+    static let none = Desktop(screens: { [TestDesk.main] }, show: { _ in }, gather: { _ in }, focus: { _ in }, hide: { _ in }, animates: { false })
 }
 
 @MainActor @Suite struct LibraryTests {

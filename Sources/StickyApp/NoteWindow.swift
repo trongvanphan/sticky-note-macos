@@ -12,6 +12,8 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
     /// The user asked to write here: a click, or a command. AppKit offers the keyboard to any window that can take it when
     /// the app starts, becomes active or closes a window; without this, notes would steal it and jump forward.
     var wantsKeyboard = false
+    /// Made by another app and not looked at yet. Lifted until the user has been in it, or puts all notes back.
+    var isPresented = false
     /// Ordered in, by the controller.
     var isShown = false
     /// The window follows the store for these two; it is not moved again while they stay the same.
@@ -167,7 +169,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
 
     func updateLevel() {
         guard let note else { return }
-        let isLifted = isFocused || controller?.isPeeking == true
+        let isLifted = isFocused || isPresented || controller?.isPeeking == true
         let resting: NSWindow.Level = switch note.layer {
         case .desktop: Self.desktopLevel
         case .normal: .normal
@@ -195,6 +197,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate {
         super.resignKey()
         isFocused = false
         wantsKeyboard = false
+        isPresented = false
         noteView.isFocused = false
         updateLevel()
     }

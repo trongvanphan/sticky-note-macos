@@ -379,10 +379,21 @@ final class NoteTextView: NSTextView, NSTextStorageDelegate {
         return true
     }
 
-    override func pasteAsPlainText(_ sender: Any?) {
-        guard let text = NSPasteboard.general.string(forType: .string) else { return }
+    override func pasteAsPlainText(_ sender: Any?) { pastePlainText(from: .general) }
+
+    /// The characters and nothing else: no style, link or list of the other app (F-24). They get the style at the cursor.
+    func pastePlainText(from pasteboard: NSPasteboard) {
+        guard isEditable, var text = pasteboard.string(forType: .string) else { return }
+        for lineBreak in ["\r\n", "\r", "\u{2028}", "\u{2029}"] { text = text.replacingOccurrences(of: lineBreak, with: "\n") }
+        // Would count as an image, and there is none.
+        text = text.replacingOccurrences(of: "\u{FFFC}", with: "")
+        guard !text.isEmpty else { return }
         commitComposition()
-        insert(RichTextBridge.richText(plain: text))
+        leaveLink()
+        breakUndoCoalescing()
+        // As typed, but not through our own `insertText`, which makes lists.
+        super.insertText(text, replacementRange: selectedRange())
+        breakUndoCoalescing()
     }
 
     /// Puts text in place of the selection, as one step for undo.

@@ -16,12 +16,12 @@ import Testing
                 let menu = NSMenu()
                 MenuBarController(notes: NotesController(store: store, preferences: preferences, desktop: .none), target: target).menuNeedsUpdate(menu)
                 #expect(menu.items.map(\.title) == [
-                    "New Note", "Peek", "Hide All Notes", "", "Tidy Up", "Stack", "", "Open Notes", "trứng 🥚", "Empty Note", "",
+                    "New Note", "Peek", "Hide All Notes", "", "Tidy Up", "Stack", "Bring Notes to This Screen", "", "Open Notes", "trứng 🥚", "Empty Note", "",
                     "Library", "Settings…", "", "Quit Sticky Note",
                 ])
                 #expect(menu.items[0].keyEquivalentModifierMask == [.control, .option] && !menu.items[0].keyEquivalent.isEmpty)
                 #expect(menu.items[1].keyEquivalent.isEmpty)
-                #expect(menu.items[8].image != nil)
+                #expect(menu.items[9].image != nil)
             }
         }
     }

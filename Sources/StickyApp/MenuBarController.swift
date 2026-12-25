@@ -35,6 +35,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         menu.add(L("Tidy Up"), #selector(AppActions.tidyUp), target: target)
         menu.add(L("Stack"), #selector(AppActions.stack), target: target)
+        menu.add(L("Bring Notes to This Screen"), #selector(AppActions.gatherNotes), target: target)
 
         let open = notes.store.notes.filter(\.isOpen).prefix(Self.maximumNotes)
         if !open.isEmpty {

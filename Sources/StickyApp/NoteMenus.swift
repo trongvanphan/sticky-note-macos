@@ -56,6 +56,7 @@ extension NoteWindow {
         add(L("Bigger"), #selector(makeTextBigger(_:)), "+", to: size)
         add(L("Smaller"), #selector(makeTextSmaller(_:)), "-", to: size)
         add(L("Normal Size"), #selector(resetTextSize(_:)), "0", to: size)
+        add(L("Paste as Plain Text"), #selector(NSTextView.pasteAsPlainText(_:)), "v", [.command, .option, .shift], to: menu).target = textView
         for (title, submenu) in [(L("Format"), style), (L("Text Size"), size)] {
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             item.submenu = submenu
