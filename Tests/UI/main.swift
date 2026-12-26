@@ -533,23 +533,28 @@ func elements(where matches: (AXUIElement) -> Bool) -> [AXUIElement] {
     for window in attribute(tested, kAXWindowsAttribute) as? [AXUIElement] ?? [] { visit(window, 0) }
     return found
 }
-/// Clicks the item in the menu that is open below or beside `point`. Closes the menu when the item is not there.
-func choose(_ title: String, inMenuAt point: CGPoint) -> Bool {
+/// The item of an open menu below or beside `point`, and where it is.
+func item(_ title: String, inMenuAt point: CGPoint, across: [CGFloat] = [30, -30], from top: CGFloat = 14) -> (element: AXUIElement, place: CGPoint)? {
     let tested = AXUIElementCreateApplication(child.processIdentifier)
-    for x in [point.x + 30, point.x - 30] {
-        for y in stride(from: point.y + 14, to: min(point.y + 480, screen.frame.height), by: 9) {
+    for x in across.map({ point.x + $0 }) where x > 0 && x < screen.frame.width {
+        for y in stride(from: max(30, point.y + top), to: min(point.y + 560, screen.frame.height), by: 9) {
             var hit: AXUIElement?
             AXUIElementCopyElementAtPosition(tested, Float(x), Float(y), &hit)
             if let hit, attribute(hit, kAXRoleAttribute) as? String == kAXMenuItemRole, attribute(hit, kAXTitleAttribute) as? String == title {
-                // A click would leave the menu open.
-                guard attribute(hit, kAXEnabledAttribute) as? Bool == true else { key(kVK_Escape); return false }
-                click(CGPoint(x: x, y: y)); spin(0.3)
-                return true
+                return (hit, CGPoint(x: x, y: y))
             }
         }
     }
-    key(kVK_Escape)
-    return false
+    return nil
+}
+/// Clicks the item in the menu that is open below or beside `point`. Closes the menu when the item is not there.
+func choose(_ title: String, inMenuAt point: CGPoint) -> Bool {
+    // A click on a disabled item would leave the menu open.
+    guard let found = item(title, inMenuAt: point), attribute(found.element, kAXEnabledAttribute) as? Bool == true else {
+        key(kVK_Escape); return false
+    }
+    click(found.place); spin(0.3)
+    return true
 }
 /// Brings a note that rests on the desktop above the other app, with Peek. Else a click would not reach it, and a check that
 /// nothing happens to it would say nothing.
@@ -734,19 +739,16 @@ key(kVK_ANSI_W, .maskCommand); spin(0.3)
 
 // MARK: - Tables, files, calculations, lines, links, apps, assistants
 
-/// Opens the submenu `title` of a menu that is open, and clicks an item in it.
-func choose(_ item: String, inSubmenu title: String, at point: CGPoint) -> Bool {
-    guard choose(title, inMenuAt: point) else { return false }
-    spin(0.3)
-    let tested = AXUIElementCreateApplication(child.processIdentifier)
-    for x in stride(from: max(20, point.x - 330), to: min(point.x + 460, screen.frame.width), by: 40) {
-        for y in stride(from: max(30, point.y - 200), to: min(point.y + 560, screen.frame.height), by: 9) {
-            var hit: AXUIElement?
-            AXUIElementCopyElementAtPosition(tested, Float(x), Float(y), &hit)
-            if let hit, attribute(hit, kAXRoleAttribute) as? String == kAXMenuItemRole, attribute(hit, kAXTitleAttribute) as? String == item {
-                click(CGPoint(x: x, y: y)); spin(0.3)
-                return true
-            }
+/// Opens the submenu `title` of a menu that is open, by resting the pointer on it, and clicks an item in it.
+func choose(_ name: String, inSubmenu title: String, at point: CGPoint) -> Bool {
+    if let parent = item(title, inMenuAt: point) {
+        mouse(.mouseMoved, parent.place); spin(0.1)
+        mouse(.mouseMoved, CGPoint(x: parent.place.x + 3, y: parent.place.y)); spin(0.8)
+        if let found = item(name, inMenuAt: parent.place, across: Array(stride(from: 40, to: 700, by: 40)) + Array(stride(from: -40, to: -500, by: -40)), from: -200) {
+            // Straight across first: on the way down the pointer would leave the parent item.
+            mouse(.mouseMoved, CGPoint(x: found.place.x, y: parent.place.y)); spin(0.1)
+            click(found.place); spin(0.3)
+            return true
         }
     }
     picture("19-no-submenu"); key(kVK_Escape); key(kVK_Escape)
@@ -774,8 +776,9 @@ key(kVK_ANSI_N, hyper)
 _ = wait { windows().count == earlier.count + 1 && focusedElementIsInNote() }
 if let made = windows().first(where: { !earlier.contains($0.number) })?.number {
     // F-31, F-43
-    type("Đi chợ\n| Món | Tiền |\n| --- | --- |\n| Rau | 15.000 |\n")
-    type("Cà\t5.000\t\n")
+    type("Đi chợ\n| Món | Tiền |\n| --- | --- |\n")
+    // Every row after the line of dashes makes the next one.
+    type("Rau\t15.000\tCà\t5.000\t\n")
     type("\nCà phê: 35.000 x 3 =\nhết")
     check("a table is typed with Tab and Return", wait { body("Đi chợ")?.contains("| Rau | 15.000 |\n| Cà | 5.000 |") == true }, "\(bodies())")
     check("Return after = writes the result", wait { body("Đi chợ")?.hasSuffix("Cà phê: 35.000 x 3 = 105.000\nhết") == true }, "\(bodies())")
@@ -821,7 +824,9 @@ if let made = windows().first(where: { !earlier.contains($0.number) })?.number {
     reach(made)
     let tied = header("Layer", of: made).map { choose("Finder", inSubmenu: "Show Only With", at: $0) } ?? false
     check("a note is tied to an app", tied && wait { state("Đi chợ")?["app"] as? String == "com.apple.finder" }, "\(String(describing: state("Đi chợ")))")
-    if windows().contains(where: { $0.layer > floatingLayer }) { key(kVK_ANSI_S, hyper) }
+    // Peek, which shows it with every app, has to end first. The note of the assistant may be in front without it.
+    if windows().filter({ $0.number != made && $0.layer >= floatingLayer }).count > 1 { key(kVK_ANSI_S, hyper); spin(0.4) }
+    check("Peek has ended", windows().filter { $0.number != made && $0.layer >= floatingLayer }.count <= 1, "\(windows())")
     let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first
     finder?.activate(options: [.activateIgnoringOtherApps])
     check("it is there while Finder is in front", wait { front() == finder?.processIdentifier && window(made) != nil }, "\(windows())")
