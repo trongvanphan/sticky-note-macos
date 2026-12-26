@@ -54,5 +54,7 @@ MainActor.assumeIsolated {
     }
     Reminders.draw(in: scene)
     Backgrounds.draw(in: scene)
-    scene.save("hero", size: CGSize(width: 1120, height: 660), dark: false, Hero.draw)
+    for inEnglish in [false, true] {
+        scene.save(inEnglish ? "hero-en" : "hero", size: CGSize(width: 1120, height: 660), dark: false) { Hero.draw($0, inEnglish: inEnglish) }
+    }
 }

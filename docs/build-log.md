@@ -5,6 +5,22 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **The version for the world is the same app, not a second one.** It was already in English for every Mac that is not set to
+  Vietnamese. Two apps would mean two notes folders or one that both write to, and everything released twice. What was
+  missing was around it: guide, pictures, web page.
+- **Diagrams exist in both languages, drawn from one description.** This replaces the decision below to have Vietnamese ones
+  only. The fear was two sets that drift apart; now `diagrams.py` stops at a label without English, and `build.py` when the
+  two guides differ in a section, a row or a picture.
+- **The Vietnamese guide keeps the root address, the English one is at `/en/`.** Links to the root have been given out. The
+  README names the English one first.
+- **A bare number before "tonight" is an hour from five to eleven.** "9 tonight" was read as 20:00. "Take 2 tonight" counts pills and
+  "dinner for 8 tonight" people, and twelve is often a dozen, so those stay as they were.
+- **A bare English number after another word is offered both ways** (found in review). The first version also took the number in
+  "take 5 tonight" and "Game 7 tonight" for an hour, and lost the day in "at 9 or 10 tomorrow morning". A list of words says
+  what counts, but no list is complete, so the usual time of that part of the day stands beside the hour as the alternative.
+- **The import panel names the types of RTFD files and folders itself** (found in review). `UTType(filenameExtension: "rtfd")` gives a
+  type that no RTFD file has, so notes of Apple Stickies could not be chosen and Import stayed grey. The tests had called the
+  function behind the panel. One now compares the types with real files.
 - **What is not built stands in one place**, `features.md` § Not built. It was spread over three paragraphs, `GOAL.md` and two
   research documents, which no longer agreed (tables were still "left out").
 - **The newest version is installed without asking**, once its checks passed and it is on `main`. The owner asked for this; before,

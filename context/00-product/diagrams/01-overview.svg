@@ -15,7 +15,7 @@
 <g class="n ext"><title>Ba phím tắt</title>
 <rect x="198" y="60" width="204" height="92" rx="10"/><text class="nl" x="300.0" y="87.6" font-size="14.5">Ba phím tắt</text><text class="ns" x="300.0" y="107.7" font-size="12.0">⌃⌥N ghi chú mới</text><text class="ns" x="300.0" y="122.7" font-size="12.0">⌃⌥S xem nhanh</text><text class="ns" x="300.0" y="137.7" font-size="12.0">⌃⌥L Thư viện</text></g>
 <g class="n ext"><title>Biểu tượng thanh menu</title>
-<rect x="198" y="172" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="201.1" font-size="14.5">Biểu tượng thanh menu</text><text class="ns" x="300.0" y="221.1" font-size="12.0">mọi lệnh, danh sách</text><text class="ns" x="300.0" y="236.1" font-size="12.0">ghi chú đang mở</text></g>
+<rect x="198" y="172" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="201.1" font-size="14.5">Biểu tượng thanh menu</text><text class="ns" x="300.0" y="221.1" font-size="12.0">lệnh của app, danh sách</text><text class="ns" x="300.0" y="236.1" font-size="12.0">ghi chú đang mở</text></g>
 <g class="n ext"><title>Menu Dịch vụ</title>
 <rect x="198" y="310" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="339.1" font-size="14.5">Menu Dịch vụ</text><text class="ns" x="300.0" y="359.1" font-size="12.0">bôi đen chữ ở app khác,</text><text class="ns" x="300.0" y="374.1" font-size="12.0">tạo thành ghi chú</text></g>
 <g class="n core"><title>Ghi chú</title>

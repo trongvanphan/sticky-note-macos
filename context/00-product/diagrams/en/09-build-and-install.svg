@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d09" viewBox="0 0 1000 588" role="img" aria-labelledby="d09-title d09-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d09-title">From source code to the app</title>
+<desc id="d09-desc">The scripts that build, install and check.</desc>
+<style>.dk .zone{fill:none;stroke:#e3e0da;stroke-width:1.5;stroke-dasharray:6 5}.dk .zlabel{fill:#6b6862;font-size:13px;font-weight:600}.dk .zone.t-core{fill:#eef4ff;fill-opacity:.35}.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .n.ok rect,.dk .n.ok polygon{fill:#e3f4ef;stroke:#0f7f6e}.dk .n.warn rect,.dk .n.warn polygon{fill:#fff6dc;stroke:#a7700d}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
+<rect width="1000" height="588" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">From source code to the app</text><text x="16" y="55" font-size="13.5" fill="#6b6862">scripts/install.sh is all you need for the app. scripts/check.sh tests, builds and measures in one go.</text>
+<g transform="translate(0 70)">
+<style>#d09 .grp,#d09 .hat{fill:url(#d09-hatch)}</style><defs><marker id="d09-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d09-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d09-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
+<rect class="zone t-core" x="45" y="15" width="940" height="140" rx="14"/><text class="zlabel" x="57" y="35">Build and install</text>
+<rect class="zone" x="45" y="185" width="940" height="120" rx="14"/><text class="zlabel" x="57" y="205">Checks on your Mac</text>
+<rect class="zone" x="45" y="330" width="940" height="95" rx="14"/><text class="zlabel" x="57" y="350">GitHub Actions</text>
+<g class="n ext"><title>Source code</title>
+<rect x="65" y="50" width="176" height="88" rx="10"/><text class="nl" x="153.0" y="83.1" font-size="14.5">Source code</text><text class="ns" x="153.0" y="103.2" font-size="12.0">Sources, Resources,</text><text class="ns" x="153.0" y="118.2" font-size="12.0">VERSION</text></g>
+<g class="n core"><title>build-app.sh</title>
+<rect x="295" y="50" width="210" height="88" rx="10"/><text class="nl" x="400.0" y="83.1" font-size="14.5">build-app.sh</text><text class="ns" x="400.0" y="103.2" font-size="12.0">compiles, makes the</text><text class="ns" x="400.0" y="118.2" font-size="12.0">bundle, signs ad hoc</text></g>
+<g class="n ok"><title>dist/Sticky Note.app</title>
+<rect x="560" y="50" width="186" height="88" rx="10"/><text class="nl" x="653.0" y="83.1" font-size="14.5">dist/Sticky Note.app</text><text class="ns" x="653.0" y="103.2" font-size="12.0">--universal: for</text><text class="ns" x="653.0" y="118.2" font-size="12.0">Intel Macs too</text></g>
+<g class="n core"><title>install.sh</title>
+<rect x="800" y="50" width="170" height="88" rx="10"/><text class="nl" x="885.0" y="83.1" font-size="14.5">install.sh</text><text class="ns" x="885.0" y="103.2" font-size="12.0">waits for the old copy</text><text class="ns" x="885.0" y="118.2" font-size="12.0">to quit, replaces it</text></g>
+<g class="n warn"><title>test.sh</title>
+<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">488 tests</text></g>
+<g class="n warn"><title>render.sh</title>
+<rect x="295" y="218" width="210" height="72" rx="10"/><text class="nl" x="400.0" y="250.6" font-size="14.5">render.sh</text><text class="ns" x="400.0" y="270.6" font-size="12.0">draws sample notes</text></g>
+<g class="n warn"><title>measure.sh</title>
+<rect x="560" y="218" width="186" height="72" rx="10"/><text class="nl" x="653.0" y="243.1" font-size="14.5">measure.sh</text><text class="ns" x="653.0" y="263.1" font-size="12.0">speed, memory, CPU,</text><text class="ns" x="653.0" y="278.1" font-size="12.0">size on disk</text></g>
+<g class="n warn"><title>ui-test.sh</title>
+<rect x="800" y="218" width="170" height="72" rx="10"/><text class="nl" x="885.0" y="243.1" font-size="14.5">ui-test.sh</text><text class="ns" x="885.0" y="263.1" font-size="12.0">real mouse and</text><text class="ns" x="885.0" y="278.1" font-size="12.0">keyboard, 95 checks</text></g>
+<g class="n warn"><title>CI</title>
+<rect x="295" y="360" width="210" height="52" rx="10"/><text class="nl" x="400.0" y="382.6" font-size="14.5">CI</text><text class="ns" x="400.0" y="402.6" font-size="12.0">test.sh, build --universal</text></g>
+<g class="n ok"><title>Sticky-Note.zip</title>
+<rect x="560" y="360" width="185" height="52" rx="10"/><text class="nl" x="652.5" y="382.6" font-size="14.5">Sticky-Note.zip</text><text class="ns" x="652.5" y="402.6" font-size="12.0">not notarized</text></g>
+<path class="e acc" d="M 241.0 94.0 L 295.0 94.0" marker-end="url(#d09-ahacc)"/>
+<path class="e acc" d="M 505.0 94.0 L 560.0 94.0" marker-end="url(#d09-ahacc)"/>
+<path class="e acc" d="M 746.0 94.0 L 800.0 94.0" marker-end="url(#d09-ahacc)"/>
+<path class="e " d="M 205.0 138.0 L 205.0 218.0" marker-end="url(#d09-ah)"/>
+<path class="e " d="M 225.0 138.0 L 225.0 162.0 Q 225.0 170.0 233.0 170.0 L 392.0 170.0 Q 400.0 170.0 400.0 178.0 L 400.0 218.0" marker-end="url(#d09-ah)"/>
+<path class="e " d="M 653.0 138.0 L 653.0 218.0" marker-end="url(#d09-ah)"/>
+<path class="e " d="M 700.0 138.0 L 700.0 162.0 Q 700.0 170.0 708.0 170.0 L 877.0 170.0 Q 885.0 170.0 885.0 178.0 L 885.0 218.0" marker-end="url(#d09-ah)"/>
+<path class="e dash" d="M 65.0 94.0 L 33.0 94.0 Q 25.0 94.0 25.0 102.0 L 25.0 378.0 Q 25.0 386.0 33.0 386.0 L 295.0 386.0" marker-end="url(#d09-ah)"/><text class="el" x="180" y="377">git push</text>
+<path class="e dash" d="M 505.0 386.0 L 560.0 386.0" marker-end="url(#d09-ah)"/>
+<line class="lgsep" x1="16" y1="444" x2="984" y2="444"/>
+<g class="n ext">
+<rect x="20" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="466">Input</text>
+<g class="n core">
+<rect x="123.15" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="157.15" y="466">Script</text>
+<g class="n ok">
+<rect x="228.9622" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="262.9622" y="466">Result</text>
+<g class="n warn">
+<rect x="334.7744" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="368.7744" y="466">Checks</text>
+<path class="e acc" d="M 445.75440000000003 462 L 469.75440000000003 462" marker-end="url(#d09-ahacc)"/><text class="lg" x="479.75440000000003" y="466">Build and install</text>
+<path class="e " d="M 606.6898000000001 462 L 630.6898000000001 462" marker-end="url(#d09-ah)"/><text class="lg" x="640.6898000000001" y="466">Checks</text>
+<path class="e dash" d="M 717.6698000000001 462 L 741.6698000000001 462" marker-end="url(#d09-ah)"/><text class="lg" x="751.6698000000001" y="466">On every push</text></g><text x="16" y="576" font-size="10.5" fill="#8a857c">Source: scripts/, .github/workflows, ADR 0005, context/05-guidelines/verification.md</text></svg>

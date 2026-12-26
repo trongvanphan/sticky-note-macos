@@ -86,7 +86,9 @@ cho phép, để vẫn được nhắc khi ứng dụng đang tắt. Hãy luôn 
 
 ## Chuyển từ Stickies của Apple
 
-Trong Stickies, chọn Tệp, Xuất tất cả vào thư mục. Rồi trong Sticky Note, chọn Tệp, Nhập, và chọn thư mục đó.
+Trên thanh menu, chọn biểu tượng Sticky Note, Thêm, Nhập…. Cửa sổ mở sẵn ở thư mục Stickies giữ ghi chú, chỉ cần nhấp
+Nhập, không phải chọn gì. Ghi chú hiện trong Thư viện, còn trong Stickies vẫn nguyên. Nếu macOS hỏi có cho Sticky Note đọc
+dữ liệu của ứng dụng khác không, hãy cho phép.
 
 ## Khi có trục trặc
 
@@ -95,6 +97,6 @@ Trong Stickies, chọn Tệp, Xuất tất cả vào thư mục. Rồi trong Sti
 | Phím tắt không chạy | Có thể ứng dụng khác đang dùng phím đó. Đổi trong Cài đặt |
 | "Trong mờ" không thấy khác gì | macOS đang bật Giảm độ trong suốt, trong Cài đặt hệ thống, Trợ năng, Màn hình |
 | Lần đầu in, macOS hỏi về "mạng nội bộ" | Đó là cửa sổ In của macOS đi tìm máy in. Cho phép nếu bạn dùng máy in qua mạng; không thì từ chối, mọi thứ khác vẫn chạy |
-| Không có thông báo nhắc việc | Cài đặt hệ thống, Thông báo, Sticky Note, cho phép |
+| Không có thông báo nhắc việc | Cài đặt hệ thống, Thông báo, Sticky Note, cho phép. Khi ứng dụng đang chạy, chính ghi chú nổi lên thay cho thông báo |
 
 Báo lỗi hoặc góp ý: <https://github.com/trongvanphan/sticky-note-macos/issues>. Đừng dán ghi chú riêng tư vào đó.

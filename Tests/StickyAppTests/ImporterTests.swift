@@ -1,6 +1,7 @@
 import AppKit
 import StickyCore
 import Testing
+import UniformTypeIdentifiers
 @testable import StickyApp
 
 @MainActor @Suite struct ImporterTests {
@@ -18,6 +19,22 @@ import Testing
     private func picture() throws -> Data {
         let image = NSImage(size: NSSize(width: 4, height: 4), flipped: false) { NSColor.red.setFill(); $0.fill(); return true }
         return try #require(image.tiffRepresentation)
+    }
+
+    /// The types of real files, as the panel compares them: a type made from the extension "rtfd" matches no RTFD file.
+    @Test func thePanelLetsEveryKindOfFileAndFolderBeChosen() throws {
+        try importer { _, _, folder in
+            for name in Importer.extensions.map({ "note." + $0 }) + ["Stickies"] {
+                let file = folder.appendingPathComponent(name)
+                if name.hasSuffix(".rtfd") || name == "Stickies" {
+                    try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+                } else {
+                    try Data("x".utf8).write(to: file)
+                }
+                let type = try #require(file.resourceValues(forKeys: [.contentTypeKey]).contentType)
+                #expect(Importer.contentTypes.contains { type.conforms(to: $0) }, "\(name) is \(type.identifier)")
+            }
+        }
     }
 
     @Test func aFolderOfFilesBecomesClosedNotes() throws {

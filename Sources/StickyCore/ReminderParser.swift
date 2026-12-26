@@ -90,6 +90,8 @@ private struct ClockTime: Equatable, Sendable {
     var isEnglish = false
     /// `hour` counts from the midnight before, whatever part of the day the phrase names: see `settle`.
     var isSettled = false
+    /// English "9" with nothing but a day behind it, and another word before it: it may count something after all.
+    var isBare = false
     /// "22h đến 6h sáng mai": the day that follows is the one the range ends on.
     var startsDayBefore = false
 }
@@ -445,6 +447,16 @@ private enum Words {
     ]
     /// "phòng 9 tối mai" is a room, tomorrow evening.
     static let numbered: Set<String> = ["phong", "lop", "so", "ban", "tang", "thang", "ngay", "doi", "nhom", "quan", "bai", "room"]
+    /// The number after these is no hour: "Game 7 tonight", "take 5 tonight". For English only: "đi bus 7 sáng mai" is a time.
+    static let counting: Set<String> = [
+        "of", "all", "the", "number", "no", "x", "table", "gate", "flat", "apartment", "apt", "bus", "train", "flight",
+        "platform", "line", "route", "track", "lane", "exit", "level", "stage", "step", "part", "episode", "episodes", "ep", "season",
+        "chapter", "chapters", "ch", "page", "pages", "lesson", "lessons", "unit", "units", "question", "questions", "exercise",
+        "exercises", "module", "volume", "book", "game", "round", "match", "week", "day", "month", "year", "grade", "class", "group",
+        "team", "version", "ios", "macos", "windows", "iphone", "size", "top", "least", "about", "over", "under", "only",
+        "take", "buy", "order", "pay", "print", "bring", "feed", "get", "make", "cook", "bake", "send", "read", "write", "do", "add",
+        "pack", "grab", "need", "want", "invite", "pick", "sell", "run", "walk", "finish", "return", "ship", "post", "wash", "water",
+    ]
     static let family: Set<String> = ["ong", "ba", "bo", "me", "cu", "co", "chu", "bac", "to", "noi", "ngoai", "cha"]
     /// Bare words that are no Vietnamese words of their own, so they are read even in a text with accents.
     static let onlyLazy: Set<String> = ["toi", "chieu", "trua", "nua", "gio", "tuan", "phut", "tieng", "nhac"]
@@ -612,6 +624,8 @@ private struct Reader {
                 (phrase, isTold) = (nil, true)
                 continue
             }
+            // "remind me at 9 or 10 tomorrow morning", "at 7pm about Game 7 tomorrow": the time is known, and the day comes after.
+            if piece.time?.isBare ?? false, phrase?.time != nil { continue }
             // "Hôm qua quên, 14h mai gọi lại": this time belongs to the day after it.
             let next = pieces.indices.contains(index + 1) ? pieces[index + 1] : nil
             let hasDay = piece.day != nil || next.map { $0.day != nil && touch(piece, $0) } ?? false
@@ -1303,6 +1317,7 @@ private struct Reader {
         let end = time
         if let isPM = time.isPM { time.isPM = first % 12 <= time.hour % 12 ? isPM : !isPM }
         (time.hour, time.minute, time.less) = (first, 0, 0)
+        time.isBare = time.isBare && index > 0 && !requestEnds.contains(index) && text(index - 1) != "from"
         (time.isLiteral, time.isEnglish) = (first > 12 || first == 0, !isVietnamese)
         settle(&time, nil, until: end, find(Words.periods, at: next)?.value)
         return Piece(from: index, to: next, time: time)
@@ -1340,6 +1355,7 @@ private struct Reader {
             (time.minute, next) = (30, after)
         } else if isHour(hour, from: index, to: next, afterDay: afterDay) {
             // "9 tối mai"
+            time.isBare = !isVietnamese && !afterAt && index > 0 && !requestEnds.contains(index)
         } else {
             // "at 9", but not "at 9 people" or "at 3 Main Street"
             guard afterAt, hour > 0, !isMeasure(next), find(Words.units, at: next) == nil else { return nil }
@@ -1354,13 +1370,27 @@ private struct Reader {
         return (time, next)
     }
 
-    /// Whether a number with nothing but a part of the day after it is an hour: "9 tối mai", "mai 9 tối", "nhắc tôi 9 tối".
+    /// Whether a number with nothing but a part of the day after it is an hour: "9 tối mai", "mai 9 tối", "nhắc tôi 9 tối",
+    /// "9 tonight", "9 tomorrow night".
     private func isHour(_ hour: Int, from index: Int, to next: Int, afterDay: Bool) -> Bool {
-        guard (1...12).contains(hour), let (_, end) = find(Words.periods, at: next), let before = token(index - 1) ?? tokens.first,
+        guard (1...12).contains(hour), let before = token(index - 1) ?? tokens.first,
               index == 0 || !Words.numbered.contains(before.bare) && !Words.ordinals.contains(before.text) else { return false }
+        // Only from five to eleven: "2 tonight" counts pills, "12 tomorrow morning" a dozen.
+        if !isVietnamese, (5...11).contains(hour), !isCounted(index), let day = relativeDay(at: next) ?? weekday(at: next),
+           day.day != nil, day.period != nil || find(Words.periods, at: day.to) != nil {
+            return true
+        }
+        guard let (_, end) = find(Words.periods, at: next) else { return false }
         // "ba tối mai" is dad, "anh Bảy" a name.
         if tokens[index].kind == .word, hour < 7 || tokens[index].isCapitalized || Words.titles.contains(before.text) { return false }
         return afterDay || requestEnds.contains(index) || piece(at: end)?.day != nil
+    }
+
+    /// "chapters 5-7 tonight", "pages 5, 6 and 7": the word before the first number says what they are.
+    private func isCounted(_ index: Int) -> Bool {
+        var first = index
+        while first >= 2, tokens[first - 2].number != nil, ["-", "–", "to", ",", "and", "or", "&"].contains(text(first - 1)) { first -= 2 }
+        return Words.counting.contains(text(first - 1))
     }
 
     /// "half past nine", "quarter to 9", "20 past 9"
@@ -1494,6 +1524,7 @@ private struct Resolver {
             guard time.hour <= 12 else { return (total(time.hour), nil) }
             let hour = period.hour(time.hour)
             // "Tomorrow at midnight" ends tomorrow for us; for some it starts it.
+            if time.isBare { return (total(hour), period.defaultHour * 60) }
             return (total(hour), time.hour == 12 && hour == 24 ? total(0) : nil)
         }
         if time.isLiteral { return (total(time.hour), nil) }

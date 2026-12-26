@@ -396,6 +396,34 @@ func lunarPhrase(_ phrase: String, expected: String) {
     ("3 chiều thứ 6", "2026-12-25 15:00"),
     ("phòng 9 tối mai họp", "2026-12-24 20:00"),
     ("nhắc ba tối mai gọi", "2026-12-24 20:00"),
+    ("9 tonight", "2026-12-23 21:00"),
+    ("call mum 9 tonight", "2026-12-23 21:00 | or 2026-12-23 20:00"),
+    ("remind me to call mum 9 tonight", "2026-12-23 21:00 | or 2026-12-23 20:00"),
+    ("Call Mum at 9 tonight", "2026-12-23 21:00"),
+    ("remind me 7 this evening to take the bins out", "2026-12-23 19:00"),
+    ("9 tomorrow night", "2026-12-24 21:00"),
+    ("Dinner for 8 tonight", "2026-12-23 20:00"),
+    ("room 9 tonight", "2026-12-23 20:00"),
+    ("all 7 tonight", "2026-12-23 20:00"),
+    ("take 2 tonight", "2026-12-23 20:00"),
+    ("9 friday morning", "2026-12-25 09:00"),
+    ("Order 12 tomorrow", "2026-12-24 09:00"),
+    ("remind me to order 12 tomorrow morning", "2026-12-24 09:00"),
+    // A number that counts, and a second one behind a time that is known.
+    ("remind me to take 5 tonight", "2026-12-23 20:00"),
+    ("remind me to buy 6 tonight", "2026-12-23 20:00"),
+    ("remind me to order 10 tomorrow morning", "2026-12-24 09:00"),
+    ("remind me to watch Game 7 tonight", "2026-12-23 20:00"),
+    ("remind me to read chapters 5-7 tonight", "2026-12-23 20:00"),
+    ("remind me to update to iOS 11 tonight", "2026-12-23 20:00"),
+    ("remind me to finish week 5 tomorrow morning", "2026-12-24 09:00"),
+    ("remind me at 9 or 10 tomorrow morning", "2026-12-24 09:00"),
+    ("remind me at 7pm about Game 7 tomorrow night", "2026-12-24 19:00"),
+    ("remind me at 8 to buy 6 tomorrow morning", "2026-12-24 08:00"),
+    ("remind me at 11am to call flat 8 tomorrow morning", "2026-12-24 11:00"),
+    ("7 to 9 tonight", "2026-12-23 19:00"),
+    ("nhắc tôi bắt bus 7 sáng mai", "2026-12-24 07:00"),
+    ("nhắc tôi ra gate 7 sáng mai", "2026-12-24 07:00"),
     // We have no way to leave out a day.
     ("mỗi ngày trừ chủ nhật 7h sáng", "nil"),
     ("hàng ngày 7h sáng uống thuốc, trừ CN", "nil"),
@@ -412,6 +440,10 @@ func lunarPhrase(_ phrase: String, expected: String) {
 ])
 func understoodCompletely(_ phrase: String, expected: String) {
     #expect(describe(parse(phrase, at: "2026-12-23 10:00")) == expected, "\(phrase)")
+}
+
+@Test func aThousandNumbersAreReadQuickly() {
+    #expect(describe(parse("remind me the " + String(repeating: "7 ", count: 5_000))) == "nil")
 }
 
 @Test func aDayTheMonthDoesNotHave() {

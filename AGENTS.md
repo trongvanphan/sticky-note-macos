@@ -20,7 +20,8 @@ Resources/                 Info.plist, AppIcon.icns, <language>.lproj
 scripts/                   see Commands
 context/                   00-product, 01-architecture-decision (ADRs), 02-requirements, 03-design, 04-data, 05-guidelines
 docs/build-log.md          decisions taken while building, newest first
-docs/huong-dan.md, .html   user guide in Vietnamese: the short one, and the long one with diagrams (built by update-guide)
+docs/guide.html            user guide in English, with diagrams (built by update-guide)
+docs/huong-dan.md, .html   the same in Vietnamese, and a short one
 docs/factory/              how an issue is run unattended, and the record of each one
 .claude/agents/            advisor, planner, implementer, ui-designer, reviewer, verifier (when to use which: CLAUDE.md)
 .claude/skills/            run-app, verify-change, add-string, update-guide, pr, wizard, writing-for-agents;

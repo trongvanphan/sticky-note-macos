@@ -1,7 +1,8 @@
 # Diagrams
 
-Ten pictures of how the app works. The labels are Vietnamese, because `docs/huong-dan.html` shows the same files. When a
-picture and a specification or the code disagree, the picture is wrong.
+Ten pictures of how the app works. The files here have Vietnamese labels for `docs/huong-dan.html`, those in `en/`
+English ones for `docs/guide.html`. Both are drawn from one description. When a picture and a
+specification or the code disagree, the picture is wrong.
 
 | File | Shows | Sources |
 |---|---|---|

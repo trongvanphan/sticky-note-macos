@@ -19,7 +19,7 @@
 <g class="n core"><title>install.sh</title>
 <rect x="800" y="50" width="170" height="88" rx="10"/><text class="nl" x="885.0" y="83.1" font-size="14.5">install.sh</text><text class="ns" x="885.0" y="103.2" font-size="12.0">chờ bản cũ thoát,</text><text class="ns" x="885.0" y="118.2" font-size="12.0">thay, rồi mở</text></g>
 <g class="n warn"><title>test.sh</title>
-<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">485 test</text></g>
+<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">488 test</text></g>
 <g class="n warn"><title>render.sh</title>
 <rect x="295" y="218" width="210" height="72" rx="10"/><text class="nl" x="400.0" y="250.6" font-size="14.5">render.sh</text><text class="ns" x="400.0" y="270.6" font-size="12.0">vẽ ghi chú mẫu ra ảnh</text></g>
 <g class="n warn"><title>measure.sh</title>

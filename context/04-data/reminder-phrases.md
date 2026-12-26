@@ -7,7 +7,7 @@ named here is offered beside it. Dates are 2026 for December and 2027 otherwise.
 ## Rules
 1. Dates are day/month in Vietnamese. In English they follow the system region.
 2. Weeks start on Monday. "Tuần sau" and "next + weekday" both mean the next calendar week.
-3. Default times, all adjustable: morning or date only 09:00, noon 12:00, afternoon 15:00, evening 20:00, night 23:00.
+3. Default times, all adjustable: morning or date only 09:00, noon 12:00, afternoon 15:00, evening 20:00, "đêm" and "khuya" 23:00. English "night" and "tonight" are the evening.
 4. A bare hour from 1 to 6 means afternoon; 7 to 12 is taken as written; 13 to 24 is literal. In English with no day, use the next time the clock shows that hour.
 5. A time already past is never silently moved if the user named the day. The result is marked as past, with the next possible time as the alternative.
 6. "h" after a number is a clock time. "h nữa", "tiếng nữa" and "in Xh" are durations.
@@ -16,6 +16,7 @@ named here is offered beside it. Dates are 2026 for December and 2027 otherwise.
 9. In a range the start counts. The parts of the day and the day itself may stand at its end only: "7h tối đến 9h tối mai" starts tomorrow, "22h đến 6h sáng mai" starts tonight.
 10. Minutes in words count when a part of the day, a day or the end of the phrase follows, or from fifteen on. Not when they count something: "9 giờ ba người họp" is nine o'clock.
 11. Without accents "toi nay" is "tối nay" and "thang sau" is next month, never June. "Mốt" and "rằm" alone need their accents: "mot" is one, and "ram" is memory.
+12. In English a bare number before a day with a part of the day is an hour from 5 to 11 only: "9 tonight". Not after a word that counts or names something: "take 5 tonight", "Game 7 tonight", "pages 5-7 tonight". After any other word it is the hour, with the default time as the alternative. A time that is already known stays, and the day after such a number still counts: "at 9 or 10 tomorrow morning" is nine.
 
 ## Vietnamese phrases (from Friday 2026-12-25 22:00)
 ⚠ marks an ambiguous phrase. Dates are 2026 for December, 2027 otherwise.
@@ -159,6 +160,15 @@ Two traps for the tests:
 | tháng 3 ngày 5 14h | Fri 5/3 14:00 |
 | 9 tối mai | Thu 24/12 21:00 |
 | phòng 9 tối mai họp | Thu 24/12 20:00; 9 is the room |
+| 9 tonight | Wed 23/12 21:00 |
+| 9 tomorrow night | Thu 24/12 21:00 |
+| dinner for 8 tonight | Wed 23/12 20:00; 8 people |
+| take 2 tonight | Wed 23/12 20:00; rule 12 |
+| call mum 9 tonight ⚠ | Wed 23/12 21:00; alternative 20:00 |
+| remind me to take 5 tonight | Wed 23/12 20:00 |
+| remind me at 9 or 10 tomorrow morning | Thu 24/12 09:00 |
+| remind me at 7pm about Game 7 tomorrow night | Thu 24/12 19:00 |
+| nhắc tôi bắt bus 7 sáng mai | Thu 24/12 07:00 |
 | 7h tối đến 9h tối mai | Thu 24/12 19:00 |
 | 10h tối đến 6h sáng mai | Wed 23/12 22:00 |
 | mỗi ngày trừ chủ nhật 7h sáng | Nothing |

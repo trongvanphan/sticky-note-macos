@@ -104,6 +104,28 @@ struct Sample {
 }
 
 extension Sample {
+    /// The two Vietnamese notes of the first picture, for readers of English.
+    static let week = Sample(paper: .mint, text: """
+        **This week**
+        - [x] Renew the passport
+        - [x] Book the train to Rome
+        - [ ] Pay the electricity bill
+        - [ ] Dentist for Emma
+          - [ ] Thursday, ==15:30==
+
+        Bring the *insurance card*
+        """)
+    static let recipe = Sample(paper: .peach, text: """
+        **Tomato soup for 4**
+        - 1 kg ripe tomatoes
+        - Garlic, olive oil
+          - roast them *slowly*
+        - Basil, a pinch of sugar
+        - Bread for the table
+
+        In the oven ==at least 45 min==.
+        """)
+
     /// Tables, files and a recording (F-31 to F-33), also in a note that is too narrow for its table.
     @MainActor static func tables(in scene: Scene) {
         let id = "8C0B6B0E-4B0B-4C39-9C5E-0F6A3B1D2E4F"

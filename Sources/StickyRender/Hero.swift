@@ -35,22 +35,22 @@ enum Wallpaper {
     }
 }
 
-/// The picture for the README.
+/// The first picture of the guides: Vietnamese and English notes together, or English alone for the README and the English guide.
 @MainActor
 enum Hero {
-    static func draw(_ scene: Scene) {
+    static func draw(_ scene: Scene, inEnglish: Bool) {
         func place(_ sample: Sample, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, isActive: Bool = false) {
             var sample = sample
             sample.size = CGSize(width: width, height: height)
             scene.draw(sample, at: CGPoint(x: x, y: y), showsControls: isActive, isActive: isActive)
         }
-        place(.paper(.mint), 56, 60, 272, 240)
+        place(inEnglish ? .week : .paper(.mint), 56, 60, 272, 240)
 
         var quote = Sample.paper(.sand)
         quote.design = "serif"
         place(quote, 104, 332, 272, 234)
 
-        place(.paper(.peach), 808, 104, 256, 240)
+        place(inEnglish ? .recipe : .paper(.peach), 808, 104, 256, 240)
 
         var glass = Sample.paper(.lilac)
         glass.isTranslucent = true

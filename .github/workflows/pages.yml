@@ -1,9 +1,9 @@
-name: Guide
+name: Guides
 
 on:
   push:
     branches: [main]
-    paths: [docs/huong-dan.html, .github/workflows/pages.yml]
+    paths: [docs/huong-dan.html, docs/guide.html, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -25,8 +25,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Only the guide: the rest of docs/ is for people who work on the app.
-      - run: mkdir site && cp docs/huong-dan.html site/index.html
+      # Only the guides: the rest of docs/ is for people who work on the app. Vietnamese keeps the address it always had.
+      - run: mkdir -p site/en && cp docs/huong-dan.html site/index.html && cp docs/guide.html site/en/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

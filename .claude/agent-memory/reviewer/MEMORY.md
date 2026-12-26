@@ -8,3 +8,5 @@ One line per lesson, details in a file beside this one. A lesson is a lead: chec
 - [Promises kept in memory](kept-in-memory.md): follow each one through quit
 - [Guards on removal](removal-needs-the-same-guard.md): each check before an overwrite is also needed before a delete
 - [Merged branches](merged-branches-miss-new-rules.md): after a merge, look for callers a new rule applies to
+- [Open panels](panels-need-real-types.md): a test of the function behind a panel does not show what can be chosen in it
+- [New pieces in the reminder parser](parser-new-pieces.md): try them after a known time, and in the other language

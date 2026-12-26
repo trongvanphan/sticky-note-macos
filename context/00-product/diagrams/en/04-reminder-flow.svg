@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d04" viewBox="0 0 1000 734" role="img" aria-labelledby="d04-title d04-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d04-title">From a line to a reminder</title>
+<desc id="d04-desc">From the line you write to your answer.</desc>
+<style>.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .n.user rect,.dk .n.user polygon{fill:#f3edff;stroke:#7651c9}.dk .n.ok rect,.dk .n.ok polygon{fill:#e3f4ef;stroke:#0f7f6e}.dk .n.warn rect,.dk .n.warn polygon{fill:#fff6dc;stroke:#a7700d}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
+<rect width="1000" height="734" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">From a line to a reminder</text><text x="16" y="55" font-size="13.5" fill="#6b6862">The app never sets a reminder before you have seen the full date and time.</text>
+<g transform="translate(0 70)">
+<style>#d04 .grp,#d04 .hat{fill:url(#d04-hatch)}</style><defs><marker id="d04-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d04-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d04-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
+<g class="n user"><title>You write a line</title>
+<rect x="20" y="40" width="220" height="72" rx="10"/><text class="nl" x="130.0" y="65.1" font-size="14.5">You write a line</text><text class="ns" x="130.0" y="85.2" font-size="12.0">“remind me tomorrow</text><text class="ns" x="130.0" y="100.2" font-size="12.0">at 9pm to call Mum”</text></g>
+<g class="n warn"><title>Understood</title><polygon points="395.0,26 490,76.0 395.0,126 300,76.0"/><text class="nl" x="395.0" y="72.6" font-size="14.5">Understood</text><text class="ns" x="395.0" y="92.7" font-size="12.0">completely?</text></g>
+<g class="n core"><title>Offers a button</title>
+<rect x="560" y="40" width="190" height="72" rx="10"/><text class="nl" x="655.0" y="65.1" font-size="14.5">Offers a button</text><text class="ns" x="655.0" y="85.2" font-size="12.0">the full date and time,</text><text class="ns" x="655.0" y="100.2" font-size="12.0">nothing is set yet</text></g>
+<g class="n user"><title>You click to set it</title>
+<rect x="800" y="40" width="180" height="72" rx="10"/><text class="nl" x="890.0" y="65.1" font-size="14.5">You click to set it</text><text class="ns" x="890.0" y="85.2" font-size="12.0">the time shows at the</text><text class="ns" x="890.0" y="100.2" font-size="12.0">top of the note</text></g>
+<g class="n user"><title>You press ⌘⇧R</title>
+<rect x="285" y="166" width="220" height="62" rx="10"/><text class="nl" x="395.0" y="186.1" font-size="14.5">You press ⌘⇧R</text><text class="ns" x="395.0" y="206.1" font-size="12.0">type other words, or</text><text class="ns" x="395.0" y="221.1" font-size="12.0">pick a ready-made time</text></g>
+<g class="n warn"><title>It is due:</title><polygon points="890.0,182 985,232.0 890.0,282 795,232.0"/><text class="nl" x="890.0" y="228.6" font-size="14.5">It is due:</text><text class="ns" x="890.0" y="248.6" font-size="12.0">app running?</text></g>
+<g class="n core"><title>The note rises</title>
+<rect x="560" y="320" width="190" height="86" rx="10"/><text class="nl" x="655.0" y="352.1" font-size="14.5">The note rises</text><text class="ns" x="655.0" y="372.1" font-size="12.0">above every window, and</text><text class="ns" x="655.0" y="387.1" font-size="12.0">leaves the keyboard alone</text></g>
+<g class="n ext"><title>macOS notification</title>
+<rect x="795" y="320" width="190" height="86" rx="10"/><text class="nl" x="890.0" y="352.1" font-size="14.5">macOS notification</text><text class="ns" x="890.0" y="372.1" font-size="12.0">if you allowed it;</text><text class="ns" x="890.0" y="387.1" font-size="12.0">a click opens the app</text></g>
+<g class="n user"><title>You answer</title>
+<rect x="285" y="320" width="210" height="86" rx="10"/><text class="nl" x="390.0" y="352.1" font-size="14.5">You answer</text><text class="ns" x="390.0" y="372.1" font-size="12.0">Done, or</text><text class="ns" x="390.0" y="387.1" font-size="12.0">Snooze</text></g>
+<g class="n core"><title>Waits</title>
+<rect x="20" y="320" width="180" height="86" rx="10"/><text class="nl" x="110.0" y="352.1" font-size="14.5">Waits</text><text class="ns" x="110.0" y="372.1" font-size="12.0">10 minutes, 1 hour,</text><text class="ns" x="110.0" y="387.1" font-size="12.0">or tomorrow at 9:00</text></g>
+<g class="n warn"><title>Reminder</title><polygon points="390.0,452 485,502.0 390.0,552 295,502.0"/><text class="nl" x="390.0" y="498.6" font-size="14.5">Reminder</text><text class="ns" x="390.0" y="518.6" font-size="12.0">repeats?</text></g>
+<g class="n ok"><title>No more reminder</title>
+<rect x="20" y="470" width="180" height="64" rx="10"/><text class="nl" x="110.0" y="498.6" font-size="14.5">No more reminder</text><text class="ns" x="110.0" y="518.6" font-size="12.0">the note stays</text></g>
+<g class="n core"><title>Sets the next one</title>
+<rect x="575" y="470" width="240" height="64" rx="10"/><text class="nl" x="695.0" y="498.6" font-size="14.5">Sets the next one</text><text class="ns" x="695.0" y="518.6" font-size="12.0">daily, weekly, monthly, yearly…</text></g>
+<path class="e acc" d="M 240.0 76.0 L 300.0 76.0" marker-end="url(#d04-ahacc)"/>
+<path class="e acc" d="M 490.0 76.0 L 560.0 76.0" marker-end="url(#d04-ahacc)"/><text class="el" x="525" y="68">yes</text>
+<path class="e " d="M 395.0 126.0 L 395.0 166.0" marker-end="url(#d04-ah)"/><text class="el" x="425" y="158">no</text>
+<path class="e acc" d="M 750.0 76.0 L 800.0 76.0" marker-end="url(#d04-ahacc)"/>
+<path class="e " d="M 505.0 197.0 L 762.0 197.0 Q 770.0 197.0 770.0 189.0 L 770.0 148.0 Q 770.0 140.0 778.0 140.0 L 842.0 140.0 Q 850.0 140.0 850.0 132.0 L 850.0 112.0" marker-end="url(#d04-ah)"/><text class="el" x="640" y="188">pick a time, set</text>
+<path class="e acc" d="M 890.0 112.0 L 890.0 182.0" marker-end="url(#d04-ahacc)"/>
+<path class="e acc" d="M 795.0 232.0 L 708.0 232.0 Q 700.0 232.0 700.0 240.0 L 700.0 320.0" marker-end="url(#d04-ahacc)"/><text class="el" x="718" y="296">yes</text>
+<path class="e " d="M 890.0 282.0 L 890.0 320.0" marker-end="url(#d04-ah)"/><text class="el" x="918" y="306">no</text>
+<path class="e " d="M 795.0 363.0 L 750.0 363.0" marker-end="url(#d04-ah)"/>
+<path class="e acc" d="M 560.0 363.0 L 495.0 363.0" marker-end="url(#d04-ahacc)"/>
+<path class="e dash" d="M 285.0 363.0 L 200.0 363.0" marker-end="url(#d04-ah)"/><text class="el" x="242" y="352">Snooze</text>
+<path class="e dash" d="M 110.0 320.0 L 110.0 290.0 Q 110.0 282.0 118.0 282.0 L 602.0 282.0 Q 610.0 282.0 610.0 290.0 L 610.0 320.0" marker-end="url(#d04-ah)"/><text class="el" x="200" y="273">time is up, reminds again</text>
+<path class="e acc" d="M 390.0 406.0 L 390.0 452.0" marker-end="url(#d04-ahacc)"/><text class="el" x="418" y="434">Done</text>
+<path class="e acc" d="M 295.0 502.0 L 200.0 502.0" marker-end="url(#d04-ahacc)"/><text class="el" x="248" y="493">no</text>
+<path class="e dash" d="M 485.0 502.0 L 575.0 502.0" marker-end="url(#d04-ah)"/><text class="el" x="530" y="493">yes</text>
+<line class="lgsep" x1="16" y1="564" x2="984" y2="564"/>
+<g class="n user">
+<rect x="20" y="575" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="586">You do it</text>
+<g class="n warn">
+<rect x="138.9666" y="575" width="26" height="15" rx="4"/></g><text class="lg" x="172.9666" y="586">Decision</text>
+<g class="n core">
+<rect x="255.27100000000002" y="575" width="26" height="15" rx="4"/></g><text class="lg" x="289.271" y="586">The app does it</text>
+<g class="n ext">
+<rect x="416.0498" y="575" width="26" height="15" rx="4"/></g><text class="lg" x="450.0498" y="586">macOS does it</text>
+<g class="n ok">
+<rect x="564.6138000000001" y="575" width="26" height="15" rx="4"/></g><text class="lg" x="598.6138000000001" y="586">End</text>
+<path class="e acc" d="M 652.1038000000001 582 L 676.1038000000001 582" marker-end="url(#d04-ahacc)"/><text class="lg" x="686.1038000000001" y="586">The usual way</text>
+<path class="e " d="M 800.6678000000002 582 L 824.6678000000002 582" marker-end="url(#d04-ah)"/><text class="lg" x="834.6678000000002" y="586">Another way</text>
+<path class="e dash" d="M 20 608 L 44 608" marker-end="url(#d04-ah)"/><text class="lg" x="54" y="612">Reminds again</text></g><text x="16" y="722" font-size="10.5" fill="#8a857c">Source: ADR 0006, context/04-data/reminder-phrases.md, Sources/StickyApp/NoteReminders.swift, ReminderCenter.swift</text></svg>
