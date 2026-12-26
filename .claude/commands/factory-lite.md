@@ -1,5 +1,5 @@
 ---
-description: Small, clear issues from plan to pushed main, unattended and with few agents. The advisor agent approves in the owner's place.
+description: Small, clear issues from plan to merged pull request, unattended and with few agents. The advisor agent approves in the owner's place.
 argument-hint: <issue>[+<issue>] [<issue> ...]
 disable-model-invocation: true
 ---
@@ -9,8 +9,8 @@ Run the light factory for: $ARGUMENTS
 If no issue number is given, print how to use the command and stop.
 
 Read `docs/factory/README.md` first. It defines the gates, the limits and what is never done without the owner. By typing
-this command the owner has agreed to a push to `main` for the issues named here, once `advisor` answers `ship`, and to
-nothing else.
+this command the owner has agreed that the pull requests of the issues named here are merged, once `advisor` answers
+`ship`, and to nothing else.
 
 For each item, in order:
 

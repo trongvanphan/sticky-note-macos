@@ -1,7 +1,9 @@
 name: CI
 
+# Changes come as pull requests, so a push to another branch is not tested a second time.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:

@@ -75,7 +75,7 @@ its colour and place, and a folder with images, PDFs and recordings. Menu bar, M
 
 Swift 6 and AppKit, built with SwiftPM, no dependencies. `scripts/test.sh` runs the tests, `scripts/check.sh` everything
 that can run without taking over the screen. Start with [`AGENTS.md`](AGENTS.md), [`GOAL.md`](GOAL.md) and
-[`context/`](context).
+[`context/`](context). Changes come as pull requests: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 Ideas came from Apple Stickies, Stickier and Notel. No code, artwork or text was taken from them.
 

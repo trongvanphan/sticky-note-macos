@@ -25,6 +25,17 @@ an ADR instead.
   research documents, which no longer agreed (tables were still "left out").
 - **The newest version is installed without asking**, once its checks passed and it is on `main`. The owner asked for this; before,
   each installation waited for a request.
+- **Every change reaches `main` through a pull request.** The owner asked for it, to control what goes in. So the owner
+  merges. A factory run merges its own, because it works while nobody is there and typing its command is the consent;
+  `advisor` and CI are its gates as before. This replaces "The factory works without pull requests" below.
+- **GitHub enforces it** with a ruleset on `main`: a pull request, a green `test-and-build`, no force push, no deletion. No
+  approval is required, because the owner cannot approve their own pull request. The owner is exempt and may merge without
+  a pull request or before CI is done. An agent uses the account of the owner, so GitHub does not stop it either: it goes
+  through a pull request unless the owner tells it otherwise for that change.
+- **Pull requests get a merge commit, not a squash.** Commits here have one subject each.
+- **Five skills came from another collection** (MIT) and were rewritten for this repository: `pr`, `retro`, `wizard`,
+  `writing-for-agents`, `improve-codebase-architecture`. The last one needed three more; what it used of them is its
+  `VOCABULARY.md`, because the glossary and the ADRs here already do the rest.
 - **1.3 takes tables, PDFs, recordings and sharing from Apple Notes, and not its password** (ADR 0009). The owner asked for
   what can be done; a password cannot be done safely with these files.
 - **Pasted HTML gets an encoding.** Without one, the parser of macOS drops every letter up to U+00FF, so "Giá" from an app that
@@ -105,8 +116,8 @@ an ADR instead.
 - **A service is found by the bundle id**, not by `NSPortName` (seen in the names a test app registered), so the name in
   Info.plist follows the documentation and nothing depends on it.
 - **PDF export runs the print operation** instead of drawing pages itself, so that both have the same page breaks.
-- **The factory works without pull requests.** An item is a branch; CI runs on every pushed branch, and `main` is
-  fast-forwarded to it when CI is green. With one developer a pull request adds a step and no reader.
+- **The factory works without pull requests.** (Replaced on 2026-12-26.) An item is a branch; CI runs on every pushed
+  branch, and `main` is fast-forwarded to it when CI is green. With one developer a pull request adds a step and no reader.
 - **The factory does not install the app.** It would replace the copy the owner is writing in.
 - **`reviewer` cannot edit.** `memory: project` gives an agent Write and Edit, so its definition takes them away again.
 - **The deny rule for the notes folder matches any shell command that names it**, not only `rm`. The cost is that a
