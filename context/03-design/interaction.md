@@ -56,11 +56,17 @@
   down: that is an input method that types again (F-20), never a person.
 - In a table, Tab and Shift-Tab go from cell to cell and Return makes a row. In an empty last row, Return ends the table.
 - Return at the end of a line that ends in `=` writes the result behind it, then breaks the line as always (F-43). One undo
-  takes both back. Words before the calculation end with a space or a colon. `35.000` and `35,000` are thirty-five
-  thousand in every region, because nobody writes three zeros as decimals. For `35.500` another number of the line decides,
-  then the region. Nothing is written when only a part of what
-  stands there can be read, as in `a + 3 x 4 =`, and never while an input method composes.
-- `1/5 =` is a division, `Table 5: 3 x 4 =` is 12, and `200 + 10% =` is 220, as on a pocket calculator.
+  takes both back, and nothing happens while an input method composes. A wrong number is the worst result, so whatever can be
+  read in two ways gets none:
+  - `35.000` and `35,000` are thirty-five thousand in every region, because nobody writes three zeros as decimals. For
+    `35.500` another number of the line decides, then the region. A sign that would mean both thousands and decimals gives
+    nothing (`1.250 + 0.750 =`), except before three zeros: `1.5 x 35.000 =` is 52.500.
+  - Words may stand before the calculation, with a space, a dash or a colon behind them. They hold no digit and no other
+    sign, or the calculation may have begun there (`35.000đ - 5.000 x 2 =`). Only a label with its colon may hold a small
+    number or a date: `Table 5: 3 x 4 =` is 12.
+  - Clock times (`8:30 + 1 =`), sums of dates (`31/12 - 25/12 =`) and numbers with a zero in front (`05/12 =`) give nothing.
+    `1/5 =` is a division, and `1 / 3 + 1 / 3 =` with spaces is one of fractions.
+  - `200 + 10% =` is 220, as on a pocket calculator. A sum that begins with a percentage gives nothing.
 - A click on a PDF opens it, a click on a recording plays or stops it. One thing records or plays at a time.
 - Whatever ends a note while it records (closing, locking, deleting, sleep, quitting) keeps the recording in it.
 - Printing and "Export as PDF…" use dark ink on white, whatever the paper of the note, with margins of 2 cm.

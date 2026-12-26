@@ -25,7 +25,7 @@ public enum Calculation {
             var parser = Parser(text: text, numbers: numbers.values, position: start)
             guard let value = parser.whole() else { continue }
             // Dividing by zero, or more digits than `Decimal` has.
-            guard !value.isNaN, !isPart(start, of: text) else { return nil }
+            guard !value.isNaN, !isInDoubt(text, from: start, value) else { return nil }
             return numbers.write(parser.isRounded ? rounded(value) : value, grouped: parser.isGrouped)
         }
         return nil
@@ -36,15 +36,60 @@ public enum Calculation {
         !text[index].isWhitespace && (index == 0 || text[index - 1].isWhitespace || text[index - 1] == ":")
     }
 
-    /// Whether what stands before belongs to it but could not be read: `a + 3 x 4`, or the 35 of `35 000 x 3`.
-    private static func isPart(_ start: Int, of text: [Character]) -> Bool {
-        guard let before = text[..<start].lastIndex(where: { !$0.isWhitespace }) else { return false }
-        switch text[before] {
-        case "+", "−", "*", "×", "/", "÷", "(": return true
-        case "x", "X": return before == 0 || text[before - 1].isWhitespace || isDigit(text[before - 1])
-        case let character where isDigit(character): return text[start...].prefix(while: isDigit).count == 3
-        default: return false
+    /// Whether it may mean something else: a date, a time, or the end of what could not be read (`35.000đ - 5.000 x 2`).
+    private static func isInDoubt(_ text: [Character], from start: Int, _ value: Decimal) -> Bool {
+        let calculation = String(text[start...])
+        guard !matches(calculation, datesAndTimes) else { return true }
+        // What ends in an equals sign is done with.
+        let before = String(text[..<start].split(separator: "=", omittingEmptySubsequences: false).last ?? []).trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: "^([-*•] )?\\[[ xX]?\\]\\s*|^[0-9]+[.)] +(?=\\p{L})", with: "", options: .regularExpression)
+        if before.isEmpty { return false }
+        guard mayStandBefore(before) else { return true }
+        if before.hasSuffix(":") { return false }
+        // `Table 5 : 3 x 4` and `Table 5 - 35.000 x 2` count something for table 5, and `Coffee -35.000 x 3` is no debt.
+        return matches(calculation, "^[-−]|^[0-9.,]+\\s*:") || (value < 0 && matches(calculation, "^[0-9.,]+\\s*[-−]"))
+    }
+
+    /// 8:30, 1:2:3, 1/5/2024, 25-12-2024, 2024-12-25, 05 as in 05/12 or a telephone number, and 0x10.
+    private static let datesAndTimes = "(?<![0-9.,])[0-9]{1,2}:[0-9]{2}(?![0-9])|[0-9]:[0-9]+:[0-9]|[0-9]/[0-9]+/[0-9]"
+        + "|(?<![0-9])([0-9]{1,2}-[0-9]{1,2}-(19|20)[0-9]{2}|(19|20)[0-9]{2}-[0-9]{1,2}-[0-9]{1,2})(?![0-9])|(?<![0-9.,])0([0-9]|[xX][0-9])"
+
+    private static func matches(_ text: String, _ pattern: String) -> Bool { text.range(of: pattern, options: .regularExpression) != nil }
+
+    /// Words that would change the number behind them, or are the end of one.
+    private static let calculating: Set = [
+        "sin", "cos", "tan", "log", "ln", "sqrt", "minus", "plus", "times", "over", "half", "hundred", "thousand", "million", "billion",
+        "căn", "âm", "trừ", "cộng", "nhân", "chia", "gấp", "nửa", "mươi", "trăm", "nghìn", "ngàn", "triệu", "tỷ", "tỉ",
+    ]
+
+    /// Words, with a space, a dash or a colon behind them. Only a label with its colon (`Table 5:`) may hold a number.
+    private static func mayStandBefore(_ before: String) -> Bool {
+        var words = before
+        let sign = "-–—:".contains(before.last!) ? words.removeLast() : nil
+        let isLabel = sign == ":" && words.last?.isWhitespace == false
+        words = words.trimmingCharacters(in: .whitespaces)
+        guard let first = words.first, isWord(first), let last = words.last else { return false }
+        let parts = words.split(whereSeparator: \.isWhitespace)
+        if parts.count > 1 || sign != ":", parts.contains(where: { $0 == "x" || $0 == "X" }) { return false }
+
+        if isLabel {
+            guard isWord(last) || isDigit(last) || last == ")", !words.contains(where: { "+*×÷^√%<>−➕➖✖➗".contains($0) }),
+                  words.filter({ $0 == "(" }).count == words.filter({ $0 == ")" }).count else { return false }
+            // 5, 1/5 and B12, but no amount: 35.000, 35000 or 20k.
+            return parts.allSatisfy { part in
+                !part.contains(where: \.isNumber) || part.first.map(isWord) == true || matches(String(part), "^([0-9]{1,3}|[0-9]+/[0-9/]+)$")
+            }
         }
+        // `a - 3 x 4` is algebra.
+        if let sign, sign != ":", words.count == 1, first.isLetter { return false }
+        return isWord(last) && !calculating.contains(parts.last?.lowercased() ?? "")
+            && words.allSatisfy { isWord($0) || $0.isWhitespace || "-'’".contains($0) } && !parts.contains("-")
+    }
+
+    /// A letter or an emoji, but none that calculates.
+    private static func isWord(_ character: Character) -> Bool {
+        if character.isNumber || "➕➖✖➗".unicodeScalars.contains(character.unicodeScalars.first!) { return false }
+        return character.isLetter || character.unicodeScalars.contains { $0.properties.isEmojiPresentation || $0.value == 0xFE0F }
     }
 
     /// At most ten decimals, counted from the first one that is not zero.
@@ -75,7 +120,7 @@ private struct LineNumbers {
         var value: Decimal?
         var isGrouped = false
     }
-    /// By the place where they begin.
+    /// By the place where they begin. "Not a number" where it can be read in two ways.
     private(set) var values: [Int: Number] = [:]
     private let grouping: String
     private let decimal: String
@@ -105,23 +150,38 @@ private struct LineNumbers {
                 decimals.append(last)
             }
         }
+        /// 0.750, 1234.567 or 1.5555, which show that 1.000 on the same line may be one.
+        func hasManyDecimals(_ separator: Character) -> Bool {
+            words.contains { word in
+                let parts = word.characters.split(separator: separator, omittingEmptySubsequences: false)
+                return parts.count == 2 && parts[1].count >= 3 && parts[1].allSatisfy(Calculation.isDigit)
+                    && !Self.isGrouped(word.characters, by: separator)
+            }
+        }
+        let (provenGroups, provenDecimals) = (groups, decimals)
         for word in words {
             let separators = word.characters.filter(Self.isSeparator)
-            var group: Character?, point: Character?
+            var group: Character?, point: Character?, isInDoubt = false
             if let first = separators.first, let last = separators.last {
                 let other: Character = last == "." ? "," : "."
                 if first != last {
                     (group, point) = (first, last)
-                } else if separators.count > 1 || Self.endsInThousands(word.characters) || (Self.isGrouped(word.characters, by: last) && (
-                    groups.contains(last) || decimals.contains(other) || (String(last) == grouping && !groups.contains(other)))) {
+                } else if separators.count > 1 {
                     group = last
-                } else {
+                } else if !Self.isGrouped(word.characters, by: last) {
                     point = last
+                } else if Self.endsInThousands(word.characters) {
+                    group = last
+                    isInDoubt = hasManyDecimals(last) || (provenDecimals.contains(last) && provenGroups.contains(other))
+                } else {
+                    // The line says one thing and another number, or the region, the opposite.
+                    isInDoubt = provenDecimals.contains(last) || (String(last) == grouping && provenGroups.contains(other))
+                    if provenGroups.contains(last) || provenDecimals.contains(other) || String(last) == grouping { group = last } else { point = last }
                 }
             }
             if let group { groups.append(group) }
             if let point { decimals.append(point) }
-            values[word.start] = Number(end: word.characters.endIndex, value: Self.value(word.characters, group, point),
+            values[word.start] = Number(end: word.characters.endIndex, value: isInDoubt ? .nan : Self.value(word.characters, group, point),
                                         isGrouped: group != nil)
         }
 
@@ -187,7 +247,7 @@ private struct Parser {
     }
 
     mutating func whole() -> Decimal? {
-        guard let value = sum(), next() == nil, operators > 0 else { return nil }
+        guard let value = sum()?.value, next() == nil, operators > 0 else { return nil }
         return value
     }
 
@@ -197,17 +257,34 @@ private struct Parser {
         return position < text.count ? text[position] : nil
     }
 
-    private mutating func sum() -> Decimal? {
-        guard var result = product()?.value else { return nil }
+    private mutating func sum() -> (value: Decimal, isPercent: Bool)? {
+        var start = position
+        guard var (result, isPercent) = product() else { return nil }
+        // A sum that begins with a percentage could be one of percentages or of numbers.
+        let beginsWithPercent = isPercent
+        var days = [day(from: start)]
         while let sign = next(), "+-−".contains(sign) {
             position += 1
             operators += 1
-            guard let (value, isPercent) = product() else { return nil }
+            start = position
+            guard let term = product() else { return nil }
+            days.append(day(from: start))
             // As on a pocket calculator: 200 + 10% is 220.
-            let part = isPercent ? checked(result * value) : value
-            result = checked(sign == "+" ? result + part : result - part)
+            let part = term.isPercent ? checked(result * term.value) : term.value
+            result = beginsWithPercent ? .nan : checked(sign == "+" ? result + part : result - part)
+            isPercent = false
         }
-        return result
+        let found = days.compactMap { $0 }
+        // 31/12 - 25/12 and 25/12 + 7 are about days, 10/2 + 3 is not.
+        if days.count > 1, found.count > 1 || found.contains(true) { result = .nan }
+        return (result, isPercent)
+    }
+
+    /// `nil` when what was just read cannot be a day and a month; `true` when it is hardly a division, such as 25/12.
+    private func day(from start: Int) -> Bool? {
+        let parts = String(text[start..<position]).trimmingCharacters(in: .whitespaces).split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2, let a = Int(parts[0]), let b = Int(parts[1]), a > 0, b > 0, min(a, b) <= 12, max(a, b) <= 31 else { return nil }
+        return b > 12 || (a > b && a % b != 0)
     }
 
     private mutating func product() -> (value: Decimal, isPercent: Bool)? {
@@ -220,10 +297,16 @@ private struct Parser {
                 result = (checked(result.value * value), false)
             } else {
                 isRounded = true
-                result = (value.isZero ? .nan : checked(result.value / value), false)
+                result = (value.isZero ? .nan : checked(quotient(result.value, value)), false)
             }
         }
         return result
+    }
+
+    /// `Decimal` sometimes gets only twenty digits of a quotient right. What is left over, divided again, gives the others.
+    private func quotient(_ a: Decimal, _ b: Decimal) -> Decimal {
+        let first = a / b
+        return first + (a - first * b) / b
     }
 
     /// The colon of `Table 5: 3 x 4`, which ends words.
@@ -242,19 +325,19 @@ private struct Parser {
             guard position < text.count, !text[position].isWhitespace, let (value, isPercent) = factor() else { return nil }
             return (value.isNaN ? value : -value, isPercent)
         }
-        var value: Decimal
+        var value: Decimal, isPercent = false
         if first == "(" {
             position += 1
             guard let inner = sum(), next() == ")" else { return nil }
             position += 1
-            value = inner
+            (value, isPercent) = inner
         } else {
             guard let number = numbers[position], let known = number.value else { return nil }
             position = number.end
             if number.isGrouped { isGrouped = true }
             value = known
         }
-        guard next() == "%" else { return (value, false) }
+        guard next() == "%" else { return (value, isPercent) }
         position += 1
         value = checked(value * Decimal(sign: .plus, exponent: -2, significand: 1))
         return (value, true)
