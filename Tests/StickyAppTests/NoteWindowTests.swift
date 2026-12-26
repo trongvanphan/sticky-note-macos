@@ -219,7 +219,7 @@ import Testing
         #expect(desk.preferences.newNoteFontSize == 28)
     }
 
-    /// Other apps scroll to the top (`research-2026-12-c.md`).
+    /// Other apps scroll to the top (research of 26 December 2026).
     @Test(arguments: ["size", "design", "paper", "width"]) func theLineBeingReadStaysWhereItIs(_ change: String) throws {
         let long = " một câu đủ dài để phải xuống dòng khi tờ giấy hẹp lại và gọn hơn"
         let window = try desk.note((1...80).map { "dòng \($0)" + long }.joined(separator: "\n"))
