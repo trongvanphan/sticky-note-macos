@@ -96,6 +96,20 @@ final class NoteFiles: Sendable {
         return loaded
     }
 
+    /// Every text and state as it is on the disk after all jobs that were asked for before, by file name. Does not wait.
+    func readAllBytes(_ done: @escaping @Sendable (Result<[String: Data], any Error>) -> Void) {
+        queue.async { [notes] in
+            done(Result {
+                var files: [String: Data] = [:]
+                for name in try FileManager.default.contentsOfDirectory(atPath: notes.path) where name.hasSuffix(".md") || name.hasSuffix(".json") {
+                    // One that cannot be read does not keep the others from being copied.
+                    if !name.hasPrefix("."), let data = try? Data(contentsOf: notes.appendingPathComponent(name)) { files[name] = data }
+                }
+                return files
+            })
+        }
+    }
+
     static func text(of file: URL) throws -> String {
         guard let text = text(in: try Data(contentsOf: file)) else {
             throw CocoaError(.fileReadInapplicableStringEncoding, userInfo: [NSURLErrorKey: file])
