@@ -3,6 +3,10 @@
 Continues `research-2026-12.md` and `research-2026-12-b.md`, compared with version 1.4. A lead, not a decision: decisions are in
 `../02-requirements/features.md` and the ADRs. Nothing below is built because it stands here.
 
+> What came of it: proposals 2 to 5 are built in 1.6 (F-47 to F-50, ADR 0013), not all of them as proposed: the copies lie beside the notes,
+> a second folder is a choice, and on the desktop a deletion is undone with a strip instead of Command-Z. Not built: 1, 6, 7, the line that
+> says where to report a problem, and the test for the jump. The text below is as it was written, against 1.4.
+
 ## What was read
 
 599 reviews from Apple's public review feed (stores US, GB, CA, AU, VN), fetched on 26 December 2026:
@@ -76,7 +80,7 @@ few voices, and the praise for simplicity is louder. Highlight colours wait unti
   [Bear](https://apps.apple.com/app/id1091189122), [Antnotes](https://apps.apple.com/app/id808734429),
   [Stickies - Sticky notes app](https://apps.apple.com/app/id1572061218), [Quick Note](https://apps.apple.com/app/id1472935217),
   [Sticky Notes + Widget](https://apps.apple.com/app/id1150887374), [SideNotes](https://apps.apple.com/app/id1441958036),
-  [Stickier](https://apps.apple.com/app/id6447073047), [Quick Sticky Notes](https://apps.apple.com/app/id6740142714)
+  [Stickier](https://apps.apple.com/app/id6447073047), JotNow and Sticklets (no link kept), [Quick Sticky Notes](https://apps.apple.com/app/id6740142714)
 - [Antinote features](https://antinote.io/features) and [its Setapp reviews](https://setapp.com/apps/antinote/customer-reviews),
   [Notel](https://getnotel.app/), [Noticky](https://apps.apple.com/us/app/noticky/id6770181778), [Tot](https://tot.rocks/),
   [Raycast Notes](https://manual.raycast.com/notes)
