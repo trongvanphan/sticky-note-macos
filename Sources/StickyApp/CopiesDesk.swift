@@ -42,7 +42,7 @@ final class CopiesDesk {
     /// About the folder the user chose.
     var folderSummary: String {
         if let problem { return problem }
-        guard let folder else { return L("Choose a folder on another disk or in iCloud Drive to have the copies there as well.") }
+        guard let folder else { return L("Puts them on another disk or in iCloud Drive too.") }
         return switch copies.chosenProblem {
         case nil: String(format: L("Also in “%@”."), folder.lastPathComponent)
         case .folderMissing: String(format: L("“%@” is not there. Copies go only beside the notes until it is back."), folder.lastPathComponent)

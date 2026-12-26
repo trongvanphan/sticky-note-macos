@@ -15,8 +15,7 @@ public struct ReminderPictures {
     /// `strings` is the `vi.lproj` folder, or nil for English.
     public init(dark: Bool, strings: URL?) {
         self.dark = dark
-        let bundle = strings.flatMap(Bundle.init(url:))
-        localization = Localization(bundle: bundle ?? .main, isVietnamese: bundle != nil)
+        localization = Localization(strings: strings)
         var hanoi = Calendar(identifier: .gregorian)
         hanoi.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .gmt
         system = ReminderSystem(now: { Self.now }, calendar: { hanoi }, isMonthFirst: false, uses24Hours: true)

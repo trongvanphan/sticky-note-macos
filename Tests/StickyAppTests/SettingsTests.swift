@@ -42,7 +42,7 @@ import Testing
             #expect(settings.loginBox.state == .off && settings.loginMessage.stringValue.isEmpty)
             settings.loginBox.performClick(nil)
             #expect(settings.loginBox.state == .on)
-            #expect(settings.loginMessage.stringValue == "Allow Sticky Note in System Settings to finish this.")
+            #expect(settings.loginMessage.stringValue == "Allow it in System Settings to finish this.")
             status = .enabled
             settings.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification))
             #expect(settings.loginBox.state == .on && settings.loginMessage.stringValue.isEmpty)

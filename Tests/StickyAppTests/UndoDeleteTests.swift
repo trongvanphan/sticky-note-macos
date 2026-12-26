@@ -23,6 +23,21 @@ import Testing
         #expect(desk.notes.strip == nil && !desk.isVisible(strip) && !desk.notes.canUndoDelete)
     }
 
+    @Test(arguments: [false, true]) func theStripStaysWithinTheNarrowestNote(isVietnamese: Bool) throws {
+        let strings = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../Resources/vi.lproj").standardizedFileURL
+        try Localization.$current.withValue(Localization(strings: isVietnamese ? strings : nil)) {
+            let window = try desk.note("hẹp", at: CGRect(origin: CGPoint(x: 0, y: 300), size: Metrics.minimumSize)), frame = window.frame
+            window.deleteNote(nil)
+            let strip = try #require(desk.notes.strip), content = try #require(strip.contentView)
+            #expect(frame.contains(strip.frame) && strip.frame.maxY == frame.maxY)
+            let label = try #require(content.subviews.first { $0 is NSTextField } as? NSTextField)
+            #expect(label.stringValue == (isVietnamese ? "Đã xóa" : "Note deleted"))
+            #expect(label.frame.maxX < strip.button.frame.minX && content.bounds.contains(strip.button.frame))
+            desk.notes.dismissStrip(fades: true)
+            #expect(desk.notes.strip == nil && !desk.isVisible(strip), "without animation it is gone at once")
+        }
+    }
+
     @Test func anEmptyNoteLeavesNoStrip() throws {
         try desk.note("").deleteNote(nil)
         #expect(desk.notes.strip == nil && !desk.notes.canUndoDelete)

@@ -178,18 +178,21 @@ final class NotesController {
             .announcement: L("Note deleted"), .priority: NSAccessibilityPriorityLevel.medium.rawValue,
         ])
         let timer = Timer(timeInterval: DeletedStrip.duration, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.dismissStrip() }
+            MainActor.assumeIsolated { self?.dismissStrip(fades: true) }
         }
         timer.tolerance = 0.5
         RunLoop.main.add(timer, forMode: .common)
         stripEnd = timer
     }
 
-    func dismissStrip() {
+    /// It goes at once when something else takes its place, and `fades` when its time is up.
+    func dismissStrip(fades: Bool = false) {
         stripEnd?.invalidate()
         stripEnd = nil
-        strip.map(desktop.hide)
-        strip = nil
+        guard let strip else { return }
+        self.strip = nil
+        guard fades, desktop.animates() else { return desktop.hide(strip) }
+        strip.fadeOut { [desktop] in desktop.hide(strip) }
     }
 
     func togglePeek() { isPeeking ? endPeek() : beginPeek() }

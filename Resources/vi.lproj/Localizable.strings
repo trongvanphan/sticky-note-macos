@@ -100,6 +100,7 @@
 "Redo" = "Làm lại";
 "Undo Delete" = "Hoàn tác xóa";
 "Note deleted" = "Đã xóa ghi chú";
+"Deleted" = "Đã xóa";
 "Cut" = "Cắt";
 "Copy" = "Sao chép";
 "Paste" = "Dán";
@@ -170,7 +171,7 @@
 /* Settings */
 "General:" = "Chung:";
 "Open at login" = "Mở khi đăng nhập";
-"Allow Sticky Note in System Settings to finish this." = "Hãy cho phép Sticky Note trong Cài đặt hệ thống để hoàn tất.";
+"Allow it in System Settings to finish this." = "Hãy cho phép trong Cài đặt hệ thống.";
 "Open Login Items…" = "Mở Mục đăng nhập…";
 "Show icon in the Dock" = "Hiện biểu tượng trên Dock";
 "Paper for new notes:" = "Giấy cho ghi chú mới:";
@@ -193,8 +194,8 @@
 "Choose a second folder for the daily copies" = "Chọn thư mục thứ hai cho bản sao hằng ngày";
 "Turn off the second folder for the daily copies" = "Tắt thư mục thứ hai của bản sao hằng ngày";
 "The first copy is made when a note changes." = "Bản sao đầu tiên được tạo khi có ghi chú thay đổi.";
-"Last copy: %@. The last 14 are kept." = "Bản sao mới nhất: %@. Giữ 14 bản gần nhất.";
-"Choose a folder on another disk or in iCloud Drive to have the copies there as well." = "Chọn thư mục trên ổ đĩa khác hoặc trong iCloud Drive để có thêm bản sao ở đó.";
+"Last copy: %@. The last 14 are kept." = "Mới nhất: %@. Giữ 14 bản gần nhất.";
+"Puts them on another disk or in iCloud Drive too." = "Để có thêm bản sao ở ổ khác hoặc iCloud Drive.";
 "Choose a folder outside the notes folder." = "Hãy chọn thư mục nằm ngoài thư mục ghi chú.";
 "Also in “%@”." = "Có thêm trong “%@”.";
 "“%@” is not there. Copies go only beside the notes until it is back." = "Không thấy “%@”. Bản sao chỉ nằm cạnh ghi chú cho đến khi có lại thư mục này.";

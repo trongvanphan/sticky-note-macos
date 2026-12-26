@@ -126,7 +126,8 @@ final class NoteView: NSView {
             fade.fromValue = layer.presentation()?.backgroundColor ?? layer.backgroundColor
             // Quick to read, slow to step back: the pointer often only crosses the note.
             fade.duration = isAtRest ? Metrics.stepBack : Metrics.animation
-            fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            // Stepping back begins gently too, so that a pointer that slips out and in again leaves no flicker.
+            fade.timingFunction = CAMediaTimingFunction(name: isAtRest ? .easeInEaseOut : .easeOut)
             layer.add(fade, forKey: "paper")
         } else if !animated { layer.removeAnimation(forKey: "paper") }
         layer.backgroundColor = color

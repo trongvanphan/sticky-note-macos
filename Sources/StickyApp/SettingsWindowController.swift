@@ -47,6 +47,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     let copiesOffButton = NSButton(title: L("Turn Off"), target: nil, action: nil)
     private var readingCopies: Task<Void, Never>?
     let syncMessage = SettingsWindowController.caption("")
+    private let syncHint = SettingsWindowController.caption(
+        L("Choose a folder that iCloud Drive or another service carries to your other Mac."))
     let syncShowButton = NSButton(title: L("Show in Finder"), target: nil, action: nil)
     let syncOffButton = NSButton(title: L("Turn Off"), target: nil, action: nil)
 
@@ -91,8 +93,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private func makeForm() -> NSView {
         connect(loginBox, #selector(changeLogin))
         connect(loginButton, #selector(openLoginItems))
-        loginButton.controlSize = .small
-        loginButton.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        Self.makeSmall(loginButton)
         connect(dockBox, #selector(changeDock))
 
         for paper in Paper.allCases {
@@ -118,13 +119,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         agentSetup.addItem(withTitle: L("Set Up…"))
         for setup in AgentSetup.allCases { agentSetup.addItem(withTitle: setup.title) }
         connect(agentSetup, #selector(copyAgentSetup))
-        agentSetup.controlSize = .small
-        agentSetup.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        Self.makeSmall(agentSetup)
 
         for action in GlobalAction.allCases { recorders[action] = makeRecorder(action) }
         connect(noteShortcutsButton, #selector(showNoteShortcuts))
+        Self.makeSmall(noteShortcutsButton)
         let folder = NSButton(title: L("Show in Finder"), target: self, action: #selector(showFolder))
         folder.setAccessibilityLabel(L("Show the notes folder in Finder"))
+        Self.makeSmall(folder)
 
         let copiesButtons = Self.smallButtons([
             NSButton(title: L("Bring Back…"), target: self, action: #selector(bringBackNotes)), copiesShowButton])
@@ -144,7 +146,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         syncShowButton.setAccessibilityLabel(L("Show the sync folder in Finder"))
         connect(syncOffButton, #selector(turnSyncOff))
         syncOffButton.setAccessibilityLabel(L("Turn off the sync folder"))
-        let syncHint = Self.caption(L("Choose a folder that iCloud Drive or another service carries to your other Mac."))
 
         let login = NSStackView(views: [loginMessage, loginButton])
         login.orientation = .vertical
@@ -181,48 +182,60 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             [empty, syncMessage],
             [empty, syncHint],
         ])
-        grid.rowSpacing = 8
+        grid.rowSpacing = 6
         grid.columnSpacing = 10
         grid.rowAlignment = .firstBaseline
         grid.column(at: 0).xPlacement = .trailing
         grid.column(at: 1).xPlacement = .leading
         // Fixed, so that a message does not change the width of the window.
-        grid.column(at: 1).width = 250
-        // A little air where the subject changes.
+        grid.column(at: 1).width = Self.captionWidth
+        // A little air where the subject changes, less where only the folder does, and a caption close to what it is about.
         for control in [paperMenu, recorders[.newNote]!, agentMenu, folder] { grid.cell(for: control)?.row?.topPadding = 14 }
+        for buttons in [copiesButtons, syncButtons] { grid.cell(for: buttons)?.row?.topPadding = 6 }
+        for caption in [shortcutMessage, agent, copiesMessage, copiesFolderMessage, syncMessage, syncHint] {
+            grid.cell(for: caption)?.row?.topPadding = -2
+        }
         for recorder in recorders.values {
             grid.cell(for: recorder)?.row?.rowAlignment = .none
             grid.cell(for: recorder)?.row?.yPlacement = .center
         }
         loginRow = grid.cell(for: login)?.row
+        syncRows = (grid.cell(for: syncMessage)?.row, grid.cell(for: syncHint)?.row)
 
         for popUp in [paperMenu, layerMenu, sizeMenu, designMenu] {
             popUp.widthAnchor.constraint(equalToConstant: 190).isActive = true
         }
         for recorder in recorders.values { recorder.widthAnchor.constraint(equalToConstant: 160).isActive = true }
-        loginMessage.widthAnchor.constraint(equalToConstant: 230).isActive = true
+        loginMessage.widthAnchor.constraint(equalToConstant: Self.captionWidth - 20).isActive = true
         for caption in [shortcutMessage, agentMessage, copiesMessage, copiesFolderMessage, syncMessage, syncHint] {
-            caption.widthAnchor.constraint(equalToConstant: 250).isActive = true
+            caption.widthAnchor.constraint(equalToConstant: Self.captionWidth).isActive = true
         }
 
         let content = NSView()
         grid.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(grid)
         NSLayoutConstraint.activate([
-            grid.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
-            grid.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -24),
+            grid.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
+            grid.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
             grid.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 36),
             grid.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -36),
         ])
         return content
     }
     private var loginRow: NSGridRow?
+    private var syncRows: (message: NSGridRow?, hint: NSGridRow?)
+    /// Wide enough for most captions on one line, in Vietnamese too.
+    private static let captionWidth: CGFloat = 268
+
+    private static func makeSmall(_ button: NSButton) {
+        button.controlSize = .small
+        button.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+    }
 
     /// Three of them have to fit beside the label, in Vietnamese too.
     private static func smallButtons(_ buttons: [NSButton]) -> NSStackView {
         for button in buttons {
-            button.controlSize = .small
-            button.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            makeSmall(button)
             button.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
         let row = NSStackView(views: buttons)
@@ -312,7 +325,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         syncOffButton.isEnabled = isOn
         let summary = sync?.summary ?? L("Off")
         syncMessage.stringValue = sync?.folder.map { "\($0.lastPathComponent): \(summary)" } ?? summary
+        showSyncMessage(isOn || sync?.problem != nil)
         fit()
+    }
+
+    /// How sync is doing, or what the folder is for. Never both: that it is off can be seen from the buttons.
+    func showSyncMessage(_ shown: Bool) {
+        syncRows.message?.isHidden = !shown
+        syncRows.hint?.isHidden = shown
     }
 
     private func showAgentMessage(_ message: String?) {
@@ -325,7 +345,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private func refreshLoginItem() {
         let status = loginItem.status()
         loginBox.state = status == .enabled || status == .requiresApproval ? .on : .off
-        showLoginMessage(status == .requiresApproval ? L("Allow Sticky Note in System Settings to finish this.") : nil,
+        showLoginMessage(status == .requiresApproval ? L("Allow it in System Settings to finish this.") : nil,
                          offersSettings: true)
     }
 
@@ -347,11 +367,15 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Keeps the title bar where it is while the form grows or shrinks.
-    private func fit() {
+    func fit() {
         guard let window, let content = window.contentView else { return }
         content.layoutSubtreeIfNeeded()
         var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: content.fittingSize))
         frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
+        // A message at the bottom must not grow under the Dock.
+        if window.isVisible, let screen = window.screen?.visibleFrame, frame.minY < screen.minY, window.frame.minY >= screen.minY {
+            frame.origin.y = min(screen.minY, screen.maxY - frame.height)
+        }
         if frame != window.frame { window.setFrame(frame, display: true) }
     }
 
