@@ -10,6 +10,8 @@ Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
   for each note. `⌃⌥S` brings every note to the front for a look and sends them back.
 - **A new note from anywhere.** `⌃⌥N`, write, done. The app you were in stays in front.
 - **Checklists, lists, bold, highlight, links, images.** Type `[] ` for a checklist and `- ` for bullets.
+- **Tables, PDFs and recordings.** A table is typed or pasted, a PDF is dropped in, a recording is one command away. Send a
+  note through the share menu of macOS, as text or PDF.
 - **Your picture on the paper.** Any photo as the background, toned down just enough that the text stays readable.
 - **Lock a note** you only want to read, so that nothing moves or changes it by accident.
 - **Reminders in plain words.** Write "remind me tomorrow at 9" or "nhắc tôi 9h tối mai". Lunar dates work too:
@@ -26,11 +28,11 @@ Measured by `scripts/measure.sh` on the Mac it was built on, an Apple Silicon on
 
 | | Measured | Limit we set |
 |---|---|---|
-| Start until the notes can be used | 395 ms | 500 ms |
-| New note | 33 ms | 50 ms |
+| Start until the notes can be used | 356 ms | 500 ms |
+| New note | 35 ms | 50 ms |
 | Memory with 20 notes, 5 of them with a picture | 74 MB | 80 MB |
-| Processor while nothing happens | 0.0 % | 0.5 % |
-| App on disk, for one kind of processor | 2.4 MB | 5 MB |
+| Processor while nothing happens | 0.1 % | 0.5 % |
+| App on disk, for one kind of processor | 2.5 MB | 5 MB |
 
 ## Install
 
@@ -65,7 +67,7 @@ The three global shortcuts can be changed in Settings. All keys: [`interaction.m
 ## Your notes on disk
 
 They are in `~/Library/Application Support/StickyNote`: for each note a Markdown file with the text and a JSON file with
-its colour and place. Menu bar, More, Export copies them all out as Markdown. The format:
+its colour and place, and a folder with images, PDFs and recordings. Menu bar, More, Export copies them all out as Markdown. The format:
 [`note-format.md`](context/04-data/note-format.md).
 
 ## Working on it

@@ -11,7 +11,7 @@ method, times written the way people say them, lunar dates.
 
 ## What we take from each reference
 
-Ideas only. No code, artwork or text is copied from any of them. Details: `context/00-product/reference-apps.md`.
+Ideas only. No code, artwork or text is copied from any of them. Tables, PDFs, recordings and sharing came from Apple Notes. Details: `context/00-product/reference-apps.md`.
 
 | Reference | What we take | What we do differently |
 |---|---|---|
@@ -41,8 +41,8 @@ Ideas only. No code, artwork or text is copied from any of them. Details: `conte
 | M6 | Version 1.2: picture on the paper, lock, order in the Library | F-28 to F-30 hold |
 | M7 | Version 1.3: tables, PDFs, recordings, sharing | F-31 to F-34 hold |
 
-Later, only if daily use asks for it: a note tied to an app, links between notes, sync through a folder of the user's choice.
+What may come later and what was decided against: `context/02-requirements/features.md` § Not built.
 
 ## Non-goals
 
-An account, a server, telemetry, plugins, AI features, collaboration, an iOS app, a general notes app with folders.
+An account, a server, telemetry, plugins, AI features, collaboration, a password for notes (ADR 0009), an iOS app, a general notes app with folders.

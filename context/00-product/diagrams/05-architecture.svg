@@ -21,13 +21,13 @@
 <g class="n core"><title>ReminderCenter</title>
 <rect x="455" y="160" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="185.1" font-size="14.5">ReminderCenter</text><text class="ns" x="570.0" y="205.1" font-size="12.0">một đồng hồ duy nhất, cho</text><text class="ns" x="570.0" y="220.1" font-size="12.0">lời nhắc gần nhất</text></g>
 <g class="n core"><title>NoteWindow, NoteTextView</title>
-<rect x="145" y="262" width="230" height="68" rx="10"/><text class="nl" x="260.0" y="292.6" font-size="14.5">NoteWindow, NoteTextView</text><text class="ns" x="260.0" y="312.6" font-size="12.0">một cửa sổ, một ô soạn chữ</text></g>
+<rect x="145" y="262" width="230" height="68" rx="10"/><text class="nl" x="260.0" y="285.1" font-size="14.5">NoteWindow, NoteTextView</text><text class="ns" x="260.0" y="305.1" font-size="12.0">một cửa sổ, một ô soạn chữ;</text><text class="ns" x="260.0" y="320.1" font-size="12.0">ghi âm: VoiceNotes</text></g>
 <g class="n ok"><title>NoteStore</title>
 <rect x="145" y="405" width="230" height="72" rx="10"/><text class="nl" x="260.0" y="430.1" font-size="14.5">NoteStore</text><text class="ns" x="260.0" y="450.1" font-size="12.0">nơi duy nhất sửa</text><text class="ns" x="260.0" y="465.1" font-size="12.0">và lưu ghi chú</text></g>
 <g class="n ok"><title>NoteFiles, Revisions</title>
 <rect x="145" y="525" width="230" height="76" rx="10"/><text class="nl" x="260.0" y="552.1" font-size="14.5">NoteFiles, Revisions</text><text class="ns" x="260.0" y="572.2" font-size="12.0">hàng đợi nền, ghi nguyên tử,</text><text class="ns" x="260.0" y="587.2" font-size="12.0">giữ bản trước</text></g>
 <g class="n ok"><title>Quy tắc thuần</title>
-<rect x="455" y="405" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="430.1" font-size="14.5">Quy tắc thuần</text><text class="ns" x="570.0" y="450.1" font-size="12.0">Markdown, ListEditing,</text><text class="ns" x="570.0" y="465.1" font-size="12.0">Placement, Paper</text></g>
+<rect x="455" y="405" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="430.1" font-size="14.5">Quy tắc thuần</text><text class="ns" x="570.0" y="450.1" font-size="12.0">Markdown, ListEditing,</text><text class="ns" x="570.0" y="465.1" font-size="12.0">TableEditing, Placement, Paper</text></g>
 <g class="n ok"><title>Hiểu giờ nhắc</title>
 <rect x="455" y="500" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="525.1" font-size="14.5">Hiểu giờ nhắc</text><text class="ns" x="570.0" y="545.2" font-size="12.0">ReminderParser,</text><text class="ns" x="570.0" y="560.2" font-size="12.0">LunarCalendar (âm lịch)</text></g>
 <g class="n ext"><title>Phím tắt toàn cục</title>
@@ -35,13 +35,13 @@
 <g class="n ext"><title>Thông báo</title>
 <rect x="755" y="160" width="210" height="72" rx="10"/><text class="nl" x="860.0" y="192.6" font-size="14.5">Thông báo</text><text class="ns" x="860.0" y="212.6" font-size="12.0">dự phòng khi app đang tắt</text></g>
 <g class="n ext"><title>Cửa sổ và màn hình</title>
-<rect x="755" y="262" width="210" height="68" rx="10"/><text class="nl" x="860.0" y="292.6" font-size="14.5">Cửa sổ và màn hình</text><text class="ns" x="860.0" y="312.6" font-size="12.0">NSPanel, mức cửa sổ, Space</text></g>
+<rect x="755" y="262" width="210" height="68" rx="10"/><text class="nl" x="860.0" y="285.1" font-size="14.5">Cửa sổ và màn hình</text><text class="ns" x="860.0" y="305.1" font-size="12.0">NSPanel, mức cửa sổ, Space;</text><text class="ns" x="860.0" y="320.1" font-size="12.0">micrô, bảng chia sẻ</text></g>
 <g class="n user"><title>StickyRender, Tests</title>
 <rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">vẽ ảnh mẫu, 485 test</text></g>
 <g class="n data"><title>Thư mục ghi chú</title>
 <rect class="ibox cyl" x="755" y="530" width="210" height="84" rx="10"/>
 <path d="M 755 539 A 105.0 9 0 0 1 965 539 L 965 605 A 105.0 9 0 0 1 755 605 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
-<path d="M 755 539 A 105.0 9 0 0 0 965 539" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="860.0" y="572.6" font-size="14.5">Thư mục ghi chú</text><text class="ns" x="860.0" y="592.7" font-size="12.0">.md   .json   ảnh</text></g>
+<path d="M 755 539 A 105.0 9 0 0 0 965 539" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="860.0" y="572.6" font-size="14.5">Thư mục ghi chú</text><text class="ns" x="860.0" y="592.7" font-size="12.0">.md  .json  ảnh  PDF  ghi âm</text></g>
 <path class="e " d="M 190.0 118.0 L 190.0 160.0" marker-end="url(#d05-ah)"/>
 <path class="e " d="M 310.0 118.0 L 310.0 160.0" marker-end="url(#d05-ah)"/>
 <path class="e " d="M 685.0 82.0 L 755.0 82.0" marker-end="url(#d05-ah)"/>

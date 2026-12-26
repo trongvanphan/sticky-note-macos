@@ -15,7 +15,7 @@ Sources/StickyCore/        model, Markdown, list editing, store, geometry, paper
 Sources/StickyApp/         windows, text view, menus, shortcuts, library, settings
 Sources/StickyNote/        main.swift of the app, nothing else
 Sources/StickyRender/      development tool: draws sample windows to PNG files, not shipped
-Tests/                     StickyCoreTests, StickyAppTests (Swift Testing)
+Tests/                     StickyCoreTests, StickyAppTests (Swift Testing), UI (what scripts/ui-test.sh runs)
 Resources/                 Info.plist, AppIcon.icns, <language>.lproj
 scripts/                   see Commands
 context/                   00-product, 01-architecture-decision (ADRs), 02-requirements, 03-design, 04-data, 05-guidelines

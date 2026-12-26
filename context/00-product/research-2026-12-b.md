@@ -1,5 +1,7 @@
 # Research of 2026-12-26: what other apps have that 1.1 does not
 
+> What came of it: everything marked **1.2** is built. The rest is in `../02-requirements/features.md` § Not built.
+
 Continues `research-2026-12.md`. Read from public product pages only; they say what is sold, not how well it works. A lead,
 not a decision: decisions are in `../02-requirements/features.md` and the ADRs.
 

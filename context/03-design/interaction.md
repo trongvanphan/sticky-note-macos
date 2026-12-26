@@ -19,6 +19,8 @@
 | Command-Option-T, Command-Shift-M | Translucent, collapse | note |
 | Command-Option-L | Lock, unlock | note |
 | Command-F, Command-Shift-F | Find in note, open Library search | note |
+| Command-G, Command-Shift-G, Command-E, Command-J | Find next, previous, use the selection, jump to it | note |
+| Command-, and Command-Q | Settings, quit | note, Library, Settings |
 
 ## Rules
 - Escape during Peek ends it. So does the Peek shortcut. Notes on the Normal layer go back behind the windows that covered
@@ -37,7 +39,9 @@
 - Hide All hides windows without closing notes; the next New Note, Peek or Show All brings them back.
 - Closing gives the keyboard back to the app the user was in. So does closing the last of Library, Settings and other
   ordinary windows, unless the app has a Dock icon.
-- Dropping a text file into a note inserts its text; an image is inserted as an image.
+- Dropping a text file into a note inserts its text; an image is inserted as an image, a PDF or an `.m4a` as a file.
+- Insert Table, Attach PDF, Record Audio, Share and Export as PDF have no shortcut. They are in the note's more menu, and in
+  the Format and File menus.
 - "Bring Notes to This Screen" (menu bar, Window menu) moves every open note to the screen with the pointer, also from other
   spaces, tidied. That is where they live from then on.
 - A note made with "New Sticky Note" in the Services menu does not take the keyboard. It is lifted above other windows until

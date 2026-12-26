@@ -9,13 +9,19 @@ One word per idea, used in code, documents and interface.
 | **State** | Everything else about a note, `<id>.json` | metadata |
 | **Paper** | A named colour pair: background and ink, light and dark | theme, skin |
 | **Picture** | An image under the paper of a note. An *image* is in its text | wallpaper, theme |
+| **Table** | Lines of text with pipes, columns aligned for the eye only | grid, spreadsheet |
+| **File** | A PDF or a recording in a note: a link to a copy in `attachments/` | document, embed |
+| **Recording** | Sound recorded into a note | voice memo, audio note |
 | **Locked** | Text and place cannot be changed until it is unlocked | protected, encrypted |
 | **Layer** | How high a note rests: desktop, normal, floating | level (that is AppKit's number) |
 | **Open** | The note has a window on screen | visible, active |
 | **Closed** | No window, but kept in the Library | archived, hidden |
+| **Earlier version** | A copy of the body from before a change; `Revision` in code | history, backup |
 | **Deleted** | In Recently Deleted for 30 days | trashed |
 | **Collapsed** | Only the header shows | minimized |
 | **Peek** | Temporarily lift all open notes above every window | show, focus |
+| **Reminder** | When a note asks for attention, once or repeating; at most one per note | alarm, task |
+| **Due** | The time of the reminder has come and nobody has answered: Done or Snooze | overdue, fired |
 | **Library** | The window that lists and searches all notes | manager |
 | **Home frame** | Where the user put a note, kept even when its display is gone | position |
 | **Tidy Up / Stack** | Lay open notes in columns / in one pile | arrange |

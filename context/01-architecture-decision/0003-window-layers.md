@@ -17,8 +17,8 @@ is not lifted (correction of 2026-12-26, below).
 | Normal | normal | the one it is in |
 | Floating | floating | all, over full-screen apps too |
 
-- Focused note of the Desktop layer, any note during Peek, a note made through the Services menu until it was looked at, or a
-  note whose reminder is due until it is answered or clicked (ADR 0006): floating level. The last one is also on every space.
+- Focused note of the Desktop layer, any note during Peek, a note made through the Services menu until it was looked at, a
+  note not on the Normal layer while its reminder form is open, or a note whose reminder is due until it is answered or clicked (ADR 0006): floating level. The last one is also on every space.
 - Correction, 2026-12-26: lowering a window's level puts it in front of the windows on the new level. A Normal note that was
   lifted therefore ended up in front of the app the user had gone to. A focused Normal note now stays on the normal level,
   where it is in front anyway. For Peek we remember which windows were in front of each Normal note, and at the end order

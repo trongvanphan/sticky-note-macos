@@ -3,6 +3,10 @@
 Public pages and App Store reviews. A lead, not a decision: decisions are in `../02-requirements/features.md` and the
 ADRs. "I" marks an inference of the researcher.
 
+> What came of it: built are 1 to 5, 7 and 10, links to web pages of 6, and Services of 9. Not built are links between notes,
+> 8, and Shortcuts. Tables, named under § 3 as something to leave out, were built in 1.3 because the owner asked (ADR 0009).
+> The text below is left as it was written.
+
 **Limits of the evidence**
 - Reddit is blocked to my tools, so no Reddit evidence is included.
 - Apple Discussions, MacRumors and Tinhte pages refused direct reading. Anything cited from them comes from search extracts, marked †.

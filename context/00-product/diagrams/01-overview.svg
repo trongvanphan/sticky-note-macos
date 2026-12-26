@@ -19,7 +19,7 @@
 <g class="n ext"><title>Menu Dịch vụ</title>
 <rect x="198" y="310" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="339.1" font-size="14.5">Menu Dịch vụ</text><text class="ns" x="300.0" y="359.1" font-size="12.0">bôi đen chữ ở app khác,</text><text class="ns" x="300.0" y="374.1" font-size="12.0">tạo thành ghi chú</text></g>
 <g class="n core"><title>Ghi chú</title>
-<rect x="485" y="100" width="210" height="88" rx="10"/><text class="nl" x="590.0" y="133.1" font-size="14.5">Ghi chú</text><text class="ns" x="590.0" y="153.1" font-size="12.0">viết, danh sách việc, ảnh,</text><text class="ns" x="590.0" y="168.1" font-size="12.0">8 màu giấy, 3 lớp</text></g>
+<rect x="485" y="100" width="210" height="88" rx="10"/><text class="nl" x="590.0" y="133.1" font-size="14.5">Ghi chú</text><text class="ns" x="590.0" y="153.1" font-size="12.0">chữ, danh sách việc, bảng,</text><text class="ns" x="590.0" y="168.1" font-size="12.0">ảnh, PDF, ghi âm; 3 lớp</text></g>
 <g class="n core"><title>Thư viện</title>
 <rect x="485" y="244" width="210" height="72" rx="10"/><text class="nl" x="590.0" y="269.1" font-size="14.5">Thư viện</text><text class="ns" x="590.0" y="289.1" font-size="12.0">tìm kiếm, ghi chú đã đóng,</text><text class="ns" x="590.0" y="304.1" font-size="12.0">đã xóa trong 30 ngày</text></g>
 <g class="n warn"><title>Lời nhắc</title>
@@ -53,4 +53,4 @@
 <rect x="576.672" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="610.672" y="466">Tệp trên máy bạn</text>
 <path class="e " d="M 748.726 462 L 772.726 462" marker-end="url(#d01-ah)"/><text class="lg" x="782.726" y="466">Bạn làm</text>
 <path class="e acc" d="M 20 488 L 44 488" marker-end="url(#d01-ahacc)"/><text class="lg" x="54" y="492">Tự động lưu</text>
-<path class="e dash" d="M 154.6266 488 L 178.6266 488" marker-end="url(#d01-ah)"/><text class="lg" x="188.6266" y="492">Tự động hoặc tùy chọn</text></g><text x="16" y="602" font-size="10.5" fill="#8a857c">Nguồn: context/02-requirements/features.md (F-01, F-13 đến F-15, F-21, F-25), non-functional.md (N-10, N-20)</text></svg>
+<path class="e dash" d="M 154.6266 488 L 178.6266 488" marker-end="url(#d01-ah)"/><text class="lg" x="188.6266" y="492">Tự động hoặc tùy chọn</text></g><text x="16" y="602" font-size="10.5" fill="#8a857c">Nguồn: context/02-requirements/features.md (F-01, F-13 đến F-15, F-21, F-25, F-31 đến F-33), non-functional.md (N-10, N-20)</text></svg>

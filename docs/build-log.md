@@ -5,6 +5,8 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **What is not built stands in one place**, `features.md` § Not built. It was spread over three paragraphs, `GOAL.md` and two
+  research documents, which no longer agreed (tables were still "left out").
 - **The newest version is installed without asking**, once its checks passed and it is on `main`. The owner asked for this; before,
   each installation waited for a request.
 - **1.3 takes tables, PDFs, recordings and sharing from Apple Notes, and not its password** (ADR 0009). The owner asked for

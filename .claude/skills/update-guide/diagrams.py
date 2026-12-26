@@ -29,7 +29,7 @@ def overview():
     d.node('keys', 198, 60, 204, 92, 'Ba phím tắt', '⌃⌥N ghi chú mới\n⌃⌥S xem nhanh\n⌃⌥L Thư viện', 'ext')
     d.node('bar', 198, 172, 204, 80, 'Biểu tượng thanh menu', 'mọi lệnh, danh sách\nghi chú đang mở', 'ext')
     d.node('svc', 198, 310, 204, 80, 'Menu Dịch vụ', 'bôi đen chữ ở app khác,\ntạo thành ghi chú', 'ext')
-    d.node('note', 485, 100, 210, 88, 'Ghi chú', 'viết, danh sách việc, ảnh,\n8 màu giấy, 3 lớp', 'core')
+    d.node('note', 485, 100, 210, 88, 'Ghi chú', 'chữ, danh sách việc, bảng,\nảnh, PDF, ghi âm; 3 lớp', 'core')
     d.node('lib', 485, 244, 210, 72, 'Thư viện', 'tìm kiếm, ghi chú đã đóng,\nđã xóa trong 30 ngày', 'core')
     d.node('rem', 485, 342, 210, 62, 'Lời nhắc', 'đến giờ, ghi chú tự nổi lên', 'warn')
     d.node('disk', 785, 92, 180, 104, 'Thư mục ghi chú', 'mỗi ghi chú một tệp,\nlưu trong 1 giây', 'data', role='store')
@@ -47,7 +47,7 @@ def overview():
     d.edge('disk', 'b', 'open', 't', kind='dash')
     d.edge('rem', 'r', 'note', 'r', kind='dash', via=[(712, 373), (712, 172)], ob=28)
     return d, 'Một ghi chú đi từ ý nghĩ của bạn tới một tệp trên máy.', \
-        'context/02-requirements/features.md (F-01, F-13 đến F-15, F-21, F-25), non-functional.md (N-10, N-20)'
+        'context/02-requirements/features.md (F-01, F-13 đến F-15, F-21, F-25, F-31 đến F-33), non-functional.md (N-10, N-20)'
 
 
 def layers():
@@ -142,16 +142,16 @@ def architecture():
     d.node('lib', 270, 46, 200, 72, 'Cửa sổ khác', 'Library, Settings,\nImporter', 'core')
     d.node('nc', 145, 160, 230, 72, 'NotesController', 'giữ mọi cửa sổ ghi chú,\nxem nhanh, ẩn, sắp xếp', 'core')
     d.node('rc', 455, 160, 230, 72, 'ReminderCenter', 'một đồng hồ duy nhất, cho\nlời nhắc gần nhất', 'core')
-    d.node('nw', 145, 262, 230, 68, 'NoteWindow, NoteTextView', 'một cửa sổ, một ô soạn chữ', 'core')
+    d.node('nw', 145, 262, 230, 68, 'NoteWindow, NoteTextView', 'một cửa sổ, một ô soạn chữ;\nghi âm: VoiceNotes', 'core')
     d.node('store', 145, 405, 230, 72, 'NoteStore', 'nơi duy nhất sửa\nvà lưu ghi chú', 'ok')
     d.node('files', 145, 525, 230, 76, 'NoteFiles, Revisions', 'hàng đợi nền, ghi nguyên tử,\ngiữ bản trước', 'ok')
-    d.node('rules', 455, 405, 230, 72, 'Quy tắc thuần', 'Markdown, ListEditing,\nPlacement, Paper', 'ok')
+    d.node('rules', 455, 405, 230, 72, 'Quy tắc thuần', 'Markdown, ListEditing,\nTableEditing, Placement, Paper', 'ok')
     d.node('par', 455, 500, 230, 72, 'Hiểu giờ nhắc', 'ReminderParser,\nLunarCalendar (âm lịch)', 'ok')
     d.node('ak', 755, 46, 210, 72, 'Phím tắt toàn cục', 'Carbon hot key, không cần\nquyền Trợ năng', 'ext')
     d.node('un', 755, 160, 210, 72, 'Thông báo', 'dự phòng khi app đang tắt', 'ext')
-    d.node('ws', 755, 262, 210, 68, 'Cửa sổ và màn hình', 'NSPanel, mức cửa sổ, Space', 'ext')
+    d.node('ws', 755, 262, 210, 68, 'Cửa sổ và màn hình', 'NSPanel, mức cửa sổ, Space;\nmicrô, bảng chia sẻ', 'ext')
     d.node('dev', 755, 385, 210, 82, 'StickyRender, Tests', 'vẽ ảnh mẫu, 485 test', 'user')
-    d.node('disk', 755, 530, 210, 84, 'Thư mục ghi chú', '.md   .json   ảnh', 'data', role='store')
+    d.node('disk', 755, 530, 210, 84, 'Thư mục ghi chú', '.md  .json  ảnh  PDF  ghi âm', 'data', role='store')
     d.edge('app', 'b', 'nc', 't', oa=55, ob=-70)
     d.edge('lib', 'b', 'nc', 't', oa=-60, ob=50)
     d.edge('in', 'r', 'ak', 'l')
@@ -206,10 +206,10 @@ def files():
     d.node('note', 20, 60, 240, 150, 'Ghi chú "Đi chợ"',
            '☑ Cà phê\n☐ Rau muống\n(một tấm ảnh)\ngiấy vàng, lớp dưới\nnhắc thứ Bảy 9:00', 'core')
     d.text(20, 250, '<mã> là mã của ghi chú;')
-    d.text(20, 268, 'mỗi ảnh có mã riêng.')
+    d.text(20, 268, 'mỗi ảnh, tệp có mã riêng.')
     d.node('md', 400, 60, 270, 100, 'notes/<mã>.md', 'Đi chợ\n- [x] Cà phê\n- [ ] Rau muống\n![](../attachments/…png)', 'data')
-    d.node('js', 700, 60, 265, 100, 'notes/<mã>.json', 'màu giấy, lớp, vị trí, cỡ chữ,\nđang mở hay đóng, ngày xóa,\nlời nhắc', 'ext')
-    d.node('img', 400, 200, 270, 74, 'attachments/<mã ảnh>.png', 'ảnh bạn dán hoặc kéo vào', 'data')
+    d.node('js', 700, 60, 265, 100, 'notes/<mã>.json', 'màu giấy, lớp, vị trí, cỡ chữ,\nđang mở hay đóng, ngày xóa,\nlời nhắc, khóa, tên ảnh nền', 'ext')
+    d.node('img', 400, 200, 270, 74, 'attachments/<mã>.png .pdf .m4a', 'ảnh, ảnh nền, PDF, bản ghi âm', 'data')
     d.node('rev', 400, 330, 270, 100, 'revisions/<mã>/<giờ>.md', 'các phiên bản trước:\ntối đa 20 bản mỗi ghi chú,\nbản mới nhất luôn được giữ', 'data')
     d.node('lock', 700, 330, 265, 100, 'lock', 'chỉ một bản app được mở\nthư mục này cùng lúc', 'ext')
     d.text(700, 192, 'Mất tệp .json: ghi chú vẫn hiện,')
@@ -219,7 +219,7 @@ def files():
     d.edge('note', 't', 'js', 't', 'màu, chỗ đặt, lời nhắc', via=[(140, 48), (832, 48)], oa=0, ob=0, lpos=(236, 38))
     d.edge('md', 'l', 'rev', 'l', 'trước khi ghi đè', 'dash', via=[(372, 140), (372, 380)], oa=30, ob=0, lpos=(432, 306))
     return d, 'Chữ của bạn là tệp Markdown thường. Gỡ app rồi vẫn đọc được.', \
-        'context/04-data/note-format.md, ADR 0002, 0007, Sources/StickyCore/NoteFiles.swift'
+        'context/04-data/note-format.md, ADR 0002, 0007 đến 0009, Sources/StickyCore/NoteFiles.swift'
 
 
 def clock():

@@ -1,5 +1,6 @@
 # Progress
 
+All 34 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
 What the milestones mean: `GOAL.md` § Build order. Update this file in the change that makes a line untrue.
 
 | Milestone | Status | Notes |
@@ -11,7 +12,7 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 | M4 Bundle, icon, CI, measurements | Done | Every budget is met on the real bundle, and 1.3.0 is installed. Numbers: `docs/report-2026-12-26.md` |
 | M5 Version 1.1 (F-20 to F-27) | Done | Reminders, lunar dates, earlier versions, printing, Services |
 | M6 Version 1.2 (F-28 to F-30) | Done | Picture on the paper, lock, order in the Library. The UI test uses all three with real mouse and keyboard |
-| M7 Version 1.3 (F-31 to F-34) | Built | Tables, PDFs, recordings, sharing. Tables, files and the strip seen in rendered pictures |
+| M7 Version 1.3 (F-31 to F-34) | Built, not all seen | Tables, PDFs, recordings, sharing. Tables, files and the strip seen in rendered pictures, a table and a file also in the release bundle |
 
 ## Known gaps
 
@@ -25,7 +26,7 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - Not tried by hand: VoiceOver, unplugging a second display, log out and log in, "New Sticky Note" in the Services menu of
   another app.
 - Nobody has recorded with a real microphone, answered its permission question, opened the share menu or used the file panel
-  of "Attach PDF…". The tests use a pretend microphone.
+  of "Attach PDF…". The tests use a pretend microphone, and the UI test has no steps for F-31 to F-34 yet.
 - More than about ten open notes with a picture go over the memory budget (N-02).
 - Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday), "9 tonight" (20:00), "thứ 2 và
   thứ 4 hàng tuần" (Mondays only). The date is always shown before a reminder is set.

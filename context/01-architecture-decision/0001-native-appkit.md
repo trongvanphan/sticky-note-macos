@@ -14,7 +14,7 @@ Three targets, and `StickyRender`, a development tool that draws sample windows 
 | Target | Holds | May import |
 |---|---|---|
 | `StickyCore` | Model, Markdown, list editing, store, geometry, palette, search | Foundation, CoreGraphics types |
-| `StickyApp` | Windows, text view, menus, shortcuts, library, settings | StickyCore, AppKit, Carbon (hot keys only), ServiceManagement |
+| `StickyApp` | Windows, text view, menus, shortcuts, library, settings | StickyCore, AppKit, Carbon (hot keys only), ServiceManagement, UserNotifications (ADR 0006), AVFAudio (ADR 0009), ImageIO, UniformTypeIdentifiers |
 | `StickyNote` | `main.swift`, nothing else | StickyApp |
 
 `StickyCore` never imports AppKit. Anything that can be decided without a window belongs there and has a test.

@@ -285,10 +285,10 @@
   <table>
     <thead><tr><th>Đo ngày 26/12/2026 trên Mac Apple Silicon</th><th>Kết quả</th><th>Giới hạn tự đặt</th></tr></thead>
     <tbody>
-      <tr><td>Từ lúc mở app tới khi dùng được</td><td>395 ms</td><td>500 ms</td></tr>
-      <tr><td>Tạo một ghi chú mới</td><td>33 ms</td><td>50 ms</td></tr>
+      <tr><td>Từ lúc mở app tới khi dùng được</td><td>356 ms</td><td>500 ms</td></tr>
+      <tr><td>Tạo một ghi chú mới</td><td>35 ms</td><td>50 ms</td></tr>
       <tr><td>Bộ nhớ, với 20 ghi chú đang mở, 5 cái có ảnh nền</td><td>74 MB</td><td>80 MB</td></tr>
-      <tr><td>CPU khi để yên</td><td>0,0 %</td><td>0,5 %</td></tr>
+      <tr><td>CPU khi để yên</td><td>0,1 %</td><td>0,5 %</td></tr>
     </tbody>
   </table>
 </section>
@@ -316,7 +316,7 @@
 <g class="n ext"><title>Menu Dịch vụ</title>
 <rect x="198" y="310" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="339.1" font-size="14.5">Menu Dịch vụ</text><text class="ns" x="300.0" y="359.1" font-size="12.0">bôi đen chữ ở app khác,</text><text class="ns" x="300.0" y="374.1" font-size="12.0">tạo thành ghi chú</text></g>
 <g class="n core"><title>Ghi chú</title>
-<rect x="485" y="100" width="210" height="88" rx="10"/><text class="nl" x="590.0" y="133.1" font-size="14.5">Ghi chú</text><text class="ns" x="590.0" y="153.1" font-size="12.0">viết, danh sách việc, ảnh,</text><text class="ns" x="590.0" y="168.1" font-size="12.0">8 màu giấy, 3 lớp</text></g>
+<rect x="485" y="100" width="210" height="88" rx="10"/><text class="nl" x="590.0" y="133.1" font-size="14.5">Ghi chú</text><text class="ns" x="590.0" y="153.1" font-size="12.0">chữ, danh sách việc, bảng,</text><text class="ns" x="590.0" y="168.1" font-size="12.0">ảnh, PDF, ghi âm; 3 lớp</text></g>
 <g class="n core"><title>Thư viện</title>
 <rect x="485" y="244" width="210" height="72" rx="10"/><text class="nl" x="590.0" y="269.1" font-size="14.5">Thư viện</text><text class="ns" x="590.0" y="289.1" font-size="12.0">tìm kiếm, ghi chú đã đóng,</text><text class="ns" x="590.0" y="304.1" font-size="12.0">đã xóa trong 30 ngày</text></g>
 <g class="n warn"><title>Lời nhắc</title>
@@ -350,7 +350,7 @@
 <rect x="576.672" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="610.672" y="466">Tệp trên máy bạn</text>
 <path class="e " d="M 748.726 462 L 772.726 462" marker-end="url(#d01-ah)"/><text class="lg" x="782.726" y="466">Bạn làm</text>
 <path class="e acc" d="M 20 488 L 44 488" marker-end="url(#d01-ahacc)"/><text class="lg" x="54" y="492">Tự động lưu</text>
-<path class="e dash" d="M 154.6266 488 L 178.6266 488" marker-end="url(#d01-ah)"/><text class="lg" x="188.6266" y="492">Tự động hoặc tùy chọn</text></g><text x="16" y="602" font-size="10.5" fill="#8a857c">Nguồn: context/02-requirements/features.md (F-01, F-13 đến F-15, F-21, F-25), non-functional.md (N-10, N-20)</text></svg></div>
+<path class="e dash" d="M 154.6266 488 L 178.6266 488" marker-end="url(#d01-ah)"/><text class="lg" x="188.6266" y="492">Tự động hoặc tùy chọn</text></g><text x="16" y="602" font-size="10.5" fill="#8a857c">Nguồn: context/02-requirements/features.md (F-01, F-13 đến F-15, F-21, F-25, F-31 đến F-33), non-functional.md (N-10, N-20)</text></svg></div>
   <h3>Ba lớp: ghi chú nằm trên hay dưới cửa sổ?</h3>
   <p>Mỗi ghi chú có một chỗ nghỉ riêng, gọi là <strong>lớp</strong>. Ghi chú mới nằm ở lớp dưới cùng, ngay trên màn hình nền, nên không che việc bạn đang làm.</p>
   <div class="diagram-container"><svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d02" viewBox="0 0 1000 618" role="img" aria-labelledby="d02-title d02-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d02-title">Ba lớp của ghi chú</title>
@@ -429,7 +429,7 @@
 <path class="e acc" d="M 704.301 392 L 728.301 392" marker-end="url(#d03-ahacc)"/><text class="lg" x="738.301" y="396">Lấy lại</text>
 <path class="e err" d="M 807.6076 392 L 831.6076 392" marker-end="url(#d03-ah)"/><text class="lg" x="841.6076" y="396">Mất hẳn</text>
 <path class="e dash" d="M 20 418 L 44 418" marker-end="url(#d03-ah)"/><text class="lg" x="54" y="422">Khi ghi chú chưa từng có gì</text></g><text x="16" y="532" font-size="10.5" fill="#8a857c">Nguồn: features.md (F-08), ADR 0007, Sources/StickyCore/NoteStore.swift (close, delete, restore, removeExpired)</text></svg></div>
-  <div class="callout info"><strong>Ghi chú trống thì khác</strong><p>Đóng một ghi chú chưa từng có gì thì nó biến mất luôn, để màn hình không đầy giấy trắng. Nếu nó có lời nhắc, ảnh nền hoặc phiên bản trước, app vẫn giữ lại.</p></div>
+  <div class="callout info"><strong>Ghi chú trống thì khác</strong><p>Đóng một ghi chú chưa từng có gì thì nó biến mất luôn, để màn hình không đầy giấy trắng. Nếu nó có lời nhắc, ảnh nền, phiên bản trước hoặc đang khóa, app vẫn giữ lại.</p></div>
 </section>
 
 <section id="installation"><h2><span class="icon">⬇️</span> Cài đặt</h2>
@@ -655,13 +655,13 @@ scripts/install.sh</pre></div>
 <line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
 <rect class="zone t-data" x="330" y="15" width="655" height="430" rx="14"/><text class="zlabel" x="342" y="35">~/Library/Application Support/StickyNote</text>
 <g class="n core"><title>Ghi chú &quot;Đi chợ&quot;</title>
-<rect x="20" y="60" width="240" height="150" rx="10"/><text class="nl" x="140.0" y="101.6" font-size="14.5">Ghi chú &quot;Đi chợ&quot;</text><text class="ns" x="140.0" y="121.7" font-size="12.0">☑ Cà phê</text><text class="ns" x="140.0" y="136.7" font-size="12.0">☐ Rau muống</text><text class="ns" x="140.0" y="151.7" font-size="12.0">(một tấm ảnh)</text><text class="ns" x="140.0" y="166.7" font-size="12.0">giấy vàng, lớp dưới</text><text class="ns" x="140.0" y="181.7" font-size="12.0">nhắc thứ Bảy 9:00</text></g><text class="note" x="20" y="250" style="text-anchor:start">&lt;mã&gt; là mã của ghi chú;</text><text class="note" x="20" y="268" style="text-anchor:start">mỗi ảnh có mã riêng.</text>
+<rect x="20" y="60" width="240" height="150" rx="10"/><text class="nl" x="140.0" y="101.6" font-size="14.5">Ghi chú &quot;Đi chợ&quot;</text><text class="ns" x="140.0" y="121.7" font-size="12.0">☑ Cà phê</text><text class="ns" x="140.0" y="136.7" font-size="12.0">☐ Rau muống</text><text class="ns" x="140.0" y="151.7" font-size="12.0">(một tấm ảnh)</text><text class="ns" x="140.0" y="166.7" font-size="12.0">giấy vàng, lớp dưới</text><text class="ns" x="140.0" y="181.7" font-size="12.0">nhắc thứ Bảy 9:00</text></g><text class="note" x="20" y="250" style="text-anchor:start">&lt;mã&gt; là mã của ghi chú;</text><text class="note" x="20" y="268" style="text-anchor:start">mỗi ảnh, tệp có mã riêng.</text>
 <g class="n data"><title>notes/&lt;mã&gt;.md</title>
 <rect x="400" y="60" width="270" height="100" rx="10"/><text class="nl" x="535.0" y="84.1" font-size="14.5">notes/&lt;mã&gt;.md</text><text class="ns" x="535.0" y="104.2" font-size="12.0">Đi chợ</text><text class="ns" x="535.0" y="119.2" font-size="12.0">- [x] Cà phê</text><text class="ns" x="535.0" y="134.2" font-size="12.0">- [ ] Rau muống</text><text class="ns" x="535.0" y="149.2" font-size="12.0">![](../attachments/…png)</text></g>
 <g class="n ext"><title>notes/&lt;mã&gt;.json</title>
-<rect x="700" y="60" width="265" height="100" rx="10"/><text class="nl" x="832.5" y="91.6" font-size="14.5">notes/&lt;mã&gt;.json</text><text class="ns" x="832.5" y="111.7" font-size="12.0">màu giấy, lớp, vị trí, cỡ chữ,</text><text class="ns" x="832.5" y="126.7" font-size="12.0">đang mở hay đóng, ngày xóa,</text><text class="ns" x="832.5" y="141.7" font-size="12.0">lời nhắc</text></g>
-<g class="n data"><title>attachments/&lt;mã ảnh&gt;.png</title>
-<rect x="400" y="200" width="270" height="74" rx="10"/><text class="nl" x="535.0" y="233.6" font-size="14.5">attachments/&lt;mã ảnh&gt;.png</text><text class="ns" x="535.0" y="253.6" font-size="12.0">ảnh bạn dán hoặc kéo vào</text></g>
+<rect x="700" y="60" width="265" height="100" rx="10"/><text class="nl" x="832.5" y="91.6" font-size="14.5">notes/&lt;mã&gt;.json</text><text class="ns" x="832.5" y="111.7" font-size="12.0">màu giấy, lớp, vị trí, cỡ chữ,</text><text class="ns" x="832.5" y="126.7" font-size="12.0">đang mở hay đóng, ngày xóa,</text><text class="ns" x="832.5" y="141.7" font-size="12.0">lời nhắc, khóa, tên ảnh nền</text></g>
+<g class="n data"><title>attachments/&lt;mã&gt;.png .pdf .m4a</title>
+<rect x="400" y="200" width="270" height="74" rx="10"/><text class="nl" x="535.0" y="233.6" font-size="14.5">attachments/&lt;mã&gt;.png .pdf .m4a</text><text class="ns" x="535.0" y="253.6" font-size="12.0">ảnh, ảnh nền, PDF, bản ghi âm</text></g>
 <g class="n data"><title>revisions/&lt;mã&gt;/&lt;giờ&gt;.md</title>
 <rect x="400" y="330" width="270" height="100" rx="10"/><text class="nl" x="535.0" y="361.6" font-size="14.5">revisions/&lt;mã&gt;/&lt;giờ&gt;.md</text><text class="ns" x="535.0" y="381.6" font-size="12.0">các phiên bản trước:</text><text class="ns" x="535.0" y="396.6" font-size="12.0">tối đa 20 bản mỗi ghi chú,</text><text class="ns" x="535.0" y="411.6" font-size="12.0">bản mới nhất luôn được giữ</text></g>
 <g class="n ext"><title>lock</title>
@@ -678,7 +678,7 @@ scripts/install.sh</pre></div>
 <g class="n ext">
 <rect x="439.90240000000006" y="475" width="26" height="15" rx="4"/></g><text class="lg" x="473.90240000000006" y="486">Tệp riêng của app</text>
 <path class="e " d="M 616.3412000000001 482 L 640.3412000000001 482" marker-end="url(#d07-ah)"/><text class="lg" x="650.3412000000001" y="486">Được lưu thành</text>
-<path class="e dash" d="M 774.4578000000001 482 L 798.4578000000001 482" marker-end="url(#d07-ah)"/><text class="lg" x="808.4578000000001" y="486">Bản cũ</text></g><text x="16" y="596" font-size="10.5" fill="#8a857c">Nguồn: context/04-data/note-format.md, ADR 0002, 0007, Sources/StickyCore/NoteFiles.swift</text></svg></div>
+<path class="e dash" d="M 774.4578000000001 482 L 798.4578000000001 482" marker-end="url(#d07-ah)"/><text class="lg" x="808.4578000000001" y="486">Bản cũ</text></g><text x="16" y="596" font-size="10.5" fill="#8a857c">Nguồn: context/04-data/note-format.md, ADR 0002, 0007 đến 0009, Sources/StickyCore/NoteFiles.swift</text></svg></div>
   <h3>Một ghi chú trông thế nào trong tệp?</h3>
   <pre>Đi chợ
 - [x] Cà phê
@@ -719,13 +719,13 @@ scripts/install.sh</pre></div>
 <g class="n core"><title>ReminderCenter</title>
 <rect x="455" y="160" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="185.1" font-size="14.5">ReminderCenter</text><text class="ns" x="570.0" y="205.1" font-size="12.0">một đồng hồ duy nhất, cho</text><text class="ns" x="570.0" y="220.1" font-size="12.0">lời nhắc gần nhất</text></g>
 <g class="n core"><title>NoteWindow, NoteTextView</title>
-<rect x="145" y="262" width="230" height="68" rx="10"/><text class="nl" x="260.0" y="292.6" font-size="14.5">NoteWindow, NoteTextView</text><text class="ns" x="260.0" y="312.6" font-size="12.0">một cửa sổ, một ô soạn chữ</text></g>
+<rect x="145" y="262" width="230" height="68" rx="10"/><text class="nl" x="260.0" y="285.1" font-size="14.5">NoteWindow, NoteTextView</text><text class="ns" x="260.0" y="305.1" font-size="12.0">một cửa sổ, một ô soạn chữ;</text><text class="ns" x="260.0" y="320.1" font-size="12.0">ghi âm: VoiceNotes</text></g>
 <g class="n ok"><title>NoteStore</title>
 <rect x="145" y="405" width="230" height="72" rx="10"/><text class="nl" x="260.0" y="430.1" font-size="14.5">NoteStore</text><text class="ns" x="260.0" y="450.1" font-size="12.0">nơi duy nhất sửa</text><text class="ns" x="260.0" y="465.1" font-size="12.0">và lưu ghi chú</text></g>
 <g class="n ok"><title>NoteFiles, Revisions</title>
 <rect x="145" y="525" width="230" height="76" rx="10"/><text class="nl" x="260.0" y="552.1" font-size="14.5">NoteFiles, Revisions</text><text class="ns" x="260.0" y="572.2" font-size="12.0">hàng đợi nền, ghi nguyên tử,</text><text class="ns" x="260.0" y="587.2" font-size="12.0">giữ bản trước</text></g>
 <g class="n ok"><title>Quy tắc thuần</title>
-<rect x="455" y="405" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="430.1" font-size="14.5">Quy tắc thuần</text><text class="ns" x="570.0" y="450.1" font-size="12.0">Markdown, ListEditing,</text><text class="ns" x="570.0" y="465.1" font-size="12.0">Placement, Paper</text></g>
+<rect x="455" y="405" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="430.1" font-size="14.5">Quy tắc thuần</text><text class="ns" x="570.0" y="450.1" font-size="12.0">Markdown, ListEditing,</text><text class="ns" x="570.0" y="465.1" font-size="12.0">TableEditing, Placement, Paper</text></g>
 <g class="n ok"><title>Hiểu giờ nhắc</title>
 <rect x="455" y="500" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="525.1" font-size="14.5">Hiểu giờ nhắc</text><text class="ns" x="570.0" y="545.2" font-size="12.0">ReminderParser,</text><text class="ns" x="570.0" y="560.2" font-size="12.0">LunarCalendar (âm lịch)</text></g>
 <g class="n ext"><title>Phím tắt toàn cục</title>
@@ -733,13 +733,13 @@ scripts/install.sh</pre></div>
 <g class="n ext"><title>Thông báo</title>
 <rect x="755" y="160" width="210" height="72" rx="10"/><text class="nl" x="860.0" y="192.6" font-size="14.5">Thông báo</text><text class="ns" x="860.0" y="212.6" font-size="12.0">dự phòng khi app đang tắt</text></g>
 <g class="n ext"><title>Cửa sổ và màn hình</title>
-<rect x="755" y="262" width="210" height="68" rx="10"/><text class="nl" x="860.0" y="292.6" font-size="14.5">Cửa sổ và màn hình</text><text class="ns" x="860.0" y="312.6" font-size="12.0">NSPanel, mức cửa sổ, Space</text></g>
+<rect x="755" y="262" width="210" height="68" rx="10"/><text class="nl" x="860.0" y="285.1" font-size="14.5">Cửa sổ và màn hình</text><text class="ns" x="860.0" y="305.1" font-size="12.0">NSPanel, mức cửa sổ, Space;</text><text class="ns" x="860.0" y="320.1" font-size="12.0">micrô, bảng chia sẻ</text></g>
 <g class="n user"><title>StickyRender, Tests</title>
 <rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">vẽ ảnh mẫu, 485 test</text></g>
 <g class="n data"><title>Thư mục ghi chú</title>
 <rect class="ibox cyl" x="755" y="530" width="210" height="84" rx="10"/>
 <path d="M 755 539 A 105.0 9 0 0 1 965 539 L 965 605 A 105.0 9 0 0 1 755 605 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
-<path d="M 755 539 A 105.0 9 0 0 0 965 539" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="860.0" y="572.6" font-size="14.5">Thư mục ghi chú</text><text class="ns" x="860.0" y="592.7" font-size="12.0">.md   .json   ảnh</text></g>
+<path d="M 755 539 A 105.0 9 0 0 0 965 539" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="860.0" y="572.6" font-size="14.5">Thư mục ghi chú</text><text class="ns" x="860.0" y="592.7" font-size="12.0">.md  .json  ảnh  PDF  ghi âm</text></g>
 <path class="e " d="M 190.0 118.0 L 190.0 160.0" marker-end="url(#d05-ah)"/>
 <path class="e " d="M 310.0 118.0 L 310.0 160.0" marker-end="url(#d05-ah)"/>
 <path class="e " d="M 685.0 82.0 L 755.0 82.0" marker-end="url(#d05-ah)"/>

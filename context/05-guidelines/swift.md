@@ -5,7 +5,8 @@
   keep no second copy of a note's state.
 - **Concurrency.** Everything is `@MainActor` except the disk queue inside `NoteFiles`. No `DispatchQueue.main.async`
   to "make it work": find out why the order is wrong.
-- **No polling.** React to notifications. A timer is allowed only to delay one save.
+- **No polling.** React to notifications. Two timers are allowed, and neither repeats: the one that
+  delays a save, and the one for the next reminder (ADR 0006).
 - **Errors.** A disk error reaches the user once and never drops text. `try?` only where a comment says why the
   failure does not matter.
 - **Text.** Every string a person sees goes through `L("…")` and has a Vietnamese line in
