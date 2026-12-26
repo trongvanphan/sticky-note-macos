@@ -24,6 +24,11 @@ an ADR instead.
 - **"Thứ 3-5" is Tuesday and Thursday, "thứ 2-6" Monday to Friday.** That is how class and gym times are written in Vietnam. In
   English a dash between two days is always a range.
 - **Choosing an app lifts a note from the desktop to Floating.** On the desktop it would lie under the windows of that app.
+- **A calculation that can be misread gives nothing** (review). The first version wrote 10.000 behind `35.000đ - 5.000 x 2 =`. Clock
+  times, dates, sums that begin with a percentage, and one sign with two meanings on a line are refused as well.
+- **An assistant's tick or added line is an edit of the note**, so that Undo of the person still reaches what was typed before.
+- **A note with an app stays while it records, and while its form or file window is open.** In the first version it hid itself with
+  the microphone on.
 - **The UI test may use the submenus only by resting the pointer.** A click faster than any hand closes the whole menu, also with
   the old "Format" menu, so that is macOS and not the app.
 - **The version for the world is the same app, not a second one.** It was already in English for every Mac that is not set to
