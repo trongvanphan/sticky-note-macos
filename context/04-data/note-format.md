@@ -10,7 +10,12 @@
 ├── sync.json              what was last the same in the sync folder (ADR 0012); only with sync
 ├── control                socket of the command `sticky`, only while Settings allows it (ADR 0010)
 └── lock                   held by the running app
+
+~/Library/Application Support/StickyNote Copies/     (ADR 0013; beside the folder above, whatever its name)
+├── 2026-12-26/<uuid>.md, .json   all notes as they were when that day began, for the last 14 days with a change
+└── attachments/                  what they name
 ```
+The same tree is in `Sticky Note Copies/<name of the Mac>/` in the second folder, if the user chose one.
 
 ## Body
 UTF-8 Markdown, one editor line per line. UTF-16 with a byte order mark is read too; the file becomes UTF-8 when the text

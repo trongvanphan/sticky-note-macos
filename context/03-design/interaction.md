@@ -36,7 +36,7 @@ Settings, quit.
 - Opening the app again (Finder, Spotlight) starts Peek when notes are open, also after Hide All. Without open notes it
   shows the Library.
 - The app has no menu bar unless its Dock icon is on, so every command is in the status menu, in a menu of the note, or on
-  a shortcut. Import, Export and About are under More in the status menu.
+  a shortcut. Import, Export, Bring Back Notes and About are under More in the status menu.
 - Only a click with the primary button, a command, or VoiceOver focusing or pressing the text gives a note the keyboard.
   A right click opens the menu and leaves the keyboard where it is. Buttons and checkboxes of a resting note act on the
   first click.
@@ -89,6 +89,13 @@ Settings, quit.
   for Restore, for one that is gone the Mac beeps.
 - Plain, Ruled and Squares are in the paper menu, and rest while the note has a picture.
 - Deleting never asks. Restore is in the Library.
+- After a note was deleted from the note itself, a strip lies where its header was: "Note deleted", and Undo (F-50). It goes after six
+  seconds, with Hide All, or when the note is back. The keyboard is with the app of the user again, so Command-Z works there and not
+  for the note. A strip that held the keyboard would swallow what they type next.
+- "Undo Delete" (Edit menu, and the status menu when there is something) and Command-Z in the Library, unless its search field is in
+  use, bring back what was deleted last: all notes of one deletion, open if they were open. Deletions by sync or `sticky` do not count.
+- "Bring Back Notes…" (File menu, More in the status menu, Settings) asks for a day and adds what is gone (F-47, ADR 0013).
+- A translucent note is solid while it is used, and steps back when the pointer and the keyboard leave it (F-49).
 - A locked note refuses every change of its text, place and size, "Delete" and "Earlier Versions". Undo waits until it is
   unlocked. The Library can still delete it: there the note was chosen on purpose, and it comes back for 30 days.
 - "Choose Picture…" and "Remove Picture" are in the paper menu. With a picture, Translucent cannot be chosen.

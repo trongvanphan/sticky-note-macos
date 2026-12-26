@@ -21,7 +21,8 @@ Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
   the date it understood before anything is set.
 - **English and Vietnamese**, following your Mac. Nothing rewrites what you type, and accents are never cut off. In
   Vietnamese, "nhắc tôi 9h tối mai", "mỗi thứ 2, 4, 6" and lunar dates (`rằm`, `mùng 5 Tết`) work too.
-- **Hard to lose anything.** Saved as you type. Deleted notes stay for 30 days, and each note keeps earlier versions.
+- **Hard to lose anything.** Saved as you type. Deleted notes stay for 30 days, each note keeps earlier versions, and a copy of all notes is kept
+  for each of the last 14 days.
 - **Claude Code can write them for you**, if you allow it. See [Assistants](#assistants).
 - **Two Macs, the same notes**, through a folder in iCloud Drive or Dropbox that you choose. Two edits of one note give two
   notes. Not yet tried with two real Macs.
@@ -94,7 +95,8 @@ earlier versions. What an assistant reads is sent to the company that runs it; "
 ## Your notes on disk
 
 They are in `~/Library/Application Support/StickyNote`: for each note a Markdown file with the text and a JSON file with
-its colour and place, and a folder with images, PDFs and recordings. Menu bar, More, Export copies them all out as Markdown. The format:
+its colour and place, and a folder with images, PDFs and recordings. Menu bar, More, Export copies them all out as Markdown.
+The daily copies lie beside it in `StickyNote Copies`; menu bar, More, Bring Back Notes takes missing notes out of them. The format:
 [`note-format.md`](context/04-data/note-format.md).
 
 ## Working on it

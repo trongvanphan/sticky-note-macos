@@ -157,8 +157,8 @@ scripts/install.sh</pre></div>
   <div class="card-grid">
     <div class="card-sm"><h4>↔️ Di chuyển, đổi cỡ</h4><p>Kéo bằng phần trên cùng. Cạnh tự hít vào ghi chú khác và mép màn hình. Giữ <code>⌘</code> để tắt hít.</p></div>
     <div class="card-sm"><h4>➖ Thu gọn</h4><p>Nhấp đúp phần trên cùng, hoặc <code>⌘⇧M</code>. Chỉ còn lại tiêu đề.</p></div>
-    <div class="card-sm"><h4>🔠 Cỡ chữ</h4><p><code>⌘+</code> và <code>⌘-</code>, từ 11 đến 28. <code>⌘0</code> trả về cỡ thường.</p></div>
-    <div class="card-sm"><h4>🫥 Trong mờ</h4><p><code>⌘⌥T</code> làm giấy trong mờ, chữ vẫn rõ.</p></div>
+    <div class="card-sm"><h4>🔠 Cỡ chữ</h4><p><code>⌘+</code> và <code>⌘-</code>, từ 11 đến 28. <code>⌘0</code> trả về cỡ đã chọn cho ghi chú mới trong Cài đặt.</p></div>
+    <div class="card-sm"><h4>🫥 Trong mờ</h4><p><code>⌘⌥T</code> làm giấy trong mờ khi bạn không dùng tới, chữ vẫn rõ. Đưa chuột vào hoặc bắt đầu gõ, giấy đậm lại.</p></div>
     <div class="card-sm"><h4>🖼️ Ảnh nền</h4><p>Nút bảng màu, Chọn ảnh nền…. Ảnh tự nhạt đi vừa đủ để chữ luôn dễ đọc. Bỏ ảnh nền trả lại giấy trơn.</p></div>
     <div class="card-sm"><h4>📐 Giấy có dòng kẻ</h4><p>Nút bảng màu: Trơn, Kẻ dòng hoặc Kẻ ô. Chữ luôn nằm đúng trên dòng, dù to hay nhỏ. Ghi chú đang có ảnh nền thì không hiện dòng kẻ.</p></div>
     <div class="card-sm"><h4>🪟 Chỉ hiện cùng một ứng dụng</h4><p>Nút các lớp, Chỉ hiện cùng, chọn một ứng dụng đang chạy. Ghi chú chỉ có mặt khi ứng dụng đó ở phía trước, và mang biểu tượng của nó. Luôn hiện để trở lại như thường.</p></div>
@@ -225,6 +225,7 @@ scripts/install.sh</pre></div>
     <tbody>
       <tr><td>Tìm một ghi chú</td><td>Gõ vào ô tìm kiếm. Không cần dấu, không phân biệt hoa thường: gõ <code>di cho</code> vẫn ra "Đi chợ"</td></tr>
       <tr><td>Lấy lại ghi chú đã xóa</td><td>Chọn "Đã xóa gần đây", nhấp chuột phải vào ghi chú, Khôi phục. Còn lại bao nhiêu ngày được ghi trên ghi chú</td></tr>
+      <tr><td>Hoàn tác khi vừa lỡ xóa</td><td>Nhấp Hoàn tác trên dải nhỏ hiện ra ở chỗ ghi chú vừa xóa, trong 6 giây. Sau đó: <code>⌘Z</code> trong Thư viện, hoặc Hoàn tác xóa trên thanh menu, cho đến khi thoát app</td></tr>
       <tr><td>Lấy lại chữ đã lỡ xóa</td><td>Nút <code>···</code> của ghi chú, Các phiên bản trước. Bản hiện tại được giữ lại trước khi thay</td></tr>
       <tr><td>Chia sẻ</td><td>Nút <code>···</code>, Chia sẻ… hoặc Chia sẻ dạng PDF…. Mở bảng chia sẻ của macOS: AirDrop, Mail, Tin nhắn</td></tr>
       <tr><td>In, hoặc lưu thành PDF</td><td><code>⌘P</code>, hoặc nút <code>···</code>, Xuất thành PDF. Luôn là chữ đậm trên nền trắng</td></tr>
@@ -244,7 +245,14 @@ scripts/install.sh</pre></div>
 - [ ] Rau muống
 **Nhớ** mang túi, xem ==giá== trước</pre>
   <p>Đây là <strong>Markdown</strong>: chữ thường, với vài ký hiệu cho danh sách và chữ đậm.</p>
-  <h3>Sao lưu</h3>
+  <h3>Bản sao hằng ngày</h3>
+  <p>Mỗi ngày, khi có thay đổi đầu tiên, app chép lại mọi ghi chú vào thư mục <code>StickyNote Copies</code> nằm cạnh thư mục ghi chú, và giữ 14 bản gần nhất. Bạn không cần bật gì.</p>
+  <ol class="steps">
+    <li><strong>Lấy lại ghi chú đã mất</strong><p>Thanh menu, Thêm, Lấy lại ghi chú…, rồi chọn ngày. Chỉ những ghi chú không còn nữa mới trở lại, và nằm trong Thư viện. Ghi chú đang có không bị đổi.</p></li>
+    <li><strong>Có thêm một bản ở nơi khác</strong><p>Cài đặt, Thư mục thứ hai, Chọn…. Nên chọn ổ đĩa khác hoặc thư mục trong iCloud Drive: bản sao nằm cùng ổ với ghi chú không giúp được khi ổ hỏng.</p></li>
+  </ol>
+  <div class="callout info"><strong>Xóa ngay chưa phải là mất hẳn</strong><p>Các bản sao hằng ngày có thể còn giữ nội dung đó, cho đến khi bản cuối cùng có nó bị thay. Muốn xóa hẳn ngay, hãy xóa cả trong thư mục bản sao.</p></div>
+  <h3>Tự sao lưu</h3>
   <ol class="steps">
     <li><strong>Xuất ra thư mục bạn chọn</strong><p>Thanh menu, Thêm, Xuất tất cả ghi chú. Mỗi ghi chú thành một tệp mang tên dòng đầu tiên, ảnh, PDF và bản ghi âm nằm trong thư mục <code>attachments</code>. Tệp đã có sẵn không bao giờ bị ghi đè.</p></li>
     <li><strong>Hoặc sao lưu cả thư mục ghi chú</strong><p>Cài đặt, "Hiện trong Finder". Thoát app trước khi chép, để có bản mới nhất.</p></li>
@@ -471,11 +479,14 @@ scripts/check.sh                    # chạy hết trước khi push</pre>
       <tr><td>Hiện biểu tượng trên Dock</td><td>Tắt</td><td>Bật nếu bạn muốn có thêm thanh menu đầy đủ của app</td></tr>
       <tr><td>Giấy cho ghi chú mới</td><td>Vàng</td><td>Một trong 8 màu</td></tr>
       <tr><td>Lớp cho ghi chú mới</td><td>Trên màn hình nền</td><td>Một trong ba lớp</td></tr>
+      <tr><td>Cỡ chữ cho ghi chú mới</td><td>14</td><td>Từ 11 đến 28. Ghi chú đã có giữ nguyên cỡ của nó</td></tr>
       <tr><td>Kiểu chữ của mọi ghi chú</td><td>Hệ thống</td><td>Hệ thống, Bo tròn, Có chân, Đơn cách</td></tr>
       <tr><td>Dán chữ, bỏ định dạng gốc</td><td>Tắt</td><td><code>⌘V</code> chỉ dán chữ. Ảnh, tệp và bảng vẫn dán như thường</td></tr>
       <tr><td>Phím tắt</td><td><code>⌃⌥N</code> <code>⌃⌥S</code> <code>⌃⌥L</code></td><td>Nhấp vào rồi nhấn tổ hợp mới, hoặc xóa đi</td></tr>
       <tr><td>Phím tắt trong ghi chú…</td><td>Như ở <a href="#shortcuts">Tất cả phím tắt</a></td><td>Các phím dùng khi đang ở trong ghi chú. Phím đã có lệnh khác dùng thì không nhận. "Khôi phục mặc định" trả lại tất cả</td></tr>
       <tr><td>Trợ lý</td><td>Tắt</td><td>Chương trình khác được làm gì với ghi chú. Xem <a href="#assistants">Trợ lý và dòng lệnh</a></td></tr>
+      <tr><td>Bản sao hằng ngày</td><td>Luôn bật</td><td>Lấy lại ghi chú đã mất, hoặc mở thư mục bản sao</td></tr>
+      <tr><td>Thư mục thứ hai</td><td>Chưa chọn</td><td>Nơi thứ hai nhận bản sao hằng ngày. Xem <a href="#data">Dữ liệu và sao lưu</a></td></tr>
       <tr><td>Thư mục đồng bộ</td><td>Chưa chọn</td><td>Thư mục đưa ghi chú sang máy Mac khác. Xem <a href="#data">Dữ liệu và sao lưu</a></td></tr>
       <tr><td>Thư mục ghi chú</td><td></td><td>"Hiện trong Finder" mở nơi chứa các tệp</td></tr>
     </tbody>

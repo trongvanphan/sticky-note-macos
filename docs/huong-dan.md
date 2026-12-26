@@ -86,7 +86,10 @@ cho phép, để vẫn được nhắc khi ứng dụng đang tắt. Hãy luôn 
 ## Không sợ mất
 
 - Ghi chú tự lưu khi bạn gõ. `⌘W` chỉ đóng: ghi chú vẫn ở trong Thư viện.
+- Vừa lỡ xóa? Nhấp Hoàn tác trên dải nhỏ ở chỗ ghi chú đó, hoặc nhấn `⌘Z` trong Thư viện.
 - Ghi chú đã xóa được giữ 30 ngày trong Đã xóa gần đây.
+- Mỗi ngày app tự chép mọi ghi chú sang thư mục bên cạnh và giữ 14 bản gần nhất. Lấy lại ghi chú đã mất: thanh menu, Thêm,
+  Lấy lại ghi chú…. Nên chọn thêm một thư mục thứ hai ở ổ đĩa khác trong Cài đặt.
 - Mỗi ghi chú giữ vài phiên bản trước: menu `···`, Các phiên bản trước.
 - Mọi thứ là tệp Markdown trong `~/Library/Application Support/StickyNote`. Để sao lưu: thanh menu, Thêm, Xuất tất cả
   ghi chú. Các tệp này không được mã hóa, nên đừng ghi mật khẩu vào đây.
