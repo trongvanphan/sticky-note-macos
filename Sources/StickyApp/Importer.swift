@@ -12,6 +12,8 @@ struct Importer {
     }
 
     static let extensions = ["txt", "md", "markdown", "rtf", "rtfd"]
+    /// What the open panel lets a person choose. The extension "rtfd" gives a type that no RTFD file has. Without `.folder`, Import only opens a folder.
+    static let contentTypes = extensions.compactMap { UTType(filenameExtension: $0) } + [.rtfd, .folder]
     /// Where Apple Stickies keeps one RTFD file per note.
     static let stickiesFolder = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Containers/com.apple.Stickies/Data/Library/Stickies")
@@ -27,7 +29,7 @@ struct Importer {
         panel.prompt = L("Import")
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = Self.extensions.compactMap { UTType(filenameExtension: $0) }
+        panel.allowedContentTypes = Self.contentTypes
         if FileManager.default.fileExists(atPath: Self.stickiesFolder.path) { panel.directoryURL = Self.stickiesFolder }
         NSApp.activate(ignoringOtherApps: true)
         panel.begin { response in

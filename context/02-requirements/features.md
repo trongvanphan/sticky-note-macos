@@ -33,7 +33,7 @@ Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen
 | F-15 | Library | All notes as cards, newest edit first. Search ignores case and accents. Recently Deleted with restore. | T A |
 | F-16 | Arrange | Tidy Up places open notes in columns without overlap on the screen each is on. Stack makes one pile per screen. | T |
 | F-17 | Settings | Open at login, Dock icon, paper and layer for new notes, text design, shortcuts, and a button that shows the notes folder in Finder. | A |
-| F-18 | Import, export | Import text, Markdown, RTF and RTFD files (Apple Stickies keeps RTFD). Export every note as Markdown. | T |
+| F-18 | Import, export | Import text, Markdown, RTF and RTFD files (Apple Stickies keeps RTFD), or a folder of them. The panel opens where Stickies keeps its notes, and Import with nothing selected takes that folder. Export every note as Markdown. | T |
 | F-19 | Languages | English and Vietnamese, following the system; any other system language gives English. The guide exists in both, with the same sections and pictures. | T |
 
 # Features of version 1.1
