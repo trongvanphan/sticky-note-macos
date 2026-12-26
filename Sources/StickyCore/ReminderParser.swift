@@ -441,11 +441,6 @@ private enum Words {
         "cup", "cups", "tsp", "tbsp", "oz", "lb", "lbs", "people", "points", "pieces", "items", "hours", "hour", "minutes",
         "days", "weeks", "months", "years", "times", "percent", "degrees", "miles", "dollars", "of", "inch", "inches",
     ]
-    /// The same after a weekday: "mỗi thứ 2, 4 bạn trực nhật".
-    static let countedAfterWeekday: Set<String> = [
-        "bạn", "đứa", "khách", "cuốn", "quyển", "bài", "món", "cây", "ban", "dua", "khach", "cuon", "quyen", "bai", "mon", "cay",
-        "lớp", "tiết", "ca", "trận", "hiệp", "chuyến", "vé", "lop", "tiet", "tran", "hiep", "chuyen", "suat",
-    ]
     /// "ngõ 5/1", "tỉ số 3/1"
     static let addresses: Set<String> = [
         "ngõ", "ngách", "hẻm", "kiệt", "số", "so", "nhà", "phòng", "căn", "mã", "đơn", "lệ", "được", "đạt", "ngo", "ngach", "hem",
@@ -1230,6 +1225,8 @@ private struct Reader {
         // "thứ 2, 4", but not "chủ nhật, 4" or "Monday, 4".
         var takesNumbers = first.next == start + 2 && first.day < 6
         var isLowerShort = first.isShort && !tokens[start].isCapitalized
+        /// Whether the day before is a number alone, and what stood before it.
+        var number: (isLast: Bool, link: Link?) = (false, nil)
         while named.count <= 7 {
             var index = next, link = Link.and
             if isOne(of: "-–—", at: next) {
@@ -1248,15 +1245,17 @@ private struct Reader {
                 guard isRange || find(Words.afterWeekday, at: another.next) == nil else { break }
                 takesNumbers = another.next == index + 2 && another.day < 6
                 isLowerShort = another.isShort && !tokens[index].isCapitalized
-                (next, isPlural) = (another.next, isPlural || another.isPlural)
+                (next, isPlural, number) = (another.next, isPlural || another.isPlural, (false, nil))
                 named.append((another.day, link))
             } else if isLowerShort, index > next, let (day, end) = find(Words.shortEnglishWeekdays, at: index) {
                 // "every sat and sun", where "sun" alone is a word.
                 next = end
                 named.append((day, link))
-            } else if takesNumbers, link != .to,
-                      let (day, end) = weekdayNumber(at: index, after: index > next ? link : nil, isSecond: named.count == 1) {
-                next = end
+            } else if takesNumbers, link != .to {
+                let own = index > next ? link : nil
+                let isAlone = !number.isLast || own == nil && number.link != nil
+                guard let (day, end) = weekdayNumber(at: index, after: own, isAlone: isAlone) else { break }
+                (next, number) = (end, (true, own))
                 named.append((day, link))
             } else {
                 break
@@ -1283,32 +1282,29 @@ private struct Reader {
     }
 
     /// The 4 of "thứ 2, 4, 6" and "thứ 2-4-6", the "tư" of "thứ hai, tư", and nothing that counts or is an hour. `link` is
-    /// nil when nothing stands before it.
-    private func weekdayNumber(at index: Int, after link: Link?, isSecond: Bool) -> (day: Int, next: Int)? {
-        let isApart = link != nil
+    /// nil when nothing stands before it. `isAlone`: no other number goes before it in the same way.
+    private func weekdayNumber(at index: Int, after link: Link?, isAlone: Bool) -> (day: Int, next: Int)? {
         guard let (value, next) = number(at: index), (2...7).contains(value) else { return nil }
         // "thứ 2-4 | -6", but not the five of "thứ 2, 5-7h" or "thứ 2, 5/3".
         let goesOn = link == .dash && isOne(of: "-–—", at: next) || link == .slash && isOne(of: "/", at: next)
-        // Three numbers are days: "thứ 2, 4, 6 lớp yoga".
-        let isCount = isSecond && link != .dash && link != .slash && Words.countedAfterWeekday.contains(text(next))
-            && find(Words.periods, at: next + 1) == nil // "ca tối"
         guard goesOn || endsClean(next) && find(Words.to, at: next) == nil || text(next) == ",",
               hourUnit(at: next) == nil, meridiem(at: next) == nil, find(Words.andHalf, at: next) == nil,
-              !isMeasure(next) && !isCount || find(Words.longPeriods, at: next) != nil
+              month(at: next) == nil, !isMeasure(next) || find(Words.longPeriods, at: next) != nil
                 || ["ngày", "ngay"].contains(text(next)) && token(next + 1)?.kind == .number // "thứ 2, 4, 6 ngày 2 lần"
         else { return nil }
         let after = token(next)
         // Without lists, or a list in a list in a list would be read again and again.
         var plain = self
         plain.readsLists = false
-        let isBeforeWord = after?.kind == .word && !Words.and.contains(after!.text) && !isLink(next)
-            && weekdayName(at: next) == nil && plain.piece(at: next) == nil
-        if tokens[index].kind == .word {
-            // "thứ hai, ba mẹ", "thứ hai, tư vấn"; without accents "tu 8h" and "sau 8h" are "từ" and "sau".
-            guard isApart, !isBeforeWord, hasAccents || after?.kind != .number else { return nil }
-        } else if !isApart, isSecond, isBeforeWord || find(Words.periods, at: next) != nil {
-            return nil // "thứ 2 3 cái", "thứ 2 4 chiều"
-        }
+        let isBeforeWord = after?.kind == .word && !Words.and.contains(after!.text) && !isLink(next) && !Words.leadIns.contains(after!.text)
+            && weekdayName(at: next) == nil && find(Words.requests, at: next) == nil && plain.piece(at: next) == nil
+        // One number is as likely an hour or a count: "thứ 2, 7 tối", "thứ 2, 3 báo cáo", "T2-T6 7 tối". Three are days: "thứ 2,
+        // 4, 6 lớp yoga", and so are "thứ 3-5 lớp yoga" and "thứ 2, 4 ca tối".
+        let isTight = link == .slash || link == .dash && tokens[index].isGlued
+        if isAlone, !isTight, isBeforeWord || find(Words.periods, at: next) != nil,
+           text(next) != "ca" || find(Words.periods, at: next + 1) == nil { return nil }
+        // "thứ hai, ba mẹ", "thứ hai, tư vấn"; without accents "tu 8h" and "sau 8h" are "từ" and "sau".
+        if tokens[index].kind == .word, link == nil || isBeforeWord || !hasAccents && after?.kind == .number { return nil }
         return (value - 2, next)
     }
 
