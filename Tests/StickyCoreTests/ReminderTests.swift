@@ -45,6 +45,9 @@ private func series(
     #expect(series("2026-12-28 09:00", "weekly", after: "2026-12-28 09:00") == ["2027-01-04 09:00", "2027-01-11 09:00", "2027-01-18 09:00"])
     // Every other week keeps its rhythm after a missed one.
     #expect(series("2027-01-01 09:00", "weekly:2", after: "2027-01-08 12:00") == ["2027-01-15 09:00", "2027-01-29 09:00", "2027-02-12 09:00"])
+    // Several days of the week, over a Sunday, and today when its time is still ahead.
+    #expect(series("2026-12-28 09:00", "weekly-on:1/3", after: "2026-12-28 09:00") == ["2026-12-30 09:00", "2027-01-04 09:00", "2027-01-06 09:00"])
+    #expect(series("2026-12-20 09:00", "weekly-on:2/7", after: "2026-12-27 08:59") == ["2026-12-27 09:00", "2026-12-29 09:00", "2027-01-03 09:00"])
     // Before the first time, the first time is next.
     #expect(series("2027-01-15 09:00", "daily", after: "2026-12-25 12:00", count: 2) == ["2027-01-15 09:00", "2027-01-16 09:00"])
 }
@@ -86,6 +89,7 @@ private func series(
     (Recurrence.daily, "daily"), (.weekdays, "weekdays"), (.weekly(interval: 1), "weekly"), (.weekly(interval: 2), "weekly:2"),
     (.monthly(day: 5), "monthly:5"), (.yearly(day: 20, month: 12), "yearly:20/12"), (.yearly(day: 29, month: 2), "yearly:29/2"),
     (.lunarMonthly(day: 15), "lunar-monthly:15"), (.lunarYearly(day: 10, month: 3), "lunar-yearly:10/3"),
+    (.weeklyOn([1, 3]), "weekly-on:1/3"), (.weeklyOn([1, 2, 3, 4, 5, 6]), "weekly-on:1/2/3/4/5/6"),
 ])
 func recurrenceText(_ recurrence: Recurrence, _ text: String) {
     #expect(recurrence.rawValue == text)
@@ -95,9 +99,18 @@ func recurrenceText(_ recurrence: Recurrence, _ text: String) {
 @Test(arguments: [
     "", "Daily", "hourly", "daily:1", "weekly:", "weekly:0", "weekly:-1", "weekly:x", "monthly", "monthly:0", "monthly:32",
     "monthly:5/1", "yearly:31/4", "yearly:12", "yearly:1/13", "lunar-monthly:31", "lunar-yearly:1/0", "yearly:1/2/3", "monthly:5:5",
+    "weekly-on", "weekly-on:", "weekly-on:1", "weekly-on:3/1", "weekly-on:1/1", "weekly-on:0/1", "weekly-on:1/8", "weekly-on:1/",
+    "weekly-on:01/3", "weekly-on:+1/3", "weekly-on:1/x", "weekly-on:1,3",
 ])
 func unknownRecurrence(_ text: String) {
     #expect(Recurrence(rawValue: text) == nil)
+}
+
+@Test func manyWeekdaysHaveAShorterName() {
+    #expect(Recurrence(rawValue: "weekly-on:1/2/3/4/5") == .weekdays)
+    #expect(Recurrence(rawValue: "weekly-on:1/2/3/4/5/6/7") == .daily)
+    #expect(Recurrence(weekdays: [5, 1]) == .weeklyOn([1, 5]))
+    #expect(Recurrence(weekdays: [1]) == nil)
 }
 
 @Test func json() throws {

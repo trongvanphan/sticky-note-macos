@@ -32,8 +32,10 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - In the reminder window, a date without any word (1/5) is day/month also where the region writes the month first, and 12/30
   is not read. "On 1/5" and "Jan 5" are read right.
 - More than about ten open notes with a picture go over the memory budget (N-02).
-- Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday), "thứ 2 và thứ 4 hàng tuần" and
-  "every Monday and Wednesday" (Mondays only), "the first Monday of every month" (once, next Monday), "a week from Monday"
+- Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday),
+  "every other Monday and Wednesday", "every Monday or Wednesday", "thứ 2 hàng tuần và thứ 4 hàng tuần" and "mỗi thứ 2 8h và
+  thứ 4 9h" (Mondays only), "cả thứ 2 lẫn thứ 4 hàng tuần" (once, on Monday), "T2-T6 8h, CN 9h" (Monday to Friday, but from
+  Sunday), "mỗi thứ 2, 4 lớp yoga" (Mondays, as if four classes), "Mondays at 9" (once, the next 9:00), "the first Monday of every month" (once, next Monday), "a week from Monday"
   (this coming Monday), "Christmas at 10am" (the next 10:00), "tomorrow at 14.30" (9:00), "half 7 tonight" (19:00). The date is
   always shown before a reminder is set.
 - Nobody has typed Chinese, Japanese or Korean with an input method, or used the app on a Mac set to another language than

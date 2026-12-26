@@ -5,6 +5,8 @@ public enum Recurrence: Equatable, Sendable, RawRepresentable, Codable {
     case daily, weekdays
     /// On the weekday of the due date, every `interval` weeks.
     case weekly(interval: Int)
+    /// On two to six days of every week, ascending; 1 is Monday. `init(weekdays:)` keeps to that.
+    case weeklyOn([Int])
     /// A month that is too short has it on its last day; so has 29 February.
     case monthly(day: Int), yearly(day: Int, month: Int)
     case lunarMonthly(day: Int), lunarYearly(day: Int, month: Int)
@@ -15,6 +17,7 @@ public enum Recurrence: Equatable, Sendable, RawRepresentable, Codable {
         case .weekdays: "weekdays"
         case .weekly(1): "weekly"
         case .weekly(let interval): "weekly:\(interval)"
+        case .weeklyOn(let days): "weekly-on:" + days.map(String.init).joined(separator: "/")
         case .monthly(let day): "monthly:\(day)"
         case .yearly(let day, let month): "yearly:\(day)/\(month)"
         case .lunarMonthly(let day): "lunar-monthly:\(day)"
@@ -32,6 +35,9 @@ public enum Recurrence: Equatable, Sendable, RawRepresentable, Codable {
         case ("weekdays", 0) where parts.count == 1: self = .weekdays
         case ("weekly", 0) where parts.count == 1: self = .weekly(interval: 1)
         case ("weekly", 1) where (1...520).contains(numbers[0]): self = .weekly(interval: numbers[0])
+        case ("weekly-on", 2...7) where numbers.map(String.init).joined(separator: "/") == parts[1]
+            && zip(numbers, numbers.dropFirst()).allSatisfy(<):
+            self.init(weekdays: Set(numbers))
         case ("monthly", 1) where (1...31).contains(numbers[0]): self = .monthly(day: numbers[0])
         case ("lunar-monthly", 1) where (1...30).contains(numbers[0]): self = .lunarMonthly(day: numbers[0])
         case ("yearly", 2) where (1...12).contains(numbers[1])
@@ -40,6 +46,16 @@ public enum Recurrence: Equatable, Sendable, RawRepresentable, Codable {
         case ("lunar-yearly", 2) where (1...12).contains(numbers[1]) && (1...30).contains(numbers[0]):
             self = .lunarYearly(day: numbers[0], month: numbers[1])
         default: return nil
+        }
+    }
+
+    /// Several days of every week, from 1, Monday, to 7. Monday to Friday and the whole week have names of their own.
+    public init?(weekdays: Set<Int>) {
+        guard weekdays.count > 1, weekdays.isSubset(of: 1...7) else { return nil }
+        switch weekdays {
+        case [1, 2, 3, 4, 5, 6, 7]: self = .daily
+        case [1, 2, 3, 4, 5]: self = .weekdays
+        default: self = .weeklyOn(weekdays.sorted())
         }
     }
 }
@@ -57,6 +73,8 @@ extension Recurrence {
             (0...4).map { today + $0 }.filter { JulianDay.weekday($0) < 5 }
         case .weekly(let interval):
             (0...2).map { start + ((today - start) / (7 * max(1, interval)) + $0) * 7 * max(1, interval) }
+        case .weeklyOn(let weekdays):
+            (0...7).map { today + $0 }.filter { weekdays.contains(JulianDay.weekday($0) + 1) }
         case .monthly(let day):
             (0...2).map { JulianDay.clamped(year: year, month: month + $0, day: day) }
         case .yearly(let day, let month):

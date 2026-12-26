@@ -234,6 +234,7 @@
 "Every day" = "Hàng ngày";
 "Every weekday, Monday to Friday" = "Thứ Hai đến thứ Sáu hàng tuần";
 "Every %@" = "Mỗi %@";
+"%@ and %@" = "%@ và %@";
 "Every other %@" = "Hai tuần một lần, vào %@";
 "Every %ld weeks on %@" = "%ld tuần một lần, vào %@";
 "Every month on the %@" = "Ngày %@ hàng tháng";
