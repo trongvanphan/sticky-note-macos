@@ -34,6 +34,11 @@ final class Preferences {
         get { defaults.string(forKey: "textDesign").flatMap(TextDesign.init) ?? .system }
         set { set(newValue.rawValue, "textDesign") }
     }
+    /// Command-V takes only the characters of a text (F-45).
+    var pastesPlain: Bool {
+        get { defaults.bool(forKey: "pastesPlain") }
+        set { set(newValue, "pastesPlain") }
+    }
     var libraryOrder: NoteOrder {
         get { defaults.string(forKey: "libraryOrder").flatMap(NoteOrder.init) ?? .edited }
         set { set(newValue.rawValue, "libraryOrder") }

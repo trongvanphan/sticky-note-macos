@@ -26,6 +26,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     let paperMenu = NSPopUpButton()
     let layerMenu = NSPopUpButton()
     let designMenu = NSPopUpButton()
+    let plainPasteBox = NSButton(checkboxWithTitle: L("Paste text without its look"), target: nil, action: nil)
     private(set) var recorders: [GlobalAction: ShortcutRecorder] = [:]
     let shortcutMessage = SettingsWindowController.caption("")
 
@@ -82,6 +83,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 string: design.displayName, attributes: [.font: NoteLook(design: design, fontSize: NSFont.systemFontSize).baseFont])
         }
         connect(designMenu, #selector(changeDesign))
+        connect(plainPasteBox, #selector(changePlainPaste))
 
         for action in GlobalAction.allCases { recorders[action] = makeRecorder(action) }
         let folder = NSButton(title: L("Show in Finder"), target: self, action: #selector(showFolder))
@@ -101,6 +103,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             [Self.label(L("Paper for new notes:")), paperMenu],
             [Self.label(L("Layer for new notes:")), layerMenu],
             [Self.label(L("Text in all notes:")), designMenu],
+            [empty, plainPasteBox],
         ] + GlobalAction.allCases.map { [Self.label($0.displayName + ":"), recorders[$0]!] } + [
             [empty, shortcutMessage],
             [Self.label(L("Notes folder:")), folder],
@@ -183,6 +186,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         paperMenu.selectItem(at: Paper.allCases.firstIndex(of: preferences.newNotePaper)!)
         layerMenu.selectItem(at: Layer.allCases.firstIndex(of: preferences.newNoteLayer)!)
         designMenu.selectItem(at: TextDesign.allCases.firstIndex(of: preferences.textDesign)!)
+        plainPasteBox.state = preferences.pastesPlain ? .on : .off
         for (action, recorder) in recorders { recorder.shortcut = preferences.shortcut(for: action) }
         showShortcutMessage(nil)
         refreshLoginItem()
@@ -238,6 +242,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     @objc private func changePaper() { preferences.newNotePaper = Paper.allCases[paperMenu.indexOfSelectedItem] }
     @objc private func changeLayer() { preferences.newNoteLayer = Layer.allCases[layerMenu.indexOfSelectedItem] }
     @objc private func changeDesign() { preferences.textDesign = TextDesign.allCases[designMenu.indexOfSelectedItem] }
+    @objc private func changePlainPaste() { preferences.pastesPlain = plainPasteBox.state == .on }
     @objc private func showFolder() { NSWorkspace.shared.activateFileViewerSelecting([home]) }
 }
 

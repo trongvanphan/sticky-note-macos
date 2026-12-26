@@ -40,6 +40,9 @@
 - Closing gives the keyboard back to the app the user was in. So does closing the last of Library, Settings and other
   ordinary windows, unless the app has a Dock icon.
 - Dropping a text file into a note inserts its text; an image is inserted as an image, a PDF or an `.m4a` as a file.
+- With "Paste text without its look" in Settings (off at first, F-45), Command-V on text does what Command-Shift-Option-V does.
+  Files, images, tables and what was cut from a note with a file in it are pasted as always, and a web address over a
+  selection still makes a link. Dropping text keeps its look.
 - Insert Table, Attach PDF, Record Audio, Share and Export as PDF have no shortcut. They are in the note's more menu, and in
   the Format and File menus.
 - "Bring Notes to This Screen" (menu bar, Window menu) moves every open note to the screen with the pointer, also from other

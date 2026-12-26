@@ -16,6 +16,9 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     /// A click on a PDF or a recording.
     var onOpenFile: ((String) -> Void)?
 
+    /// Whether Command-V takes only the characters of a text (F-45).
+    var pastesPlain: () -> Bool = { false }
+
     /// Its separators are those of a result on a line that shows none (F-43).
     var locale = Locale.autoupdatingCurrent
 
@@ -453,12 +456,9 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     override func readSelection(from pasteboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
         guard isEditable else { return false }
         commitComposition()
-        if selectedRange().length > 0, let words = pasteboard.string(forType: .string), let link = WebAddress.only(in: words) {
-            let selection = (string as NSString).substring(with: selectedRange())
-            if WebAddress.only(in: selection) == nil, !selection.contains("\n") {
-                changeAttributes(in: selectedWords) { paragraphs.addAttribute(.namedLink, value: link, range: $0) }
-                return true
-            }
+        if let link = linkForSelection(from: pasteboard) {
+            changeAttributes(in: selectedWords) { paragraphs.addAttribute(.namedLink, value: link, range: $0) }
+            return true
         }
         if let own = pasteboard.string(forType: Self.ownType).map(Markdown.read),
            // Written by a copy of the app with another folder, it names files that are not here.
@@ -469,6 +469,13 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         guard let text = reader.read(pasteboard) else { return false }
         insert(text)
         return true
+    }
+
+    /// A web address on the pasteboard, when pasting it makes the selected words a link.
+    private func linkForSelection(from pasteboard: NSPasteboard) -> String? {
+        guard selectedRange().length > 0, let link = pasteboard.string(forType: .string).flatMap(WebAddress.only) else { return nil }
+        let selection = (string as NSString).substring(with: selectedRange())
+        return WebAddress.only(in: selection) == nil && !selection.contains("\n") ? link : nil
     }
 
     private static let ownType = NSPasteboard.PasteboardType("io.github.trongvanphan.sticky-note.markdown")
@@ -494,6 +501,20 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
             + TableEditing.table([[String(format: title, 1), String(format: title, 2)], ["", ""]]) + (isLast ? "\n" : "")))
         setSelectedRange(NSRange(location: start + 2, length: (String(format: title, 1) as NSString).length))
         scrollRangeToVisible(selectedRange())
+    }
+
+    override func paste(_ sender: Any?) {
+        if !pasteWithoutLook(from: .general) { super.paste(sender) }
+    }
+
+    /// Command-V with the setting on. `false` when there is more than text, which is then pasted as always.
+    func pasteWithoutLook(from pasteboard: NSPasteboard) -> Bool {
+        guard pastesPlain(), pasteboard.string(forType: Self.ownType) == nil, PasteReader.isOnlyText(pasteboard) else { return false }
+        // Before the selection is looked at.
+        commitComposition()
+        guard linkForSelection(from: pasteboard) == nil else { return false }
+        pastePlainText(from: pasteboard)
+        return true
     }
 
     override func pasteAsPlainText(_ sender: Any?) { pastePlainText(from: .general) }

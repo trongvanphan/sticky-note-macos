@@ -459,6 +459,90 @@ import Testing
         #expect(desk.store.body(of: window.id) == RichText("mua https://example.com tẻ"))
     }
 
+    /// F-45. What Command-V does.
+    private func commandV(_ text: NoteTextView, _ fill: (NSPasteboard) -> Void) {
+        let board = pasteboard(fill)
+        if !text.pasteWithoutLook(from: board) { #expect(text.readSelection(from: board)) }
+        board.releaseGlobally()
+    }
+
+    @Test func withTheSettingCommandVPastesTextWithoutItsLook() throws {
+        func fill(_ board: NSPasteboard) {
+            let bold = NSAttributedString(string: "đậm 🥚", attributes: [.font: NSFont.boldSystemFont(ofSize: 20)])
+            let all = NSRange(location: 0, length: bold.length)
+            // Safari offers RTFD also for a text without any picture.
+            board.setData(bold.rtfd(from: all)!, forType: .rtfd)
+            board.setData(bold.rtf(from: all)!, forType: .rtf)
+            board.setString("<b>đậm 🥚</b>", forType: .html)
+            board.setString("đậm 🥚", forType: .string)
+        }
+        let window = try desk.note()
+        commandV(window.textView, fill)
+        #expect(desk.store.body(of: window.id).spans.map(\.style) == [.bold])
+        desk.preferences.pastesPlain = true
+        let plain = try desk.note()
+        commandV(plain.textView, fill)
+        #expect(desk.store.body(of: plain.id) == RichText("đậm 🥚"))
+    }
+
+    @Test func withTheSettingEverythingButTextIsPastedAsBefore() throws {
+        desk.preferences.pastesPlain = true
+        func pasted(_ fill: (NSPasteboard) -> Void) throws -> RichText {
+            let window = try desk.note()
+            commandV(window.textView, fill)
+            return desk.store.body(of: window.id)
+        }
+        let png = samplePNG(width: 20, height: 10)
+        let table = try pasted {
+            $0.setString("<table><tr><th>Món</th><th>Giá</th></tr><tr><td>Phở</td><td>50k</td></tr></table>", forType: .html)
+            $0.setString("Món\tGiá\nPhở\t50k", forType: .string)
+        }
+        #expect(table.string.hasPrefix("| Món | Giá |\n| --- | --- |\n| Phở | 50k |"))
+        #expect(try pasted { $0.setData(png, forType: .png); $0.setString("ảnh.png", forType: .string) }.spans.first?.image != nil,
+                "an image with its name")
+        #expect(try pasted { $0.setData(png, forType: .png) }.spans.first?.image != nil)
+        #expect(try pasted {
+            $0.setString("<p>a <img src=\"data:image/png;base64,\(png.base64EncodedString())\"></p>", forType: .html)
+            $0.setString("a", forType: .string)
+        }.spans.contains { $0.image != nil })
+
+        let picture = NSTextAttachment()
+        picture.fileWrapper = FileWrapper(regularFileWithContents: png)
+        picture.fileWrapper?.preferredFilename = "a.png"
+        let mixed = NSMutableAttributedString(string: "xem ")
+        mixed.append(NSAttributedString(attachment: picture))
+        let data = try #require(mixed.rtfd(from: NSRange(location: 0, length: mixed.length)))
+        #expect(try pasted { $0.setData(data, forType: .rtfd); $0.setString("xem ", forType: .string) }.spans.contains { $0.image != nil })
+
+        let file = desk.home.appendingPathComponent("a.txt")
+        try Data("trong tệp".utf8).write(to: file)
+        #expect(try pasted { $0.writeObjects([file as NSURL]); $0.setString("a.txt", forType: .string) }.string == "trong tệp")
+
+        // Text without a plain form of it still arrives.
+        #expect(try pasted { $0.setString("<b>ba</b>", forType: .html) }.string == "ba")
+    }
+
+    @Test func withTheSettingAFileCutFromANoteStaysAFile() throws {
+        desk.preferences.pastesPlain = true
+        let source = desk.home.appendingPathComponent("giá.pdf")
+        try Data("%PDF-1.4".utf8).write(to: source)
+        let name = try #require(try desk.store.addFile(source))
+        let from = try desk.note(), to = try desk.note()
+        from.textView.insert(.file(name, title: "giá.pdf"))
+        from.textView.selectAll(nil)
+        commandV(to.textView) { #expect(from.textView.writeSelection(to: $0, types: from.textView.writablePasteboardTypes)) }
+        #expect(desk.store.body(of: to.id) == desk.store.body(of: from.id))
+    }
+
+    @Test func withTheSettingAWebAddressOverWordsStillMakesALink() throws {
+        desk.preferences.pastesPlain = true
+        let window = try desk.note("xem trang này")
+        window.textView.select("trang này")
+        commandV(window.textView) { $0.setString("https://example.com/x", forType: .string) }
+        #expect(desk.store.body(of: window.id) == RichText(
+            "xem trang này", spans: [.init(range: NSRange(location: 4, length: 9), link: "https://example.com/x")]))
+    }
+
     @Test func aLargeImageIsStoredSmallerAndNeverWiderThanTheNote() throws {
         let window = try desk.note("ảnh")
         window.noteView.layoutSubtreeIfNeeded()
