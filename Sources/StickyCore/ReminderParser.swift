@@ -147,7 +147,7 @@ private enum DayName: Equatable, Sendable {
 
 private enum Cycle: Equatable, Sendable {
     case day, weekdays, week(Int), month, year
-    /// "every", and what it repeats follows from the rest: a weekday, a date, or a part of the day. 2 is "every other".
+    /// "every", and what it repeats follows from the rest: a weekday, a date, or a part of the day. 2 is "every other", and only of weekdays.
     case each(Int)
 }
 
@@ -501,7 +501,7 @@ private struct Piece {
     var cycle: Cycle?
     var elapsed: Elapsed?
     var isPast = false
-    /// "trừ chủ nhật"
+    /// "trừ chủ nhật", "every other night"
     var isException = false
 }
 
@@ -840,6 +840,7 @@ private struct Reader {
         if let (_, next) = find(Words.exceptions, at: index), Words.holidays.contains(text(next)) || piece(at: next) != nil {
             return Piece(from: index, to: next, isException: true)
         }
+        if let next = everyOther(at: index) { return Piece(from: index, to: next, isException: true) }
         if let (_, next) = find(Words.past, at: index) { return Piece(from: index, to: next, isPast: true) }
         return duration(at: index) ?? cycle(at: index) ?? date(at: index) ?? weekday(at: index)
             ?? span(at: index) ?? relativeDay(at: index) ?? time(at: index, afterDay: afterDay) ?? period(at: index)
@@ -928,6 +929,19 @@ private struct Reader {
             return Piece(from: index, to: each.next, cycle: .each(each.value))
         }
         return nil
+    }
+
+    /// The end of "every other night", "every other day" or "every other month". A note cannot repeat like that, only every other week
+    /// or weekday, and every night would be as wrong as once.
+    private func everyOther(at index: Int) -> Int? {
+        guard let (count, next) = find(Words.each, at: index), count > 1, find(Words.cycles, at: index) == nil else { return nil }
+        if let (unit, end) = find(Words.units, at: next) { return unit == .week ? nil : end }
+        guard let what = piece(at: next) else { return nil }
+        switch what.day {
+        case .weekday, .weekend: return nil
+        case nil: return what.period == nil ? nil : what.to
+        default: return what.to
+        }
     }
 
     /// Whether what follows "hàng ngày", "hàng tuần" and so on belongs to the second word: "ngày | mai", "tháng | 5".
