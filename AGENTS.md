@@ -55,6 +55,8 @@ The owner uses this app on the machine you work on. Their notes are in `~/Librar
 - Stop only a process you started, by its pid. `pkill` or `killall` by name also ends the owner's copy.
 - The bundle shares its settings (`UserDefaults`) with the installed app, because the bundle id is the same. Do not
   change a setting in a bundle you run. The binary in `.build/debug` has settings of its own.
+- Run `sticky` only with `STICKY_NOTE_HOME` as well. Without it, it asks the installed app and changes the owner's notes.
+- A copy with `STICKY_NOTE_HOME` never uses the sync folder of the settings (ADR 0012). Keep it so.
 - Install the newest version without asking (`scripts/install.sh`) when a change of the app is finished, its checks passed
   and it is on `main`. Never install unfinished work. A factory run does not install.
 

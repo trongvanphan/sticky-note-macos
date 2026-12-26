@@ -16,7 +16,17 @@ enum GlobalAction: String, CaseIterable { case newNote, peek, library }
 final class Preferences {
     static let didChange = Notification.Name("PreferencesDidChange")
     private let defaults: UserDefaults
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+    /// A copy with a notes folder of its own (`STICKY_NOTE_HOME`), such as one that is measured. It has the settings of the
+    /// installed app, but must not carry its notes into the sync folder of the user.
+    private let isCopy: Bool
+    private var copySyncFolder: String?
+
+    init(defaults: UserDefaults = .standard, isCopy: Bool = ProcessInfo.processInfo.environment["STICKY_NOTE_HOME"]?.isEmpty == false) {
+        self.defaults = defaults
+        self.isCopy = isCopy
+        // Asked for on the command line, for this copy only.
+        if isCopy { copySyncFolder = defaults.volatileDomain(forName: UserDefaults.argumentDomain)["syncFolder"] as? String }
+    }
 
     var showsDockIcon: Bool {
         get { defaults.bool(forKey: "showsDockIcon") }
@@ -46,8 +56,15 @@ final class Preferences {
     /// Holds `Sticky Notes`, the copy for other Macs (F-41); `nil` while sync is off. The path and not a bookmark, which would follow
     /// the folder into the Trash and go on writing there.
     var syncFolder: URL? {
-        get { defaults.string(forKey: "syncFolder").map { URL(fileURLWithPath: $0, isDirectory: true) } }
-        set { set(newValue?.path, "syncFolder") }
+        get {
+            let path = isCopy ? copySyncFolder : defaults.string(forKey: "syncFolder")
+            return path.flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
+        }
+        set {
+            guard isCopy else { return set(newValue?.path, "syncFolder") }
+            copySyncFolder = newValue?.path
+            NotificationCenter.default.post(name: Self.didChange, object: self)
+        }
     }
     /// What other programs may do through `sticky` (F-37).
     var agentAccess: AgentAccess {

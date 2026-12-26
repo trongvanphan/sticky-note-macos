@@ -93,6 +93,8 @@ note. A Mac that finds the mark moves its note to Recently Deleted, unless its t
 away.
 
 ### Caution
+- A copy of the app with `STICKY_NOTE_HOME` ignores the folder in the settings, which it shares with the installed app. It syncs only
+  with `-syncFolder <path>` on its command line.
 - Before it writes, the app looks whether the files there are still those it judged. If not, it judges again.
 - A note that has the keyboard waits (F-20).
 - A note waits for images and files that are not there yet. A Mac that has lost one, and does not find it there, writes the text all
