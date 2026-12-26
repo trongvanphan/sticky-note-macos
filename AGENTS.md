@@ -83,8 +83,9 @@ The folder is public like everything else here: no names, addresses, paths or ot
 ## Conventions
 
 - Code, comments, documents and commit messages are in English. Text in the app is English and Vietnamese (`add-string`).
-- Every change reaches `main` through a pull request with green CI (`pr` skill), and the owner merges it. Nothing is
-  pushed to `main` directly. A factory run merges its own.
+- Every change reaches `main` through a pull request with green CI (`pr` skill), and the owner merges it. A factory
+  run merges its own. Only the owner may skip this. GitHub lets you do it too, because you use the owner's account: push to
+  `main` or merge with `--admin` only when the owner says so for that change.
 - Commits: `feat: …`, `fix: …`, `docs: …`, `build: …`, `test: …`, one subject each. Stage files by name.
 - The repository is public. Keep local paths, account names, tokens and pictures of real notes out of files, issues and
   commits.

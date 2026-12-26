@@ -1,7 +1,7 @@
 # Contributing
 
-Every change reaches `main` through a pull request, also those of the owner and of coding agents. The owner decides what
-is merged.
+Every change reaches `main` through a pull request, also those of coding agents. The owner decides what is merged, and is
+the only one who may go without one.
 
 1. **For anything larger than a small fix, open an issue first.** The app is small on purpose:
    [`features.md`](context/02-requirements/features.md) § Not built says what was left out and why.

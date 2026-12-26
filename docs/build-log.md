@@ -28,9 +28,10 @@ an ADR instead.
 - **Every change reaches `main` through a pull request.** The owner asked for it, to control what goes in. So the owner
   merges. A factory run merges its own, because it works while nobody is there and typing its command is the consent;
   `advisor` and CI are its gates as before. This replaces "The factory works without pull requests" below.
-- **GitHub enforces it** with a ruleset on `main`: a pull request, a green `test-and-build`, no force push, no deletion, and
-  nobody is exempt. No approval is required, because the owner cannot approve their own pull request. When GitHub has no
-  macOS runner for a long time, start the check again; the owner can switch the ruleset off in the repository settings.
+- **GitHub enforces it** with a ruleset on `main`: a pull request, a green `test-and-build`, no force push, no deletion. No
+  approval is required, because the owner cannot approve their own pull request. The owner is exempt and may merge without
+  a pull request or before CI is done. An agent uses the account of the owner, so GitHub does not stop it either: it goes
+  through a pull request unless the owner tells it otherwise for that change.
 - **Pull requests get a merge commit, not a squash.** Commits here have one subject each.
 - **Five skills came from another collection** (MIT) and were rewritten for this repository: `pr`, `retro`, `wizard`,
   `writing-for-agents`, `improve-codebase-architecture`. The last one needed three more; what it used of them is its
