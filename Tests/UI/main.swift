@@ -904,7 +904,7 @@ if let note = windows().first(where: { !beforeStrip.contains($0.number) }) {
     picture("14-translucent-used")
     // A click in the other window: only that takes the keyboard from a note.
     click(CGPoint(x: note.frame.midX, y: note.frame.maxY + 60))
-    check("a click elsewhere takes the keyboard from the note", wait { !focusedElementIsInNote() })
+    check("after a click elsewhere the note rests on the desktop", wait { window(note.number)?.layer == desktopLayer }, "\(windows())")
     spin(1.2)
     let rests = colours(note.number, [spot]).first
     picture("15-translucent-rests")
