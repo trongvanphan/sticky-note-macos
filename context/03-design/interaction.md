@@ -66,6 +66,14 @@
 - Printing and "Export as PDF…" use dark ink on white, whatever the paper of the note, with margins of 2 cm.
 - "Export as PDF…" in the menu of the selected cards of the Library makes one PDF (F-44): the notes in the order shown, each
   beginning on a new page. It is named after the note, or "3 notes". Recently Deleted does not offer it.
+- A note with an app (F-38) is on the screen while that app is in front. Windows of Sticky Note itself are no other app: the
+  one before them stays. Somebody who opens the note, by whatever command, sees it until they leave it. Peek and a due
+  reminder show it, Hide All hides it. Choosing an app lifts a note from the desktop to Floating, where that app cannot
+  cover it.
+- "Link to Note" makes the selected words a link to another note, or puts its title at the cursor. It lists the twenty
+  edited last; "Copy Link to Note" and pasting reach the others. A click opens the note. One in Recently Deleted is offered
+  for Restore, for one that is gone the Mac beeps.
+- Plain, Ruled and Squares are in the paper menu, and rest while the note has a picture.
 - Deleting never asks. Restore is in the Library.
 - A locked note refuses every change of its text, place and size, "Delete" and "Earlier Versions". Undo waits until it is
   unlocked. The Library can still delete it: there the note was chosen on purpose, and it comes back for 30 days.

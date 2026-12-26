@@ -13,6 +13,10 @@ One word per idea, used in code, documents and interface.
 | **File** | A PDF or a recording in a note: a link to a copy in `attachments/` | document, embed |
 | **Recording** | Sound recorded into a note | voice memo, audio note |
 | **Locked** | Text and place cannot be changed until it is unlocked | protected, encrypted |
+| **Pattern** | Lines on the paper: ruled or squares | background, grid |
+| **App of a note** | The app beside which the note shows | host, owner |
+| **Assistant** | A program that reaches the notes through `sticky` or MCP | bot, plugin, agent |
+| **Sync folder** | A folder through which copies of the app exchange notes | cloud, account |
 | **Layer** | How high a note rests: desktop, normal, floating | level (that is AppKit's number) |
 | **Open** | The note has a window on screen | visible, active |
 | **Closed** | No window, but kept in the Library | archived, hidden |
