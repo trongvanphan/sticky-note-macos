@@ -42,6 +42,8 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - In the reminder window, a date without any word (1/5) is day/month also where the region writes the month first, and 12/30
   is not read. "On 1/5" and "Jan 5" are read right.
 - More than about ten open notes with a picture go over the memory budget (N-02).
+- On a sharp (2x) display 20 open notes go over it too: 93 MB, where a 1x display gives 70 MB. Measured with a simulated 2x display;
+  106 to 113 MB were seen with two real ones connected.
 - Shortcuts in a note (F-46) on a keyboard layout without Latin letters, such as Russian: the list may show "None" for a standard key and
   miss a clash. Telex and VNI use a Latin layout. > TODO: needs confirmation
 - Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday),
