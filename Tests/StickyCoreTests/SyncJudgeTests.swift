@@ -16,7 +16,7 @@ import Testing
         fields[.removed] = SyncValue(json: "false", stamp: 10)
         return SyncRecord(text: text, history: history, created: 10, modified: 20, fields: fields.merging(changes) { $1 })
     }
-    private func text(_ name: String, asHere: String? = nil) -> Judge.Text { .init(sha: name, asHere: asHere ?? name, markdown: name, attachments: []) }
+    private func text(_ name: String, asHere: String? = nil) -> Judge.Text { .init(sha: name, asHere: asHere ?? name, body: RichText(name), attachments: []) }
     private func there(_ record: SyncRecord) -> Judge.There { .files(text: record.isRemoved ? nil : text(record.text), state: record) }
     private func memory(_ text: String, _ history: [String] = [], _ changes: [SyncField: SyncValue] = [:], isGone: Bool = false) -> Judge.Memory {
         let record = record(text, history, changes)

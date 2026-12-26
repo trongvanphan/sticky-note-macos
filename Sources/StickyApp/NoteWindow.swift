@@ -124,12 +124,12 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
         invalidateShadow()
     }
 
-    /// The text was changed by something other than this window.
-    func reloadBody() {
+    /// The text was changed by something other than this window. With `keepsUndo`, as an edit in it.
+    func reloadBody(keepsUndo: Bool = false) {
         guard !isSaving else { return }
         let body = store.body(of: id)
         guard body != textView.content else { return }
-        textView.load(body)
+        if !keepsUndo || !textView.absorb(body) { textView.load(body) }
         reminders.textReplaced()
         summarize()
     }

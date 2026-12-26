@@ -18,8 +18,10 @@ The app compares the two and carries changes across. Off by default. It is still
 `created`, `modified`, `paper`, `pattern`, `app`, `fontSize`, `isTranslucent`, `isLocked`, `picture`, `deleted`, `reminder`, `snoozed`. Place,
 layer, open and collapsed belong to each Mac. It also has:
 
-- `text`: SHA-256 of the `.md` it belongs to. While the two do not fit, one of them has not arrived: the note waits, in both directions.
-- `history`: SHA-256 of the texts that this one replaced, newest last, at most 100.
+- `text`: SHA-256 of the `.md` it belongs to. While the two do not fit, one of them has not arrived: the note waits, in both
+  directions, unless they are left over from texts of ours. See "Files that do not fit".
+- `history`: the first 16 hex digits of the SHA-256 of the texts that this one replaced, newest last, at most 1000. Each pause in
+  typing is a text, and a Mac that slept for longer than the history reaches back finds a conflict where there is none.
 - `stamps`: for each field, when a person last changed it.
 - `removed`: true for a note that was removed for good. Its `.md` is gone. It is a field with a stamp like the others.
 
@@ -31,7 +33,7 @@ versions of the app may write the same text differently), its history, the share
 for good here with the SHA-256 of their last text. Written after the files, never before.
 
 ### When
-At launch, two seconds after a change of a note, when a note loses the keyboard, and when macOS reports a change in the folder
+Two seconds after the launch, when the windows are there, two seconds after a change of a note, when a note loses the keyboard, and when macOS reports a change in the folder
 (FSEvents). No polling (N-06). A pass that finds nothing new writes nothing, so two Macs never answer each other for ever.
 
 ### Texts
@@ -52,6 +54,20 @@ version. In this order: the new note is saved here, then our text is written the
 `sync.json`. The other Mac then finds its own text in the history and takes ours without a second conflict. If both Macs do this
 at the same moment, there is one note too many. That is allowed; one too few is not.
 
+### Files that do not fit
+A `.md` and a `.json` that do not belong together, or one without the other, are written again from here if both hold:
+
+- the `.md` there, if there is one, is a text that this Mac knows (its present, last or an earlier one);
+- the `.json` there, if there is one, is for our text, or does not list our text as replaced. If it lists it, a newer text is on
+  its way. (After changing a text and changing it back both sides list each other. Then a state with a shorter history than ours
+  is an old one.) Without a `.md`, the `.json` has to be for a text that this Mac knows.
+
+Otherwise the note waits. Waiting alone is not enough, because nothing may be on its way:
+
+1. A writes text 1, then text 6. The service puts the old pair of text 1 back on B, sees a conflict with the new pair of A, and
+   leaves the `.md` of text 1 beside the `.json` of text 6. B cannot know what that is. A wrote both and repairs it.
+2. The app ends after it wrote the `.md` and before the `.json`. The next launch finds its own text beside the state of the one before.
+
 ### Fields
 For each field the later stamp wins; for equal stamps the greater value as text, which both Macs compute alike. `created` is the
 earliest, `modified` the latest. A value here that differs from `sync.json` was changed by a person and gets the time of now.
@@ -59,9 +75,11 @@ So a reminder set on one Mac and a paper chosen on the other in the same second 
 A deletion that arrives for a note whose text was changed here since the last pass is not taken: the note stays, and says so there.
 
 ### Removed for good
-Only when `NoteStore` reports the removal of a note, never because it is absent, does this Mac write `removed` there and take the `.md`
-away. When it later finds the same text there without the mark, it writes the mark again. Another text there is somebody's edit: the note comes
-back. A Mac that finds the mark moves its note to Recently Deleted, unless its text was changed since; restoring it there takes the mark away.
+Only when `NoteStore` reports the removal of a note, never because it is absent, does this Mac write `removed` there
+and take the `.md` away. When it later finds the same text there without the mark, it writes the mark again. Another text there is
+somebody's edit: the note comes back. So does the same text when `removed` was taken away later than it was set here: that is a restored
+note. A Mac that finds the mark moves its note to Recently Deleted, unless its text was changed since; restoring it there takes the mark
+away.
 
 ### Caution
 - Before it writes, the app looks whether the files there are still those it judged. If not, it judges again.
@@ -73,6 +91,8 @@ back. A Mac that finds the mark moves its note to Recently Deleted, unless its t
 - When a Mac joins a folder that already has notes, they arrive closed, in the Library. Later ones arrive open if they are new.
 - Names that a service made ("… (conflicted copy).md") are ignored; the texts are in the notes of the Macs that wrote them.
 - Reading and writing there happens on a queue of its own, with file coordination, because a file may first have to be fetched.
+- The app may end at any time. A change that did not get there is found at the next launch, because it differs from `sync.json`. A
+  removal leaves nothing to find, so `sync.json` gets it before the app quits.
 - Turning sync off leaves both folders as they are and forgets `sync.json`.
 
 ## Alternatives considered

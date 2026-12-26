@@ -5,6 +5,15 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **A Mac repairs two files in the sync folder that do not fit, if they are left over from its own texts.** By the first ADR 0012 the
+  note waited for ever. A test with random edits and a careless pretend service found it; a crash between the two files did the same.
+- **A date in a state file is rounded and not cut off.** Half of all dates lie just below their millisecond once they were read, so
+  every second save made them a millisecond earlier. Sync would have taken that for a change by a person.
+- **The sync folder is kept as a path.** A bookmark would follow the folder into the Trash, and the app would go on writing there.
+- **A text that sync brings into an open note can be undone there**, as one from `sticky` can. An earlier version is kept as well.
+- **A lock does not stop a text from another Mac.** It guards against a slip of the hand, and that text was written where the note was
+  not locked.
+
 - **Version 1.4 is what stood under "possible later", as far as it can be done.** The owner asked for all of it. Left out: own
   actions in the Shortcuts app (they need Xcode; "Run Shell Script" with `sticky` does the same) and a recording as text
   (macOS has no Vietnamese model that works without the network unless the user has downloaded one).

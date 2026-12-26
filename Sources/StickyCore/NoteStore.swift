@@ -17,8 +17,17 @@ public final class NoteStore {
         public init(underlying: any Error) { self.underlying = underlying }
     }
 
+    enum Body: Sendable {
+        case unread(String), read(RichText)
+        /// May have to read Markdown.
+        var text: RichText {
+            switch self {
+            case .unread(let markdown): Markdown.read(markdown)
+            case .read(let text): text
+            }
+        }
+    }
     private struct Entry {
-        enum Body { case unread(String), read(RichText) }
         var note: Note
         /// Markdown until somebody asks for the text, so that launch parses only the notes that are shown.
         var body: Body
@@ -64,6 +73,8 @@ public final class NoteStore {
     /// Tells the result of the running write from one that `flush` has overtaken.
     private var writeNumber = 0
     private var saveTimer: Task<Void, Never>?
+    /// Callers of `saveNow`.
+    private var waiting: [CheckedContinuation<Void, Never>] = []
     private var isFailing = false
     /// Told apart from `isFailing`: a copy that failed must not hide that the text cannot be saved either.
     private var isCopyFailing = false
@@ -105,6 +116,9 @@ public final class NoteStore {
     }
 
     public subscript(id: UUID) -> Note? { entries[id]?.note }
+
+    /// The text as it is held, for somebody who reads it on another thread. `nil` without a note.
+    func source(of id: UUID) -> Body? { entries[id]?.body }
 
     /// There is a file for this note, and it could not be read when the store was opened.
     func isUnreadable(_ id: UUID) -> Bool { unreadable.contains(id) }
@@ -356,6 +370,17 @@ public final class NoteStore {
         }
     }
 
+    /// Saves now, and returns when that write has ended. The main thread goes on meanwhile, so there may be new changes after it.
+    func saveNow() async {
+        guard hasUnsavedChanges else { return }
+        if writing.isEmpty {
+            saveTimer?.cancel()
+            saveTimer = nil
+            save()
+        }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
     private func save() {
         // The disk is slow. One write at a time, so that its result is about what is in `writing`.
         guard writing.isEmpty else { return scheduleSave() }
@@ -399,6 +424,10 @@ public final class NoteStore {
     }
 
     private func finish(_ failures: [NoteFiles.Failure]) {
+        defer {
+            waiting.forEach { $0.resume() }
+            waiting = []
+        }
         for failure in failures where !failure.copy {
             var parts: Parts = []
             if failure.body { parts.insert(.body) }

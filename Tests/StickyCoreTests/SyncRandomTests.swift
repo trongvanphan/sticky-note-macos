@@ -37,8 +37,12 @@ private struct Random {
     private var bases: [[UUID: Pair]]
     private var log: [UUID: [Pair]] = [:]
 
-    init(_ macs: [TestMac]) {
+    /// Each file goes its own way, and so does each conflict: a text of one Mac may end up beside the state of another.
+    private let separates: Bool
+
+    init(_ macs: [TestMac], separates: Bool) {
         self.macs = macs
+        self.separates = separates
         bases = macs.map { _ in [:] }
     }
 
@@ -65,9 +69,12 @@ private struct Random {
     /// Brings one note of one Mac up to date in both directions, or only one of its files down.
     func carry(_ mac: Int, _ id: UUID, only half: Bool? = nil, _ random: inout Random) throws {
         let local = pair(mac, id), remote = cloud[id] ?? Pair(), base = bases[mac][id] ?? Pair()
+        if separates {
+            if half != false { try carry(mac, id, \.text, "md", &random) }
+            if half != true { try carry(mac, id, \.state, "json", &random) }
+            return
+        }
         let isLocal = local != base, isRemote = remote != base
-        // A pair goes up as a whole, and a conflict is settled for the pair. An old text beside a new state waits for ever by
-        // ADR 0012, and about one seed in 250 beyond the fixed ones ends that way.
         if isLocal, !isRemote || local != remote && random.chance(50) {
             cloud[id] = local
             log[id, default: []].append(local)
@@ -85,6 +92,18 @@ private struct Random {
         }
     }
 
+    private func carry(_ mac: Int, _ id: UUID, _ file: WritableKeyPath<Pair, Data?>, _ type: String, _ random: inout Random) throws {
+        let local = pair(mac, id)[keyPath: file], remote = cloud[id]?[keyPath: file], base = bases[mac][id]?[keyPath: file]
+        if local != base, remote == base || local != remote && random.chance(50) {
+            cloud[id, default: Pair()][keyPath: file] = local
+            log[id, default: []].append(cloud[id]!)
+            bases[mac][id, default: Pair()][keyPath: file] = local
+        } else if remote != base || local != base {
+            try put(remote, mac, id, type)
+            bases[mac][id, default: Pair()][keyPath: file] = remote
+        }
+    }
+
     func putBackAnOldPair(_ mac: Int, _ random: inout Random) throws {
         guard let id = random.pick(ids), let old = random.pick(log[id] ?? []) else { return }
         try put(old.text, mac, id, "md")
@@ -98,19 +117,21 @@ private struct Random {
     var isDone: Bool { ids.allSatisfy { id in macs.indices.allSatisfy { pair($0, id) == cloud[id] ?? Pair() } } }
 }
 
-/// Several Macs, a service that does everything it can, and people who write meanwhile.
-@MainActor @Test(arguments: [2, 3]) func noWordIsLostWhateverTheServiceDoes(macCount: Int) async throws {
-    // A thousand and more, to look for something new: SYNC_SEEDS=1000 scripts/test.sh --filter noWord
-    let seeds = ProcessInfo.processInfo.environment["SYNC_SEEDS"].flatMap(Int.init) ?? (macCount == 2 ? 24 : 12)
-    for seed in 0..<seeds {
-        try await run(seed: UInt64(seed * 10 + macCount), macCount: macCount)
+/// Several Macs, a service that does everything it can, and people who write meanwhile. Without the repair of two files
+/// that do not fit, the first six end with a note that waits for ever; the seventh ended with two Macs repairing it in turn.
+/// To look for something new, with two and three Macs each: SYNC_SEEDS=1000 scripts/test.sh --filter noWord
+@MainActor @Test func noWordIsLostWhateverTheServiceDoes() async throws {
+    if let count = ProcessInfo.processInfo.environment["SYNC_SEEDS"].flatMap(Int.init) {
+        for seed in 0..<count { for macs in 2...3 { try await run(seed: UInt64(seed * 10 + macs), macCount: macs) } }
+    } else {
+        for seed in [252, 503, 3392, 202, 343, 903, 1623, 12] as [UInt64] { try await run(seed: seed, macCount: Int(seed % 10)) }
     }
 }
 
 @MainActor private func run(seed: UInt64, macCount: Int) async throws {
     var random = Random(state: seed)
     let macs = try (0..<macCount).map { _ in try TestMac() }
-    let service = Service(macs)
+    let service = Service(macs, separates: (seed / 10).isMultiple(of: 2))
     /// Texts that somebody wrote and nobody replaced or removed.
     var owed: Set<String> = []
     /// Texts that somebody went back to. Each side may take the other's for an old one, so an earlier version is enough.

@@ -21,22 +21,24 @@ final class SyncDesk: NSObject {
         self.notes = notes
         preferences = notes.preferences
         super.init()
-        notes.onKeyboardLeft = { [weak self] in self?.engine?.keyboardLeft() }
+        notes.onKeyboardLeft = { [weak self] in self?.keyboardLeft() }
         // The folder may be on a disk that was just connected.
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(look), name: NSWorkspace.didMountNotification, object: nil)
-        run()
+        run()?.start()
     }
 
-    private func run() {
+    private func run() -> SyncEngine? {
         engine = folder.map { SyncEngine(store: notes.store, chosen: $0) }
-        guard let engine else { return }
+        guard let engine else { return nil }
         engine.otherVersion = L("Other version, from another Mac:")
         engine.isBusy = { [weak notes] in notes?.isBeingWritten($0) == true }
         engine.place = { [weak self] in self?.place($0) ?? (CGRect(origin: .zero, size: Note.defaultSize), .desktop) }
         engine.onState = { [weak self] _ in self?.onChange?() }
-        engine.look()
+        notes.isSyncing = { [weak engine] in engine?.isApplying == true }
+        return engine
     }
 
+    func keyboardLeft() { engine?.keyboardLeft() }
     @objc private func look() { engine?.look() }
 
     /// At the end of the app. What is being written there is finished first.
@@ -51,7 +53,7 @@ final class SyncDesk: NSObject {
             if chosen.standardizedFileURL != folder?.standardizedFileURL {
                 try await forget()
                 preferences.syncFolder = chosen
-                run()
+                run()?.look()
             } else { look() }
             problem = nil
         } catch { problem = error.localizedDescription }

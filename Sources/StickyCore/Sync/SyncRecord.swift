@@ -23,7 +23,7 @@ struct SyncValue: Equatable, Sendable {
 struct SyncRecord: Equatable, Sendable {
     /// SHA-256 of the `.md` it belongs to.
     var text: String
-    /// SHA-256 of the texts that this one replaced, newest last.
+    /// `short` of the texts that this one replaced, newest last.
     var history: [String] = []
     var created: Int
     var modified: Int
@@ -34,7 +34,10 @@ struct SyncRecord: Equatable, Sendable {
 
     var isRemoved: Bool { fields[.removed]?.json == SyncValue.yes }
 
-    static let historyLimit = 100
+    /// A text for each pause in typing: a day of it, while the other Mac sleeps.
+    static let historyLimit = 1000
+    /// Enough of a SHA-256 to know one of a thousand texts again.
+    static func short(_ sha: String) -> String { String(sha.prefix(16)) }
 
     /// All of both, newest last. `newer` keeps its order and its end.
     static func merged(_ older: [String], _ newer: [String]) -> [String] {

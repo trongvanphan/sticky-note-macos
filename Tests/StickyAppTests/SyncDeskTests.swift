@@ -56,4 +56,31 @@ import Testing
         there.stop()
         here.stop()
     }
+
+    @Test func aTextThatArrivesInAnOpenNoteCanBeUndone() async throws {
+        let desk = try TestDesk(), other = try TestDesk(), chosen = try chosen()
+        defer { try? FileManager.default.removeItem(at: chosen) }
+        let window = try desk.note("đầu\n☐ sữa")
+        window.textView.type("!")
+        let here = SyncDesk(notes: desk.notes), there = SyncDesk(notes: other.notes)
+        await here.choose(chosen)
+        let state = chosen.appendingPathComponent("Sticky Notes/notes/\(window.id.uuidString).json")
+        while !FileManager.default.fileExists(atPath: state.path) { await Task.yield() }
+        await there.choose(chosen)
+        while other.store[window.id] == nil { await Task.yield() }
+        other.store.setBody(RichText("đầu\n☑ sữa!"), of: window.id)
+        there.keyboardLeft()
+        let old = try Data(contentsOf: state)
+        while try Data(contentsOf: state) == old { await Task.yield() }
+        here.keyboardLeft()
+        while window.textView.string == "đầu\n☐ sữa!" { await Task.yield() }
+        #expect(window.textView.string == "đầu\n☑ sữa!")
+        #expect(desk.store.revisions(of: window.id).count == 1)
+        window.textView.undo()
+        #expect(window.textView.string == "đầu\n☐ sữa!" && desk.store.body(of: window.id).string == "đầu\n☐ sữa!")
+        window.textView.undo()
+        #expect(window.textView.string == "đầu\n☐ sữa")
+        here.stop()
+        there.stop()
+    }
 }

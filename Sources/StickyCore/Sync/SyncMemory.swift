@@ -3,7 +3,7 @@ import Foundation
 /// `sync.json`: what was last the same here and there (ADR 0012).
 struct SyncMemory: Equatable, Sendable, Codable {
     struct Entry: Equatable, Sendable {
-        /// SHA-256 of the text as we write it here, and as it was there. Two versions of the app may write one text differently.
+        /// The whole SHA-256 of the text as we write it here, and as it was there. Two versions of the app may write one text differently.
         var here: String
         var there: String
         var history: [String]
@@ -18,6 +18,14 @@ struct SyncMemory: Equatable, Sendable, Codable {
     /// When this Mac joined the folder. Notes made after that are new here too.
     var joined: Int
     var notes: [UUID: Entry] = [:]
+}
+
+extension SyncMemory.Entry {
+    /// After both sides are as `record` says.
+    init(_ record: SyncRecord, here: String, fieldsHere: [SyncField: String]) {
+        self.init(here: here, there: record.text, history: record.history, created: record.created, modified: record.modified,
+                  fields: record.fields, fieldsHere: fieldsHere)
+    }
 }
 
 extension SyncMemory.Entry: Codable {

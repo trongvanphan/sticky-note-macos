@@ -98,7 +98,7 @@ actor SyncFolder {
             if let text, let sha = seal.text {
                 guard let markdown = NoteFiles.text(in: text) else { return Found(there: .unreadable, seal: seal) }
                 let body = Markdown.read(markdown)
-                found.text = .init(sha: sha, asHere: sha256(Markdown.write(body)), markdown: markdown, attachments: body.attachments)
+                found.text = .init(sha: sha, asHere: sha256(Markdown.write(body)), body: body, attachments: body.attachments)
             }
             if let state {
                 guard let record = SyncRecord(file: state) else { return Found(there: .unreadable, seal: seal) }
@@ -117,14 +117,14 @@ actor SyncFolder {
 
     /// Writes what is not `nil`, the text first. If the files are not those that were judged any more, writes nothing and returns
     /// what is there now.
-    func write(_ id: UUID, state: Data, text: Data?, removesText: Bool, judged: Seal) throws -> Found? {
+    func write(_ id: UUID, state: SyncRecord, text: NoteStore.Body?, removesText: Bool, judged: Seal) throws -> Found? {
         try check()
         let now = read(id)
         guard now.seal == judged else { return now }
         cache[id] = nil
         try createFolder(notes)
-        if let text, sha256(text) != judged.text { try put(text, file(id, "md")) }
-        try put(state, file(id, "json"))
+        if let text = text.map({ Data(Markdown.write($0.text).utf8) }), sha256(text) != judged.text { try put(text, file(id, "md")) }
+        try put(state.file(id: id), file(id, "json"))
         // The mark is there first: a text without a state would look like one that is still arriving.
         if removesText, judged.text != nil {
             try coordinate(writing: file(id, "md"), .forDeleting) { try FileManager.default.removeItem(at: $0) }
@@ -184,7 +184,7 @@ actor SyncFolder {
     // MARK: sync.json
 
     /// `nil` when there is none, or none that can be read: then this Mac joins the folder again, which loses no text.
-    func load(_ file: URL) -> SyncMemory? {
+    nonisolated static func load(_ file: URL) -> SyncMemory? {
         (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(SyncMemory.self, from: $0) }
     }
 
@@ -193,7 +193,10 @@ actor SyncFolder {
         do { try FileManager.default.removeItem(at: file) } catch CocoaError.fileNoSuchFile {}
     }
 
-    func save(_ memory: SyncMemory, to file: URL) throws {
+    func load(_ file: URL) -> SyncMemory? { Self.load(file) }
+    func save(_ memory: SyncMemory, to file: URL) throws { try Self.save(memory, to: file) }
+
+    nonisolated static func save(_ memory: SyncMemory, to file: URL) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         try encoder.encode(memory).write(to: file, options: .atomic)

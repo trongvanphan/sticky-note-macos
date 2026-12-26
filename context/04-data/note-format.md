@@ -69,7 +69,8 @@ note or its state could not be read, or when there was no note at all, because t
   file name in `attachments/`; one that leads elsewhere reads as none.
 - `app` is the bundle id of the app the note shows with, `pattern` is `ruled` or `squares`. Both are absent when there is none (version 3,
   ADR 0011).
-- The state in a sync folder has no `frame`, `layer`, `isOpen` and `isCollapsed`. `"removed": true` marks a note that was removed for
+- The state in a sync folder has no `frame`, `layer`, `isOpen` and `isCollapsed`. It adds `text` (the whole SHA-256 of its `.md`),
+  `history` (the first 16 hex digits of that of each text before, newest last, at most 1000) and `stamps` (when each field was changed). `"removed": true` marks a note that was removed for
   good (ADR 0012).
 - Unknown fields are dropped on the next save. A change of this format raises `version` and gets an ADR. The number is for
   people and later versions: reading does not depend on it. Reminders came in version 1.1 without raising it,

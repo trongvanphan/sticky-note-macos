@@ -25,6 +25,8 @@ final class NotesController {
     let voice: VoiceNotes
     /// For sync, which leaves a note alone while somebody writes in it.
     var onKeyboardLeft: (() -> Void)?
+    /// What changes in the store now came from another Mac.
+    var isSyncing: () -> Bool = { false }
     /// The same for a note of the normal layer that a reminder brought forward.
     private var coveredBeforeCall: [UUID: [Int]] = [:]
 
@@ -286,7 +288,7 @@ final class NotesController {
                 windows[id] = NoteWindow(note: note, controller: self)
                 updateWindows()
             }
-        case .body(let id): windows[id]?.reloadBody()
+        case .body(let id): windows[id]?.reloadBody(keepsUndo: isSyncing())
         case .removed(let id): closeWindow(id)
         }
     }

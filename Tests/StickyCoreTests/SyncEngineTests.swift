@@ -233,6 +233,129 @@ final class TestMac {
         #expect(try json(id)["removed"] as? Bool == true)
     }
 
+    // MARK: Halves that do not fit
+
+    private func pair(_ id: UUID) throws -> [Data] { try ["md", "json"].map { try Data(contentsOf: a.file(id, $0)) } }
+
+    /// Found by the random test with seed 252: a service put an old text beside the new state.
+    @Test func anOldTextBesideTheNewStateIsRepaired() async throws {
+        let id = a.add("chữ 1")
+        await a.sync()
+        let old = try pair(id)
+        a.write("chữ 6", id)
+        await a.sync()
+        try old[0].write(to: a.file(id))
+        // B has never seen the note, so it can only wait. A wrote both halves.
+        await b.sync()
+        #expect(b.text(id) == nil && b.engine.state == .waiting(1))
+        await a.sync()
+        await b.sync()
+        #expect(b.text(id) == "chữ 6" && a.text(id) == "chữ 6" && b.engine.state == .upToDate && a.engine.state == .upToDate)
+        #expect(await a.sync() == false)
+    }
+
+    @Test func anOldStateBesideTheNewTextIsRepaired() async throws {
+        let id = a.add("chữ 1")
+        await a.sync()
+        let old = try pair(id)
+        a.write("chữ 6", id)
+        await a.sync()
+        try old[1].write(to: a.file(id, "json"))
+        await a.sync()
+        await b.sync()
+        #expect(b.text(id) == "chữ 6")
+    }
+
+    /// The app ended after it wrote the text and before it wrote the state and `sync.json`.
+    @Test func aCrashBetweenTheTwoFilesIsRepairedAtTheNextLaunch() async throws {
+        let id = a.add("chữ 1")
+        await a.sync()
+        await b.sync()
+        a.write("chữ 2", id)
+        try Data("chữ 2".utf8).write(to: a.file(id))
+        try a.restart()
+        await b.sync()
+        #expect(b.text(id) == "chữ 1")
+        await a.sync()
+        await b.sync()
+        #expect(b.text(id) == "chữ 2" && b.texts.count == 1 && b.earlier(id) == ["chữ 1"])
+    }
+
+    /// The same for a note that was not there before.
+    @Test func aCrashAfterTheFirstTextIsRepairedAtTheNextLaunch() async throws {
+        let id = a.add("chữ 1")
+        try FileManager.default.createDirectory(at: a.file(id).deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("chữ 1".utf8).write(to: a.file(id))
+        try a.restart()
+        await a.sync()
+        await b.sync()
+        #expect(b.text(id) == "chữ 1")
+    }
+
+    /// The state says that our text was replaced: the text that did it is on its way.
+    @Test func aNewStateThatKnowsOurTextWaitsForItsText() async throws {
+        let id = a.add("chữ 1")
+        await a.sync()
+        await b.sync()
+        let old = try pair(id)
+        b.write("chữ 2", id)
+        await b.sync()
+        let new = try pair(id)
+        try old[0].write(to: a.file(id))
+        a.write("chữ 3", id)
+        await a.sync()
+        #expect(a.engine.state == .waiting(1))
+        #expect(try pair(id) == [old[0], new[1]])
+        try new[0].write(to: a.file(id))
+        await a.sync()
+        #expect(a.texts == ["chữ 3", "Other version\nchữ 2"])
+    }
+
+    // MARK: Quitting
+
+    @Test func whatChangedJustBeforeTheEndIsThereAfterTheNextLaunch() async throws {
+        let id = a.add("chữ 1"), other = a.add("tạm"), gone = a.add("bỏ")
+        await a.sync()
+        await b.sync()
+        a.write("chữ 2", id)
+        a.store.delete(other)
+        a.store.remove(gone)
+        try a.restart()
+        await a.sync()
+        await b.sync()
+        #expect(b.text(id) == "chữ 2" && b.store[other]?.deleted != nil)
+        // Without a memory of the removal, the files there would bring the note back.
+        #expect(a.text(gone) == nil && b.store[gone]?.deleted != nil)
+    }
+
+    /// `removeExpired` runs at launch, before the first pass has read what this Mac remembers.
+    @Test func aRemovalBeforeTheFirstPassIsRemembered() async throws {
+        let id = a.add("bỏ")
+        await a.sync()
+        try a.restart()
+        a.store.remove(id)
+        try a.restart()
+        await a.sync()
+        #expect(a.text(id) == nil && a.store.allIDs.isEmpty)
+        #expect(try json(id)["removed"] as? Bool == true)
+    }
+
+    /// A lot of typing while the other Mac sleeps: each pause of two seconds is a new text.
+    @Test func manyTextsWhileTheOtherMacSleepsAreNoConflict() async throws {
+        let id = a.add("chữ")
+        await a.sync()
+        await b.sync()
+        for number in 1...120 {
+            a.write("chữ \(number)", id)
+            await a.sync()
+        }
+        await b.sync()
+        #expect(b.texts == ["chữ 120"])
+        let history = try #require(try json(id)["history"] as? [String])
+        #expect(history.count == 120 && history.allSatisfy { $0.count == 16 })
+        #expect((try json(id)["text"] as? String)?.count == 64)
+    }
+
     // MARK: Caution
 
     @Test func aNoteWithTheKeyboardWaits() async throws {
@@ -367,7 +490,7 @@ final class TestMac {
         let seen = try #require(try await folder.scan().notes[id])
         b.write("hai", id)
         await b.sync()
-        let newer = try await folder.write(id, state: Data("{}".utf8), text: Data("ba".utf8), removesText: false, judged: seen.seal)
+        let newer = try await folder.write(id, state: SyncRecord(text: "", created: 0, modified: 0), text: .unread("ba"), removesText: false, judged: seen.seal)
         #expect(newer?.seal.text == sha256("hai") && b.text(id) == "hai")
         #expect(try String(contentsOf: a.file(id), encoding: .utf8) == "hai")
     }

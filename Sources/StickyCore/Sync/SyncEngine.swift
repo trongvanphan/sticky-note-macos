@@ -44,11 +44,14 @@ public final class SyncEngine {
     /// Removed while `memory` did not know the note.
     private var removals: [UUID: Int] = [:]
     /// SHA-256 of the text and the files it uses, until the text changes.
-    private var texts: [UUID: (sha: String, attachments: [String])] = [:]
+    private var texts: [UUID: Summary] = [:]
+    /// Counts the changes of each text, so that a summary made on another thread is not taken for that of a newer text.
+    private var textNumbers: [UUID: Int] = [:]
     private var timer: Task<Void, Never>?
     private var running: Task<Void, Never>?
     private var isWanted = false
-    private var isApplying = false
+    /// What changes in the store now came from another Mac.
+    public private(set) var isApplying = false
     private var isStopped = false
     private var watch: FolderWatch?
 
@@ -72,40 +75,66 @@ public final class SyncEngine {
 
     // MARK: When
 
-    /// Starts, and starts over when a disk was connected: the old watch may be for one that is gone.
-    public func look() {
+    /// For the launch: the first pass waits like one after a change, so that the windows are there first.
+    public func start() {
         guard !isStopped else { return }
         watch = FolderWatch(folder.url) { [weak self] in self?.passSoon() }
+        schedule()
+    }
+
+    /// Starts at once, and starts over when a disk was connected: the old watch may be for one that is gone.
+    public func look() {
+        start()
         passSoon()
     }
 
     public func keyboardLeft() { passSoon() }
 
-    /// Starts nothing new. What is being written there is finished, if that takes no longer than a moment.
+    /// For the end of the app. Starts nothing new; what is being written there is finished, if that takes no longer than a moment.
+    /// A change that did not get there is found at the next launch, because it differs from `sync.json`. A removal leaves nothing to
+    /// find, so it is written down now, or the files there would bring the note back.
     public func stop() {
+        guard !isStopped else { return }
+        end()
+        folder.wait(atMost: 2)
+        if memory == nil, !removals.isEmpty {
+            saved = SyncFolder.load(file)
+            memory = saved
+        }
+        for (id, time) in removals { markGone(id, time) }
+        guard let memory, memory != saved else { return }
+        store.flush()
+        guard !store.hasUnsavedChanges else { return }
+        // If this fails too, a removed note comes back and nothing is lost.
+        try? SyncFolder.save(memory, to: file)
+    }
+
+    private func end() {
         isStopped = true
         timer?.cancel()
         watch = nil
-        folder.wait(atMost: 2)
     }
 
     /// Stops for good and forgets what was the same. Both folders stay as they are.
     public func forget() async throws {
-        isStopped = true
-        timer?.cancel()
-        watch = nil
+        end()
         try await folder.forget(file)
     }
 
     private func storeChanged(_ change: NoteStore.Change) {
         switch change {
-        case .created(let id), .body(let id): texts[id] = nil
+        case .created(let id), .body(let id): forgetSummary(id)
         case .state: break
         case .removed(let id):
-            texts[id] = nil
+            forgetSummary(id)
             if memory?.notes[id] == nil { removals[id] = now().milliseconds } else { markGone(id, now().milliseconds) }
         }
         if !isApplying { schedule() }
+    }
+
+    private func forgetSummary(_ id: UUID) {
+        texts[id] = nil
+        textNumbers[id, default: 0] += 1
     }
 
     private func markGone(_ id: UUID, _ time: Int) {
@@ -168,11 +197,13 @@ public final class SyncEngine {
         if isJoining { memory = SyncMemory(joined: now().milliseconds) }
         var waiting = 0
         var problem: (any Error)?
-        for id in Set(store.allIDs).union(contents.notes.keys).union(memory!.notes.keys).sorted(by: { $0.uuidString < $1.uuidString }) {
+        for id in await unsettled(contents) {
             guard !isStopped else { return }
             do {
                 if try await !settle(id, contents.notes[id] ?? .init(), &contents.attachments, isJoining: isJoining) { waiting += 1 }
             } catch { problem = problem ?? error }
+            // A Mac that joins gets hundreds of notes, and somebody may be typing.
+            await Task.yield()
         }
         removals = [:]
         await save()
@@ -186,14 +217,79 @@ public final class SyncEngine {
 
     /// Never before the files that it speaks of, here and there.
     private func save() async {
-        guard let memory, memory != saved, !isStopped else { return }
+        guard memory != saved, !isStopped else { return }
+        // In the background as long as that is enough. Somebody who types makes new changes all the time, and those are few.
+        for _ in 0..<3 where store.hasUnsavedChanges { await store.saveNow() }
         store.flush()
         // The store has told the user. Until it can save, the old file is the true one.
-        guard !store.hasUnsavedChanges else { return }
+        guard let memory, !store.hasUnsavedChanges, !isStopped else { return }
         do {
             try await folder.save(memory, to: file)
             saved = memory
         } catch { state = Self.state(error) }
+    }
+
+    private struct Summary: Sendable {
+        var sha: String
+        var attachments: [String]
+
+        init(_ body: NoteStore.Body) {
+            let text = body.text
+            sha = sha256(Markdown.write(text))
+            attachments = text.attachments
+        }
+    }
+    /// A note as it was when a pass began.
+    private struct Look: Sendable {
+        var id: UUID
+        var note: Note?
+        /// `nil` when `summary` is known.
+        var body: NoteStore.Body?
+        var summary: Summary?
+        var found: SyncFolder.Found
+        var memory: SyncMemory.Entry?
+    }
+
+    /// The notes for which something may have to happen. Reading, hashing and comparing all of them is done on another thread; nothing
+    /// is changed because of it. A note that changes meanwhile starts a pass of its own, and `settle` judges again.
+    private func unsettled(_ contents: SyncFolder.Contents) async -> [UUID] {
+        let known = memory?.notes ?? [:]
+        let looks = Set(store.allIDs).union(contents.notes.keys).union(known.keys).map { id in
+            Look(id: id, note: store[id], body: texts[id] == nil ? store.source(of: id) : nil, summary: texts[id],
+                 found: contents.notes[id] ?? .init(), memory: known[id])
+        }
+        let numbers = textNumbers, time = now().milliseconds, attachments = contents.attachments
+        let (summaries, rest) = await Task.detached(priority: .utility) {
+            var summaries: [UUID: Summary] = [:], rest: [UUID] = []
+            for var look in looks {
+                if let body = look.body {
+                    look.summary = Summary(body)
+                    summaries[look.id] = look.summary
+                }
+                if !Self.isSettled(look, attachments, now: time) { rest.append(look.id) }
+            }
+            return (summaries, rest.sorted { $0.uuidString < $1.uuidString })
+        }.value
+        for (id, summary) in summaries where textNumbers[id] == numbers[id] { texts[id] = summary }
+        return rest
+    }
+
+    private nonisolated static func isSettled(_ look: Look, _ attachments: Set<String>, now: Int) -> Bool {
+        let here = look.note.flatMap { note in look.summary.map { Self.here(note, $0) } }
+        switch SyncJudge.judge(here: here, there: look.found.there, memory: look.memory, now: now) {
+        // A note here always has something to say, if only that it is the same.
+        case .nothing: return true
+        case .wait: return false
+        case .act(let plan):
+            guard let here, let note = look.note, plan.action == .keep, plan.applies.isEmpty, !plan.writesText, !plan.writesState else { return false }
+            return SyncMemory.Entry(plan.record, here: here.text, fieldsHere: here.fields) == look.memory
+                && plan.record.created == here.created && plan.record.modified == here.modified
+                && ((look.summary?.attachments ?? []) + (note.picture.map { [$0] } ?? [])).allSatisfy(attachments.contains)
+        }
+    }
+
+    private nonisolated static func here(_ note: Note, _ summary: Summary) -> SyncJudge.Here {
+        .init(text: summary.sha, created: note.created.milliseconds, modified: note.modified.milliseconds, fields: note.syncFields)
     }
 
     /// False when the note has to wait for something other than the user.
@@ -247,10 +343,9 @@ public final class SyncEngine {
             // From here to the first `await` nobody else changes anything on this Mac.
             guard let after = applyHere(plan, to: id, here: here, theirs: theirs, isJoining: isJoining) else { return false }
             if plan.writesState || plan.writesText {
-                let text = plan.writesText ? Data(Markdown.write(store.body(of: id)).utf8) : nil
                 changes += 1
                 if let newer = try await folder.write(
-                    id, state: plan.record.file(id: id), text: text, removesText: plan.record.isRemoved, judged: found.seal) {
+                    id, state: plan.record, text: plan.writesText ? store.source(of: id) : nil, removesText: plan.record.isRemoved, judged: found.seal) {
                     found = newer
                     continue
                 }
@@ -266,11 +361,8 @@ public final class SyncEngine {
 
     private func here(_ id: UUID) -> SyncJudge.Here? {
         guard let note = store[id] else { return nil }
-        if texts[id] == nil {
-            let body = store.body(of: id)
-            texts[id] = (sha256(Markdown.write(body)), body.attachments)
-        }
-        return .init(text: texts[id]!.sha, created: note.created.milliseconds, modified: note.modified.milliseconds, fields: note.syncFields)
+        if texts[id] == nil { texts[id] = store.source(of: id).map(Summary.init) }
+        return texts[id].map { Self.here(note, $0) }
     }
 
     /// Does what the plan says for this Mac. Returns what to remember once the files there are written, or `nil` if a text could
@@ -282,9 +374,7 @@ public final class SyncEngine {
         defer { isApplying = false }
         let record = plan.record
         let old = memory?.notes[id]
-        var entry = SyncMemory.Entry(
-            here: here?.text ?? old?.here ?? record.text, there: record.text, history: record.history, created: record.created,
-            modified: record.modified, fields: record.fields, fieldsHere: old?.fieldsHere ?? [:])
+        var entry = SyncMemory.Entry(record, here: here?.text ?? old?.here ?? record.text, fieldsHere: old?.fieldsHere ?? [:])
         let modified = Date(milliseconds: record.modified)
 
         switch plan.action {
@@ -298,17 +388,17 @@ public final class SyncEngine {
             // One that is older than this Mac's sync, or was here before, is not news.
             note.isOpen = !isJoining && old == nil && note.deleted == nil && record.created > memory!.joined
             (note.frame, note.layer) = place(.new(isOpen: note.isOpen))
-            store.create(note, body: Markdown.read(theirs.markdown))
+            store.create(note, body: theirs.body)
             entry.here = theirs.asHere
             entry.fieldsHere = note.syncFields
             changes += 1
             return entry
         case .take:
-            guard let theirs, store.takeBody(Markdown.read(theirs.markdown), modified: modified, of: id) else { return nil }
+            guard let theirs, store.takeBody(theirs.body, modified: modified, of: id) else { return nil }
             entry.here = theirs.asHere
             changes += 1
         case .split:
-            guard let theirs, let note = store[id], keepOther(Markdown.read(theirs.markdown), beside: note) else { return nil }
+            guard let theirs, let note = store[id], keepOther(theirs.body, beside: note) else { return nil }
             changes += 1
             // This pass does not know the new note, which has to go there too.
             isWanted = true
@@ -339,7 +429,7 @@ public final class SyncEngine {
         if plan.applies[.removed] != nil { interim.fieldsHere[.deleted] = entry.fieldsHere[.deleted] }
         if plan.action == .take { (interim.here, interim.there, interim.history) = (entry.here, entry.there, entry.history) }
         // It is in a note of its own now: found again, it is an old text, and not a second conflict.
-        if plan.action == .split, let theirs { interim.history = SyncRecord.merged(interim.history, [theirs.sha]) }
+        if plan.action == .split, let theirs { interim.history = SyncRecord.merged(interim.history, [SyncRecord.short(theirs.sha)]) }
         if !plan.applies.isEmpty || plan.action != .keep { memory?.notes[id] = interim }
         return entry
     }
