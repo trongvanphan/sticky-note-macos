@@ -23,10 +23,11 @@ description: Opens a pull request in this repository, or writes and updates its 
    started. A red check is yours to fix, on the same branch.
 
 Done when CI is green and the owner has the link. **The owner merges**, or tells you to. Only a factory run merges its
-own (`docs/factory/README.md`). To merge:
+own (`docs/factory/README.md`). To merge, from the branch, when `gh pr checks
+<number>` passes on its last commit:
 
 ```bash
-gh pr merge <number> --merge --delete-branch --match-head-commit <commit that CI tested>
+gh pr merge <number> --merge --delete-branch --match-head-commit "$(git rev-parse HEAD)"
 ```
 
 A merge commit, not a squash: the commits have one subject each, and are worth keeping.

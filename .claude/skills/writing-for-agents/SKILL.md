@@ -6,7 +6,7 @@ description: How to write documents that agents read, so that they are short and
 Reference for writing any document an agent consumes: a skill, an `AGENTS.md` / `CLAUDE.md`, a doc reached by a pointer. The packaging differs; the writing does not: the same levers make each one predictable, since the agent takes the same _process_ every run rather than producing the same output.
 
 **In this repository** `AGENTS.md` is the entry for every tool, and `CLAUDE.md` adds only what Claude Code needs. Write
-plain English in lines of at most 120 characters. The description of a skill or agent says when to use it, and when not if
+plain English, and wrap files written here at 120 characters (this skill is a copy and does not). The description of a skill or agent says when to use it, and when not if
 another one is close. All of it is public. The repo map in `AGENTS.md`, the tables in `CLAUDE.md` and the user guide
 (`update-guide`) name skills and agents: `git grep` the name of what you add, rename or remove.
 
