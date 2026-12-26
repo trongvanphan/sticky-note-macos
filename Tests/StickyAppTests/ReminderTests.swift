@@ -645,6 +645,24 @@ final class ReminderDesk {
         #expect(desk.store[id]?.reminder == Reminder(due: at("2026-12-28 09:00"), recurrence: .weekly(interval: 1)))
     }
 
+    @Test func severalWeekdaysAreShownSetAndShownAgain() throws {
+        func line(_ text: String) throws -> NSTextField {
+            try #require(try form.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == text })
+        }
+        window.remindMe(nil)
+        try write("mỗi thứ 2, 3, 4, 5, 6, 7")
+        let longest = try line("Every Mon, Tue, Wed, Thu, Fri and Sat")
+        #expect(longest.attributedStringValue.size().width + 4 <= longest.frame.width, "nothing is cut off")
+        try write("mỗi thứ 2, 4, 6")
+        _ = try line("Every Mon, Wed and Fri")
+        try form.setButton?.performClick(nil)
+        #expect(desk.store[id]?.reminder == Reminder(due: at("2026-12-28 09:00"), recurrence: .weeklyOn([1, 3, 5])))
+
+        window.remindMe(nil)
+        #expect(try form.field.stringValue.isEmpty)
+        _ = try line("Every Mon, Wed and Fri")
+    }
+
     @Test func quickChoicesWithTheKeyboard() throws {
         window.remindMe(nil)
         #expect(try form.choices.map { "\($0.button.title) \($0.button.detail)" } == ["In 1 Hour 23:00", "Tomorrow Sat 09:00", "Next Monday Mon 09:00"])

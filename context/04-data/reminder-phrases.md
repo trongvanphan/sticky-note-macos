@@ -17,6 +17,7 @@ named here is offered beside it. Dates are 2026 for December and 2027 otherwise.
 10. Minutes in words count when a part of the day, a day or the end of the phrase follows, or from fifteen on. Not when they count something: "9 giờ ba người họp" is nine o'clock.
 11. Without accents "toi nay" is "tối nay" and "thang sau" is next month, never June. "Mốt" and "rằm" alone need their accents: "mot" is one, and "ram" is memory.
 12. In English a bare number before a day with a part of the day is an hour from 5 to 11 only: "9 tonight". Not after a word that counts or names something: "take 5 tonight", "Game 7 tonight", "pages 5-7 tonight". After any other word it is the hour, with the default time as the alternative. A time that is already known stays, and the day after such a number still counts: "at 9 or 10 tomorrow morning" is nine.
+13. Several weekdays count when the phrase repeats: "mỗi", "hàng tuần", "every", "every week", or English plurals ("Mondays and Thursdays"). They stand side by side, with a comma, "và", "and", "&" or nothing between them; after a Vietnamese weekday the number alone is enough ("thứ 2, 4, 6"). A number that counts or is an hour is no day: "mỗi thứ 2, 4 người trực", "mỗi thứ 2, 4h". Without repetition the first day counts, as before.
 
 ## Vietnamese phrases (from Friday 2026-12-25 22:00)
 ⚠ marks an ambiguous phrase. Dates are 2026 for December, 2027 otherwise.
@@ -135,6 +136,31 @@ Two traps for the tests:
 | 46 | weekdays at 8:30 | Mon–Fri 08:30, from 28/12 |
 | 47 | every other Friday ⚠ | Every 2 weeks 09:00, from 1/1 |
 | 48 | 5th of every month | Monthly 09:00, from 5/1 |
+
+## Several weekdays (from Friday 2026-12-25 22:00)
+
+The first time is the first of the days to come. Monday to Friday together is `weekdays`, all seven `daily`.
+
+| Phrase | Meaning |
+|---|---|
+| thứ 2 và thứ 4 hàng tuần | Mon, Wed 09:00, from 28/12 |
+| mỗi thứ 2, 4, 6 | Mon, Wed, Fri 09:00, from 28/12 |
+| thứ 2, thứ 4, thứ 6 hàng tuần 8h | Mon, Wed, Fri 08:00, from 28/12 |
+| t2 t4 t6 hàng tuần | Mon, Wed, Fri 09:00, from 28/12 |
+| thứ 3 và chủ nhật hàng tuần | Tue, Sun 09:00, from Sun 27/12 |
+| mỗi thứ hai, tư, sáu | Mon, Wed, Fri 09:00, from 28/12 |
+| mỗi tối thứ 3 và thứ 5 | Tue, Thu 20:00, from 29/12 |
+| moi thu 2, 4, 6 (no accents) | Mon, Wed, Fri 09:00, from 28/12 |
+| 12h đêm thứ 2 và thứ 4 hàng tuần | Tue, Thu 00:00, from 29/12 |
+| mỗi thứ 2, 3, 4, 5, 6 | Mon–Fri 09:00, from 28/12 |
+| every Monday and Wednesday | Mon, Wed 09:00, from 28/12 |
+| every Mon, Wed and Fri at 9 | Mon, Wed, Fri 09:00, from 28/12 |
+| Mondays and Thursdays | Mon, Thu 09:00, from 28/12 |
+| mỗi thứ 2, 4 người trực | Mon 09:00; four people |
+| mỗi thứ 2, 4h họp | Mon 16:00 |
+| mỗi thứ 2 4 chiều | Mon 16:00 |
+| thứ 2 và thứ 4 | Once, Mon 28/12 09:00 |
+| mỗi thứ 2, 4, 6 trừ ngày lễ | Nothing |
 
 ## Complete or nothing (from Wednesday 2026-12-23 10:00)
 
