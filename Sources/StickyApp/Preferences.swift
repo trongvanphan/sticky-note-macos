@@ -38,6 +38,12 @@ final class Preferences {
         get { defaults.string(forKey: "libraryOrder").flatMap(NoteOrder.init) ?? .edited }
         set { set(newValue.rawValue, "libraryOrder") }
     }
+    /// Holds `Sticky Notes`, the copy for other Macs (F-41); `nil` while sync is off. The path and not a bookmark, which would follow
+    /// the folder into the Trash and go on writing there.
+    var syncFolder: URL? {
+        get { defaults.string(forKey: "syncFolder").map { URL(fileURLWithPath: $0, isDirectory: true) } }
+        set { set(newValue?.path, "syncFolder") }
+    }
     /// `nil` when the user cleared it. Defaults: Control-Option-N, S, L.
     func shortcut(for action: GlobalAction) -> Shortcut? {
         guard let data = defaults.data(forKey: "shortcut." + action.rawValue) else { return action.defaultShortcut }

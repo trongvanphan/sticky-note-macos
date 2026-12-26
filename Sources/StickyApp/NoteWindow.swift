@@ -252,6 +252,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
         noteView.isFocused = false
         reminders.refresh()
         updateLevel()
+        controller?.onKeyboardLeft?()
     }
 
     /// The menu has Command-Delete for the whole note. Where text is edited, also in the find bar, it is the system's own

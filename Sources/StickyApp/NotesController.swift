@@ -20,6 +20,8 @@ final class NotesController {
     private var animatesPlacing = false
     var reminders: ReminderCenter?
     let voice: VoiceNotes
+    /// For sync, which leaves a note alone while somebody writes in it.
+    var onKeyboardLeft: (() -> Void)?
     /// The same for a note of the normal layer that a reminder brought forward.
     private var coveredBeforeCall: [UUID: [Int]] = [:]
 
@@ -46,6 +48,8 @@ final class NotesController {
     }
 
     func window(for id: UUID) -> NoteWindow? { windows[id] }
+    /// It has the keyboard, or a recording is on its way into the text.
+    func isBeingWritten(_ id: UUID) -> Bool { windows[id]?.isFocused == true || voice.activity(in: id) != nil }
 
     // MARK: - Commands
 
@@ -58,8 +62,7 @@ final class NotesController {
     /// `takesFocus` false is for a note that is there to be read, such as the welcome.
     @discardableResult
     func newNote(body: RichText = RichText(), takesFocus: Bool = true) -> UUID {
-        let screen = screen(at: desktop.pointer()) ?? CGRect(origin: .zero, size: CGSize(width: 1280, height: 800))
-        let frame = Placement.newFrame(size: Note.defaultSize, on: screen, avoiding: windows.values.map(\.frame))
+        let frame = frameForNewNote()
         let note = store.create(
             Note(paper: preferences.newNotePaper, layer: preferences.newNoteLayer, frame: frame), body: body)
         isHidden = false
@@ -298,6 +301,11 @@ final class NotesController {
     @objc func screensChanged() { windows.values.forEach { $0.place() } }
 
     // MARK: - Geometry
+
+    func frameForNewNote(avoiding others: [CGRect] = []) -> CGRect {
+        let screen = screen(at: desktop.pointer()) ?? CGRect(origin: .zero, size: CGSize(width: 1280, height: 800))
+        return Placement.newFrame(size: Note.defaultSize, on: screen, avoiding: windows.values.map(\.frame) + others)
+    }
 
     /// The screen with this point, or the nearest one.
     func screen(at point: CGPoint) -> CGRect? {

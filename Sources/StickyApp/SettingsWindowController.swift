@@ -18,6 +18,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let hotKeys: HotKeyCenter
     private let home: URL
     private let loginItem: LoginItem
+    private let sync: SyncDesk?
 
     let loginBox = NSButton(checkboxWithTitle: L("Open at login"), target: nil, action: nil)
     let loginMessage = SettingsWindowController.caption("")
@@ -28,12 +29,16 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     let designMenu = NSPopUpButton()
     private(set) var recorders: [GlobalAction: ShortcutRecorder] = [:]
     let shortcutMessage = SettingsWindowController.caption("")
+    let syncMessage = SettingsWindowController.caption("")
+    let syncShowButton = NSButton(title: L("Show in Finder"), target: nil, action: nil)
+    let syncOffButton = NSButton(title: L("Turn Off"), target: nil, action: nil)
 
-    init(preferences: Preferences, hotKeys: HotKeyCenter, home: URL, loginItem: LoginItem = LoginItem()) {
+    init(preferences: Preferences, hotKeys: HotKeyCenter, home: URL, loginItem: LoginItem = LoginItem(), sync: SyncDesk? = nil) {
         self.preferences = preferences
         self.hotKeys = hotKeys
         self.home = home
         self.loginItem = loginItem
+        self.sync = sync
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400), styleMask: [.titled, .closable],
                               backing: .buffered, defer: true)
         window.title = L("Settings")
@@ -43,6 +48,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         window.contentView = makeForm()
         refresh()
         fit()
+        sync?.onChange = { [weak self] in self?.refreshSync() }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -87,6 +93,21 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let folder = NSButton(title: L("Show in Finder"), target: self, action: #selector(showFolder))
         folder.setAccessibilityLabel(L("Show the notes folder in Finder"))
 
+        let syncButtons = NSStackView(views: [NSButton(title: L("Choose…"), target: self, action: #selector(chooseSyncFolder)), syncShowButton, syncOffButton])
+        syncButtons.views[0].setAccessibilityLabel(L("Choose the sync folder"))
+        syncButtons.spacing = 6
+        // Three of them have to fit beside the label, in Vietnamese too.
+        for case let button as NSButton in syncButtons.views {
+            button.controlSize = .small
+            button.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        connect(syncShowButton, #selector(showSyncFolder))
+        syncShowButton.setAccessibilityLabel(L("Show the sync folder in Finder"))
+        connect(syncOffButton, #selector(turnSyncOff))
+        syncOffButton.setAccessibilityLabel(L("Turn off the sync folder"))
+        let syncHint = Self.caption(L("Choose a folder that iCloud Drive or another service carries to your other Mac."))
+
         let login = NSStackView(views: [loginMessage, loginButton])
         login.orientation = .vertical
         login.alignment = .leading
@@ -104,6 +125,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         ] + GlobalAction.allCases.map { [Self.label($0.displayName + ":"), recorders[$0]!] } + [
             [empty, shortcutMessage],
             [Self.label(L("Notes folder:")), folder],
+            [Self.label(L("Sync folder:")), syncButtons],
+            [empty, syncMessage],
+            [empty, syncHint],
         ])
         grid.rowSpacing = 8
         grid.columnSpacing = 10
@@ -125,7 +149,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
         for recorder in recorders.values { recorder.widthAnchor.constraint(equalToConstant: 160).isActive = true }
         loginMessage.widthAnchor.constraint(equalToConstant: 230).isActive = true
-        shortcutMessage.widthAnchor.constraint(equalToConstant: 250).isActive = true
+        for caption in [shortcutMessage, syncMessage, syncHint] { caption.widthAnchor.constraint(equalToConstant: 250).isActive = true }
 
         let content = NSView()
         grid.translatesAutoresizingMaskIntoConstraints = false
@@ -186,6 +210,16 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         for (action, recorder) in recorders { recorder.shortcut = preferences.shortcut(for: action) }
         showShortcutMessage(nil)
         refreshLoginItem()
+        refreshSync()
+    }
+
+    private func refreshSync() {
+        let isOn = sync?.folder != nil
+        syncShowButton.isEnabled = isOn
+        syncOffButton.isEnabled = isOn
+        let summary = sync?.summary ?? L("Off")
+        syncMessage.stringValue = sync?.folder.map { "\($0.lastPathComponent): \(summary)" } ?? summary
+        fit()
     }
 
     private func refreshLoginItem() {
@@ -238,6 +272,23 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     @objc private func changePaper() { preferences.newNotePaper = Paper.allCases[paperMenu.indexOfSelectedItem] }
     @objc private func changeLayer() { preferences.newNoteLayer = Layer.allCases[layerMenu.indexOfSelectedItem] }
     @objc private func changeDesign() { preferences.textDesign = TextDesign.allCases[designMenu.indexOfSelectedItem] }
+    @objc private func chooseSyncFolder() {
+        guard let window, let sync else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.directoryURL = sync.folder
+        panel.prompt = L("Choose")
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK, let folder = panel.url else { return }
+            Task { await sync.choose(folder) }
+        }
+    }
+    @objc private func showSyncFolder() {
+        if let folder = sync?.folder { NSWorkspace.shared.activateFileViewerSelecting([folder.appendingPathComponent(SyncEngine.folderName)]) }
+    }
+    @objc private func turnSyncOff() { Task { [sync] in await sync?.turnOff() } }
     @objc private func showFolder() { NSWorkspace.shared.activateFileViewerSelecting([home]) }
 }
 

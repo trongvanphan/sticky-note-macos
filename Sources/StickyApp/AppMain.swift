@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
     private var library: LibraryWindowController?
     private var settings: SettingsWindowController?
     private var service: SelectionService?
+    private var sync: SyncDesk?
     private var showsDockIcon = false
 
     init(preferences: Preferences = Preferences()) { self.preferences = preferences }
@@ -87,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         // Log out and shut down ask `applicationShouldTerminate`, which saves too and can say what is wrong.
 
         if isFirstLaunch, store.notes.isEmpty { notes.newNote(body: welcomeText(preferences), takesFocus: false) }
+        sync = SyncDesk(notes: notes)
         store.removeExpired()
         if !store.unreadableFiles.isEmpty {
             // From the run loop: the app is ready while the alert is up.
@@ -112,7 +114,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         return Quitting(store: notes.store).mayQuit() ? .terminateNow : .terminateCancel
     }
 
-    func applicationWillTerminate(_ notification: Notification) { save() }
+    func applicationWillTerminate(_ notification: Notification) {
+        sync?.stop()
+        save()
+    }
     @objc private func save() { notes?.store.flush() }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -179,7 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
 
     func showSettings(_ sender: Any?) {
         guard let notes, let hotKeys else { return }
-        let settings = settings ?? SettingsWindowController(preferences: preferences, hotKeys: hotKeys, home: notes.store.home)
+        let settings = settings ?? SettingsWindowController(preferences: preferences, hotKeys: hotKeys, home: notes.store.home, sync: sync)
         self.settings = settings
         settings.show()
     }
