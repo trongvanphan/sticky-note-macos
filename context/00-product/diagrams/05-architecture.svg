@@ -37,7 +37,7 @@
 <g class="n ext"><title>Cửa sổ và màn hình</title>
 <rect x="755" y="262" width="210" height="68" rx="10"/><text class="nl" x="860.0" y="285.1" font-size="14.5">Cửa sổ và màn hình</text><text class="ns" x="860.0" y="305.1" font-size="12.0">NSPanel, mức cửa sổ, Space;</text><text class="ns" x="860.0" y="320.1" font-size="12.0">micrô, bảng chia sẻ</text></g>
 <g class="n user"><title>StickyRender, Tests</title>
-<rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">vẽ ảnh mẫu, 486 test</text></g>
+<rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">vẽ ảnh mẫu, 488 test</text></g>
 <g class="n data"><title>Thư mục ghi chú</title>
 <rect class="ibox cyl" x="755" y="530" width="210" height="84" rx="10"/>
 <path d="M 755 539 A 105.0 9 0 0 1 965 539 L 965 605 A 105.0 9 0 0 1 755 605 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>

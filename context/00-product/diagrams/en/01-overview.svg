@@ -15,7 +15,7 @@
 <g class="n ext"><title>Three shortcuts</title>
 <rect x="198" y="60" width="204" height="92" rx="10"/><text class="nl" x="300.0" y="87.6" font-size="14.5">Three shortcuts</text><text class="ns" x="300.0" y="107.7" font-size="12.0">⌃⌥N new note</text><text class="ns" x="300.0" y="122.7" font-size="12.0">⌃⌥S Peek</text><text class="ns" x="300.0" y="137.7" font-size="12.0">⌃⌥L Library</text></g>
 <g class="n ext"><title>Menu bar icon</title>
-<rect x="198" y="172" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="201.1" font-size="14.5">Menu bar icon</text><text class="ns" x="300.0" y="221.1" font-size="12.0">every command, and</text><text class="ns" x="300.0" y="236.1" font-size="12.0">a list of open notes</text></g>
+<rect x="198" y="172" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="201.1" font-size="14.5">Menu bar icon</text><text class="ns" x="300.0" y="221.1" font-size="12.0">app commands, and</text><text class="ns" x="300.0" y="236.1" font-size="12.0">a list of open notes</text></g>
 <g class="n ext"><title>Services menu</title>
 <rect x="198" y="310" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="339.1" font-size="14.5">Services menu</text><text class="ns" x="300.0" y="359.1" font-size="12.0">select text in another</text><text class="ns" x="300.0" y="374.1" font-size="12.0">app, make it a note</text></g>
 <g class="n core"><title>Note</title>
@@ -52,5 +52,5 @@
 <g class="n data">
 <rect x="623.652" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="657.652" y="466">Files on your Mac</text>
 <path class="e " d="M 793.2004000000001 462 L 817.2004000000001 462" marker-end="url(#d01-ah)"/><text class="lg" x="827.2004000000001" y="466">You do it</text>
-<path class="e acc" d="M 20 488 L 44 488" marker-end="url(#d01-ahacc)"/><text class="lg" x="54" y="492">Saved by itself</text>
-<path class="e dash" d="M 180.7788 488 L 204.7788 488" marker-end="url(#d01-ah)"/><text class="lg" x="214.7788" y="492">Automatic or optional</text></g><text x="16" y="602" font-size="10.5" fill="#8a857c">Source: context/02-requirements/features.md (F-01, F-13 to F-15, F-21, F-25, F-31 to F-33), non-functional.md (N-10, N-20)</text></svg>
+<path class="e acc" d="M 20 488 L 44 488" marker-end="url(#d01-ahacc)"/><text class="lg" x="54" y="492">Saved automatically</text>
+<path class="e dash" d="M 210.37619999999998 488 L 234.37619999999998 488" marker-end="url(#d01-ah)"/><text class="lg" x="244.37619999999998" y="492">Automatic or optional</text></g><text x="16" y="602" font-size="10.5" fill="#8a857c">Source: context/02-requirements/features.md (F-01, F-13 to F-15, F-21, F-25, F-31 to F-33), non-functional.md (N-10, N-20)</text></svg>

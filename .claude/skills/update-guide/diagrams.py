@@ -16,7 +16,7 @@ import diagkit  # noqa: E402
 from diagkit import CSS  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from english import ENGLISH  # noqa: E402
+from english import ENGLISH, SAME  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 OUT = ROOT / 'context/00-product/diagrams'
@@ -71,7 +71,7 @@ def overview():
     d.zone(765, 20, 220, 400, 'Trên máy Mac của bạn', tone='data')
     d.node('you', 15, 180, 130, 64, 'Bạn', 'đang làm việc khác', 'user', role='person')
     d.node('keys', 198, 60, 204, 92, 'Ba phím tắt', '⌃⌥N ghi chú mới\n⌃⌥S xem nhanh\n⌃⌥L Thư viện', 'ext')
-    d.node('bar', 198, 172, 204, 80, 'Biểu tượng thanh menu', 'mọi lệnh, danh sách\nghi chú đang mở', 'ext')
+    d.node('bar', 198, 172, 204, 80, 'Biểu tượng thanh menu', 'lệnh của app, danh sách\nghi chú đang mở', 'ext')
     d.node('svc', 198, 310, 204, 80, 'Menu Dịch vụ', 'bôi đen chữ ở app khác,\ntạo thành ghi chú', 'ext')
     d.node('note', 485, 100, 210, 88, 'Ghi chú', 'chữ, danh sách việc, bảng,\nảnh, PDF, ghi âm; 3 lớp', 'core')
     d.node('lib', 485, 244, 210, 72, 'Thư viện', 'tìm kiếm, ghi chú đã đóng,\nđã xóa trong 30 ngày', 'core')
@@ -194,7 +194,7 @@ def architecture():
     d.node('ak', 755, 46, 210, 72, 'Phím tắt toàn cục', 'Carbon hot key, không cần\nquyền Trợ năng', 'ext')
     d.node('un', 755, 160, 210, 72, 'Thông báo', 'dự phòng khi app đang tắt', 'ext')
     d.node('ws', 755, 262, 210, 68, 'Cửa sổ và màn hình', 'NSPanel, mức cửa sổ, Space;\nmicrô, bảng chia sẻ', 'ext')
-    d.node('dev', 755, 385, 210, 82, 'StickyRender, Tests', 'vẽ ảnh mẫu, 486 test', 'user')
+    d.node('dev', 755, 385, 210, 82, 'StickyRender, Tests', 'vẽ ảnh mẫu, 488 test', 'user')
     d.node('disk', 755, 530, 210, 84, 'Thư mục ghi chú', '.md  .json  ảnh  PDF  ghi âm', 'data', role='store')
     d.edge('app', 'b', 'nc', 't', oa=55, ob=-70)
     d.edge('lib', 'b', 'nc', 't', oa=-60, ob=50)
@@ -300,7 +300,7 @@ def build():
     d.node('bld', 295, 50, 210, 88, 'build-app.sh', 'dịch mã, đóng gói,\nký ad hoc', 'core')
     d.node('dist', 560, 50, 186, 88, 'dist/Sticky Note.app', '--universal: chạy\ncả trên Mac Intel', 'ok')
     d.node('inst', 800, 50, 170, 88, 'install.sh', 'chờ bản cũ thoát,\nthay, rồi mở', 'core')
-    d.node('test', 65, 218, 176, 72, 'test.sh', '486 test', 'warn')
+    d.node('test', 65, 218, 176, 72, 'test.sh', '488 test', 'warn')
     d.node('rend', 295, 218, 210, 72, 'render.sh', 'vẽ ghi chú mẫu ra ảnh', 'warn')
     d.node('meas', 560, 218, 186, 72, 'measure.sh', 'tốc độ, bộ nhớ, CPU,\ndung lượng', 'warn')
     d.node('ui', 800, 218, 170, 72, 'ui-test.sh', 'chuột và bàn phím\nthật, 95 mục', 'warn')
@@ -363,6 +363,10 @@ def rules(svg):
     return ''.join(kept)
 
 
+def lines(file):
+    return {html.unescape(line) for line in re.findall(r'<text[^>]*>([^<]*)</text>', file.read_text(encoding='utf-8'))}
+
+
 def finish(folder, name, picture, subtitle, sources):
     svg = picture.svg(wrap=False)
     key = 'd' + name[:2]
@@ -397,6 +401,9 @@ if __name__ == '__main__':
                 bad += 1
                 print(f'{language} {name}: {problem}')
             finish(folder, name, picture, say(subtitle), say(sources))
+    # "Xong" has no accent to be recognised by, but it stands in both pictures.
+    for name in PICTURES:
+        missing |= (lines(OUT / f'{name}.svg') & lines(OUT / 'en' / f'{name}.svg')) - SAME
     for label in sorted(missing):
         print(f'no English for: {label!r}')
     for label in sorted(set(ENGLISH) - used):

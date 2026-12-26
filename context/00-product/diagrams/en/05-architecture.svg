@@ -37,7 +37,7 @@
 <g class="n ext"><title>Windows and displays</title>
 <rect x="755" y="262" width="210" height="68" rx="10"/><text class="nl" x="860.0" y="285.1" font-size="14.5">Windows and displays</text><text class="ns" x="860.0" y="305.1" font-size="12.0">NSPanel, window levels, Spaces;</text><text class="ns" x="860.0" y="320.1" font-size="12.0">microphone, share menu</text></g>
 <g class="n user"><title>StickyRender, Tests</title>
-<rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">sample pictures, 486 tests</text></g>
+<rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">sample pictures, 488 tests</text></g>
 <g class="n data"><title>Notes folder</title>
 <rect class="ibox cyl" x="755" y="530" width="210" height="84" rx="10"/>
 <path d="M 755 539 A 105.0 9 0 0 1 965 539 L 965 605 A 105.0 9 0 0 1 755 605 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
@@ -69,4 +69,4 @@
 <rect x="299.32500000000005" y="681" width="26" height="15" rx="4"/></g><text class="lg" x="333.32500000000005" y="692">Files on the Mac</text>
 <path class="e " d="M 461.0434 688 L 485.0434 688" marker-end="url(#d05-ah)"/><text class="lg" x="495.0434" y="692">Calls</text>
 <path class="e acc" d="M 553.8578 688 L 577.8578 688" marker-end="url(#d05-ahacc)"/><text class="lg" x="587.8578" y="692">Path of the text you type</text>
-<path class="e dash" d="M 787.7688 688 L 811.7688 688" marker-end="url(#d05-ah)"/><text class="lg" x="821.7688" y="692">Tells about changes</text></g><text x="16" y="802" font-size="10.5" fill="#8a857c">Source: Package.swift, AGENTS.md, ADR 0001, 0002, 0004, Sources/StickyApp/AppMain.swift, HotKeyCenter.swift</text></svg>
+<path class="e dash" d="M 787.7688 688 L 811.7688 688" marker-end="url(#d05-ah)"/><text class="lg" x="821.7688" y="692">Reports changes</text></g><text x="16" y="802" font-size="10.5" fill="#8a857c">Source: Package.swift, AGENTS.md, ADR 0001, 0002, 0004, Sources/StickyApp/AppMain.swift, HotKeyCenter.swift</text></svg>

@@ -58,17 +58,26 @@ def build(language, source, diagrams, shell):
 
 
 def outline(source):
-    """What both languages must have in common: sections, headings, rows, callouts and diagrams, in their order."""
-    parts = re.findall(r'<section id="([\w-]+)"|<(h3|tr|li|pre)>|class="(callout|card-sm|skill-card)[ "]|\{\{(diagram [\w-]+|image)', source)
+    """What both languages must have in common, in its order: menu, sections, headings, rows, callouts, diagrams, pictures."""
+    parts = re.findall(r'<a href="(#[\w-]+)"|<section id="([\w-]+)"|<(h3|tr|li|pre)>|class="(callout|card-sm|skill-card)[ "]'
+                       r'|\{\{(diagram [\w-]+|image [\w-]+)', source)
     return [next(filter(None, part)) for part in parts]
+
+
+def pictures(source):
+    """The pictures with text in them: each has an English one beside it, named <name>-en."""
+    return re.findall(r'\{\{image ([\w-]+)\}\}', source)
 
 
 vietnamese, english = ((HERE / name).read_text(encoding='utf-8') for name in ('guide.html', 'guide.en.html'))
 page, problems = build('vi', vietnamese, DIAGRAMS, SHELL.read_text(encoding='utf-8'))
 page_en, more = build('en', english, DIAGRAMS / 'en', page)
 problems += more
+for name in pictures(english):
+    if not name.endswith('-en'):
+        problems.append(f'en: the picture {name} is the Vietnamese one')
 section = 'start'
-for left, right in zip(outline(vietnamese), outline(english)):
+for left, right in zip(outline(vietnamese), outline(english.replace('-en}}', '}}'))):
     if left != right:
         problems.append(f'the languages differ after section {section}: {left} in Vietnamese, {right} in English')
         break

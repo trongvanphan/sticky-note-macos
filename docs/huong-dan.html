@@ -316,7 +316,7 @@
 <g class="n ext"><title>Ba phím tắt</title>
 <rect x="198" y="60" width="204" height="92" rx="10"/><text class="nl" x="300.0" y="87.6" font-size="14.5">Ba phím tắt</text><text class="ns" x="300.0" y="107.7" font-size="12.0">⌃⌥N ghi chú mới</text><text class="ns" x="300.0" y="122.7" font-size="12.0">⌃⌥S xem nhanh</text><text class="ns" x="300.0" y="137.7" font-size="12.0">⌃⌥L Thư viện</text></g>
 <g class="n ext"><title>Biểu tượng thanh menu</title>
-<rect x="198" y="172" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="201.1" font-size="14.5">Biểu tượng thanh menu</text><text class="ns" x="300.0" y="221.1" font-size="12.0">mọi lệnh, danh sách</text><text class="ns" x="300.0" y="236.1" font-size="12.0">ghi chú đang mở</text></g>
+<rect x="198" y="172" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="201.1" font-size="14.5">Biểu tượng thanh menu</text><text class="ns" x="300.0" y="221.1" font-size="12.0">lệnh của app, danh sách</text><text class="ns" x="300.0" y="236.1" font-size="12.0">ghi chú đang mở</text></g>
 <g class="n ext"><title>Menu Dịch vụ</title>
 <rect x="198" y="310" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="339.1" font-size="14.5">Menu Dịch vụ</text><text class="ns" x="300.0" y="359.1" font-size="12.0">bôi đen chữ ở app khác,</text><text class="ns" x="300.0" y="374.1" font-size="12.0">tạo thành ghi chú</text></g>
 <g class="n core"><title>Ghi chú</title>
@@ -446,7 +446,7 @@
     </tbody>
   </table>
   <ol class="steps">
-    <li><strong>Mở Terminal và cài công cụ của Apple</strong><p>Chỉ cần làm một lần. Nếu máy đã có, lệnh sẽ báo là đã cài.</p><pre>xcode-select --install</pre></li>
+    <li><strong>Mở Terminal và cài công cụ của Apple</strong><p>Chỉ cần làm một lần. Nhấp Cài đặt trong cửa sổ hiện ra và chờ đến khi xong. Nếu máy đã có, lệnh sẽ báo là đã cài.</p><pre>xcode-select --install</pre></li>
     <li><strong>Tải mã nguồn và cài app</strong><p>Script tự dịch, chép app vào thư mục Ứng dụng rồi mở.</p><pre>git clone https://github.com/trongvanphan/sticky-note-macos.git
 cd sticky-note-macos
 scripts/install.sh</pre><p>Khi xong, hai dòng cuối là:</p><div class="prompt">Built dist/Sticky Note.app, version 1.3.0, arm64
@@ -609,6 +609,7 @@ scripts/install.sh</pre></div>
 <path class="e " d="M 776.0816 582 L 800.0816 582" marker-end="url(#d04-ah)"/><text class="lg" x="810.0816" y="586">Cách khác</text>
 <path class="e dash" d="M 20 608 L 44 608" marker-end="url(#d04-ah)"/><text class="lg" x="54" y="612">Nhắc thêm lần nữa</text></g><text x="16" y="722" font-size="10.5" fill="#8a857c">Nguồn: ADR 0006, context/04-data/reminder-phrases.md, Sources/StickyApp/NoteReminders.swift, ReminderCenter.swift</text></svg></div>
   <h3>Viết thế nào thì app hiểu?</h3>
+  <p>Trong ghi chú, hãy bắt đầu bằng "nhắc". Trong bảng mở bằng <code>⌘⇧R</code> thì chỉ cần viết thời gian.</p>
   <table>
     <thead><tr><th>Bạn viết</th><th>App hiểu</th><th>Kiểu</th></tr></thead>
     <tbody>
@@ -636,15 +637,15 @@ scripts/install.sh</pre></div>
     <thead><tr><th>Bạn muốn</th><th>Làm thế này</th></tr></thead>
     <tbody>
       <tr><td>Tìm một ghi chú</td><td>Gõ vào ô tìm kiếm. Không cần dấu, không phân biệt hoa thường: gõ <code>di cho</code> vẫn ra "Đi chợ"</td></tr>
-      <tr><td>Lấy lại ghi chú đã xóa</td><td>Chọn "Đã xóa gần đây", chọn ghi chú, Khôi phục. Còn lại bao nhiêu ngày được ghi trên ghi chú</td></tr>
+      <tr><td>Lấy lại ghi chú đã xóa</td><td>Chọn "Đã xóa gần đây", nhấp chuột phải vào ghi chú, Khôi phục. Còn lại bao nhiêu ngày được ghi trên ghi chú</td></tr>
       <tr><td>Lấy lại chữ đã lỡ xóa</td><td>Nút <code>···</code> của ghi chú, Các phiên bản trước. Bản hiện tại được giữ lại trước khi thay</td></tr>
       <tr><td>Chia sẻ</td><td>Nút <code>···</code>, Chia sẻ… hoặc Chia sẻ dạng PDF…. Mở bảng chia sẻ của macOS: AirDrop, Mail, Tin nhắn</td></tr>
       <tr><td>In, hoặc lưu thành PDF</td><td><code>⌘P</code>, hoặc nút <code>···</code>, Xuất thành PDF. Luôn là chữ đậm trên nền trắng</td></tr>
-      <tr><td>Chuyển từ Stickies của Apple</td><td>Thanh menu, Thêm, Nhập…. Cửa sổ mở sẵn ở thư mục Stickies giữ ghi chú; nhấp Nhập. Ghi chú trong Stickies vẫn còn nguyên</td></tr>
+      <tr><td>Chuyển từ Stickies của Apple</td><td>Thanh menu, Thêm, Nhập…. Cửa sổ mở sẵn ở thư mục Stickies giữ ghi chú; nhấp Nhập mà không cần chọn gì. Ghi chú hiện trong Thư viện, còn trong Stickies vẫn nguyên. Nếu macOS hỏi có cho Sticky Note đọc dữ liệu của app khác không, hãy cho phép</td></tr>
       <tr><td>Nhập tệp khác</td><td>Cũng từ menu Nhập. Nhận tệp văn bản, Markdown, RTF và RTFD; mỗi tệp thành một ghi chú</td></tr>
     </tbody>
   </table>
-  <p>App giữ một phiên bản trước khi bản gần nhất đã quá 10 phút, hoặc khi bạn xóa hơn một nửa nội dung. Mỗi ghi chú giữ tối đa 20 phiên bản.</p>
+  <p>App giữ một phiên bản trước khi bản gần nhất đã quá 10 phút, hoặc khi bạn xóa hơn một nửa nội dung. Mỗi ghi chú giữ tối đa 20 phiên bản, trong 90 ngày; bản mới nhất luôn được giữ.</p>
 </section>
 
 <section id="data"><h2><span class="icon">📁</span> Dữ liệu và sao lưu</h2>
@@ -739,7 +740,7 @@ scripts/install.sh</pre></div>
 <g class="n ext"><title>Cửa sổ và màn hình</title>
 <rect x="755" y="262" width="210" height="68" rx="10"/><text class="nl" x="860.0" y="285.1" font-size="14.5">Cửa sổ và màn hình</text><text class="ns" x="860.0" y="305.1" font-size="12.0">NSPanel, mức cửa sổ, Space;</text><text class="ns" x="860.0" y="320.1" font-size="12.0">micrô, bảng chia sẻ</text></g>
 <g class="n user"><title>StickyRender, Tests</title>
-<rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">vẽ ảnh mẫu, 486 test</text></g>
+<rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">vẽ ảnh mẫu, 488 test</text></g>
 <g class="n data"><title>Thư mục ghi chú</title>
 <rect class="ibox cyl" x="755" y="530" width="210" height="84" rx="10"/>
 <path d="M 755 539 A 105.0 9 0 0 1 965 539 L 965 605 A 105.0 9 0 0 1 755 605 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
@@ -933,7 +934,7 @@ scripts/install.sh</pre></div>
 <g class="n core"><title>install.sh</title>
 <rect x="800" y="50" width="170" height="88" rx="10"/><text class="nl" x="885.0" y="83.1" font-size="14.5">install.sh</text><text class="ns" x="885.0" y="103.2" font-size="12.0">chờ bản cũ thoát,</text><text class="ns" x="885.0" y="118.2" font-size="12.0">thay, rồi mở</text></g>
 <g class="n warn"><title>test.sh</title>
-<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">486 test</text></g>
+<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">488 test</text></g>
 <g class="n warn"><title>render.sh</title>
 <rect x="295" y="218" width="210" height="72" rx="10"/><text class="nl" x="400.0" y="250.6" font-size="14.5">render.sh</text><text class="ns" x="400.0" y="270.6" font-size="12.0">vẽ ghi chú mẫu ra ảnh</text></g>
 <g class="n warn"><title>measure.sh</title>
@@ -1133,7 +1134,7 @@ scripts/check.sh                    # chạy hết trước khi push</pre>
     <tbody>
       <tr><td>Phím tắt không chạy</td><td>Ứng dụng khác đang giữ phím đó</td><td>Đổi phím trong Cài đặt</td></tr>
       <tr><td>Không thấy ghi chú đâu</td><td>Bị cửa sổ che, hoặc đang ẩn</td><td>Nhấn <code>⌃⌥S</code>. Nếu nằm ở màn hình khác: thanh menu, Đưa ghi chú về màn hình này</td></tr>
-      <tr><td>Không có thông báo nhắc việc</td><td>Chưa cho phép thông báo</td><td>Cài đặt hệ thống, Thông báo, Sticky Note, cho phép</td></tr>
+      <tr><td>Không có thông báo nhắc việc</td><td>Chưa cho phép thông báo</td><td>Cài đặt hệ thống, Thông báo, Sticky Note, cho phép. Khi app đang chạy, chính ghi chú nổi lên thay cho thông báo</td></tr>
       <tr><td>"Trong mờ" không thấy khác gì</td><td>macOS đang bật Giảm độ trong suốt</td><td>Cài đặt hệ thống, Trợ năng, Màn hình, tắt mục đó</td></tr>
       <tr><td>Khi in, macOS hỏi về "mạng nội bộ"</td><td>Cửa sổ In của macOS đi tìm máy in</td><td>Cho phép nếu bạn dùng máy in qua mạng. Từ chối cũng không ảnh hưởng gì khác</td></tr>
       <tr><td>"Không lưu được ghi chú của bạn"</td><td>Ổ đĩa đầy hoặc thư mục mất quyền ghi</td><td>Đừng thoát vội: chữ vẫn trong bộ nhớ. Giải phóng ổ đĩa rồi gõ thêm một chữ, hoặc chọn Lưu bản sao khi thoát</td></tr>

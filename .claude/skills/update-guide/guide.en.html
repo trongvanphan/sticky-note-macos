@@ -83,7 +83,7 @@
     </tbody>
   </table>
   <ol class="steps">
-    <li><strong>Open Terminal and install Apple's tools</strong><p>Only once. If your Mac has them already, the command says so.</p><pre>xcode-select --install</pre></li>
+    <li><strong>Open Terminal and install Apple's tools</strong><p>Only once. Click Install in the window that appears, and wait until it has finished. If your Mac has them already, the command says so.</p><pre>xcode-select --install</pre></li>
     <li><strong>Get the source code and install the app</strong><p>The script builds the app, copies it into the Applications folder and opens it.</p><pre>git clone https://github.com/trongvanphan/sticky-note-macos.git
 cd sticky-note-macos
 scripts/install.sh</pre><p>When it is done, the last two lines are:</p><div class="prompt">Built dist/Sticky Note.app, version {{version}}, arm64
@@ -186,6 +186,7 @@ scripts/install.sh</pre></div>
   <img src="{{image reminders-en}}" alt="Notes with reminders: one offers a reminder, one is due, and some are collapsed" style="width:100%;border-radius:12px">
   <div class="diagram-container">{{diagram 04-reminder-flow}}</div>
   <h3>What can you write?</h3>
+  <p>In a note, start with "remind me". In the window that <code>⌘⇧R</code> opens, the time alone is enough. Times here are in 24-hour form; the app shows them the way your Mac does.</p>
   <table>
     <thead><tr><th>You write</th><th>The app understands</th><th>Kind</th></tr></thead>
     <tbody>
@@ -203,7 +204,7 @@ scripts/install.sh</pre></div>
     </tbody>
   </table>
   <p>If you name only a part of the day, the app picks the time: morning 9:00, noon 12:00, afternoon 15:00, evening and night 20:00. When a reminder is due, choose <strong>Done</strong>, or <strong>Snooze</strong> for 10 minutes, 1 hour, or until 9:00 tomorrow.</p>
-  <p>A date such as 1/5 follows the region of your Mac: 5 January in the United States, 1 May in most other places. Vietnamese works too, with lunar dates such as <code lang="vi">rằm</code> (the full moon) and <code lang="vi">mùng 1 Tết</code> (Lunar New Year in Vietnam).</p>
+  <p>A date such as 1/5 follows the region of your Mac: 5 January in the United States, 1 May in most other places. Give it at least one word, such as "on 1/5", or write "Jan 5": 1/5 with nothing else is always 1 May. Vietnamese works too, with lunar dates such as <code lang="vi">rằm</code> (the full moon) and <code lang="vi">mùng 1 Tết</code> (Lunar New Year in Vietnam).</p>
   <div class="callout warning"><strong>Always look at the date before you set it</strong><p>Some phrases can be read in two ways, and some are still read wrong: "every Monday and Wednesday" reminds on Mondays only, "the first Monday of every month" once and next Monday, "a week from Monday" this coming Monday, and "Christmas at 10am" does not know the day. The app always shows the full date and time first.</p></div>
   <div class="callout info"><strong>The first time, macOS asks about notifications</strong><p>Allow them, so that you are reminded when the app is not running. A note has one reminder; if you need two, make two notes.</p></div>
 </section>
@@ -214,15 +215,15 @@ scripts/install.sh</pre></div>
     <thead><tr><th>You want</th><th>Do this</th></tr></thead>
     <tbody>
       <tr><td>To find a note</td><td>Type in the search field. Capitals and accents do not matter: <code>cafe</code> finds "Café"</td></tr>
-      <tr><td>A deleted note back</td><td>Choose "Recently Deleted", select the note, Restore. The note says how many days are left</td></tr>
+      <tr><td>A deleted note back</td><td>Choose "Recently Deleted", right-click the note, Restore. The note says how many days are left</td></tr>
       <tr><td>Deleted text back</td><td><code>···</code> on the note, Earlier Versions. The current text is kept before it is replaced</td></tr>
       <tr><td>To share</td><td><code>···</code>, Share… or Share as PDF. Opens the share menu of macOS: AirDrop, Mail, Messages</td></tr>
       <tr><td>To print, or save a PDF</td><td><code>⌘P</code>, or <code>···</code>, Export as PDF. Always dark text on white</td></tr>
-      <tr><td>To move from Apple's Stickies</td><td>Menu bar, More, Import…. The window opens in the folder where Stickies keeps its notes; click Import. Your notes in Stickies stay as they are</td></tr>
+      <tr><td>To move from Apple's Stickies</td><td>Menu bar, More, Import…. The window opens in the folder where Stickies keeps its notes; click Import without selecting anything. Your notes appear in the Library, and the ones in Stickies stay as they are. If macOS asks whether Sticky Note may read data from another app, allow it</td></tr>
       <tr><td>To import other files</td><td>Also with Import. It takes text, Markdown, RTF and RTFD files; each becomes a note</td></tr>
     </tbody>
   </table>
-  <p>The app keeps an earlier version when the last one is more than 10 minutes old, or when you delete more than half of the text. Each note keeps 20 at most.</p>
+  <p>The app keeps an earlier version when the last one is more than 10 minutes old, or when you delete more than half of the text. Each note keeps 20 at most, for up to 90 days; the newest is always kept.</p>
 </section>
 
 <section id="data"><h2><span class="icon">📁</span> Your files and backup</h2>
@@ -389,7 +390,7 @@ scripts/check.sh                    # everything, before you push</pre>
     <tbody>
       <tr><td>A shortcut does nothing</td><td>Another app has it</td><td>Choose other keys in Settings</td></tr>
       <tr><td>You cannot see your notes</td><td>Windows cover them, or they are hidden</td><td>Press <code>⌃⌥S</code>. If they are on another display: menu bar, Bring Notes to This Screen</td></tr>
-      <tr><td>No notification for a reminder</td><td>Notifications are not allowed</td><td>System Settings, Notifications, Sticky Note, allow them</td></tr>
+      <tr><td>No notification for a reminder</td><td>Notifications are not allowed</td><td>System Settings, Notifications, Sticky Note, allow them. While the app is running, the note itself comes to the front instead</td></tr>
       <tr><td>"Translucent" makes no difference</td><td>Reduce transparency is on in macOS</td><td>System Settings, Accessibility, Display, turn it off</td></tr>
       <tr><td>When you print, macOS asks about the "local network"</td><td>The print window of macOS looks for printers</td><td>Allow it if you use a network printer. If you do not, nothing else is affected</td></tr>
       <tr><td>"Your notes cannot be saved"</td><td>The disk is full, or the folder cannot be written to</td><td>Do not quit yet: the text is still in memory. Free some space and type another letter, or choose Save a Copy… when you quit</td></tr>
@@ -409,7 +410,7 @@ scripts/check.sh                    # everything, before you push</pre>
     <div class="card-sm"><h4>Does it run on an Intel Mac?</h4><p>There is a version for Intel, made with <code>scripts/build-app.sh --universal</code>, but nobody has tried it on a real one yet.</p></div>
     <div class="card-sm"><h4>How does it differ from Stickies?</h4><p>Closing a note does not delete it. There are also checklists, reminders, a Library with search, and earlier versions.</p></div>
     <div class="card-sm"><h4>Can a note have several reminders?</h4><p>One for each note, and it can repeat. For more, make another note.</p></div>
-    <div class="card-sm"><h4>Will there be other languages?</h4><p>The app speaks English and Vietnamese. A translation is three small text files in <code>Resources</code>; an issue on GitHub is a good place to offer one.</p></div>
+    <div class="card-sm"><h4>Will there be other languages?</h4><p>The app speaks English and Vietnamese. A translation is a few small text files in <code>Resources</code>; an issue on GitHub is a good place to offer one. Reminders would still be understood in English and Vietnamese only.</p></div>
   </div>
 </section>
 

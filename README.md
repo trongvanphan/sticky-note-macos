@@ -14,8 +14,8 @@ Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
   note through the share menu of macOS, as text or PDF.
 - **Your picture on the paper.** Any photo as the background, toned down just enough that the text stays readable.
 - **Lock a note** you only want to read, so that nothing moves or changes it by accident.
-- **Reminders in plain words.** Write "remind me at 9pm tomorrow" or "every Monday morning". The note shows the date it
-  understood before anything is set.
+- **Reminders in plain words.** Write "remind me at 9pm tomorrow" or "remind me every Monday morning". The note shows
+  the date it understood before anything is set.
 - **English and Vietnamese**, following your Mac. Nothing rewrites what you type, and accents are never cut off. In
   Vietnamese, "nhắc tôi 9h tối mai" and lunar dates (`rằm`, `mùng 5 Tết`) work too.
 - **Hard to lose anything.** Saved as you type. Deleted notes stay for 30 days, and each note keeps earlier versions.

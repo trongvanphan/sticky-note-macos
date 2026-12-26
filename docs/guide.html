@@ -316,7 +316,7 @@
 <g class="n ext"><title>Three shortcuts</title>
 <rect x="198" y="60" width="204" height="92" rx="10"/><text class="nl" x="300.0" y="87.6" font-size="14.5">Three shortcuts</text><text class="ns" x="300.0" y="107.7" font-size="12.0">⌃⌥N new note</text><text class="ns" x="300.0" y="122.7" font-size="12.0">⌃⌥S Peek</text><text class="ns" x="300.0" y="137.7" font-size="12.0">⌃⌥L Library</text></g>
 <g class="n ext"><title>Menu bar icon</title>
-<rect x="198" y="172" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="201.1" font-size="14.5">Menu bar icon</text><text class="ns" x="300.0" y="221.1" font-size="12.0">every command, and</text><text class="ns" x="300.0" y="236.1" font-size="12.0">a list of open notes</text></g>
+<rect x="198" y="172" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="201.1" font-size="14.5">Menu bar icon</text><text class="ns" x="300.0" y="221.1" font-size="12.0">app commands, and</text><text class="ns" x="300.0" y="236.1" font-size="12.0">a list of open notes</text></g>
 <g class="n ext"><title>Services menu</title>
 <rect x="198" y="310" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="339.1" font-size="14.5">Services menu</text><text class="ns" x="300.0" y="359.1" font-size="12.0">select text in another</text><text class="ns" x="300.0" y="374.1" font-size="12.0">app, make it a note</text></g>
 <g class="n core"><title>Note</title>
@@ -353,8 +353,8 @@
 <g class="n data">
 <rect x="623.652" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="657.652" y="466">Files on your Mac</text>
 <path class="e " d="M 793.2004000000001 462 L 817.2004000000001 462" marker-end="url(#d01-ah)"/><text class="lg" x="827.2004000000001" y="466">You do it</text>
-<path class="e acc" d="M 20 488 L 44 488" marker-end="url(#d01-ahacc)"/><text class="lg" x="54" y="492">Saved by itself</text>
-<path class="e dash" d="M 180.7788 488 L 204.7788 488" marker-end="url(#d01-ah)"/><text class="lg" x="214.7788" y="492">Automatic or optional</text></g><text x="16" y="602" font-size="10.5" fill="#8a857c">Source: context/02-requirements/features.md (F-01, F-13 to F-15, F-21, F-25, F-31 to F-33), non-functional.md (N-10, N-20)</text></svg></div>
+<path class="e acc" d="M 20 488 L 44 488" marker-end="url(#d01-ahacc)"/><text class="lg" x="54" y="492">Saved automatically</text>
+<path class="e dash" d="M 210.37619999999998 488 L 234.37619999999998 488" marker-end="url(#d01-ah)"/><text class="lg" x="244.37619999999998" y="492">Automatic or optional</text></g><text x="16" y="602" font-size="10.5" fill="#8a857c">Source: context/02-requirements/features.md (F-01, F-13 to F-15, F-21, F-25, F-31 to F-33), non-functional.md (N-10, N-20)</text></svg></div>
   <h3>Three layers: above or below your windows?</h3>
   <p>Every note has its own place to rest, called its <strong>layer</strong>. A new note rests on the lowest one, right on the desktop, so it does not cover what you are doing.</p>
   <div class="diagram-container"><svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d02" viewBox="0 0 1000 618" role="img" aria-labelledby="d02-title d02-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d02-title">The three layers of a note</title>
@@ -446,7 +446,7 @@
     </tbody>
   </table>
   <ol class="steps">
-    <li><strong>Open Terminal and install Apple's tools</strong><p>Only once. If your Mac has them already, the command says so.</p><pre>xcode-select --install</pre></li>
+    <li><strong>Open Terminal and install Apple's tools</strong><p>Only once. Click Install in the window that appears, and wait until it has finished. If your Mac has them already, the command says so.</p><pre>xcode-select --install</pre></li>
     <li><strong>Get the source code and install the app</strong><p>The script builds the app, copies it into the Applications folder and opens it.</p><pre>git clone https://github.com/trongvanphan/sticky-note-macos.git
 cd sticky-note-macos
 scripts/install.sh</pre><p>When it is done, the last two lines are:</p><div class="prompt">Built dist/Sticky Note.app, version 1.3.0, arm64
@@ -609,6 +609,7 @@ scripts/install.sh</pre></div>
 <path class="e " d="M 800.6678000000002 582 L 824.6678000000002 582" marker-end="url(#d04-ah)"/><text class="lg" x="834.6678000000002" y="586">Another way</text>
 <path class="e dash" d="M 20 608 L 44 608" marker-end="url(#d04-ah)"/><text class="lg" x="54" y="612">Reminds again</text></g><text x="16" y="722" font-size="10.5" fill="#8a857c">Source: ADR 0006, context/04-data/reminder-phrases.md, Sources/StickyApp/NoteReminders.swift, ReminderCenter.swift</text></svg></div>
   <h3>What can you write?</h3>
+  <p>In a note, start with "remind me". In the window that <code>⌘⇧R</code> opens, the time alone is enough. Times here are in 24-hour form; the app shows them the way your Mac does.</p>
   <table>
     <thead><tr><th>You write</th><th>The app understands</th><th>Kind</th></tr></thead>
     <tbody>
@@ -626,7 +627,7 @@ scripts/install.sh</pre></div>
     </tbody>
   </table>
   <p>If you name only a part of the day, the app picks the time: morning 9:00, noon 12:00, afternoon 15:00, evening and night 20:00. When a reminder is due, choose <strong>Done</strong>, or <strong>Snooze</strong> for 10 minutes, 1 hour, or until 9:00 tomorrow.</p>
-  <p>A date such as 1/5 follows the region of your Mac: 5 January in the United States, 1 May in most other places. Vietnamese works too, with lunar dates such as <code lang="vi">rằm</code> (the full moon) and <code lang="vi">mùng 1 Tết</code> (Lunar New Year in Vietnam).</p>
+  <p>A date such as 1/5 follows the region of your Mac: 5 January in the United States, 1 May in most other places. Give it at least one word, such as "on 1/5", or write "Jan 5": 1/5 with nothing else is always 1 May. Vietnamese works too, with lunar dates such as <code lang="vi">rằm</code> (the full moon) and <code lang="vi">mùng 1 Tết</code> (Lunar New Year in Vietnam).</p>
   <div class="callout warning"><strong>Always look at the date before you set it</strong><p>Some phrases can be read in two ways, and some are still read wrong: "every Monday and Wednesday" reminds on Mondays only, "the first Monday of every month" once and next Monday, "a week from Monday" this coming Monday, and "Christmas at 10am" does not know the day. The app always shows the full date and time first.</p></div>
   <div class="callout info"><strong>The first time, macOS asks about notifications</strong><p>Allow them, so that you are reminded when the app is not running. A note has one reminder; if you need two, make two notes.</p></div>
 </section>
@@ -637,15 +638,15 @@ scripts/install.sh</pre></div>
     <thead><tr><th>You want</th><th>Do this</th></tr></thead>
     <tbody>
       <tr><td>To find a note</td><td>Type in the search field. Capitals and accents do not matter: <code>cafe</code> finds "Café"</td></tr>
-      <tr><td>A deleted note back</td><td>Choose "Recently Deleted", select the note, Restore. The note says how many days are left</td></tr>
+      <tr><td>A deleted note back</td><td>Choose "Recently Deleted", right-click the note, Restore. The note says how many days are left</td></tr>
       <tr><td>Deleted text back</td><td><code>···</code> on the note, Earlier Versions. The current text is kept before it is replaced</td></tr>
       <tr><td>To share</td><td><code>···</code>, Share… or Share as PDF. Opens the share menu of macOS: AirDrop, Mail, Messages</td></tr>
       <tr><td>To print, or save a PDF</td><td><code>⌘P</code>, or <code>···</code>, Export as PDF. Always dark text on white</td></tr>
-      <tr><td>To move from Apple's Stickies</td><td>Menu bar, More, Import…. The window opens in the folder where Stickies keeps its notes; click Import. Your notes in Stickies stay as they are</td></tr>
+      <tr><td>To move from Apple's Stickies</td><td>Menu bar, More, Import…. The window opens in the folder where Stickies keeps its notes; click Import without selecting anything. Your notes appear in the Library, and the ones in Stickies stay as they are. If macOS asks whether Sticky Note may read data from another app, allow it</td></tr>
       <tr><td>To import other files</td><td>Also with Import. It takes text, Markdown, RTF and RTFD files; each becomes a note</td></tr>
     </tbody>
   </table>
-  <p>The app keeps an earlier version when the last one is more than 10 minutes old, or when you delete more than half of the text. Each note keeps 20 at most.</p>
+  <p>The app keeps an earlier version when the last one is more than 10 minutes old, or when you delete more than half of the text. Each note keeps 20 at most, for up to 90 days; the newest is always kept.</p>
 </section>
 
 <section id="data"><h2><span class="icon">📁</span> Your files and backup</h2>
@@ -740,7 +741,7 @@ scripts/install.sh</pre></div>
 <g class="n ext"><title>Windows and displays</title>
 <rect x="755" y="262" width="210" height="68" rx="10"/><text class="nl" x="860.0" y="285.1" font-size="14.5">Windows and displays</text><text class="ns" x="860.0" y="305.1" font-size="12.0">NSPanel, window levels, Spaces;</text><text class="ns" x="860.0" y="320.1" font-size="12.0">microphone, share menu</text></g>
 <g class="n user"><title>StickyRender, Tests</title>
-<rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">sample pictures, 486 tests</text></g>
+<rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">sample pictures, 488 tests</text></g>
 <g class="n data"><title>Notes folder</title>
 <rect class="ibox cyl" x="755" y="530" width="210" height="84" rx="10"/>
 <path d="M 755 539 A 105.0 9 0 0 1 965 539 L 965 605 A 105.0 9 0 0 1 755 605 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
@@ -772,7 +773,7 @@ scripts/install.sh</pre></div>
 <rect x="299.32500000000005" y="681" width="26" height="15" rx="4"/></g><text class="lg" x="333.32500000000005" y="692">Files on the Mac</text>
 <path class="e " d="M 461.0434 688 L 485.0434 688" marker-end="url(#d05-ah)"/><text class="lg" x="495.0434" y="692">Calls</text>
 <path class="e acc" d="M 553.8578 688 L 577.8578 688" marker-end="url(#d05-ahacc)"/><text class="lg" x="587.8578" y="692">Path of the text you type</text>
-<path class="e dash" d="M 787.7688 688 L 811.7688 688" marker-end="url(#d05-ah)"/><text class="lg" x="821.7688" y="692">Tells about changes</text></g><text x="16" y="802" font-size="10.5" fill="#8a857c">Source: Package.swift, AGENTS.md, ADR 0001, 0002, 0004, Sources/StickyApp/AppMain.swift, HotKeyCenter.swift</text></svg></div>
+<path class="e dash" d="M 787.7688 688 L 811.7688 688" marker-end="url(#d05-ah)"/><text class="lg" x="821.7688" y="692">Reports changes</text></g><text x="16" y="802" font-size="10.5" fill="#8a857c">Source: Package.swift, AGENTS.md, ADR 0001, 0002, 0004, Sources/StickyApp/AppMain.swift, HotKeyCenter.swift</text></svg></div>
   <h3>The main parts</h3>
   <div class="skill-card"><div class="skill-title">NotesController</div><p>Keeps every note window and decides which one shows and how high. Peek, hiding and arranging are here.</p></div>
   <div class="skill-card"><div class="skill-title">NoteWindow, NoteTextView</div><p>One window and its text. The window takes the keyboard without bringing the app to the front, so the app you are in keeps its place.</p></div>
@@ -887,10 +888,10 @@ scripts/install.sh</pre></div>
 <rect class="schip t-ext" x="22" y="385" width="200" height="20" rx="5"/><text class="schipt" x="122" y="399">B · THE APP IS NOT RUNNING</text><text class="note" x="232" y="399">needs your permission for notifications</text>
 <rect class="sframe t-core" x="12" y="92" width="976" height="276" rx="10"/>
 <rect class="schip t-core" x="22" y="91" width="173" height="20" rx="5"/><text class="schipt" x="109" y="105">A · THE APP IS RUNNING</text><text class="note" x="205" y="105">the usual case</text>
-<path class="e " d="M 119 132 L 497 132" marker-end="url(#d08-ah)"/><text class="sm" x="308" y="126">spare notification: due time + 5 s</text>
+<path class="e " d="M 119 132 L 497 132" marker-end="url(#d08-ah)"/><text class="sm" x="308" y="126">backup notification: due time + 5 s</text>
 <path class="e " d="M 119 160 L 305 160" marker-end="url(#d08-ah)"/><text class="sm" x="212" y="154">next due time</text>
 <path class="e dash" d="M 305 188 L 119 188" marker-end="url(#d08-ah)"/><text class="sm" x="212" y="182">due</text>
-<path class="e " d="M 119 216 L 497 216" marker-end="url(#d08-ah)"/><text class="sm" x="308" y="210">takes the spare one back</text>
+<path class="e " d="M 119 216 L 497 216" marker-end="url(#d08-ah)"/><text class="sm" x="308" y="210">withdraws the backup</text>
 <path class="e " d="M 119 244 L 689 244" marker-end="url(#d08-ah)"/><text class="sm" x="404" y="238">rises above every window</text>
 <path class="e acc" d="M 695 272 L 881 272" marker-end="url(#d08-ahacc)"/><text class="sm" x="788" y="266">Done or Snooze?</text>
 <path class="e dash" d="M 881 300 L 695 300" marker-end="url(#d08-ah)"/><text class="sm" x="788" y="294">Done</text>
@@ -934,7 +935,7 @@ scripts/install.sh</pre></div>
 <g class="n core"><title>install.sh</title>
 <rect x="800" y="50" width="170" height="88" rx="10"/><text class="nl" x="885.0" y="83.1" font-size="14.5">install.sh</text><text class="ns" x="885.0" y="103.2" font-size="12.0">waits for the old copy</text><text class="ns" x="885.0" y="118.2" font-size="12.0">to quit, replaces it</text></g>
 <g class="n warn"><title>test.sh</title>
-<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">486 tests</text></g>
+<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">488 tests</text></g>
 <g class="n warn"><title>render.sh</title>
 <rect x="295" y="218" width="210" height="72" rx="10"/><text class="nl" x="400.0" y="250.6" font-size="14.5">render.sh</text><text class="ns" x="400.0" y="270.6" font-size="12.0">draws sample notes</text></g>
 <g class="n warn"><title>measure.sh</title>
@@ -1134,7 +1135,7 @@ scripts/check.sh                    # everything, before you push</pre>
     <tbody>
       <tr><td>A shortcut does nothing</td><td>Another app has it</td><td>Choose other keys in Settings</td></tr>
       <tr><td>You cannot see your notes</td><td>Windows cover them, or they are hidden</td><td>Press <code>⌃⌥S</code>. If they are on another display: menu bar, Bring Notes to This Screen</td></tr>
-      <tr><td>No notification for a reminder</td><td>Notifications are not allowed</td><td>System Settings, Notifications, Sticky Note, allow them</td></tr>
+      <tr><td>No notification for a reminder</td><td>Notifications are not allowed</td><td>System Settings, Notifications, Sticky Note, allow them. While the app is running, the note itself comes to the front instead</td></tr>
       <tr><td>"Translucent" makes no difference</td><td>Reduce transparency is on in macOS</td><td>System Settings, Accessibility, Display, turn it off</td></tr>
       <tr><td>When you print, macOS asks about the "local network"</td><td>The print window of macOS looks for printers</td><td>Allow it if you use a network printer. If you do not, nothing else is affected</td></tr>
       <tr><td>"Your notes cannot be saved"</td><td>The disk is full, or the folder cannot be written to</td><td>Do not quit yet: the text is still in memory. Free some space and type another letter, or choose Save a Copy… when you quit</td></tr>
@@ -1154,7 +1155,7 @@ scripts/check.sh                    # everything, before you push</pre>
     <div class="card-sm"><h4>Does it run on an Intel Mac?</h4><p>There is a version for Intel, made with <code>scripts/build-app.sh --universal</code>, but nobody has tried it on a real one yet.</p></div>
     <div class="card-sm"><h4>How does it differ from Stickies?</h4><p>Closing a note does not delete it. There are also checklists, reminders, a Library with search, and earlier versions.</p></div>
     <div class="card-sm"><h4>Can a note have several reminders?</h4><p>One for each note, and it can repeat. For more, make another note.</p></div>
-    <div class="card-sm"><h4>Will there be other languages?</h4><p>The app speaks English and Vietnamese. A translation is three small text files in <code>Resources</code>; an issue on GitHub is a good place to offer one.</p></div>
+    <div class="card-sm"><h4>Will there be other languages?</h4><p>The app speaks English and Vietnamese. A translation is a few small text files in <code>Resources</code>; an issue on GitHub is a good place to offer one. Reminders would still be understood in English and Vietnamese only.</p></div>
   </div>
 </section>
 

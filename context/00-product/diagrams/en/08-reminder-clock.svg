@@ -26,10 +26,10 @@
 <rect class="schip t-ext" x="22" y="385" width="200" height="20" rx="5"/><text class="schipt" x="122" y="399">B · THE APP IS NOT RUNNING</text><text class="note" x="232" y="399">needs your permission for notifications</text>
 <rect class="sframe t-core" x="12" y="92" width="976" height="276" rx="10"/>
 <rect class="schip t-core" x="22" y="91" width="173" height="20" rx="5"/><text class="schipt" x="109" y="105">A · THE APP IS RUNNING</text><text class="note" x="205" y="105">the usual case</text>
-<path class="e " d="M 119 132 L 497 132" marker-end="url(#d08-ah)"/><text class="sm" x="308" y="126">spare notification: due time + 5 s</text>
+<path class="e " d="M 119 132 L 497 132" marker-end="url(#d08-ah)"/><text class="sm" x="308" y="126">backup notification: due time + 5 s</text>
 <path class="e " d="M 119 160 L 305 160" marker-end="url(#d08-ah)"/><text class="sm" x="212" y="154">next due time</text>
 <path class="e dash" d="M 305 188 L 119 188" marker-end="url(#d08-ah)"/><text class="sm" x="212" y="182">due</text>
-<path class="e " d="M 119 216 L 497 216" marker-end="url(#d08-ah)"/><text class="sm" x="308" y="210">takes the spare one back</text>
+<path class="e " d="M 119 216 L 497 216" marker-end="url(#d08-ah)"/><text class="sm" x="308" y="210">withdraws the backup</text>
 <path class="e " d="M 119 244 L 689 244" marker-end="url(#d08-ah)"/><text class="sm" x="404" y="238">rises above every window</text>
 <path class="e acc" d="M 695 272 L 881 272" marker-end="url(#d08-ahacc)"/><text class="sm" x="788" y="266">Done or Snooze?</text>
 <path class="e dash" d="M 881 300 L 695 300" marker-end="url(#d08-ah)"/><text class="sm" x="788" y="294">Done</text>
