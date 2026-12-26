@@ -69,8 +69,23 @@ final class NotesController {
     }
 
     /// A new note from another app: to be seen now, above the window the user is in, which keeps the keyboard.
-    func present(_ body: RichText) {
-        guard let window = windows[newNote(body: body, takesFocus: false)] else { return }
+    @discardableResult
+    func present(_ body: RichText, paper: Paper? = nil) -> UUID {
+        let id = newNote(body: body, takesFocus: false)
+        if let paper { store.update(id) { $0.paper = paper } }
+        present(id)
+        return id
+    }
+
+    /// The same for a note that is there already.
+    func present(_ id: UUID) {
+        store.update(id) {
+            $0.isOpen = true
+            $0.isCollapsed = false
+        }
+        isHidden = false
+        updateWindows()
+        guard let window = windows[id] else { return }
         window.isPresented = true
         window.updateLevel()
         desktop.show(window)

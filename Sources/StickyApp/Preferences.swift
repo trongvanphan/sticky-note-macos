@@ -38,6 +38,11 @@ final class Preferences {
         get { defaults.string(forKey: "libraryOrder").flatMap(NoteOrder.init) ?? .edited }
         set { set(newValue.rawValue, "libraryOrder") }
     }
+    /// What other programs may do through `sticky` (F-37).
+    var agentAccess: AgentAccess {
+        get { defaults.string(forKey: "agentAccess").flatMap(AgentAccess.init) ?? .off }
+        set { set(newValue.rawValue, "agentAccess") }
+    }
     /// `nil` when the user cleared it. Defaults: Control-Option-N, S, L.
     func shortcut(for action: GlobalAction) -> Shortcut? {
         guard let data = defaults.data(forKey: "shortcut." + action.rawValue) else { return action.defaultShortcut }

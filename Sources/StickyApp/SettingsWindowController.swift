@@ -26,6 +26,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     let paperMenu = NSPopUpButton()
     let layerMenu = NSPopUpButton()
     let designMenu = NSPopUpButton()
+    let agentMenu = NSPopUpButton()
+    let agentSetup = NSPopUpButton(frame: .zero, pullsDown: true)
+    let agentMessage = SettingsWindowController.caption("")
+    /// Why programs cannot reach the notes although they may.
+    var agentProblem: () -> String? = { nil }
+    var pasteboard = NSPasteboard.general
     private(set) var recorders: [GlobalAction: ShortcutRecorder] = [:]
     let shortcutMessage = SettingsWindowController.caption("")
 
@@ -83,6 +89,15 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
         connect(designMenu, #selector(changeDesign))
 
+        for access in AgentAccess.allCases { agentMenu.addItem(withTitle: access.title) }
+        connect(agentMenu, #selector(changeAgentAccess))
+        agentMenu.setAccessibilityLabel(L("Assistants"))
+        agentSetup.addItem(withTitle: L("Set Up…"))
+        for setup in AgentSetup.allCases { agentSetup.addItem(withTitle: setup.title) }
+        connect(agentSetup, #selector(copyAgentSetup))
+        agentSetup.controlSize = .small
+        agentSetup.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+
         for action in GlobalAction.allCases { recorders[action] = makeRecorder(action) }
         let folder = NSButton(title: L("Show in Finder"), target: self, action: #selector(showFolder))
         folder.setAccessibilityLabel(L("Show the notes folder in Finder"))
@@ -92,6 +107,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         login.alignment = .leading
         login.spacing = 6
         login.edgeInsets.left = 20
+
+        let agent = NSStackView(views: [agentMessage, agentSetup])
+        agent.orientation = .vertical
+        agent.alignment = .leading
+        agent.spacing = 6
 
         let empty = NSGridCell.emptyContentView
         let grid = NSGridView(views: [
@@ -103,6 +123,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             [Self.label(L("Text in all notes:")), designMenu],
         ] + GlobalAction.allCases.map { [Self.label($0.displayName + ":"), recorders[$0]!] } + [
             [empty, shortcutMessage],
+            [Self.label(L("Assistants:")), agentMenu],
+            [empty, agent],
             [Self.label(L("Notes folder:")), folder],
         ])
         grid.rowSpacing = 8
@@ -113,7 +135,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         // Fixed, so that a message does not change the width of the window.
         grid.column(at: 1).width = 250
         // A little air where the subject changes.
-        for control in [paperMenu, recorders[.newNote]!, folder] { grid.cell(for: control)?.row?.topPadding = 14 }
+        for control in [paperMenu, recorders[.newNote]!, agentMenu, folder] { grid.cell(for: control)?.row?.topPadding = 14 }
         for recorder in recorders.values {
             grid.cell(for: recorder)?.row?.rowAlignment = .none
             grid.cell(for: recorder)?.row?.yPlacement = .center
@@ -125,7 +147,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
         for recorder in recorders.values { recorder.widthAnchor.constraint(equalToConstant: 160).isActive = true }
         loginMessage.widthAnchor.constraint(equalToConstant: 230).isActive = true
-        shortcutMessage.widthAnchor.constraint(equalToConstant: 250).isActive = true
+        for message in [shortcutMessage, agentMessage] { message.widthAnchor.constraint(equalToConstant: 250).isActive = true }
 
         let content = NSView()
         grid.translatesAutoresizingMaskIntoConstraints = false
@@ -184,8 +206,17 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         layerMenu.selectItem(at: Layer.allCases.firstIndex(of: preferences.newNoteLayer)!)
         designMenu.selectItem(at: TextDesign.allCases.firstIndex(of: preferences.textDesign)!)
         for (action, recorder) in recorders { recorder.shortcut = preferences.shortcut(for: action) }
+        agentMenu.selectItem(at: AgentAccess.allCases.firstIndex(of: preferences.agentAccess)!)
+        showAgentMessage(nil)
         showShortcutMessage(nil)
         refreshLoginItem()
+    }
+
+    private func showAgentMessage(_ message: String?) {
+        let access = preferences.agentAccess
+        agentMessage.stringValue = message ?? agentProblem() ?? access.explanation
+        agentSetup.isHidden = access == .off
+        fit()
     }
 
     private func refreshLoginItem() {
@@ -238,6 +269,17 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     @objc private func changePaper() { preferences.newNotePaper = Paper.allCases[paperMenu.indexOfSelectedItem] }
     @objc private func changeLayer() { preferences.newNoteLayer = Layer.allCases[layerMenu.indexOfSelectedItem] }
     @objc private func changeDesign() { preferences.textDesign = TextDesign.allCases[designMenu.indexOfSelectedItem] }
+    @objc private func changeAgentAccess() {
+        preferences.agentAccess = AgentAccess.allCases[agentMenu.indexOfSelectedItem]
+        showAgentMessage(nil)
+    }
+    @objc private func copyAgentSetup() {
+        // The first item is the title of the button.
+        let setup = AgentSetup.allCases[agentSetup.indexOfSelectedItem - 1]
+        pasteboard.clearContents()
+        pasteboard.setString(setup.text(), forType: .string)
+        showAgentMessage(setup.hint)
+    }
     @objc private func showFolder() { NSWorkspace.shared.activateFileViewerSelecting([home]) }
 }
 
