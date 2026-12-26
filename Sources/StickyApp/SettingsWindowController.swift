@@ -19,6 +19,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let home: URL
     private let loginItem: LoginItem
     private let sync: SyncDesk?
+    private let copies: CopiesDesk?
 
     let loginBox = NSButton(checkboxWithTitle: L("Open at login"), target: nil, action: nil)
     let loginMessage = SettingsWindowController.caption("")
@@ -40,16 +41,23 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     let shortcutMessage = SettingsWindowController.caption("")
     let noteShortcutsButton = NSButton(title: L("Note Shortcuts…"), target: nil, action: nil)
     private(set) var noteShortcuts: NoteShortcutsSheet?
+    let copiesMessage = SettingsWindowController.caption("")
+    let copiesShowButton = NSButton(title: L("Show in Finder"), target: nil, action: nil)
+    let copiesFolderMessage = SettingsWindowController.caption("")
+    let copiesOffButton = NSButton(title: L("Turn Off"), target: nil, action: nil)
+    private var readingCopies: Task<Void, Never>?
     let syncMessage = SettingsWindowController.caption("")
     let syncShowButton = NSButton(title: L("Show in Finder"), target: nil, action: nil)
     let syncOffButton = NSButton(title: L("Turn Off"), target: nil, action: nil)
 
-    init(preferences: Preferences, hotKeys: HotKeyCenter, home: URL, loginItem: LoginItem = LoginItem(), sync: SyncDesk? = nil) {
+    init(preferences: Preferences, hotKeys: HotKeyCenter, home: URL, loginItem: LoginItem = LoginItem(), sync: SyncDesk? = nil,
+         copies: CopiesDesk? = nil) {
         self.preferences = preferences
         self.hotKeys = hotKeys
         self.home = home
         self.loginItem = loginItem
         self.sync = sync
+        self.copies = copies
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400), styleMask: [.titled, .closable],
                               backing: .buffered, defer: true)
         window.title = L("Settings")
@@ -60,6 +68,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         refresh()
         fit()
         sync?.onChange = { [weak self] in self?.refreshSync() }
+        copies?.onChange = { [weak self] in self?.refreshCopies() }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -117,15 +126,20 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let folder = NSButton(title: L("Show in Finder"), target: self, action: #selector(showFolder))
         folder.setAccessibilityLabel(L("Show the notes folder in Finder"))
 
-        let syncButtons = NSStackView(views: [NSButton(title: L("Choose…"), target: self, action: #selector(chooseSyncFolder)), syncShowButton, syncOffButton])
+        let copiesButtons = Self.smallButtons([
+            NSButton(title: L("Bring Back…"), target: self, action: #selector(bringBackNotes)), copiesShowButton])
+        copiesButtons.views[0].setAccessibilityLabel(L("Bring back notes from a daily copy"))
+        connect(copiesShowButton, #selector(showCopiesFolder))
+        copiesShowButton.setAccessibilityLabel(L("Show the daily copies in Finder"))
+        let copiesFolderButtons = Self.smallButtons([
+            NSButton(title: L("Choose…"), target: self, action: #selector(chooseCopiesFolder)), copiesOffButton])
+        copiesFolderButtons.views[0].setAccessibilityLabel(L("Choose a second folder for the daily copies"))
+        connect(copiesOffButton, #selector(turnCopiesFolderOff))
+        copiesOffButton.setAccessibilityLabel(L("Turn off the second folder for the daily copies"))
+
+        let syncButtons = Self.smallButtons([
+            NSButton(title: L("Choose…"), target: self, action: #selector(chooseSyncFolder)), syncShowButton, syncOffButton])
         syncButtons.views[0].setAccessibilityLabel(L("Choose the sync folder"))
-        syncButtons.spacing = 6
-        // Three of them have to fit beside the label, in Vietnamese too.
-        for case let button as NSButton in syncButtons.views {
-            button.controlSize = .small
-            button.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-            button.setContentCompressionResistancePriority(.required, for: .horizontal)
-        }
         connect(syncShowButton, #selector(showSyncFolder))
         syncShowButton.setAccessibilityLabel(L("Show the sync folder in Finder"))
         connect(syncOffButton, #selector(turnSyncOff))
@@ -159,6 +173,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             [Self.label(L("Assistants:")), agentMenu],
             [empty, agent],
             [Self.label(L("Notes folder:")), folder],
+            [Self.label(L("Daily copies:")), copiesButtons],
+            [empty, copiesMessage],
+            [Self.label(L("Second folder:")), copiesFolderButtons],
+            [empty, copiesFolderMessage],
             [Self.label(L("Sync folder:")), syncButtons],
             [empty, syncMessage],
             [empty, syncHint],
@@ -178,12 +196,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         }
         loginRow = grid.cell(for: login)?.row
 
-        for popUp in [paperMenu, layerMenu, designMenu] {
+        for popUp in [paperMenu, layerMenu, sizeMenu, designMenu] {
             popUp.widthAnchor.constraint(equalToConstant: 190).isActive = true
         }
         for recorder in recorders.values { recorder.widthAnchor.constraint(equalToConstant: 160).isActive = true }
         loginMessage.widthAnchor.constraint(equalToConstant: 230).isActive = true
-        for caption in [shortcutMessage, agentMessage, syncMessage, syncHint] { caption.widthAnchor.constraint(equalToConstant: 250).isActive = true }
+        for caption in [shortcutMessage, agentMessage, copiesMessage, copiesFolderMessage, syncMessage, syncHint] {
+            caption.widthAnchor.constraint(equalToConstant: 250).isActive = true
+        }
 
         let content = NSView()
         grid.translatesAutoresizingMaskIntoConstraints = false
@@ -197,6 +217,18 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         return content
     }
     private var loginRow: NSGridRow?
+
+    /// Three of them have to fit beside the label, in Vietnamese too.
+    private static func smallButtons(_ buttons: [NSButton]) -> NSStackView {
+        for button in buttons {
+            button.controlSize = .small
+            button.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        let row = NSStackView(views: buttons)
+        row.spacing = 6
+        return row
+    }
 
     private func connect(_ control: NSControl, _ action: Selector) {
         control.target = self
@@ -253,6 +285,25 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         showShortcutMessage(nil)
         refreshLoginItem()
         refreshSync()
+        refreshCopies()
+    }
+
+    private func refreshCopies() {
+        copiesOffButton.isEnabled = copies?.folder != nil
+        copiesFolderMessage.stringValue = copies?.folderSummary ?? L("Off")
+        showCopies([])
+        guard let copies else { return }
+        // The second folder can be on a slow disk.
+        readingCopies?.cancel()
+        readingCopies = Task { [weak self] in
+            let days = await copies.copies.days()
+            if !Task.isCancelled { self?.showCopies(days) }
+        }
+    }
+    private func showCopies(_ days: [DailyCopies.Day]) {
+        copiesShowButton.isEnabled = !days.isEmpty
+        copiesMessage.stringValue = copies?.summary(last: days.first) ?? L("Off")
+        fit()
     }
 
     private func refreshSync() {
@@ -322,6 +373,24 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     @objc private func changeLayer() { preferences.newNoteLayer = Layer.allCases[layerMenu.indexOfSelectedItem] }
     @objc private func changeSize() { preferences.newNoteFontSize = CGFloat(Self.sizes[sizeMenu.indexOfSelectedItem]) }
     @objc private func changeDesign() { preferences.textDesign = TextDesign.allCases[designMenu.indexOfSelectedItem] }
+    @objc private func bringBackNotes() { NSApp.sendAction(#selector(AppActions.bringBackNotes), to: nil, from: self) }
+    @objc private func showCopiesFolder() {
+        if let root = copies?.copies.root { NSWorkspace.shared.activateFileViewerSelecting([root]) }
+    }
+    @objc private func chooseCopiesFolder() {
+        guard let window, let copies else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.directoryURL = copies.folder
+        panel.prompt = L("Choose")
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK, let folder = panel.url else { return }
+            Task { await copies.choose(folder) }
+        }
+    }
+    @objc private func turnCopiesFolderOff() { Task { [copies] in await copies?.choose(nil) } }
     @objc private func chooseSyncFolder() {
         guard let window, let sync else { return }
         let panel = NSOpenPanel()

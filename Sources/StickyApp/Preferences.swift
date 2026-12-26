@@ -17,15 +17,15 @@ final class Preferences {
     static let didChange = Notification.Name("PreferencesDidChange")
     private let defaults: UserDefaults
     /// A copy with a notes folder of its own (`STICKY_NOTE_HOME`), such as one that is measured. It has the settings of the
-    /// installed app, but must not carry its notes into the sync folder of the user.
+    /// installed app, but must not carry its notes into the folders of the user.
     private let isCopy: Bool
-    private var copySyncFolder: String?
+    private var copyFolders: [String: String] = [:]
 
     init(defaults: UserDefaults = .standard, isCopy: Bool = ProcessInfo.processInfo.environment["STICKY_NOTE_HOME"]?.isEmpty == false) {
         self.defaults = defaults
         self.isCopy = isCopy
         // Asked for on the command line, for this copy only.
-        if isCopy { copySyncFolder = defaults.volatileDomain(forName: UserDefaults.argumentDomain)["syncFolder"] as? String }
+        if isCopy { copyFolders["syncFolder"] = defaults.volatileDomain(forName: UserDefaults.argumentDomain)["syncFolder"] as? String }
     }
 
     var showsDockIcon: Bool {
@@ -64,15 +64,13 @@ final class Preferences {
     /// Holds `Sticky Notes`, the copy for other Macs (F-41); `nil` while sync is off. The path and not a bookmark, which would follow
     /// the folder into the Trash and go on writing there.
     var syncFolder: URL? {
-        get {
-            let path = isCopy ? copySyncFolder : defaults.string(forKey: "syncFolder")
-            return path.flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
-        }
-        set {
-            guard isCopy else { return set(newValue?.path, "syncFolder") }
-            copySyncFolder = newValue?.path
-            NotificationCenter.default.post(name: Self.didChange, object: self)
-        }
+        get { folder("syncFolder") }
+        set { setFolder(newValue, "syncFolder") }
+    }
+    /// Gets the daily copies as well (F-47); `nil` for only the place beside the notes.
+    var copiesFolder: URL? {
+        get { folder("copiesFolder") }
+        set { setFolder(newValue, "copiesFolder") }
     }
     /// What other programs may do through `sticky` (F-37).
     var agentAccess: AgentAccess {
@@ -93,6 +91,15 @@ final class Preferences {
         set { set(newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue), "noteShortcuts") }
     }
 
+    private func folder(_ key: String) -> URL? {
+        let path = isCopy ? copyFolders[key] : defaults.string(forKey: key)
+        return path.flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
+    }
+    private func setFolder(_ folder: URL?, _ key: String) {
+        guard isCopy else { return set(folder?.path, key) }
+        copyFolders[key] = folder?.path
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
     private func set(_ value: Any?, _ key: String) {
         defaults.set(value, forKey: key)
         NotificationCenter.default.post(name: Self.didChange, object: self)

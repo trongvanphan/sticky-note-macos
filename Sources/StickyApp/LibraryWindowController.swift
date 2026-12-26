@@ -244,7 +244,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         let ids = selectedIDs
         // First: with a recording in it, a note is not empty and is kept for 30 days.
         if ids.contains(where: notes.voice.isRecording) { notes.voice.stop() }
-        ids.forEach { store.delete($0) }
+        notes.delete(ids)
     }
 
     @objc func deleteSelectionNow(_ sender: Any?) {
@@ -253,7 +253,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         // The only question the app asks: nothing brings these back.
         let alert = NSAlert()
         alert.messageText = ids.count == 1 ? L("Delete this note now?") : String(format: L("Delete %d notes now?"), ids.count)
-        alert.informativeText = L("You cannot get the text back.")
+        alert.informativeText = L("Only a daily copy may still have the text.")
         alert.addButton(withTitle: L("Delete Now")).hasDestructiveAction = true
         alert.addButton(withTitle: L("Cancel"))
         alert.beginSheetModal(for: window) { [weak self] in
@@ -449,6 +449,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         grid.onClick = { [weak self] in if self?.section == .notes { self?.openSelection(nil) } }
         grid.onReturn = { [weak self] in self?.openSelection(nil) }
         grid.onDelete = { [weak self] in self?.deleteSelection(nil) }
+        grid.onUndo = { [weak self] in self?.notes.undoDelete() }
+        grid.canUndo = { [weak self] in self?.notes.canUndoDelete == true }
         grid.onCopy = { [weak self] in self?.copySelection(nil) }
         grid.makeMenu = { [weak self] in self?.makeCardMenu() }
         dataSource = NSCollectionViewDiffableDataSource(collectionView: grid) { [weak self] grid, path, id in
@@ -501,6 +503,8 @@ final class NoteGrid: NSCollectionView, NSMenuItemValidation {
     var onReturn: () -> Void = {}
     var onDelete: () -> Void = {}
     var onCopy: () -> Void = {}
+    var onUndo: () -> Void = {}
+    var canUndo: () -> Bool = { false }
     var makeMenu: () -> NSMenu? = { nil }
 
     override init(frame: NSRect) {
@@ -539,9 +543,11 @@ final class NoteGrid: NSCollectionView, NSMenuItemValidation {
     /// Command-Delete and Command-C from the main menu.
     @objc func deleteNote(_ sender: Any?) { onDelete() }
     @objc func copy(_ sender: Any?) { onCopy() }
+    /// Command-Z.
+    @objc func undo(_ sender: Any?) { onUndo() }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        item.action == #selector(selectAll(_:)) || !selectionIndexPaths.isEmpty
+        item.action == #selector(undo) ? canUndo() : item.action == #selector(selectAll(_:)) || !selectionIndexPaths.isEmpty
     }
 }
 

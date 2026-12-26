@@ -375,7 +375,7 @@ extension NoteWindow: NoteActions {
         guard note?.isLocked == false else { return NSSound.beep() }
         if controller?.voice.activity(in: id) != nil { controller?.voice.stop() }
         textView.commitComposition()
-        store.delete(id)
+        if let controller { controller.delete([id], from: self) } else { store.delete(id) }
     }
 
     func printNote(_ sender: Any?) {

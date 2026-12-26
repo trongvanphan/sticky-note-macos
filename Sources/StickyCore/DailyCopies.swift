@@ -23,7 +23,7 @@ public final class DailyCopies {
 
     /// Days that are kept in each place.
     nonisolated static let kept = 14
-    nonisolated static let folderName = "Sticky Note Copies"
+    public nonisolated static let folderName = "Sticky Note Copies"
     /// A text larger than this was not written by a person.
     private nonisolated static let largestFile = 20_000_000
 

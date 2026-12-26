@@ -1,0 +1,145 @@
+import AppKit
+import StickyCore
+
+/// Connects the daily copies (F-47) with the settings, and asks what to bring back.
+@MainActor
+final class CopiesDesk {
+    let copies: DailyCopies
+    private let preferences: Preferences
+    /// For Settings.
+    var onChange: (() -> Void)?
+    /// Why the last folder could not be chosen.
+    private(set) var problem: String?
+
+    /// Before the windows and anything else that changes notes.
+    init(store: NoteStore, preferences: Preferences) {
+        self.preferences = preferences
+        copies = DailyCopies(store: store, chosen: preferences.copiesFolder)
+        copies.onChange = { [weak self] in self?.onChange?() }
+    }
+
+    // MARK: The second place
+
+    var folder: URL? { preferences.copiesFolder }
+
+    func choose(_ folder: URL?) async {
+        // Somebody who sees "Sticky Note Copies" there takes it for the folder to choose.
+        let folder = folder.map { $0.lastPathComponent == DailyCopies.folderName ? $0.deletingLastPathComponent() : $0 }
+        do {
+            try await copies.choose(folder)
+            preferences.copiesFolder = folder
+            problem = nil
+        } catch { problem = L("Choose a folder outside the notes folder.") }
+        onChange?()
+    }
+
+    /// About the copies beside the notes. `last` is the newest one.
+    func summary(last: DailyCopies.Day?) -> String {
+        if case .failed(let text) = copies.problem { return text }
+        guard let date = last?.date else { return L("The first copy is made when a note changes.") }
+        return String(format: L("Last copy: %@. The last 14 are kept."), Self.text(date))
+    }
+    /// About the folder the user chose.
+    var folderSummary: String {
+        if let problem { return problem }
+        guard let folder else { return L("Choose a folder on another disk or in iCloud Drive to have the copies there as well.") }
+        return switch copies.chosenProblem {
+        case nil: String(format: L("Also in “%@”."), folder.lastPathComponent)
+        case .folderMissing: String(format: L("“%@” is not there. Copies go only beside the notes until it is back."), folder.lastPathComponent)
+        case .failed(let text): text
+        }
+    }
+
+    private static let formatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        formatter.doesRelativeDateFormatting = true
+        return formatter
+    }()
+    static func text(_ date: Date) -> String { formatter.string(from: date) }
+
+    // MARK: Bringing back
+
+    /// `finished` when notes came back.
+    func askAndBringBack(finished: @escaping () -> Void) async {
+        let days = await copies.days()
+        guard !days.isEmpty else {
+            return await tell(L("There is no copy yet"), L("The first copy is made when a note changes."))
+        }
+        let (alert, menu) = Self.question(days)
+        NSApp.activate(ignoringOtherApps: true)
+        let answer = await Self.run(alert)
+        let day = days[max(0, menu.indexOfSelectedItem)]
+        switch answer {
+        case .alertFirstButtonReturn: await bringBack(day, reopens: false, finished: finished)
+        case .alertSecondButtonReturn: NSWorkspace.shared.activateFileViewerSelecting([day.folder])
+        default: Activation.shared.giveBack(closing: alert.window)
+        }
+    }
+
+    static func question(_ days: [DailyCopies.Day]) -> (NSAlert, NSPopUpButton) {
+        let alert = NSAlert()
+        alert.messageText = L("Bring back notes from which day?")
+        alert.informativeText = L("Notes that are gone come back into the Library. Notes you still have, also in Recently Deleted, stay as they are.")
+        let menu = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 230, height: 25))
+        for day in days {
+            let count = day.count == 1 ? L("1 note") : String(format: L("%d notes"), day.count)
+            // Not `addItem(withTitle:)`, which removes one with the same title.
+            menu.menu?.addItem(NSMenuItem(title: "\(day.date.map(text) ?? day.name) – \(count)", action: nil, keyEquivalent: ""))
+        }
+        menu.setAccessibilityLabel(L("Day"))
+        alert.accessoryView = menu
+        alert.addButton(withTitle: L("Bring Back"))
+        alert.addButton(withTitle: L("Show in Finder"))
+        // AppKit gives Escape only to a button that is called "Cancel" in English.
+        alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
+        return (alert, menu)
+    }
+
+    /// The notes folder is not there, but copies of it are. `otherwise` when the user starts with nothing.
+    func offerNewest(_ day: DailyCopies.Day, otherwise: @escaping () -> Void) async {
+        let alert = NSAlert()
+        alert.messageText = L("Your notes are gone, but there is a copy")
+        alert.informativeText = String(format: L("The notes folder is missing. The newest copy is from %@ and has %ld notes."),
+                                       day.date.map(Self.text) ?? day.name, day.count)
+        alert.addButton(withTitle: L("Bring Back"))
+        alert.addButton(withTitle: L("Start Without Them")).keyEquivalent = "\u{1b}"
+        NSApp.activate(ignoringOtherApps: true)
+        guard await Self.run(alert) == .alertFirstButtonReturn else {
+            Activation.shared.giveBack(closing: alert.window)
+            return otherwise()
+        }
+        await bringBack(day, reopens: true) { Activation.shared.giveBack(closing: alert.window) }
+    }
+
+    private func bringBack(_ day: DailyCopies.Day, reopens: Bool, finished: () -> Void) async {
+        do {
+            let count = try await copies.bringBack(day, reopens: reopens)
+            if count == 0 {
+                await tell(L("No note is missing"), L("Every note in this copy is still here, or in Recently Deleted."))
+            } else if reopens {
+                finished()
+            } else {
+                finished()
+                await tell(count == 1 ? L("1 note is back") : String(format: L("%ld notes are back"), count), L("You find them in the Library."))
+            }
+        } catch { await tell(L("The notes could not be brought back"), error.localizedDescription) }
+    }
+
+    /// From the run loop: inside a task, nothing else on the main thread would go on while the alert is up, such as saving.
+    private static func run(_ alert: NSAlert) async -> NSApplication.ModalResponse {
+        await withCheckedContinuation { done in
+            RunLoop.main.perform { MainActor.assumeIsolated { done.resume(returning: alert.runModal()) } }
+        }
+    }
+
+    private func tell(_ title: String, _ text: String) async {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        NSApp.activate(ignoringOtherApps: true)
+        _ = await Self.run(alert)
+        Activation.shared.giveBack(closing: alert.window)
+    }
+}

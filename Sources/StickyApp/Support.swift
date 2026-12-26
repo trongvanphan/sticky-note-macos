@@ -19,6 +19,7 @@ enum Metrics {
     static let listIndent: CGFloat = 20
     static let minimumSize = NSSize(width: 160, height: 90)
     static let animation: TimeInterval = 0.15
+    static let stepBack: TimeInterval = 0.4
 }
 
 extension NSColor {
