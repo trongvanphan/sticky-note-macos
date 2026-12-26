@@ -32,6 +32,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     /// Why programs cannot reach the notes although they may.
     var agentProblem: () -> String? = { nil }
     var pasteboard = NSPasteboard.general
+    let plainPasteBox = NSButton(checkboxWithTitle: L("Paste text without its look"), target: nil, action: nil)
     private(set) var recorders: [GlobalAction: ShortcutRecorder] = [:]
     let shortcutMessage = SettingsWindowController.caption("")
 
@@ -88,6 +89,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 string: design.displayName, attributes: [.font: NoteLook(design: design, fontSize: NSFont.systemFontSize).baseFont])
         }
         connect(designMenu, #selector(changeDesign))
+        connect(plainPasteBox, #selector(changePlainPaste))
 
         for access in AgentAccess.allCases { agentMenu.addItem(withTitle: access.title) }
         connect(agentMenu, #selector(changeAgentAccess))
@@ -121,6 +123,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             [Self.label(L("Paper for new notes:")), paperMenu],
             [Self.label(L("Layer for new notes:")), layerMenu],
             [Self.label(L("Text in all notes:")), designMenu],
+            [empty, plainPasteBox],
         ] + GlobalAction.allCases.map { [Self.label($0.displayName + ":"), recorders[$0]!] } + [
             [empty, shortcutMessage],
             [Self.label(L("Assistants:")), agentMenu],
@@ -205,6 +208,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         paperMenu.selectItem(at: Paper.allCases.firstIndex(of: preferences.newNotePaper)!)
         layerMenu.selectItem(at: Layer.allCases.firstIndex(of: preferences.newNoteLayer)!)
         designMenu.selectItem(at: TextDesign.allCases.firstIndex(of: preferences.textDesign)!)
+        plainPasteBox.state = preferences.pastesPlain ? .on : .off
         for (action, recorder) in recorders { recorder.shortcut = preferences.shortcut(for: action) }
         agentMenu.selectItem(at: AgentAccess.allCases.firstIndex(of: preferences.agentAccess)!)
         showAgentMessage(nil)
@@ -280,6 +284,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         pasteboard.setString(setup.text(), forType: .string)
         showAgentMessage(setup.hint)
     }
+    @objc private func changePlainPaste() { preferences.pastesPlain = plainPasteBox.state == .on }
     @objc private func showFolder() { NSWorkspace.shared.activateFileViewerSelecting([home]) }
 }
 

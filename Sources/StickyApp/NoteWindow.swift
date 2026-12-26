@@ -70,6 +70,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
             guard let self, !isFocused else { return }
             self.controller?.focus(self)
         }
+        textView.pastesPlain = { [weak controller] in controller?.preferences.pastesPlain ?? false }
         textView.onOpenFile = { [weak self] in self?.openAttachment($0) }
         textView.onOpenNote = { [weak self] in self?.openNote($0) }
         textView.onDeleteNote = { [weak self] in self?.deleteNote(nil) }

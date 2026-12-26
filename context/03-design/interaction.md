@@ -40,6 +40,9 @@
 - Closing gives the keyboard back to the app the user was in. So does closing the last of Library, Settings and other
   ordinary windows, unless the app has a Dock icon.
 - Dropping a text file into a note inserts its text; an image is inserted as an image, a PDF or an `.m4a` as a file.
+- With "Paste text without its look" in Settings (off at first, F-45), Command-V on text does what Command-Shift-Option-V does.
+  Files, images, tables and what was cut from a note with a file in it are pasted as always, and a web address over a
+  selection still makes a link. Dropping text keeps its look.
 - Insert Table, Attach PDF, Record Audio, Share and Export as PDF have no shortcut. They are in the note's more menu, and in
   the Format and File menus.
 - "Bring Notes to This Screen" (menu bar, Window menu) moves every open note to the screen with the pointer, also from other
@@ -52,9 +55,17 @@
 - Backspace right after a list marker removes the marker. Not within 30 ms of the Backspace before it, unless the key is held
   down: that is an input method that types again (F-20), never a person.
 - In a table, Tab and Shift-Tab go from cell to cell and Return makes a row. In an empty last row, Return ends the table.
+- Return at the end of a line that ends in `=` writes the result behind it, then breaks the line as always (F-43). One undo
+  takes both back. Words before the calculation end with a space or a colon. `35.000` and `35,000` are thirty-five
+  thousand in every region, because nobody writes three zeros as decimals. For `35.500` another number of the line decides,
+  then the region. Nothing is written when only a part of what
+  stands there can be read, as in `a + 3 x 4 =`, and never while an input method composes.
+- `1/5 =` is a division, `Table 5: 3 x 4 =` is 12, and `200 + 10% =` is 220, as on a pocket calculator.
 - A click on a PDF opens it, a click on a recording plays or stops it. One thing records or plays at a time.
 - Whatever ends a note while it records (closing, locking, deleting, sleep, quitting) keeps the recording in it.
 - Printing and "Export as PDF…" use dark ink on white, whatever the paper of the note, with margins of 2 cm.
+- "Export as PDF…" in the menu of the selected cards of the Library makes one PDF (F-44): the notes in the order shown, each
+  beginning on a new page. It is named after the note, or "3 notes". Recently Deleted does not offer it.
 - Deleting never asks. Restore is in the Library.
 - A locked note refuses every change of its text, place and size, "Delete" and "Earlier Versions". Undo waits until it is
   unlocked. The Library can still delete it: there the note was chosen on purpose, and it comes back for 30 days.
