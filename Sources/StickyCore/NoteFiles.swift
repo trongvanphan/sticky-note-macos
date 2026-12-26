@@ -309,6 +309,8 @@ extension Note {
         isTranslucent = json["isTranslucent"] as? Bool ?? isTranslucent
         isLocked = json["isLocked"] as? Bool ?? isLocked
         picture = (json["picture"] as? String).flatMap { Markdown.isAttachmentName($0) ? $0 : nil }
+        pattern = (json["pattern"] as? String).flatMap(PaperPattern.init)
+        app = (json["app"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         if let size = json["fontSize"] as? Double {
             fontSize = min(max(size, Self.fontSizes.lowerBound), Self.fontSizes.upperBound)
         }
@@ -329,7 +331,7 @@ extension Note {
         // JSON has no infinity, and JSONSerialization would stop the app for one.
         let frame = frame.isUsable ? frame : CGRect(origin: .zero, size: Self.defaultSize)
         var json: [String: Any] = [
-            "version": 2, "id": id.uuidString, "created": created.formatted(Self.dateFormat),
+            "version": 3, "id": id.uuidString, "created": created.formatted(Self.dateFormat),
             "modified": modified.formatted(Self.dateFormat), "paper": paper.rawValue, "layer": layer.rawValue,
             "frame": [
                 "x": Double(frame.origin.x), "y": Double(frame.origin.y),
@@ -341,6 +343,8 @@ extension Note {
         ]
         if isLocked { json["isLocked"] = true }
         json["picture"] = picture
+        json["pattern"] = pattern?.rawValue
+        json["app"] = app
         if let reminder {
             json["reminder"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(reminder))
             json["snoozed"] = snoozed?.formatted(Self.dateFormat)

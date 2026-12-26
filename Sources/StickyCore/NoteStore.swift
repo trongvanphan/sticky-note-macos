@@ -81,7 +81,7 @@ public final class NoteStore {
     }
 
     /// `STICKY_NOTE_HOME`, or `~/Library/Application Support/StickyNote`.
-    public static var defaultHome: URL {
+    public nonisolated static var defaultHome: URL {
         if let path = ProcessInfo.processInfo.environment["STICKY_NOTE_HOME"], !path.isEmpty {
             return URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
         }
@@ -177,7 +177,7 @@ public final class NoteStore {
                 created: note.created, modified: note.modified, paper: note.paper, layer: note.layer, frame: note.frame,
                 isOpen: note.isOpen, isCollapsed: note.isCollapsed, isTranslucent: note.isTranslucent,
                 isLocked: note.isLocked, picture: note.picture,
-                fontSize: note.fontSize, deleted: note.deleted, reminder: note.reminder, snoozed: note.snoozed)
+                fontSize: note.fontSize, pattern: note.pattern, app: note.app, deleted: note.deleted, reminder: note.reminder, snoozed: note.snoozed)
         }
         entries[note.id] = Entry(note: note, body: .read(body))
         changed(note.id, [.body, .state], .created(note.id))
@@ -208,16 +208,28 @@ public final class NoteStore {
     /// Saves the current text as a revision first, so this can be undone the same way. Observers get `.body`.
     /// If that is not possible, `onError` is told and the text stays as it is. The text of a locked note stays too.
     public func restoreRevision(_ revision: Revision.ID, of id: UUID) {
-        guard entries[id]?.note.isLocked == false, let old = revisionBody(revision, of: id) else { return }
+        guard let old = revisionBody(revision, of: id) else { return }
+        replaceBody(old, of: id)
+    }
+
+    /// `setBody` for a text that comes from elsewhere: the current one is a revision first, whatever its age. False, with
+    /// everything as it was, if that is not possible (`onError` is told) or the note is locked.
+    @discardableResult
+    public func replaceBody(_ new: RichText, of id: UUID) -> Bool {
+        guard entries[id]?.note.isLocked == false else { return false }
         let current = body(of: id)
-        guard old != current else { return }
+        guard new != current else { return true }
         flush()
         do {
             if !current.isBlank {
                 try files.revisions(of: id) { [now = now()] in try $0.keep(Data(Markdown.write(current).utf8), now: now) }
             }
-        } catch { return reportCopy(error) }
-        setBody(old, of: id)
+        } catch {
+            reportCopy(error)
+            return false
+        }
+        setBody(new, of: id)
+        return true
     }
 
     /// Closes the note. One without text or image goes to Recently Deleted if it has earlier versions, and is removed for

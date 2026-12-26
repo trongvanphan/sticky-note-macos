@@ -6,6 +6,9 @@ public enum Layer: String, Codable, CaseIterable, Sendable {
     case desktop, normal, floating
 }
 
+/// Lines on the paper to write on (F-40).
+public enum PaperPattern: String, CaseIterable, Sendable { case ruled, squares }
+
 /// The state of a note: everything except its text. Stored as `<id>.json` (context/04-data/note-format.md).
 public struct Note: Identifiable, Equatable, Sendable {
     public static let defaultSize = CGSize(width: 260, height: 240)
@@ -27,6 +30,9 @@ public struct Note: Identifiable, Equatable, Sendable {
     /// File name in `attachments/` of the picture on the paper (F-28).
     public var picture: String?
     public var fontSize: CGFloat
+    public var pattern: PaperPattern?
+    /// Bundle id of the app the note shows with (F-38).
+    public var app: String?
     /// When the note was moved to Recently Deleted.
     public var deleted: Date?
     public var reminder: Reminder?
@@ -38,7 +44,7 @@ public struct Note: Identifiable, Equatable, Sendable {
         layer: Layer = .desktop, frame: CGRect = CGRect(origin: .zero, size: Note.defaultSize),
         isOpen: Bool = true, isCollapsed: Bool = false, isTranslucent: Bool = false,
         isLocked: Bool = false, picture: String? = nil,
-        fontSize: CGFloat = Note.defaultFontSize, deleted: Date? = nil,
+        fontSize: CGFloat = Note.defaultFontSize, pattern: PaperPattern? = nil, app: String? = nil, deleted: Date? = nil,
         reminder: Reminder? = nil, snoozed: Date? = nil
     ) {
         self.id = id
@@ -53,6 +59,8 @@ public struct Note: Identifiable, Equatable, Sendable {
         self.isLocked = isLocked
         self.picture = picture
         self.fontSize = fontSize
+        self.pattern = pattern
+        self.app = app
         self.deleted = deleted
         self.reminder = reminder
         self.snoozed = snoozed
