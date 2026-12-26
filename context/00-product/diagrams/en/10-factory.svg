@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d10" viewBox="0 0 1000 720" role="img" aria-labelledby="d10-title d10-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d10-title">Factory: from an issue to pushed code</title>
+<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d10" viewBox="0 0 1000 720" role="img" aria-labelledby="d10-title d10-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d10-title">Factory: from an issue to main</title>
 <desc id="d10-desc">Who does what in one run of /factory-full.</desc>
 <style>.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.user rect,.dk .n.user polygon{fill:#f3edff;stroke:#7651c9}.dk .n.ok rect,.dk .n.ok polygon{fill:#e3f4ef;stroke:#0f7f6e}.dk .n.warn rect,.dk .n.warn polygon{fill:#fff6dc;stroke:#a7700d}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}.dk .layer{font-size:12px;font-weight:700;letter-spacing:.04em;fill:#22211f;text-transform:uppercase}.dk .lane{fill:#fff;stroke:#e3e0da}.dk .lane.alt{fill:#ffffff;fill-opacity:.45}.dk .lanesep{stroke:#e3e0da;stroke-width:1.4}</style>
-<rect width="1000" height="720" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">Factory: from an issue to pushed code</text><text x="16" y="55" font-size="13.5" fill="#6b6862">You type one command and do something else; advisor approves twice in your place. Small work: /factory-lite.</text>
+<rect width="1000" height="720" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">Factory: from an issue to main</text><text x="16" y="55" font-size="13.5" fill="#6b6862">You type one command and do something else; advisor approves twice in your place. Small work: /factory-lite.</text>
 <g transform="translate(0 70)">
 <style>#d10 .grp,#d10 .hat{fill:url(#d10-hatch)}</style><defs><marker id="d10-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d10-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
@@ -28,8 +28,8 @@
 <rect x="485" y="121" width="140" height="54" rx="10"/><text class="nl" x="555.0" y="144.6" font-size="14.5">Reads the diff</text><text class="ns" x="555.0" y="164.6" font-size="12.0">tests again, commits</text></g>
 <g class="n warn"><title>Review, checks</title>
 <rect x="655" y="489" width="140" height="54" rx="10"/><text class="nl" x="725.0" y="512.6" font-size="14.5">Review, checks</text><text class="ns" x="725.0" y="532.7" font-size="12.0">at most 2 rounds</text></g>
-<g class="n core"><title>Pushes it</title>
-<rect x="655" y="121" width="140" height="54" rx="10"/><text class="nl" x="725.0" y="144.6" font-size="14.5">Pushes it</text><text class="ns" x="725.0" y="164.6" font-size="12.0">waits for green CI</text></g>
+<g class="n core"><title>Pull request</title>
+<rect x="655" y="121" width="140" height="54" rx="10"/><text class="nl" x="725.0" y="144.6" font-size="14.5">Pull request</text><text class="ns" x="725.0" y="164.6" font-size="12.0">waits for green CI</text></g>
 <g class="n warn"><title>Final approval</title>
 <rect x="825" y="305" width="140" height="54" rx="10"/><text class="nl" x="895.0" y="328.6" font-size="14.5">Final approval</text><text class="ns" x="895.0" y="348.6" font-size="12.0">must say “ship”</text></g>
 <g class="n ok"><title>Lands on main</title>

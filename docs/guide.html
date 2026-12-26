@@ -247,6 +247,7 @@
   <a href="#reminders">Reminders</a>
   <a href="#library">Library, finding, printing</a>
   <a href="#data">Your files and backup</a>
+  <a href="#assistants">Assistants, command line</a>
   <span class="nav-section">For developers</span>
   <a href="#architecture">Architecture</a>
   <a href="#saving">Saving and timing</a>
@@ -263,7 +264,7 @@
 <main>
 <div class="hero">
   <h1>Sticky Note for macOS</h1>
-  <p>Notes that stick to the desktop of your Mac. Press a shortcut anywhere, write, done. Free, small, and nothing is sent over the network.</p>
+  <p>Notes that stick to the desktop of your Mac. Press a shortcut anywhere, write, done. Free and small, and the app itself sends nothing over the network.</p>
   <div class="badges">
     <span class="badge">v1.3.0</span><span class="badge">macOS 14 or later</span><span class="badge">Free, MIT licence</span>
     <span class="badge">English and Vietnamese</span><span class="badge">No account</span>
@@ -284,6 +285,8 @@
     <div class="card-sm"><h4>✍️ Your words stay yours</h4><p>Nothing corrects or rewrites what you type. Accented letters are never cut off.</p></div>
     <div class="card-sm"><h4>🛟 Hard to lose anything</h4><p>Saved as you type. Deleted notes stay for 30 days, and every note keeps earlier versions.</p></div>
     <div class="card-sm"><h4>📁 Your notes are files</h4><p>Each note is a Markdown file on your Mac that other apps can open.</p></div>
+    <div class="card-sm"><h4>🤖 An assistant can help</h4><p>If you allow it, Claude Code writes a note for you, ticks an item or sets a reminder. <a href="#assistants">How it works</a>.</p></div>
+    <div class="card-sm"><h4>🧮 It does the sum</h4><p>Write <code>12 x 3 =</code> and press Return. The note adds 36.</p></div>
   </div>
   <h3>How light is it?</h3>
   <table>
@@ -330,7 +333,7 @@
 <path d="M 785 101 A 90.0 9 0 0 1 965 101 L 965 187 A 90.0 9 0 0 1 785 187 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
 <path d="M 785 101 A 90.0 9 0 0 0 965 101" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="875.0" y="137.1" font-size="14.5">Notes folder</text><text class="ns" x="875.0" y="157.1" font-size="12.0">one text file per note,</text><text class="ns" x="875.0" y="172.1" font-size="12.0">saved within 1 second</text></g>
 <g class="n ext"><title>Other apps</title>
-<rect x="785" y="244" width="180" height="72" rx="10"/><text class="nl" x="875.0" y="269.1" font-size="14.5">Other apps</text><text class="ns" x="875.0" y="289.1" font-size="12.0">can open and read</text><text class="ns" x="875.0" y="304.1" font-size="12.0">these files</text></g><text class="note" x="785" y="352" style="text-anchor:start">No account.</text><text class="note" x="785" y="372" style="text-anchor:start">Nothing is sent anywhere.</text>
+<rect x="785" y="244" width="180" height="72" rx="10"/><text class="nl" x="875.0" y="269.1" font-size="14.5">Other apps</text><text class="ns" x="875.0" y="289.1" font-size="12.0">can open and read</text><text class="ns" x="875.0" y="304.1" font-size="12.0">these files</text></g><text class="note" x="785" y="352" style="text-anchor:start">No account.</text><text class="note" x="785" y="372" style="text-anchor:start">The app sends nothing.</text>
 <path class="e " d="M 80.0 180.0 L 80.0 114.0 Q 80.0 106.0 88.0 106.0 L 198.0 106.0" marker-end="url(#d01-ah)"/>
 <path class="e " d="M 145.0 212.0 L 198.0 212.0" marker-end="url(#d01-ah)"/>
 <path class="e " d="M 80.0 244.0 L 80.0 342.0 Q 80.0 350.0 88.0 350.0 L 198.0 350.0" marker-end="url(#d01-ah)"/>
@@ -478,9 +481,9 @@ scripts/install.sh</pre></div>
     <thead><tr><th>Where</th><th>Button</th><th>What it does</th></tr></thead>
     <tbody>
       <tr><td>Left</td><td>✕</td><td>Closes the note. It stays in the Library</td></tr>
-      <tr><td>Right</td><td>Palette</td><td>One of 8 papers, or a picture for the background</td></tr>
-      <tr><td>Right</td><td>Layers</td><td>Whether the note rests above or below your windows</td></tr>
-      <tr><td>Right</td><td>···</td><td>Everything else: lists, reminder, format, earlier versions, print, delete</td></tr>
+      <tr><td>Right</td><td>Palette</td><td>One of 8 papers, plain, ruled or squared, or a picture for the background</td></tr>
+      <tr><td>Right</td><td>Layers</td><td>Whether the note rests above or below your windows, and whether it shows only with one app</td></tr>
+      <tr><td>Right</td><td>···</td><td>Everything else: lists, links between notes, reminder, format, earlier versions, print, delete</td></tr>
     </tbody>
   </table>
 </section>
@@ -497,11 +500,13 @@ scripts/install.sh</pre></div>
       <tr><td>Bold, italic, underline</td><td><code>⌘B</code>, <code>⌘I</code>, <code>⌘U</code></td></tr>
       <tr><td>Strikethrough, highlight</td><td><code>⌘⇧X</code>, <code>⌘⇧H</code></td></tr>
       <tr><td>A link</td><td>Select some text and paste a web address over it</td></tr>
+      <tr><td>A link to another note</td><td><code>···</code>, Link to Note, and choose one of the 20 you edited last. For any other: right-click it in the Library, Copy Link to Note, then paste. A click opens the note, also after its title has changed</td></tr>
+      <tr><td>A sum</td><td>End a line with <code>=</code> and press Return: <code>Coffee: 4.25 x 3 =</code> gives 12.75. It knows + - x * / : ( ) and %. <code>⌘Z</code> takes the result back. If the app cannot read the whole calculation, it writes nothing</td></tr>
       <tr><td>An image</td><td>Paste it, or drag it into the note</td></tr>
       <tr><td>A table</td><td><code>···</code>, Insert Table. <code>Tab</code> goes to the next cell, Return adds a row, Return in an empty last row ends the table. A table copied from a web page stays a table</td></tr>
       <tr><td>A PDF</td><td>Drag the file into the note, or <code>···</code>, Attach PDF. Click its name to open it</td></tr>
       <tr><td>A recording</td><td><code>···</code>, Record Audio. Press Stop and the recording is in the note; click it to listen. The first time, macOS asks whether the app may use the microphone</td></tr>
-      <tr><td>To paste without formatting</td><td><code>⌘⌥⇧V</code></td></tr>
+      <tr><td>To paste without formatting</td><td><code>⌘⌥⇧V</code>. To have <code>⌘V</code> always do that with text: Settings, "Paste text without its look"</td></tr>
       <tr><td>To search in the note</td><td><code>⌘F</code></td></tr>
     </tbody>
   </table>
@@ -518,6 +523,8 @@ scripts/install.sh</pre></div>
     <div class="card-sm"><h4>🔠 Text size</h4><p><code>⌘+</code> and <code>⌘-</code>, from 11 to 28. <code>⌘0</code> goes back to normal.</p></div>
     <div class="card-sm"><h4>🫥 Translucent</h4><p><code>⌘⌥T</code> makes the paper see-through. The text stays clear.</p></div>
     <div class="card-sm"><h4>🖼️ Picture</h4><p>Palette button, Choose Picture. It is toned down just enough that the text is always easy to read. Remove Picture brings the plain paper back.</p></div>
+    <div class="card-sm"><h4>📐 Lines on the paper</h4><p>Palette button: Plain, Ruled or Squares. The text stands on the lines at every size. A note with a picture shows no lines.</p></div>
+    <div class="card-sm"><h4>🪟 Only with one app</h4><p>Layers button, Show Only With, and an app that is running. The note is there while that app is in front, and has its icon at the top. Always Show frees it.</p></div>
     <div class="card-sm"><h4>🔒 Lock</h4><p><code>⌘⌥L</code> keeps text, place and size as they are. Click the lock to unlock. This is not a password.</p></div>
     <div class="card-sm"><h4>🧹 Tidy up</h4><p>Menu bar, Tidy Up: columns, nothing on top of each other. Stack: one pile.</p></div>
     <div class="card-sm"><h4>🖥️ Several displays</h4><p>Unplug a display and its notes move to one that is left; plug it in and they go back. "Bring Notes to This Screen" gathers them all.</p></div>
@@ -542,6 +549,7 @@ scripts/install.sh</pre></div>
       <tr><td><code>⌘⌥3</code></td><td>Floating</td><td>What you have to see all the time: a number, the outline for a call. Also above full-screen apps</td></tr>
     </tbody>
   </table>
+  <div class="callout info"><strong>A note with an app is never lost</strong><p>It is still in the menu bar and in the Library, and opening it there shows it at once. Peek and a due reminder show it too. If it was on the Desktop layer, it moves to Floating, so that the app cannot cover it.</p></div>
 </section>
 
 <section id="reminders"><h2><span class="icon">⏰</span> Reminders</h2>
@@ -621,6 +629,8 @@ scripts/install.sh</pre></div>
       <tr><td>Dec 30 at 2pm</td><td>30 December, 14:00</td><td>date</td></tr>
       <tr><td>end of the month</td><td>the last day of the month, 9:00</td><td>date</td></tr>
       <tr><td>every Monday morning</td><td>every Monday, 9:00</td><td>repeats</td></tr>
+      <tr><td>every Monday and Wednesday</td><td>every Monday and every Wednesday, 9:00</td><td>repeats, several days</td></tr>
+      <tr><td>every Mon, Wed and Fri at 9</td><td>on these three days, 9:00</td><td>repeats, several days</td></tr>
       <tr><td>weekdays at 8:30</td><td>Monday to Friday, 8:30</td><td>repeats</td></tr>
       <tr><td>every other Friday</td><td>every second Friday, 9:00</td><td>repeats</td></tr>
       <tr><td>5th of every month</td><td>the 5th of each month, 9:00</td><td>repeats</td></tr>
@@ -628,7 +638,7 @@ scripts/install.sh</pre></div>
   </table>
   <p>If you name only a part of the day, the app picks the time: morning 9:00, noon 12:00, afternoon 15:00, evening and night 20:00. When a reminder is due, choose <strong>Done</strong>, or <strong>Snooze</strong> for 10 minutes, 1 hour, or until 9:00 tomorrow.</p>
   <p>A date such as 1/5 follows the region of your Mac: 5 January in the United States, 1 May in most other places. Give it at least one word, such as "on 1/5", or write "Jan 5": 1/5 with nothing else is always 1 May. Vietnamese works too, with lunar dates such as <code lang="vi">rằm</code> (the full moon) and <code lang="vi">mùng 1 Tết</code> (Lunar New Year in Vietnam).</p>
-  <div class="callout warning"><strong>Always look at the date before you set it</strong><p>Some phrases can be read in two ways, and some are still read wrong: "every Monday and Wednesday" reminds on Mondays only, "the first Monday of every month" once and next Monday, "a week from Monday" this coming Monday, and "Christmas at 10am" does not know the day. The app always shows the full date and time first.</p></div>
+  <div class="callout warning"><strong>Always look at the date before you set it</strong><p>Some phrases can be read in two ways, and some are still read wrong: "every other Monday and Wednesday" reminds on Mondays only, "the first Monday of every month" once and next Monday, "a week from Monday" this coming Monday, and "Christmas at 10am" does not know the day. The app always shows the full date and time first.</p></div>
   <div class="callout info"><strong>The first time, macOS asks about notifications</strong><p>Allow them, so that you are reminded when the app is not running. A note has one reminder; if you need two, make two notes.</p></div>
 </section>
 
@@ -642,6 +652,7 @@ scripts/install.sh</pre></div>
       <tr><td>Deleted text back</td><td><code>···</code> on the note, Earlier Versions. The current text is kept before it is replaced</td></tr>
       <tr><td>To share</td><td><code>···</code>, Share… or Share as PDF. Opens the share menu of macOS: AirDrop, Mail, Messages</td></tr>
       <tr><td>To print, or save a PDF</td><td><code>⌘P</code>, or <code>···</code>, Export as PDF. Always dark text on white</td></tr>
+      <tr><td>Several notes in one PDF</td><td>Select their cards in the Library (<code>⌘</code>-click), right-click, Export as PDF…. Each note begins on a new page, in the order you see</td></tr>
       <tr><td>To move from Apple's Stickies</td><td>Menu bar, More, Import…. The window opens in the folder where Stickies keeps its notes; click Import without selecting anything. Your notes appear in the Library, and the ones in Stickies stay as they are. If macOS asks whether Sticky Note may read data from another app, allow it</td></tr>
       <tr><td>To import other files</td><td>Also with Import. It takes text, Markdown, RTF and RTFD files; each becomes a note</td></tr>
     </tbody>
@@ -650,41 +661,50 @@ scripts/install.sh</pre></div>
 </section>
 
 <section id="data"><h2><span class="icon">📁</span> Your files and backup</h2>
-  <div class="diagram-container"><svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d07" viewBox="0 0 1000 608" role="img" aria-labelledby="d07-title d07-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d07-title">Where your notes are</title>
+  <div class="diagram-container"><svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d07" viewBox="0 0 1000 703" role="img" aria-labelledby="d07-title d07-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d07-title">Where your notes are</title>
 <desc id="d07-desc">A note on the screen and its files.</desc>
-<style>.dk .zone{fill:none;stroke:#e3e0da;stroke-width:1.5;stroke-dasharray:6 5}.dk .zlabel{fill:#6b6862;font-size:13px;font-weight:600}.dk .zone.t-data{fill:#ecf8ef;fill-opacity:.35}.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.data rect,.dk .n.data polygon{fill:#ecf8ef;stroke:#2f8a4a}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .note{font-size:12px;fill:#6b6862}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
-<rect width="1000" height="608" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">Where your notes are</text><text x="16" y="55" font-size="13.5" fill="#6b6862">Your text is a plain Markdown file. You can read it even without the app.</text>
+<style>.dk .zone{fill:none;stroke:#e3e0da;stroke-width:1.5;stroke-dasharray:6 5}.dk .zlabel{fill:#6b6862;font-size:13px;font-weight:600}.dk .zone.t-data{fill:#ecf8ef;fill-opacity:.35}.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.data rect,.dk .n.data polygon{fill:#ecf8ef;stroke:#2f8a4a}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .n.n rect.ibox{fill:transparent;stroke:none}.dk .n.n rect.ibox.cyl{stroke:none}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .note{font-size:12px;fill:#6b6862}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
+<rect width="1000" height="703" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">Where your notes are</text><text x="16" y="55" font-size="13.5" fill="#6b6862">Your text is a plain Markdown file. You can read it even without the app.</text>
 <g transform="translate(0 70)">
 <style>#d07 .grp,#d07 .hat{fill:url(#d07-hatch)}</style><defs><marker id="d07-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d07-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d07-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
 <line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
-<rect class="zone t-data" x="330" y="15" width="655" height="430" rx="14"/><text class="zlabel" x="342" y="35">~/Library/Application Support/StickyNote</text>
+<rect class="zone t-data" x="330" y="15" width="655" height="525" rx="14"/><text class="zlabel" x="342" y="35">~/Library/Application Support/StickyNote</text>
 <g class="n core"><title>Note “Groceries”</title>
 <rect x="20" y="60" width="240" height="150" rx="10"/><text class="nl" x="140.0" y="101.6" font-size="14.5">Note “Groceries”</text><text class="ns" x="140.0" y="121.7" font-size="12.0">☑ Coffee</text><text class="ns" x="140.0" y="136.7" font-size="12.0">☐ Spinach</text><text class="ns" x="140.0" y="151.7" font-size="12.0">(a photo)</text><text class="ns" x="140.0" y="166.7" font-size="12.0">yellow paper, desktop layer</text><text class="ns" x="140.0" y="181.7" font-size="12.0">reminder Saturday 9:00</text></g><text class="note" x="20" y="250" style="text-anchor:start">&lt;id&gt; is the id of the note;</text><text class="note" x="20" y="268" style="text-anchor:start">images and files have their own.</text>
 <g class="n data"><title>notes/&lt;id&gt;.md</title>
 <rect x="400" y="60" width="270" height="100" rx="10"/><text class="nl" x="535.0" y="84.1" font-size="14.5">notes/&lt;id&gt;.md</text><text class="ns" x="535.0" y="104.2" font-size="12.0">Groceries</text><text class="ns" x="535.0" y="119.2" font-size="12.0">- [x] Coffee</text><text class="ns" x="535.0" y="134.2" font-size="12.0">- [ ] Spinach</text><text class="ns" x="535.0" y="149.2" font-size="12.0">![](../attachments/…png)</text></g>
 <g class="n ext"><title>notes/&lt;id&gt;.json</title>
-<rect x="700" y="60" width="265" height="100" rx="10"/><text class="nl" x="832.5" y="91.6" font-size="14.5">notes/&lt;id&gt;.json</text><text class="ns" x="832.5" y="111.7" font-size="12.0">paper, layer, place, text size,</text><text class="ns" x="832.5" y="126.7" font-size="12.0">open or closed, date deleted,</text><text class="ns" x="832.5" y="141.7" font-size="12.0">reminder, lock, its picture</text></g>
+<rect x="700" y="60" width="265" height="100" rx="10"/><text class="nl" x="832.5" y="91.6" font-size="14.5">notes/&lt;id&gt;.json</text><text class="ns" x="832.5" y="111.7" font-size="12.0">paper, pattern, layer, place, size,</text><text class="ns" x="832.5" y="126.7" font-size="12.0">open or closed, deleted, reminder,</text><text class="ns" x="832.5" y="141.7" font-size="12.0">lock, picture, its app</text></g>
 <g class="n data"><title>attachments/&lt;id&gt;.png .pdf .m4a</title>
 <rect x="400" y="200" width="270" height="74" rx="10"/><text class="nl" x="535.0" y="233.6" font-size="14.5">attachments/&lt;id&gt;.png .pdf .m4a</text><text class="ns" x="535.0" y="253.6" font-size="12.0">images, pictures, PDFs, recordings</text></g>
 <g class="n data"><title>revisions/&lt;id&gt;/&lt;time&gt;.md</title>
-<rect x="400" y="330" width="270" height="100" rx="10"/><text class="nl" x="535.0" y="361.6" font-size="14.5">revisions/&lt;id&gt;/&lt;time&gt;.md</text><text class="ns" x="535.0" y="381.6" font-size="12.0">earlier versions:</text><text class="ns" x="535.0" y="396.6" font-size="12.0">at most 20 for each note,</text><text class="ns" x="535.0" y="411.6" font-size="12.0">the newest is always kept</text></g>
+<rect x="400" y="314" width="270" height="92" rx="10"/><text class="nl" x="535.0" y="341.6" font-size="14.5">revisions/&lt;id&gt;/&lt;time&gt;.md</text><text class="ns" x="535.0" y="361.6" font-size="12.0">earlier versions:</text><text class="ns" x="535.0" y="376.6" font-size="12.0">at most 20 for each note,</text><text class="ns" x="535.0" y="391.6" font-size="12.0">the newest is always kept</text></g>
+<g class="n ext"><title>sync.json</title>
+<rect x="400" y="446" width="270" height="76" rx="10"/><text class="nl" x="535.0" y="473.1" font-size="14.5">sync.json</text><text class="ns" x="535.0" y="493.1" font-size="12.0">how both folders last agreed;</text><text class="ns" x="535.0" y="508.1" font-size="12.0">only while sync is on</text></g>
 <g class="n ext"><title>lock</title>
-<rect x="700" y="330" width="265" height="100" rx="10"/><text class="nl" x="832.5" y="369.1" font-size="14.5">lock</text><text class="ns" x="832.5" y="389.1" font-size="12.0">only one copy of the app opens</text><text class="ns" x="832.5" y="404.1" font-size="12.0">this folder at a time</text></g><text class="note" x="700" y="192" style="text-anchor:start">If the .json is lost, the note still</text><text class="note" x="700" y="210" style="text-anchor:start">shows, in its default look and place.</text>
+<rect x="700" y="314" width="265" height="92" rx="10"/><text class="nl" x="832.5" y="349.1" font-size="14.5">lock</text><text class="ns" x="832.5" y="369.1" font-size="12.0">only one copy of the app opens</text><text class="ns" x="832.5" y="384.1" font-size="12.0">this folder at a time</text></g>
+<g class="n ext"><title>control</title>
+<rect x="700" y="446" width="265" height="76" rx="10"/><text class="nl" x="832.5" y="473.1" font-size="14.5">control</text><text class="ns" x="832.5" y="493.1" font-size="12.0">the door of the command sticky;</text><text class="ns" x="832.5" y="508.1" font-size="12.0">only while Settings allows it</text></g>
+<g class="n data"><title>Sync folder</title>
+<rect class="ibox cyl" x="20" y="436" width="240" height="96" rx="10"/>
+<path d="M 20 445 A 120.0 9 0 0 1 260 445 L 260 523 A 120.0 9 0 0 1 20 523 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
+<path d="M 20 445 A 120.0 9 0 0 0 260 445" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="140.0" y="477.1" font-size="14.5">Sync folder</text><text class="ns" x="140.0" y="497.1" font-size="12.0">&lt;your choice&gt;/Sticky Notes</text><text class="ns" x="140.0" y="512.1" font-size="12.0">copies of notes, attachments</text></g><text class="note" x="700" y="192" style="text-anchor:start">If the .json is lost, the note still</text><text class="note" x="700" y="210" style="text-anchor:start">shows, in its default look and place.</text>
 <path class="e " d="M 260.0 90.0 L 400.0 90.0" marker-end="url(#d07-ah)"/><text class="el" x="300" y="80">text</text>
 <path class="e " d="M 260.0 175.0 L 292.0 175.0 Q 300.0 175.0 300.0 183.0 L 300.0 229.0 Q 300.0 237.0 308.0 237.0 L 367.0 237.0 A 5 5 0 0 1 377.0 237.0 L 400.0 237.0" marker-end="url(#d07-ah)"/><text class="el" x="276" y="228">image</text>
 <path class="e " d="M 140.0 60.0 L 140.0 54.0 Q 140.0 48.0 146.0 48.0 L 832.0 48.0 L 832.5 60.0" marker-end="url(#d07-ah)"/><text class="el" x="236" y="38">paper, place, reminder</text>
-<path class="e dash" d="M 400.0 140.0 L 380.0 140.0 Q 372.0 140.0 372.0 148.0 L 372.0 372.0 Q 372.0 380.0 380.0 380.0 L 400.0 380.0" marker-end="url(#d07-ah)"/><text class="el" x="432" y="306">before a change</text>
-<line class="lgsep" x1="16" y1="464" x2="984" y2="464"/>
+<path class="e dash" d="M 400.0 140.0 L 380.0 140.0 Q 372.0 140.0 372.0 148.0 L 372.0 352.0 Q 372.0 360.0 380.0 360.0 L 400.0 360.0" marker-end="url(#d07-ah)"/><text class="el" x="432" y="296">before a change</text>
+<path class="e dash" d="M 260.0 484.0 L 400.0 484.0" marker-end="url(#d07-ah)" marker-start="url(#d07-ah)"/><text class="el" x="295" y="470">compares</text>
+<line class="lgsep" x1="16" y1="559" x2="984" y2="559"/>
 <g class="n core">
-<rect x="20" y="475" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="486">On the screen</text>
+<rect x="20" y="570" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="581">On the screen</text>
 <g class="n data">
-<rect x="175.4544" y="475" width="26" height="15" rx="4"/></g><text class="lg" x="209.4544" y="486">File that other apps can open</text>
+<rect x="175.4544" y="570" width="26" height="15" rx="4"/></g><text class="lg" x="209.4544" y="581">File that other apps can open</text>
 <g class="n ext">
-<rect x="430.34979999999996" y="475" width="26" height="15" rx="4"/></g><text class="lg" x="464.34979999999996" y="486">File for the app only</text>
-<path class="e " d="M 622.6052 482 L 646.6052 482" marker-end="url(#d07-ah)"/><text class="lg" x="656.6052" y="486">Saved as</text>
-<path class="e dash" d="M 744.0774 482 L 768.0774 482" marker-end="url(#d07-ah)"/><text class="lg" x="778.0774" y="486">Old copy</text></g><text x="16" y="596" font-size="10.5" fill="#8a857c">Source: context/04-data/note-format.md, ADR 0002, 0007 to 0009, Sources/StickyCore/NoteFiles.swift</text></svg></div>
+<rect x="430.34979999999996" y="570" width="26" height="15" rx="4"/></g><text class="lg" x="464.34979999999996" y="581">File for the app only</text>
+<path class="e " d="M 622.6052 577 L 646.6052 577" marker-end="url(#d07-ah)"/><text class="lg" x="656.6052" y="581">Saved as</text>
+<path class="e dash" d="M 744.0774 577 L 768.0774 577" marker-end="url(#d07-ah)"/><text class="lg" x="778.0774" y="581">An older text, or a copy</text></g><text x="16" y="691" font-size="10.5" fill="#8a857c">Source: context/04-data/note-format.md, ADR 0002, 0007 to 0012, Sources/StickyCore/NoteFiles.swift</text></svg></div>
   <h3>What does a note look like in its file?</h3>
   <pre>Groceries
 - [x] Coffee
@@ -698,28 +718,163 @@ scripts/install.sh</pre></div>
   </ol>
   <div class="callout danger"><strong>Do not write passwords into notes</strong><p>The files are not encrypted. Whoever can use your account on the Mac can read them.</p></div>
   <div class="callout warning"><strong>Want to change a file with another app?</strong><p>Quit Sticky Note first. It does not watch for changes from outside while it runs. If it is about to write over a file that was changed, it keeps that text in Earlier Versions.</p></div>
+  <h3>The same notes on two Macs</h3>
+  <p>The app can keep a copy of your notes in a second folder that you choose. If iCloud Drive or Dropbox carries that folder to your other Mac, the app there picks the notes up. The app does not use the network for this: it only reads and writes files. Sync is off until you choose a folder.</p>
+  <ol class="steps">
+    <li><strong>Choose a folder on the first Mac</strong><p>In Settings, choose a folder inside iCloud Drive or Dropbox. The app makes a folder <code>Sticky Notes</code> in it.</p></li>
+    <li><strong>Choose the same folder on the second Mac</strong><p>Both need version 1.4 or later. The notes that are already there arrive closed, in the Library.</p></li>
+  </ol>
+  <table>
+    <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td>What goes across?</td><td>Text, images and files, paper and lines, translucency, picture, text size, lock, the app a note shows with, reminders, and deleting</td></tr>
+      <tr><td>What stays on each Mac?</td><td>Place, size and layer of a note, open or closed, earlier versions, and the settings of the app</td></tr>
+      <tr><td>What if I change one note on both Macs?</td><td>You get two notes. The second one says in its first line that it is the other version. Nothing is mixed, and no text is dropped</td></tr>
+      <tr><td>What if a file is missing in the folder?</td><td>Your note stays, and the file is written again. Only deleting a note in the app deletes it on the other Mac, where it goes to Recently Deleted</td></tr>
+      <tr><td>Does a reminder ring twice?</td><td>Yes, on both Macs. Your answer on one stops the other as soon as the file has arrived</td></tr>
+    </tbody>
+  </table>
+  <div class="callout danger"><strong>The copies are not encrypted by us</strong><p>They are the same plain files as in your notes folder. The service that carries them stores them, and whoever can open that folder can read them.</p></div>
+  <div class="callout warning"><strong>Not verified yet</strong><p>Nobody has tried this with two real Macs over iCloud Drive or Dropbox. Export your notes first, as described above.</p></div>
+  <div class="callout warning"><strong>Going back to version 1.3</strong><p>It opens the notes of version 1.4, and no text is lost. But it does not know lines on the paper or a note with an app, and a reminder on several weekdays no longer repeats there. When it saves such a note, these are gone. Set them again after you update.</p></div>
+</section>
+
+<section id="assistants"><h2><span class="icon">🤖</span> Assistants and the command line</h2>
+  <p>An <strong>assistant</strong> such as Claude Code can write notes for you: "put the three things we still have to do on a sticky note, and remind me tomorrow at 9". You can do the same from Terminal with the command <code>sticky</code>. There is no AI in the app itself, and all of this is <strong>off</strong> until you turn it on.</p>
+  <div class="diagram-container"><svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d11" viewBox="0 0 1000 640" role="img" aria-labelledby="d11-title d11-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d11-title">How an assistant writes a note for you</title>
+<desc id="d11-desc">From what you tell Claude Code, or a command you type, to the files on your Mac.</desc>
+<style>.dk .zone{fill:none;stroke:#e3e0da;stroke-width:1.5;stroke-dasharray:6 5}.dk .zlabel{fill:#6b6862;font-size:13px;font-weight:600}.dk .zone.t-core{fill:#eef4ff;fill-opacity:.35}.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.data rect,.dk .n.data polygon{fill:#ecf8ef;stroke:#2f8a4a}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .n.user rect,.dk .n.user polygon{fill:#f3edff;stroke:#7651c9}.dk .n.q rect,.dk .n.q polygon{fill:#fdf3e3;stroke:#b7791f}.dk .n.err rect,.dk .n.err polygon{fill:#fdecec;stroke:#c53b3b}.dk .n.ok rect,.dk .n.ok polygon{fill:#e3f4ef;stroke:#0f7f6e}.dk .n.warn rect,.dk .n.warn polygon{fill:#fff6dc;stroke:#a7700d}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .n.n rect.ibox{fill:transparent;stroke:none}.dk .n.n rect.ibox.cyl{stroke:none}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .e.err{stroke:#c53b3b;stroke-dasharray:6 4;stroke-width:1.8}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .note{font-size:12px;fill:#6b6862}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
+<rect width="1000" height="640" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">How an assistant writes a note for you</text><text x="16" y="55" font-size="13.5" fill="#6b6862">sticky changes no file itself. It asks the running app, which checks the permission first.</text>
+<g transform="translate(0 70)">
+<style>#d11 .grp,#d11 .hat{fill:url(#d11-hatch)}</style><defs><marker id="d11-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d11-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d11-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
+<rect class="zone t-core" x="600" y="15" width="385" height="410" rx="14"/><text class="zlabel" x="612" y="35">Sticky Note, running</text>
+<g class="n ext"><title>The assistant’s company</title>
+<rect x="170" y="25" width="190" height="66" rx="10"/><text class="nl" x="265.0" y="47.1" font-size="14.5">The assistant’s company</text><text class="ns" x="265.0" y="67.2" font-size="12.0">receives what the</text><text class="ns" x="265.0" y="82.2" font-size="12.0">assistant reads</text></g>
+<g class="n user"><title>You</title>
+<rect x="15" y="218" width="110" height="60" rx="30.0"/><text class="nl" x="70.0" y="252.1" font-size="14.5">You</text></g>
+<g class="n ext"><title>Claude Code</title>
+<rect x="170" y="142" width="190" height="76" rx="10"/><text class="nl" x="265.0" y="169.1" font-size="14.5">Claude Code</text><text class="ns" x="265.0" y="189.1" font-size="12.0">or another assistant</text><text class="ns" x="265.0" y="204.1" font-size="12.0">that speaks MCP</text></g>
+<g class="n ext"><title>Terminal</title>
+<rect x="170" y="278" width="190" height="76" rx="10"/><text class="nl" x="265.0" y="312.6" font-size="14.5">Terminal</text><text class="ns" x="265.0" y="332.6" font-size="12.0">or the Shortcuts app</text></g>
+<g class="n q"><title>sticky</title>
+<rect x="420" y="210" width="110" height="76" rx="10"/><text class="nl" x="475.0" y="237.1" font-size="14.5">sticky</text><text class="ns" x="475.0" y="257.1" font-size="12.0">sends a request,</text><text class="ns" x="475.0" y="272.1" font-size="12.0">prints the answer</text></g>
+<g class="n warn"><title>Settings</title><polygon points="695.0,193 770,248.0 695.0,303 620,248.0"/><text class="nl" x="695.0" y="244.6" font-size="14.5">Settings</text><text class="ns" x="695.0" y="264.6" font-size="12.0">allow it?</text></g>
+<g class="n err"><title>Refuses</title>
+<rect x="620" y="350" width="150" height="60" rx="10"/><text class="nl" x="695.0" y="376.6" font-size="14.5">Refuses</text><text class="ns" x="695.0" y="396.6" font-size="12.0">and says why</text></g>
+<g class="n core"><title>AgentDesk</title>
+<rect x="810" y="50" width="155" height="72" rx="10"/><text class="nl" x="887.5" y="75.1" font-size="14.5">AgentDesk</text><text class="ns" x="887.5" y="95.2" font-size="12.0">finds the note, looks</text><text class="ns" x="887.5" y="110.2" font-size="12.0">for a lock, answers</text></g>
+<g class="n ok"><title>NoteStore</title>
+<rect x="810" y="210" width="155" height="76" rx="10"/><text class="nl" x="887.5" y="237.1" font-size="14.5">NoteStore</text><text class="ns" x="887.5" y="257.1" font-size="12.0">changes and saves,</text><text class="ns" x="887.5" y="272.1" font-size="12.0">keeps the old text</text></g>
+<g class="n data"><title>Files</title>
+<rect class="ibox cyl" x="810" y="330" width="155" height="82" rx="10"/>
+<path d="M 810 339 A 77.5 9 0 0 1 965 339 L 965 403 A 77.5 9 0 0 1 810 403 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
+<path d="M 810 339 A 77.5 9 0 0 0 965 339" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="887.5" y="371.6" font-size="14.5">Files</text><text class="ns" x="887.5" y="391.6" font-size="12.0">notes, revisions</text></g>
+<path class="e " d="M 70.0 218.0 L 70.0 188.0 Q 70.0 180.0 78.0 180.0 L 170.0 180.0" marker-end="url(#d11-ah)"/><text class="el" x="110" y="171">says</text>
+<path class="e " d="M 70.0 278.0 L 70.0 308.0 Q 70.0 316.0 78.0 316.0 L 170.0 316.0" marker-end="url(#d11-ah)"/><text class="el" x="112" y="335">types</text>
+<path class="e dash" d="M 265.0 142.0 L 265.0 91.0" marker-end="url(#d11-ah)"/>
+<path class="e " d="M 360.0 180.0 L 382.0 180.0 Q 390.0 180.0 390.0 188.0 L 390.0 228.0 Q 390.0 236.0 398.0 236.0 L 420.0 236.0" marker-end="url(#d11-ah)"/><text class="el" x="410" y="198">MCP</text>
+<path class="e " d="M 360.0 316.0 L 382.0 316.0 Q 390.0 316.0 390.0 308.0 L 390.0 268.0 Q 390.0 260.0 398.0 260.0 L 420.0 260.0" marker-end="url(#d11-ah)"/>
+<path class="e " d="M 530.0 248.0 L 620.0 248.0" marker-end="url(#d11-ah)"/><text class="el" x="566" y="239">control</text>
+<path class="e acc" d="M 695.0 193.0 L 695.0 94.0 Q 695.0 86.0 703.0 86.0 L 810.0 86.0" marker-end="url(#d11-ahacc)"/><text class="el" x="740" y="77">yes</text>
+<path class="e err" d="M 695.0 303.0 L 695.0 350.0" marker-end="url(#d11-ah)"/><text class="el" x="728" y="328">no</text>
+<path class="e acc" d="M 887.5 122.0 L 887.5 210.0" marker-end="url(#d11-ahacc)"/>
+<path class="e acc" d="M 887.5 286.0 L 887.5 330.0" marker-end="url(#d11-ahacc)"/><text class="note" x="400" y="330" style="text-anchor:start">control is a socket in the</text><text class="note" x="400" y="348" style="text-anchor:start">notes folder. When you choose</text><text class="note" x="400" y="366" style="text-anchor:start">Off, it does not exist.</text>
+<line class="lgsep" x1="16" y1="444" x2="984" y2="444"/>
+<g class="n ext">
+<rect x="20" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="466">Another program</text>
+<g class="n user">
+<rect x="194.5596" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="228.5596" y="466">You</text>
+<g class="n q">
+<rect x="282.0496" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="316.0496" y="466">The command sticky, part of the app</text>
+<g class="n warn">
+<rect x="575.3119999999999" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="609.3119999999999" y="466">Permission check</text>
+<g class="n err">
+<rect x="747.3659999999999" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="781.3659999999999" y="466">Refused</text>
+<g class="n core">
+<rect x="20" y="481" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="492">In the app</text>
+<g class="n ok">
+<rect x="151.9644" y="481" width="26" height="15" rx="4"/></g><text class="lg" x="185.9644" y="492">The only place that changes notes</text>
+<g class="n data">
+<rect x="438.17980000000006" y="481" width="26" height="15" rx="4"/></g><text class="lg" x="472.17980000000006" y="492">Files on the Mac</text>
+<path class="e " d="M 599.8982000000001 488 L 623.8982000000001 488" marker-end="url(#d11-ah)"/><text class="lg" x="633.8982000000001" y="492">Asks</text>
+<path class="e dash" d="M 695.2182 488 L 719.2182 488" marker-end="url(#d11-ah)"/><text class="lg" x="729.2182" y="492">Text leaves the Mac</text>
+<path class="e acc" d="M 20 514 L 44 514" marker-end="url(#d11-ahacc)"/><text class="lg" x="54" y="518">Allowed</text>
+<path class="e err" d="M 126.7518 514 L 150.7518 514" marker-end="url(#d11-ah)"/><text class="lg" x="160.7518" y="518">Not allowed</text></g><text x="16" y="628" font-size="10.5" fill="#8a857c">Source: ADR 0010, Sources/StickyApp/AgentDesk.swift, Sources/StickyCore/Agent, features.md (F-35 to F-37)</text></svg></div>
+  <h3>You decide what is allowed</h3>
+  <p>Settings, Assistants. The choice counts for every program that you run on this Mac: the app cannot tell which one is asking.</p>
+  <table>
+    <thead><tr><th>Choice</th><th>What a program can do</th></tr></thead>
+    <tbody>
+      <tr><td>Off (the default)</td><td>Nothing. There is no way in</td></tr>
+      <tr><td>Add notes only</td><td>Make a note, also with a reminder, and add lines to a note whose code it has. It gets no text of yours</td></tr>
+      <tr><td>Add, read and change notes</td><td>Also list, search and read notes, put another text in place, tick items, set reminders, bring a note to the front and delete it</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warning"><strong>What an assistant reads leaves your Mac</strong><p>Claude and most other assistants run on the computers of a company. A note they read is sent to that company. If you do not want that, choose "Add notes only".</p></div>
+  <h3>Connect Claude Code</h3>
+  <ol class="steps">
+    <li><strong>Allow it</strong><p>In Settings, next to Assistants, choose one of the two permissions. The button Set Up… appears.</p></li>
+    <li><strong>Copy the command and run it</strong><p>Set Up…, Copy Command for Claude Code. Paste it in Terminal and press Return. With the app in the Applications folder it is this one:</p><pre>claude mcp add --scope user sticky-note -- '/Applications/Sticky Note.app/Contents/Helpers/sticky' mcp</pre></li>
+    <li><strong>Ask for a note</strong><p>Start Claude Code anew and say, for example:</p><div class="prompt">Make a sticky note with a checklist for the release, and remind me tomorrow at 9</div><p>The note appears on the screen, and the keyboard stays where it is.</p></li>
+  </ol>
+  <p>For the Claude app: Set Up…, Copy Setup for Claude Desktop, and paste it into the file that Claude opens with Settings, Developer, Edit Config. If that file already lists other servers, add only the part <code>"sticky-note"</code> to them. Any other assistant that speaks <strong>MCP</strong> can start <code>sticky mcp</code>.</p>
+  <h3>The command sticky</h3>
+  <p>Set Up…, Copy Command for Terminal, and run it once. It asks for the password of your Mac, because it puts <code>sticky</code> into <code>/usr/local/bin</code>. The app has to be running.</p>
+  <pre>$ sticky add "remind me at 9pm tomorrow to call Mum"
+Added note 3f2a9c1e. It reminds the user 2026-12-27 21:00.</pre>
+  <table>
+    <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>sticky add &lt;text&gt;</code></td><td>A new note. <code>--paper mint</code> chooses the paper, <code>--remind "tomorrow at 9"</code> the reminder</td></tr>
+      <tr><td><code>sticky append &lt;note&gt; &lt;text&gt;</code></td><td>Adds lines to a note</td></tr>
+      <tr><td><code>sticky replace &lt;note&gt; &lt;text&gt;</code></td><td>Puts another text in place of the old one</td></tr>
+      <tr><td><code>sticky tick &lt;note&gt; 2</code></td><td>Ticks the second item; <code>untick</code> takes it back</td></tr>
+      <tr><td><code>sticky remind &lt;note&gt; &lt;when&gt;</code></td><td>Sets a reminder; <code>none</code> takes it away</td></tr>
+      <tr><td><code>sticky list</code>, <code>sticky search &lt;words&gt;</code></td><td>Notes with their codes, newest edit first</td></tr>
+      <tr><td><code>sticky show &lt;note&gt;</code>, <code>sticky open &lt;note&gt;</code></td><td>Prints the text; brings the note to the front</td></tr>
+      <tr><td><code>sticky delete &lt;note&gt;</code></td><td>Moves it to Recently Deleted</td></tr>
+      <tr><td><code>sticky status</code>, <code>sticky --help</code></td><td>Whether the app answers and what it allows; all commands</td></tr>
+    </tbody>
+  </table>
+  <p><code>&lt;note&gt;</code> is the code in front of a title in the list. Without a text, <code>sticky</code> takes what another command gives it, for example <code>pbpaste | sticky add</code>. <code>--json</code> gives data for scripts.</p>
+  <p><strong>In the Shortcuts app of macOS</strong> use the action "Run Shell Script" with the full path, for example <code>/usr/local/bin/sticky add "Water the plants"</code>. Shortcuts first wants you to allow scripts in its own settings.</p>
+  <h3>What an assistant can never do</h3>
+  <table>
+    <thead><tr><th>It cannot</th><th>What happens instead</th></tr></thead>
+    <tbody>
+      <tr><td>Delete a note for good</td><td>The note goes to Recently Deleted, where you can restore it for 30 days</td></tr>
+      <tr><td>Change or delete a locked note, or unlock it</td><td>It is refused. It may read the note if you allow reading, and set its reminder</td></tr>
+      <tr><td>Write over your words without a trace</td><td>Before it puts another text in place of yours, the app keeps yours in Earlier Versions</td></tr>
+      <tr><td>Change a note while you are typing in it</td><td>It is told to try again in a moment</td></tr>
+      <tr><td>Change the settings of the app</td><td>There is no command for that</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info"><strong>Not verified yet</strong><p>We know of nobody who has tried the setup for the Claude app, or <code>sticky</code> in a shortcut of macOS.</p></div>
 </section>
 
 <section id="architecture"><h2><span class="icon">🏛️</span> Architecture</h2>
   <p>The app is written in Swift 6 with AppKit and built with SwiftPM. There is no third-party library, no web view and no code that uses the network. That is why it starts fast and stays small. The reasons for each choice are in <code>context/01-architecture-decision/</code>.</p>
-  <div class="diagram-container"><svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d05" viewBox="0 0 1000 814" role="img" aria-labelledby="d05-title d05-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d05-title">Architecture of the app</title>
+  <div class="diagram-container"><svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d05" viewBox="0 0 1000 970" role="img" aria-labelledby="d05-title d05-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d05-title">Architecture of the app</title>
 <desc id="d05-desc">The Swift modules, their main parts and who calls whom.</desc>
-<style>.dk .zone{fill:none;stroke:#e3e0da;stroke-width:1.5;stroke-dasharray:6 5}.dk .zlabel{fill:#6b6862;font-size:13px;font-weight:600}.dk .zone.t-core{fill:#eef4ff;fill-opacity:.35}.dk .zone.t-data{fill:#ecf8ef;fill-opacity:.35}.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.data rect,.dk .n.data polygon{fill:#ecf8ef;stroke:#2f8a4a}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .n.user rect,.dk .n.user polygon{fill:#f3edff;stroke:#7651c9}.dk .n.ok rect,.dk .n.ok polygon{fill:#e3f4ef;stroke:#0f7f6e}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .n.n rect.ibox{fill:transparent;stroke:none}.dk .n.n rect.ibox.cyl{stroke:none}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
-<rect width="1000" height="814" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">Architecture of the app</text><text x="16" y="55" font-size="13.5" fill="#6b6862">A rule that can be stated without a window lives in StickyCore and has a test.</text>
+<style>.dk .zone{fill:none;stroke:#e3e0da;stroke-width:1.5;stroke-dasharray:6 5}.dk .zlabel{fill:#6b6862;font-size:13px;font-weight:600}.dk .zone.t-core{fill:#eef4ff;fill-opacity:.35}.dk .zone.t-data{fill:#ecf8ef;fill-opacity:.35}.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.data rect,.dk .n.data polygon{fill:#ecf8ef;stroke:#2f8a4a}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .n.user rect,.dk .n.user polygon{fill:#f3edff;stroke:#7651c9}.dk .n.q rect,.dk .n.q polygon{fill:#fdf3e3;stroke:#b7791f}.dk .n.ok rect,.dk .n.ok polygon{fill:#e3f4ef;stroke:#0f7f6e}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .n.n rect.ibox{fill:transparent;stroke:none}.dk .n.n rect.ibox.cyl{stroke:none}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
+<rect width="1000" height="970" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">Architecture of the app</text><text x="16" y="55" font-size="13.5" fill="#6b6862">A rule that can be stated without a window lives in StickyCore and has a test.</text>
 <g transform="translate(0 70)">
 <style>#d05 .grp,#d05 .hat{fill:url(#d05-hatch)}</style><defs><marker id="d05-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d05-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d05-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
 <line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
 <rect class="zone t-core" x="15" y="15" width="690" height="330" rx="14"/><text class="zlabel" x="27" y="35">StickyApp</text>
-<rect class="zone t-data" x="15" y="370" width="690" height="255" rx="14"/><text class="zlabel" x="27" y="390">StickyCore</text>
-<rect class="zone" x="735" y="15" width="250" height="330" rx="14"/><text class="zlabel" x="747" y="35">macOS</text>
+<rect class="zone t-data" x="15" y="370" width="690" height="385" rx="14"/><text class="zlabel" x="27" y="390">StickyCore</text>
+<rect class="zone" x="735" y="95" width="250" height="260" rx="14"/><text class="zlabel" x="747" y="115">macOS</text>
 <g class="n core"><title>AppDelegate</title>
-<rect x="35" y="46" width="200" height="72" rx="10"/><text class="nl" x="135.0" y="71.1" font-size="14.5">AppDelegate</text><text class="ns" x="135.0" y="91.2" font-size="12.0">starts, connects the parts,</text><text class="ns" x="135.0" y="106.2" font-size="12.0">quits safely</text></g>
-<g class="n core"><title>Ways in</title>
-<rect x="505" y="46" width="180" height="72" rx="10"/><text class="nl" x="595.0" y="71.1" font-size="14.5">Ways in</text><text class="ns" x="595.0" y="91.2" font-size="12.0">MenuBar, HotKeyCenter,</text><text class="ns" x="595.0" y="106.2" font-size="12.0">SelectionService</text></g>
+<rect x="35" y="46" width="190" height="72" rx="10"/><text class="nl" x="130.0" y="71.1" font-size="14.5">AppDelegate</text><text class="ns" x="130.0" y="91.2" font-size="12.0">starts, connects the parts,</text><text class="ns" x="130.0" y="106.2" font-size="12.0">quits safely</text></g>
 <g class="n core"><title>Other windows</title>
-<rect x="270" y="46" width="200" height="72" rx="10"/><text class="nl" x="370.0" y="71.1" font-size="14.5">Other windows</text><text class="ns" x="370.0" y="91.2" font-size="12.0">Library, Settings,</text><text class="ns" x="370.0" y="106.2" font-size="12.0">Importer</text></g>
+<rect x="250" y="46" width="190" height="72" rx="10"/><text class="nl" x="345.0" y="71.1" font-size="14.5">Other windows</text><text class="ns" x="345.0" y="91.2" font-size="12.0">Library, Settings,</text><text class="ns" x="345.0" y="106.2" font-size="12.0">Importer</text></g>
+<g class="n core"><title>Ways in</title>
+<rect x="465" y="46" width="220" height="72" rx="10"/><text class="nl" x="575.0" y="71.1" font-size="14.5">Ways in</text><text class="ns" x="575.0" y="91.2" font-size="12.0">MenuBar, HotKeyCenter,</text><text class="ns" x="575.0" y="106.2" font-size="12.0">SelectionService, AgentDesk</text></g>
 <g class="n core"><title>NotesController</title>
 <rect x="145" y="160" width="230" height="72" rx="10"/><text class="nl" x="260.0" y="185.1" font-size="14.5">NotesController</text><text class="ns" x="260.0" y="205.1" font-size="12.0">keeps every note window,</text><text class="ns" x="260.0" y="220.1" font-size="12.0">Peek, hide, arrange</text></g>
 <g class="n core"><title>ReminderCenter</title>
@@ -731,54 +886,71 @@ scripts/install.sh</pre></div>
 <g class="n ok"><title>NoteFiles, Revisions</title>
 <rect x="145" y="525" width="230" height="76" rx="10"/><text class="nl" x="260.0" y="552.1" font-size="14.5">NoteFiles, Revisions</text><text class="ns" x="260.0" y="572.2" font-size="12.0">background queue, atomic</text><text class="ns" x="260.0" y="587.2" font-size="12.0">writes, earlier versions</text></g>
 <g class="n ok"><title>Pure rules</title>
-<rect x="455" y="405" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="430.1" font-size="14.5">Pure rules</text><text class="ns" x="570.0" y="450.1" font-size="12.0">Markdown, ListEditing,</text><text class="ns" x="570.0" y="465.1" font-size="12.0">TableEditing, Placement, Paper</text></g>
+<rect x="455" y="405" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="430.1" font-size="14.5">Pure rules</text><text class="ns" x="570.0" y="450.1" font-size="12.0">Markdown, ListEditing, Calculation,</text><text class="ns" x="570.0" y="465.1" font-size="12.0">TableEditing, Placement, Paper</text></g>
 <g class="n ok"><title>Reads times</title>
-<rect x="455" y="500" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="525.1" font-size="14.5">Reads times</text><text class="ns" x="570.0" y="545.2" font-size="12.0">ReminderParser,</text><text class="ns" x="570.0" y="560.2" font-size="12.0">LunarCalendar</text></g>
+<rect x="455" y="495" width="230" height="72" rx="10"/><text class="nl" x="570.0" y="520.1" font-size="14.5">Reads times</text><text class="ns" x="570.0" y="540.2" font-size="12.0">ReminderParser,</text><text class="ns" x="570.0" y="555.2" font-size="12.0">LunarCalendar</text></g>
+<g class="n ok"><title>Agent</title>
+<rect x="455" y="608" width="230" height="56" rx="10"/><text class="nl" x="570.0" y="632.6" font-size="14.5">Agent</text><text class="ns" x="570.0" y="652.7" font-size="12.0">requests, socket, MCP server</text></g>
+<g class="n ok"><title>Sync</title>
+<rect x="145" y="680" width="230" height="60" rx="10"/><text class="nl" x="260.0" y="706.6" font-size="14.5">Sync</text><text class="ns" x="260.0" y="726.7" font-size="12.0">compares two folders, copies</text></g>
+<g class="n q"><title>StickyCommand</title>
+<rect x="755" y="15" width="210" height="62" rx="10"/><text class="nl" x="860.0" y="35.1" font-size="14.5">StickyCommand</text><text class="ns" x="860.0" y="55.2" font-size="12.0">sticky, sticky mcp; asks</text><text class="ns" x="860.0" y="70.2" font-size="12.0">the app over a socket</text></g>
 <g class="n ext"><title>Global shortcuts</title>
-<rect x="755" y="46" width="210" height="72" rx="10"/><text class="nl" x="860.0" y="71.1" font-size="14.5">Global shortcuts</text><text class="ns" x="860.0" y="91.2" font-size="12.0">Carbon hot keys, need no</text><text class="ns" x="860.0" y="106.2" font-size="12.0">Accessibility permission</text></g>
+<rect x="755" y="124" width="210" height="62" rx="10"/><text class="nl" x="860.0" y="144.1" font-size="14.5">Global shortcuts</text><text class="ns" x="860.0" y="164.1" font-size="12.0">Carbon hot keys, need no</text><text class="ns" x="860.0" y="179.1" font-size="12.0">Accessibility permission</text></g>
 <g class="n ext"><title>Notifications</title>
-<rect x="755" y="160" width="210" height="72" rx="10"/><text class="nl" x="860.0" y="192.6" font-size="14.5">Notifications</text><text class="ns" x="860.0" y="212.6" font-size="12.0">for when the app is not running</text></g>
+<rect x="755" y="204" width="210" height="56" rx="10"/><text class="nl" x="860.0" y="228.6" font-size="14.5">Notifications</text><text class="ns" x="860.0" y="248.6" font-size="12.0">for when the app is not running</text></g>
 <g class="n ext"><title>Windows and displays</title>
-<rect x="755" y="262" width="210" height="68" rx="10"/><text class="nl" x="860.0" y="285.1" font-size="14.5">Windows and displays</text><text class="ns" x="860.0" y="305.1" font-size="12.0">NSPanel, window levels, Spaces;</text><text class="ns" x="860.0" y="320.1" font-size="12.0">microphone, share menu</text></g>
+<rect x="755" y="278" width="210" height="62" rx="10"/><text class="nl" x="860.0" y="298.1" font-size="14.5">Windows and displays</text><text class="ns" x="860.0" y="318.1" font-size="12.0">NSPanel, window levels, Spaces;</text><text class="ns" x="860.0" y="333.1" font-size="12.0">microphone, share menu</text></g>
 <g class="n user"><title>StickyRender, Tests</title>
-<rect x="755" y="385" width="210" height="82" rx="10"/><text class="nl" x="860.0" y="422.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="442.6" font-size="12.0">sample pictures, 488 tests</text></g>
+<rect x="755" y="400" width="210" height="72" rx="10"/><text class="nl" x="860.0" y="432.6" font-size="14.5">StickyRender, Tests</text><text class="ns" x="860.0" y="452.6" font-size="12.0">sample pictures, automatic tests</text></g>
 <g class="n data"><title>Notes folder</title>
 <rect class="ibox cyl" x="755" y="530" width="210" height="84" rx="10"/>
 <path d="M 755 539 A 105.0 9 0 0 1 965 539 L 965 605 A 105.0 9 0 0 1 755 605 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
 <path d="M 755 539 A 105.0 9 0 0 0 965 539" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="860.0" y="572.6" font-size="14.5">Notes folder</text><text class="ns" x="860.0" y="592.7" font-size="12.0">.md  .json  images  PDF  sound</text></g>
+<g class="n data"><title>Sync folder</title>
+<rect class="ibox cyl" x="755" y="668" width="210" height="84" rx="10"/>
+<path d="M 755 677 A 105.0 9 0 0 1 965 677 L 965 743 A 105.0 9 0 0 1 755 743 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
+<path d="M 755 677 A 105.0 9 0 0 0 965 677" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="860.0" y="710.6" font-size="14.5">Sync folder</text><text class="ns" x="860.0" y="730.7" font-size="12.0">you choose it; off at first</text></g>
 <path class="e " d="M 190.0 118.0 L 190.0 160.0" marker-end="url(#d05-ah)"/>
 <path class="e " d="M 310.0 118.0 L 310.0 160.0" marker-end="url(#d05-ah)"/>
-<path class="e " d="M 685.0 82.0 L 755.0 82.0" marker-end="url(#d05-ah)"/>
-<path class="e " d="M 670.0 232.0 L 670.0 239.0 Q 670.0 246.0 677.0 246.0 L 688.0 246.0 Q 696.0 246.0 696.0 254.0 L 696.0 530.5 Q 696.0 536.0 690.5 536.0 L 685.0 536.0" marker-end="url(#d05-ah)"/>
-<path class="e " d="M 595.0 118.0 L 595.0 131.0 Q 595.0 139.0 587.0 139.0 L 423.0 139.0 Q 415.0 139.0 415.0 147.0 L 415.0 174.0 Q 415.0 182.0 407.0 182.0 L 375.0 182.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 755.0 46.0 L 728.0 46.0 Q 720.0 46.0 720.0 54.0 L 720.0 58.0 Q 720.0 66.0 712.0 66.0 L 685.0 66.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 685.0 98.0 L 712.0 98.0 Q 720.0 98.0 720.0 106.0 L 720.0 147.0 Q 720.0 155.0 728.0 155.0 L 755.0 155.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 670.0 232.0 L 670.0 239.0 Q 670.0 246.0 677.0 246.0 L 688.0 246.0 Q 696.0 246.0 696.0 254.0 L 696.0 525.5 Q 696.0 531.0 690.5 531.0 L 685.0 531.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 575.0 118.0 L 575.0 131.0 Q 575.0 139.0 567.0 139.0 L 423.0 139.0 Q 415.0 139.0 415.0 147.0 L 415.0 174.0 Q 415.0 182.0 407.0 182.0 L 375.0 182.0" marker-end="url(#d05-ah)"/>
 <path class="e " d="M 455.0 210.0 L 375.0 210.0" marker-end="url(#d05-ah)"/><text class="el" x="415" y="228">due</text>
-<path class="e " d="M 685.0 196.0 L 755.0 196.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 685.0 196.0 L 712.0 196.0 Q 720.0 196.0 720.0 204.0 L 720.0 224.0 Q 720.0 232.0 728.0 232.0 L 755.0 232.0" marker-end="url(#d05-ah)"/>
 <path class="e " d="M 260.0 232.0 L 260.0 262.0" marker-end="url(#d05-ah)"/>
-<path class="e " d="M 375.0 296.0 L 691.0 296.0 A 5 5 0 0 1 701.0 296.0 L 755.0 296.0" marker-end="url(#d05-ah)"/>
+<path class="e " d="M 375.0 296.0 L 691.0 296.0 A 5 5 0 0 1 701.0 296.0 L 713.5 296.0 Q 720.0 296.0 720.0 302.5 L 720.0 302.5 Q 720.0 309.0 726.5 309.0 L 755.0 309.0" marker-end="url(#d05-ah)"/>
 <path class="e acc" d="M 260.0 330.0 L 260.0 405.0" marker-end="url(#d05-ahacc)"/><text class="el" x="320" y="362">setBody, update</text>
-<path class="e dash" d="M 145.0 441.0 L 126.0 441.0 Q 118.0 441.0 118.0 433.0 L 118.0 204.0 Q 118.0 196.0 126.0 196.0 L 145.0 196.0" marker-end="url(#d05-ah)"/><text class="el" x="90" y="361">observe</text>
+<path class="e dash" d="M 145.0 427.0 L 126.0 427.0 Q 118.0 427.0 118.0 419.0 L 118.0 204.0 Q 118.0 196.0 126.0 196.0 L 145.0 196.0" marker-end="url(#d05-ah)"/><text class="el" x="75" y="361">observe</text>
+<path class="e " d="M 145.0 710.0 L 98.0 710.0 Q 90.0 710.0 90.0 702.0 L 90.0 467.0 Q 90.0 459.0 98.0 459.0 L 145.0 459.0" marker-end="url(#d05-ah)" marker-start="url(#d05-ah)"/><text class="el" x="60" y="640">changes</text>
 <path class="e acc" d="M 260.0 477.0 L 260.0 525.0" marker-end="url(#d05-ahacc)"/><text class="el" x="305" y="505">what to write</text>
 <path class="e acc" d="M 375.0 588.0 L 415.0 588.0 L 712.0 588.0 Q 720.0 588.0 720.0 580.0 L 720.0 580.0 Q 720.0 572.0 728.0 572.0 L 755.0 572.0" marker-end="url(#d05-ahacc)"/>
+<path class="e " d="M 375.0 710.0 L 755.0 710.0" marker-end="url(#d05-ah)" marker-start="url(#d05-ah)"/>
 <path class="e " d="M 375.0 441.0 L 455.0 441.0" marker-end="url(#d05-ah)"/>
-<line class="lgsep" x1="16" y1="644" x2="984" y2="644"/>
+<line class="lgsep" x1="16" y1="774" x2="984" y2="774"/>
 <g class="n core">
-<rect x="20" y="655" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="666">StickyApp: windows, menus (AppKit)</text>
+<rect x="20" y="785" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="796">StickyApp: windows, menus (AppKit)</text>
 <g class="n ok">
-<rect x="293.3742" y="655" width="26" height="15" rx="4"/></g><text class="lg" x="327.3742" y="666">StickyCore: rules and storage, no AppKit</text>
+<rect x="293.3742" y="785" width="26" height="15" rx="4"/></g><text class="lg" x="327.3742" y="796">StickyCore: rules and storage, no AppKit</text>
+<g class="n q">
+<rect x="20" y="811" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="822">StickyCommand: a program of its own in the bundle</text>
 <g class="n ext">
-<rect x="618.8962" y="655" width="26" height="15" rx="4"/></g><text class="lg" x="652.8962" y="666">macOS</text>
+<rect x="393.5982" y="811" width="26" height="15" rx="4"/></g><text class="lg" x="427.5982" y="822">macOS</text>
 <g class="n user">
-<rect x="20" y="681" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="692">For development only, not shipped</text>
+<rect x="495.02560000000005" y="811" width="26" height="15" rx="4"/></g><text class="lg" x="529.0256" y="822">For development only, not shipped</text>
 <g class="n data">
-<rect x="299.32500000000005" y="681" width="26" height="15" rx="4"/></g><text class="lg" x="333.32500000000005" y="692">Files on the Mac</text>
-<path class="e " d="M 461.0434 688 L 485.0434 688" marker-end="url(#d05-ah)"/><text class="lg" x="495.0434" y="692">Calls</text>
-<path class="e acc" d="M 553.8578 688 L 577.8578 688" marker-end="url(#d05-ahacc)"/><text class="lg" x="587.8578" y="692">Path of the text you type</text>
-<path class="e dash" d="M 787.7688 688 L 811.7688 688" marker-end="url(#d05-ah)"/><text class="lg" x="821.7688" y="692">Reports changes</text></g><text x="16" y="802" font-size="10.5" fill="#8a857c">Source: Package.swift, AGENTS.md, ADR 0001, 0002, 0004, Sources/StickyApp/AppMain.swift, HotKeyCenter.swift</text></svg></div>
+<rect x="774.3506000000001" y="811" width="26" height="15" rx="4"/></g><text class="lg" x="808.3506000000001" y="822">Files on the Mac</text>
+<path class="e " d="M 20 844 L 44 844" marker-end="url(#d05-ah)"/><text class="lg" x="54" y="848">Calls</text>
+<path class="e acc" d="M 112.8144 844 L 136.8144 844" marker-end="url(#d05-ahacc)"/><text class="lg" x="146.8144" y="848">Path of the text you type</text>
+<path class="e dash" d="M 346.72540000000004 844 L 370.72540000000004 844" marker-end="url(#d05-ah)"/><text class="lg" x="380.72540000000004" y="848">Reports changes</text></g><text x="16" y="958" font-size="10.5" fill="#8a857c">Source: Package.swift, AGENTS.md, ADR 0001, 0002, 0004, 0010, 0012, Sources/StickyApp/AppMain.swift, AgentDesk.swift</text></svg></div>
   <h3>The main parts</h3>
   <div class="skill-card"><div class="skill-title">NotesController</div><p>Keeps every note window and decides which one shows and how high. Peek, hiding and arranging are here.</p></div>
   <div class="skill-card"><div class="skill-title">NoteWindow, NoteTextView</div><p>One window and its text. The window takes the keyboard without bringing the app to the front, so the app you are in keeps its place.</p></div>
   <div class="skill-card green"><div class="skill-title">NoteStore</div><p>The only place that changes and saves notes. A change is in memory at once and on the disk within a second.</p></div>
   <div class="skill-card green"><div class="skill-title">Markdown, ListEditing, Placement</div><p>Pure rules: reading and writing files, editing lists, placing notes. They need no window, so they are tested directly.</p></div>
+  <div class="skill-card orange"><div class="skill-title">StickyCommand, AgentDesk</div><p>The command <code>sticky</code> is a small program in the bundle that knows no note. It sends one line over the socket <code>control</code> in the notes folder. AgentDesk in the app checks the permission, does the work and answers. ADR 0010.</p></div>
+  <div class="skill-card green"><div class="skill-title">Sync</div><p>Compares the notes with their copies in the sync folder and carries changes across, after a change here or a report of macOS, never by looking again and again. ADR 0012.</p></div>
   <div class="skill-card purple"><div class="skill-title">ReminderParser, LunarCalendar</div><p>Read reminders in English and Vietnamese, and compute the Vietnamese lunar calendar. The phrases are in <code>context/04-data/reminder-phrases.md</code>, and each row is a test.</p></div>
   <h3>Folders</h3>
   <pre>sticky-note-macos/
@@ -789,6 +961,7 @@ scripts/install.sh</pre></div>
 │   ├── StickyCore/          rules and storage, no AppKit
 │   ├── StickyApp/           windows, menus, shortcuts, Library, Settings
 │   ├── StickyNote/          main.swift of the app
+│   ├── StickyCommand/       the command sticky and the MCP server
 │   └── StickyRender/        draws sample pictures, not shipped
 ├── Tests/                   automated tests, and UI/ for the one with a real mouse
 ├── Resources/               icon, English and Vietnamese text
@@ -935,13 +1108,13 @@ scripts/install.sh</pre></div>
 <g class="n core"><title>install.sh</title>
 <rect x="800" y="50" width="170" height="88" rx="10"/><text class="nl" x="885.0" y="83.1" font-size="14.5">install.sh</text><text class="ns" x="885.0" y="103.2" font-size="12.0">waits for the old copy</text><text class="ns" x="885.0" y="118.2" font-size="12.0">to quit, replaces it</text></g>
 <g class="n warn"><title>test.sh</title>
-<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">488 tests</text></g>
+<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">all automatic tests</text></g>
 <g class="n warn"><title>render.sh</title>
 <rect x="295" y="218" width="210" height="72" rx="10"/><text class="nl" x="400.0" y="250.6" font-size="14.5">render.sh</text><text class="ns" x="400.0" y="270.6" font-size="12.0">draws sample notes</text></g>
 <g class="n warn"><title>measure.sh</title>
 <rect x="560" y="218" width="186" height="72" rx="10"/><text class="nl" x="653.0" y="243.1" font-size="14.5">measure.sh</text><text class="ns" x="653.0" y="263.1" font-size="12.0">speed, memory, CPU,</text><text class="ns" x="653.0" y="278.1" font-size="12.0">size on disk</text></g>
 <g class="n warn"><title>ui-test.sh</title>
-<rect x="800" y="218" width="170" height="72" rx="10"/><text class="nl" x="885.0" y="243.1" font-size="14.5">ui-test.sh</text><text class="ns" x="885.0" y="263.1" font-size="12.0">real mouse and</text><text class="ns" x="885.0" y="278.1" font-size="12.0">keyboard, 95 checks</text></g>
+<rect x="800" y="218" width="170" height="72" rx="10"/><text class="nl" x="885.0" y="243.1" font-size="14.5">ui-test.sh</text><text class="ns" x="885.0" y="263.1" font-size="12.0">real mouse and</text><text class="ns" x="885.0" y="278.1" font-size="12.0">keyboard</text></g>
 <g class="n warn"><title>CI</title>
 <rect x="295" y="360" width="210" height="52" rx="10"/><text class="nl" x="400.0" y="382.6" font-size="14.5">CI</text><text class="ns" x="400.0" y="402.6" font-size="12.0">test.sh, build --universal</text></g>
 <g class="n ok"><title>Sticky-Note.zip</title>
@@ -953,7 +1126,7 @@ scripts/install.sh</pre></div>
 <path class="e " d="M 225.0 138.0 L 225.0 162.0 Q 225.0 170.0 233.0 170.0 L 392.0 170.0 Q 400.0 170.0 400.0 178.0 L 400.0 218.0" marker-end="url(#d09-ah)"/>
 <path class="e " d="M 653.0 138.0 L 653.0 218.0" marker-end="url(#d09-ah)"/>
 <path class="e " d="M 700.0 138.0 L 700.0 162.0 Q 700.0 170.0 708.0 170.0 L 877.0 170.0 Q 885.0 170.0 885.0 178.0 L 885.0 218.0" marker-end="url(#d09-ah)"/>
-<path class="e dash" d="M 65.0 94.0 L 33.0 94.0 Q 25.0 94.0 25.0 102.0 L 25.0 378.0 Q 25.0 386.0 33.0 386.0 L 295.0 386.0" marker-end="url(#d09-ah)"/><text class="el" x="180" y="377">git push</text>
+<path class="e dash" d="M 65.0 94.0 L 33.0 94.0 Q 25.0 94.0 25.0 102.0 L 25.0 378.0 Q 25.0 386.0 33.0 386.0 L 295.0 386.0" marker-end="url(#d09-ah)"/><text class="el" x="180" y="377">pull request, main</text>
 <path class="e dash" d="M 505.0 386.0 L 560.0 386.0" marker-end="url(#d09-ah)"/>
 <line class="lgsep" x1="16" y1="444" x2="984" y2="444"/>
 <g class="n ext">
@@ -966,7 +1139,7 @@ scripts/install.sh</pre></div>
 <rect x="334.7744" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="368.7744" y="466">Checks</text>
 <path class="e acc" d="M 445.75440000000003 462 L 469.75440000000003 462" marker-end="url(#d09-ahacc)"/><text class="lg" x="479.75440000000003" y="466">Build and install</text>
 <path class="e " d="M 606.6898000000001 462 L 630.6898000000001 462" marker-end="url(#d09-ah)"/><text class="lg" x="640.6898000000001" y="466">Checks</text>
-<path class="e dash" d="M 717.6698000000001 462 L 741.6698000000001 462" marker-end="url(#d09-ah)"/><text class="lg" x="751.6698000000001" y="466">On every push</text></g><text x="16" y="576" font-size="10.5" fill="#8a857c">Source: scripts/, .github/workflows, ADR 0005, context/05-guidelines/verification.md</text></svg></div>
+<path class="e dash" d="M 717.6698000000001 462 L 741.6698000000001 462" marker-end="url(#d09-ah)"/><text class="lg" x="751.6698000000001" y="466">On pull requests and main</text></g><text x="16" y="576" font-size="10.5" fill="#8a857c">Source: scripts/, .github/workflows, ADR 0005, context/05-guidelines/verification.md</text></svg></div>
   <table>
     <thead><tr><th>Command</th><th>What it does</th><th>Note</th></tr></thead>
     <tbody>
@@ -980,6 +1153,7 @@ scripts/install.sh</pre></div>
       <tr><td><code>scripts/install.sh</code></td><td>Installs into the Applications folder</td><td>Replaces the copy that is there</td></tr>
     </tbody>
   </table>
+  <p>On GitHub, <strong>CI</strong> runs the tests and builds the app for each pull request, and again on <code>main</code> after a merge. A push to another branch without a pull request runs nothing.</p>
   <h3>Example: change code, then check it</h3>
   <pre>scripts/test.sh --filter Reminder   # quick, for the part you are changing
 scripts/check.sh                    # everything, before you push</pre>
@@ -988,10 +1162,10 @@ scripts/check.sh                    # everything, before you push</pre>
 
 <section id="factory"><h2><span class="icon">🏭</span> Factory, agents, memory</h2>
   <p>The repository has everything <strong>Claude Code</strong> needs to work on its own in a fixed process. All of it is in the folder <code>.claude/</code> of the repository and depends on no global setup.</p>
-  <div class="diagram-container"><svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d10" viewBox="0 0 1000 720" role="img" aria-labelledby="d10-title d10-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d10-title">Factory: from an issue to pushed code</title>
+  <div class="diagram-container"><svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d10" viewBox="0 0 1000 720" role="img" aria-labelledby="d10-title d10-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d10-title">Factory: from an issue to main</title>
 <desc id="d10-desc">Who does what in one run of /factory-full.</desc>
 <style>.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.user rect,.dk .n.user polygon{fill:#f3edff;stroke:#7651c9}.dk .n.ok rect,.dk .n.ok polygon{fill:#e3f4ef;stroke:#0f7f6e}.dk .n.warn rect,.dk .n.warn polygon{fill:#fff6dc;stroke:#a7700d}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}.dk .layer{font-size:12px;font-weight:700;letter-spacing:.04em;fill:#22211f;text-transform:uppercase}.dk .lane{fill:#fff;stroke:#e3e0da}.dk .lane.alt{fill:#ffffff;fill-opacity:.45}.dk .lanesep{stroke:#e3e0da;stroke-width:1.4}</style>
-<rect width="1000" height="720" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">Factory: from an issue to pushed code</text><text x="16" y="55" font-size="13.5" fill="#6b6862">You type one command and do something else; advisor approves twice in your place. Small work: /factory-lite.</text>
+<rect width="1000" height="720" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">Factory: from an issue to main</text><text x="16" y="55" font-size="13.5" fill="#6b6862">You type one command and do something else; advisor approves twice in your place. Small work: /factory-lite.</text>
 <g transform="translate(0 70)">
 <style>#d10 .grp,#d10 .hat{fill:url(#d10-hatch)}</style><defs><marker id="d10-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
 <path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d10-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
@@ -1018,8 +1192,8 @@ scripts/check.sh                    # everything, before you push</pre>
 <rect x="485" y="121" width="140" height="54" rx="10"/><text class="nl" x="555.0" y="144.6" font-size="14.5">Reads the diff</text><text class="ns" x="555.0" y="164.6" font-size="12.0">tests again, commits</text></g>
 <g class="n warn"><title>Review, checks</title>
 <rect x="655" y="489" width="140" height="54" rx="10"/><text class="nl" x="725.0" y="512.6" font-size="14.5">Review, checks</text><text class="ns" x="725.0" y="532.7" font-size="12.0">at most 2 rounds</text></g>
-<g class="n core"><title>Pushes it</title>
-<rect x="655" y="121" width="140" height="54" rx="10"/><text class="nl" x="725.0" y="144.6" font-size="14.5">Pushes it</text><text class="ns" x="725.0" y="164.6" font-size="12.0">waits for green CI</text></g>
+<g class="n core"><title>Pull request</title>
+<rect x="655" y="121" width="140" height="54" rx="10"/><text class="nl" x="725.0" y="144.6" font-size="14.5">Pull request</text><text class="ns" x="725.0" y="164.6" font-size="12.0">waits for green CI</text></g>
 <g class="n warn"><title>Final approval</title>
 <rect x="825" y="305" width="140" height="54" rx="10"/><text class="nl" x="895.0" y="328.6" font-size="14.5">Final approval</text><text class="ns" x="895.0" y="348.6" font-size="12.0">must say “ship”</text></g>
 <g class="n ok"><title>Lands on main</title>
@@ -1074,6 +1248,11 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td><code>.claude/skills/verify-change</code></td><td>Picks and runs the right checks for a change</td></tr>
       <tr><td><code>.claude/skills/add-string</code></td><td>Adds text to the app in both languages</td></tr>
       <tr><td><code>.claude/skills/update-guide</code></td><td>Redraws the diagrams and rebuilds this page</td></tr>
+      <tr><td><code>.claude/skills/pr</code></td><td>Opens a pull request with summary, evidence and risk</td></tr>
+      <tr><td><code>.claude/skills/wizard</code></td><td>Writes a script that leads a person through steps only they can do</td></tr>
+      <tr><td><code>.claude/skills/writing-for-agents</code></td><td>How to write documents that agents read</td></tr>
+      <tr><td><code>.claude/skills/retro</code></td><td>Looks back at a session and proposes improvements. Only you type it: <code>/retro</code></td></tr>
+      <tr><td><code>.claude/skills/improve-codebase-architecture</code></td><td>Looks for structure that gets in the way. Only you type it: <code>/improve-codebase-architecture</code></td></tr>
       <tr><td><code>.claude/memory/</code></td><td>What is known about the goal and the way of working</td></tr>
       <tr><td><code>.claude/agent-memory/</code></td><td>What each agent has learned</td></tr>
     </tbody>
@@ -1123,7 +1302,10 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td>Paper for new notes</td><td>Yellow</td><td>One of 8 papers</td></tr>
       <tr><td>Layer for new notes</td><td>Desktop</td><td>One of the three layers</td></tr>
       <tr><td>Text in all notes</td><td>System</td><td>System, Rounded, Serif, Monospaced</td></tr>
+      <tr><td>Paste text without its look</td><td>Off</td><td><code>⌘V</code> pastes text only. Images, files and tables are pasted as before</td></tr>
       <tr><td>Shortcuts</td><td><code>⌃⌥N</code> <code>⌃⌥S</code> <code>⌃⌥L</code></td><td>Click one and press the new keys, or clear it</td></tr>
+      <tr><td>Assistants</td><td>Off</td><td>What other programs may do with your notes. See <a href="#assistants">Assistants</a></td></tr>
+      <tr><td>Sync folder</td><td>None</td><td>A folder that carries your notes to another Mac. See <a href="#data">Your files</a></td></tr>
       <tr><td>Notes folder</td><td></td><td>"Show in Finder" opens the place where the files are</td></tr>
     </tbody>
   </table>
@@ -1139,6 +1321,9 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td>"Translucent" makes no difference</td><td>Reduce transparency is on in macOS</td><td>System Settings, Accessibility, Display, turn it off</td></tr>
       <tr><td>When you print, macOS asks about the "local network"</td><td>The print window of macOS looks for printers</td><td>Allow it if you use a network printer. If you do not, nothing else is affected</td></tr>
       <tr><td>"Your notes cannot be saved"</td><td>The disk is full, or the folder cannot be written to</td><td>Do not quit yet: the text is still in memory. Free some space and type another letter, or choose Save a Copy… when you quit</td></tr>
+      <tr><td><code>sticky</code> says "Sticky Note does not answer"</td><td>The app is not running, or Assistants is Off</td><td>Open the app, then choose a permission in Settings, Assistants</td></tr>
+      <tr><td>A reminder on several weekdays came only once</td><td>Version 1.3 opened the notes of version 1.4. It does not know several weekdays and drops the repetition</td><td>Update the app and set the reminder again</td></tr>
+      <tr><td>There are two notes with nearly the same text</td><td>With sync, the note was changed on both Macs</td><td>The second one says in its first line that it is the other version. Copy what you need, then delete one</td></tr>
       <tr><td>macOS says it cannot open the app</td><td>A downloaded copy is not notarized</td><td>See the note under <a href="#installation">Install</a></td></tr>
       <tr><td>The script says another app is in <code>/Applications</code></td><td>There is a different app with the same name</td><td>Move or rename that app and run the script again</td></tr>
     </tbody>
@@ -1149,8 +1334,8 @@ scripts/check.sh                    # everything, before you push</pre>
 <section id="faq"><h2><span class="icon">❓</span> Questions</h2>
   <div class="card-grid">
     <div class="card-sm"><h4>Does it cost anything?</h4><p>No. It is free, and open source under the MIT licence.</p></div>
-    <div class="card-sm"><h4>Are my notes sent anywhere?</h4><p>No. The app has no code that uses the network. A link in a note opens only when you click it, in your browser.</p></div>
-    <div class="card-sm"><h4>Does it sync with my iPhone?</h4><p>No. Your notes are on this Mac only.</p></div>
+    <div class="card-sm"><h4>Are my notes sent anywhere?</h4><p>Not by the app: it has no code that uses the network. Two things can take text off your Mac, and both are off until you turn them on: an <a href="#assistants">assistant</a> that you allow to read, and a sync folder that iCloud Drive or Dropbox carries.</p></div>
+    <div class="card-sm"><h4>Does it sync with my iPhone?</h4><p>No, there is no app for the iPhone. Two Macs can share notes through a <a href="#data">sync folder</a>.</p></div>
     <div class="card-sm"><h4>What if I forget to save?</h4><p>There is no Save button. The app saves within a second, and at once when you quit or the Mac goes to sleep.</p></div>
     <div class="card-sm"><h4>Does it run on an Intel Mac?</h4><p>There is a version for Intel, made with <code>scripts/build-app.sh --universal</code>, but nobody has tried it on a real one yet.</p></div>
     <div class="card-sm"><h4>How does it differ from Stickies?</h4><p>Closing a note does not delete it. There are also checklists, reminders, a Library with search, and earlier versions.</p></div>
@@ -1167,17 +1352,19 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td>ADR</td><td>The record of an architecture decision: what was chosen, why, and what was not</td></tr>
       <tr><td>Agent</td><td>An AI assistant with one role, for example reading code</td></tr>
       <tr><td>AppKit</td><td>Apple's toolkit for Mac apps</td></tr>
+      <tr><td>Assistant</td><td>A program such as Claude Code that writes or reads notes for you, if you allow it</td></tr>
       <tr><td>Atomic write</td><td>The file has the whole new version or the whole old one, never something in between</td></tr>
-      <tr><td>CI</td><td>A server that tests and builds after every push</td></tr>
+      <tr><td>CI</td><td>A server that tests and builds each pull request, and <code>main</code> after a merge</td></tr>
       <tr><td>Closed</td><td>Not on the screen any more, but still in the Library</td></tr>
       <tr><td>Command Line Tools</td><td>Apple's free tools for building code, smaller than Xcode</td></tr>
       <tr><td>Earlier version</td><td>An older text of a note, kept by the app</td></tr>
-      <tr><td>Factory</td><td>The automatic process from an issue to pushed code</td></tr>
+      <tr><td>Factory</td><td>The automatic process from an issue to a merged pull request</td></tr>
       <tr><td>Issue</td><td>A task or a fault written down on GitHub</td></tr>
       <tr><td>Layer</td><td>Whether a note rests above, among or below the windows</td></tr>
       <tr><td>Library</td><td>The window with all notes, and search</td></tr>
       <tr><td>Lunar date</td><td>A date in the calendar of the moon, used in Vietnam for the full moon, family days and the New Year</td></tr>
       <tr><td>Markdown</td><td>Plain text with simple signs for lists and bold words</td></tr>
+      <tr><td>MCP</td><td>Model Context Protocol: the common way in which assistants use other programs</td></tr>
       <tr><td>Memory</td><td>What Claude Code remembers about the project from one session to the next</td></tr>
       <tr><td>Menu bar</td><td>The strip at the top of the screen. The icon of the app is on the right</td></tr>
       <tr><td>Notarize</td><td>Apple checks an app and lets it open without a warning. Takes a paid account</td></tr>
@@ -1187,6 +1374,7 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td>Skill</td><td>Ready-made instructions for an agent for one kind of work</td></tr>
       <tr><td>Space</td><td>One of the virtual desktops of macOS</td></tr>
       <tr><td>SwiftPM</td><td>The build tool that comes with Swift</td></tr>
+      <tr><td>Sync folder</td><td>A folder you choose, through which two Macs exchange copies of the notes</td></tr>
       <tr><td>Universal</td><td>One app for both Apple chips and Intel</td></tr>
     </tbody>
   </table>
