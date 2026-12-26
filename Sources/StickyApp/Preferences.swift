@@ -40,6 +40,14 @@ final class Preferences {
         get { defaults.string(forKey: "newNoteLayer").flatMap(Layer.init) ?? .desktop }
         set { set(newValue.rawValue, "newNoteLayer") }
     }
+    /// Of new notes, and what "Normal Size" goes back to (F-48).
+    var newNoteFontSize: CGFloat {
+        get {
+            let size = defaults.double(forKey: "newNoteFontSize")
+            return size > 0 ? min(max(size, Note.fontSizes.lowerBound), Note.fontSizes.upperBound) : Note.defaultFontSize
+        }
+        set { set(Double(newValue), "newNoteFontSize") }
+    }
     var textDesign: TextDesign {
         get { defaults.string(forKey: "textDesign").flatMap(TextDesign.init) ?? .system }
         set { set(newValue.rawValue, "textDesign") }

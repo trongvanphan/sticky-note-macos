@@ -323,7 +323,7 @@ extension NoteWindow: NoteActions {
     func toggleDone(_ sender: Any?) { textView.toggleDone() }
     func makeTextBigger(_ sender: Any?) { setFontSize { $0 + 1 } }
     func makeTextSmaller(_ sender: Any?) { setFontSize { $0 - 1 } }
-    func resetTextSize(_ sender: Any?) { setFontSize { _ in Note.defaultFontSize } }
+    func resetTextSize(_ sender: Any?) { setFontSize { [size = controller?.preferences.newNoteFontSize] _ in size ?? Note.defaultFontSize } }
 
     private func setFontSize(_ change: (CGFloat) -> CGFloat) {
         guard let note else { return }

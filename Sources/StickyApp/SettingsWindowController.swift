@@ -26,6 +26,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     let dockBox = NSButton(checkboxWithTitle: L("Show icon in the Dock"), target: nil, action: nil)
     let paperMenu = NSPopUpButton()
     let layerMenu = NSPopUpButton()
+    let sizeMenu = NSPopUpButton()
+    static let sizes = [11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28]
     let designMenu = NSPopUpButton()
     let agentMenu = NSPopUpButton()
     let agentSetup = NSPopUpButton(frame: .zero, pullsDown: true)
@@ -91,6 +93,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         connect(paperMenu, #selector(changePaper))
         for layer in Layer.allCases { layerMenu.addItem(withTitle: layer.title) }
         connect(layerMenu, #selector(changeLayer))
+        for size in Self.sizes { sizeMenu.addItem(withTitle: "\(size)") }
+        connect(sizeMenu, #selector(changeSize))
         for design in TextDesign.allCases {
             designMenu.addItem(withTitle: design.displayName)
             designMenu.lastItem?.attributedTitle = NSAttributedString(
@@ -146,6 +150,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             [empty, dockBox],
             [Self.label(L("Paper for new notes:")), paperMenu],
             [Self.label(L("Layer for new notes:")), layerMenu],
+            [Self.label(L("Text size for new notes:")), sizeMenu],
             [Self.label(L("Text in all notes:")), designMenu],
             [empty, plainPasteBox],
         ] + GlobalAction.allCases.map { [Self.label($0.displayName + ":"), recorders[$0]!] } + [
@@ -239,6 +244,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         paperMenu.selectItem(at: Paper.allCases.firstIndex(of: preferences.newNotePaper)!)
         layerMenu.selectItem(at: Layer.allCases.firstIndex(of: preferences.newNoteLayer)!)
         designMenu.selectItem(at: TextDesign.allCases.firstIndex(of: preferences.textDesign)!)
+        // A size between two of the list came from somewhere else.
+        sizeMenu.selectItem(at: Self.sizes.lastIndex { CGFloat($0) <= preferences.newNoteFontSize } ?? 0)
         plainPasteBox.state = preferences.pastesPlain ? .on : .off
         for (action, recorder) in recorders { recorder.shortcut = preferences.shortcut(for: action) }
         agentMenu.selectItem(at: AgentAccess.allCases.firstIndex(of: preferences.agentAccess)!)
@@ -313,6 +320,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     @objc private func changeDock() { preferences.showsDockIcon = dockBox.state == .on }
     @objc private func changePaper() { preferences.newNotePaper = Paper.allCases[paperMenu.indexOfSelectedItem] }
     @objc private func changeLayer() { preferences.newNoteLayer = Layer.allCases[layerMenu.indexOfSelectedItem] }
+    @objc private func changeSize() { preferences.newNoteFontSize = CGFloat(Self.sizes[sizeMenu.indexOfSelectedItem]) }
     @objc private func changeDesign() { preferences.textDesign = TextDesign.allCases[designMenu.indexOfSelectedItem] }
     @objc private func chooseSyncFolder() {
         guard let window, let sync else { return }

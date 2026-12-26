@@ -206,6 +206,47 @@ import Testing
         #expect(window.textView.look.fontSize == 14)
     }
 
+    @Test func newNotesHaveTheChosenTextSizeAndOthersKeepTheirs() throws {
+        let old = try desk.note("cũ")
+        desk.preferences.newNoteFontSize = 18
+        let new = try desk.window(desk.notes.newNote(takesFocus: false))
+        #expect(new.note?.fontSize == 18 && new.textView.look.fontSize == 18)
+        #expect(old.note?.fontSize == 14)
+        new.makeTextBigger(nil)
+        new.resetTextSize(nil)
+        #expect(new.note?.fontSize == 18, "the normal size is the one the user chose")
+        desk.preferences.newNoteFontSize = 500
+        #expect(desk.preferences.newNoteFontSize == 28)
+    }
+
+    /// Other apps scroll to the top (`research-2026-12-c.md`).
+    @Test(arguments: ["size", "design", "paper", "width"]) func theLineBeingReadStaysWhereItIs(_ change: String) throws {
+        let long = " một câu đủ dài để phải xuống dòng khi tờ giấy hẹp lại và gọn hơn"
+        let window = try desk.note((1...80).map { "dòng \($0)" + long }.joined(separator: "\n"))
+        window.noteView.layoutSubtreeIfNeeded()
+        let text = window.textView, layout = try #require(text.layoutManager), container = try #require(text.textContainer)
+        layout.ensureLayout(for: container)
+        text.sizeToFit()
+        text.setSelectedRange(NSRange(location: 0, length: 0))
+        func topLine() -> String {
+            layout.ensureLayout(for: container)
+            let point = NSPoint(x: 10, y: text.visibleRect.minY - text.textContainerOrigin.y + 8)
+            let index = layout.characterIndexForGlyph(at: layout.glyphIndex(for: point, in: container))
+            let line = (text.string as NSString).lineRange(for: NSRange(location: index, length: 0))
+            return String((text.string as NSString).substring(with: line).prefix(7))
+        }
+        text.scroll(NSPoint(x: 0, y: text.frame.height / 2))
+        #expect(topLine() == "dòng 41")
+        switch change {
+        case "size": for _ in 0..<5 { window.makeTextBigger(nil) }
+        case "design": desk.preferences.textDesign = .serif
+        case "paper": desk.store.update(window.id) { $0.paper = .sky }
+        default: window.setFrame(NSRect(x: 300, y: 300, width: 460, height: 240), display: true)
+        }
+        window.noteView.layoutSubtreeIfNeeded()
+        #expect(topLine() == "dòng 41")
+    }
+
     // MARK: Command-Delete
 
     private func commandDelete(_ window: NoteWindow) throws {

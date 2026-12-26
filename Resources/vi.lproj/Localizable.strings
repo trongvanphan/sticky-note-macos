@@ -172,6 +172,7 @@
 "Show icon in the Dock" = "Hiện biểu tượng trên Dock";
 "Paper for new notes:" = "Giấy cho ghi chú mới:";
 "Layer for new notes:" = "Lớp cho ghi chú mới:";
+"Text size for new notes:" = "Cỡ chữ cho ghi chú mới:";
 "Text in all notes:" = "Kiểu chữ của mọi ghi chú:";
 "Paste text without its look" = "Dán chữ, bỏ định dạng gốc";
 "System" = "Hệ thống";

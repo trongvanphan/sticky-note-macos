@@ -76,7 +76,7 @@ final class NotesController {
     func newNote(body: RichText = RichText(), takesFocus: Bool = true) -> UUID {
         let frame = frameForNewNote()
         let note = store.create(
-            Note(paper: preferences.newNotePaper, layer: preferences.newNoteLayer, frame: frame), body: body)
+            Note(paper: preferences.newNotePaper, layer: preferences.newNoteLayer, frame: frame, fontSize: preferences.newNoteFontSize), body: body)
         isHidden = false
         updateWindows()
         if takesFocus { windows[note.id].map(focus) }
