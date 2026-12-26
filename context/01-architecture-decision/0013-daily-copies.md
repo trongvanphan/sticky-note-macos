@@ -24,7 +24,8 @@ With the first change of a day the app copies every note, and keeps the last 14 
 - **Whole or not at all.** Images first, each under a temporary name. Then the day, under a temporary name until it is complete. Old
   days go last, with the images that no kept day names.
 - **A file that cannot be read** does not keep the others from being copied. Settings says so, and until it can be read or is gone no old
-  day is removed: one of them may have its last good copy.
+  day is removed: one of them may have its last good copy. The day lists what it lacks in
+  `not-copied.txt`, so that a note is never brought back as if it had not had it.
 - **A copy only adds.** "Bring Back Notes…" makes notes again that are gone, from Recently Deleted too. A note that is still here is
   not touched, whatever its text in the copy. What was in Recently Deleted then stays away. The notes come back closed, with the id they
   had, so that links work and sync tells the other Macs. A one-time reminder of the past is dropped.

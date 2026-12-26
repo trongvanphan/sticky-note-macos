@@ -41,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         let home = NoteStore.defaultHome
         // Asked before the store makes the folder. Its presence also says that the welcome note was shown once.
         let isFirstLaunch = Self.isFirstLaunch(home: home)
-        let wasOffered = FileManager.default.fileExists(atPath: CopiesDesk.offerMark(in: home).path)
+        let offered = try? String(contentsOf: CopiesDesk.offerMark(in: home), encoding: .utf8) // Nearly never there.
         let store: NoteStore
         do {
             store = try NoteStore(home: home)
@@ -94,12 +94,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         workspace.addObserver(self, selector: #selector(save), name: NSWorkspace.willSleepNotification, object: nil)
         // Log out and shut down ask `applicationShouldTerminate`, which saves too and can say what is wrong.
 
-        if wasOffered || isFirstLaunch && store.notes.isEmpty {
+        if offered != nil || isFirstLaunch && store.notes.isEmpty {
             let welcome: @MainActor () -> Void = { [preferences] in
                 // Sync may have brought some while the question was up.
                 if store.notes.isEmpty { notes.newNote(body: welcomeText(preferences), takesFocus: false) }
             }
-            if let day = DailyCopies.days(in: copies.copies.root).first {
+            let days = DailyCopies.days(in: copies.copies.root)
+            if let day = days.first(where: { $0.name == offered }) ?? days.first {
                 Task { await copies.offerNewest(day, otherwise: welcome) }
             } else if isFirstLaunch { welcome() }
         }
@@ -221,7 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
     func bringBackNotes(_ sender: Any?) {
         Task { [weak self] in await self?.copies?.askAndBringBack { self?.showLibrary(nil) } }
     }
-    func undoDelete(_ sender: Any?) { notes?.undoDelete() }
+    func undoDelete(_ sender: Any?) { notes?.undoDelete(lifts: library?.window?.isKeyWindow != true) }
 
     func showAbout(_ sender: Any?) {
         NSApp.activate(ignoringOtherApps: true)

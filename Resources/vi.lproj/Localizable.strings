@@ -199,6 +199,7 @@
 "Choose a folder outside the notes folder." = "Hãy chọn thư mục nằm ngoài thư mục ghi chú.";
 "Also in “%@”." = "Có thêm trong “%@”.";
 "“%@” is not there. Copies go only beside the notes until it is back." = "Không thấy “%@”. Bản sao chỉ nằm cạnh ghi chú cho đến khi có lại thư mục này.";
+"The second folder does not answer, so its copies are missing here." = "Thư mục thứ hai không phản hồi nên thiếu các bản sao ở đó.";
 "There is no copy yet" = "Chưa có bản sao nào";
 "Bring back notes from which day?" = "Lấy lại ghi chú của ngày nào?";
 "Notes that are gone come back into the Library. Notes you still have, also in Recently Deleted, stay as they are." = "Ghi chú đã mất sẽ trở lại Thư viện. Ghi chú vẫn còn, kể cả trong Đã xóa gần đây, được giữ nguyên.";

@@ -277,6 +277,43 @@ import Testing
         #expect(try Data(contentsOf: store.imageURL(image)) == Data([1]))
     }
 
+    /// The day never got them. That is not the same as a note that has none.
+    @Test func whatTheCopyLacksIsToldWhenNotesComeBack() async throws {
+        let image = try store.addImage(Data([1]))
+        let text = note("a"), state = note("b") { $0.deleted = Date() }, pictured = note("c") { $0.picture = image }, other = note("d")
+        let lost = note("ảnh đã mất từ trước") { $0.picture = UUID().uuidString + ".png" }
+        store.flush()
+        await copies.finish()
+        let bad = ["notes/\(text.uuidString).md", "notes/\(state.uuidString).json", "attachments/" + image].map { "home/" + $0 }
+        for file in bad { try lock(file) }
+        await day(other, "e")
+        #expect(copies.problem == .incomplete(3))
+        for file in bad { try lock(file, false) }
+        [text, state, pictured, lost].forEach(store.remove)
+        store.flush()
+        #expect(try await copies.bringBack(try #require(await copies.days().first)) == .init(restored: 1, unreadable: 3))
+        #expect(Set(store.allIDs) == [other, lost])
+    }
+
+    @Test func aFolderThatLooksLikeANoteIsNoProblem() async throws {
+        let id = note("x")
+        store.flush()
+        await copies.finish()
+        try FileManager.default.createDirectory(at: home.appendingPathComponent("notes/linh tinh.md"), withIntermediateDirectories: true)
+        await day(id, "y")
+        #expect(copies.problem == nil)
+    }
+
+    @Test func everyImageOfManyNotesIsFound() async throws {
+        let images = try (0..<40).map { _ in try store.addImage(Data([1])) }
+        let id = note("x")
+        for image in images { _ = note("ảnh") { $0.picture = image } }
+        store.flush()
+        await copies.finish()
+        await day(id, "y")
+        #expect(files("home Copies/attachments") == images.sorted())
+    }
+
     @Test func twoMacsWithOneNameHaveTheirOwnPlaces() async throws {
         let id = note("Của A")
         store.flush()
@@ -316,6 +353,7 @@ import Testing
         store.flush()
         while copies.problem == nil, files("home Copies/2026-12-27").isEmpty { await Task.yield() }
         #expect(await copies.days(limit: 0.05).map(\.name) == ["2026-12-27"])
+        #expect(copies.isSecondSilent)
         try await copies.choose(nil)
         #expect(copies.chosen == nil)
     }

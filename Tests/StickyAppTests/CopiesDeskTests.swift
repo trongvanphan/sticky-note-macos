@@ -34,7 +34,7 @@ import Testing
         #expect(CopiesDesk.report(.init(unreadable: 1)).text.hasPrefix("Notes that could not be read: 1."))
         #expect(days.count == 1 && desk.summary(last: days.first) == "Last copy: Today. The last 14 are kept.")
         let (alert, menu) = CopiesDesk.question(days)
-        #expect(menu.titleOfSelectedItem == "Today – 1 note" && alert.buttons.map(\.title) == ["Bring Back", "Show in Finder", "Cancel"])
+        #expect(menu.titleOfSelectedItem == "Today" && alert.buttons.map(\.title) == ["Bring Back", "Show in Finder", "Cancel"])
         await desk.choose(nil)
         #expect(preferences.copiesFolder == nil && !settings.copiesOffButton.isEnabled)
     }

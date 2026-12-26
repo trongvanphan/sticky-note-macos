@@ -22,7 +22,7 @@ Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
 - **English and Vietnamese**, following your Mac. Nothing rewrites what you type, and accents are never cut off. In
   Vietnamese, "nhắc tôi 9h tối mai", "mỗi thứ 2, 4, 6" and lunar dates (`rằm`, `mùng 5 Tết`) work too.
 - **Hard to lose anything.** Saved as you type. Deleted notes stay for 30 days, each note keeps earlier versions, and a copy of all notes is kept
-  for each of the last 14 days.
+  for the last 14 days on which something changed.
 - **Claude Code can write them for you**, if you allow it. See [Assistants](#assistants).
 - **Two Macs, the same notes**, through a folder in iCloud Drive or Dropbox that you choose. Two edits of one note give two
   notes. Not yet tried with two real Macs.

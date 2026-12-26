@@ -108,7 +108,13 @@ final class NoteFiles: Sendable {
                 for name in try FileManager.default.contentsOfDirectory(atPath: notes.path)
                 where !name.hasPrefix(".") && (name.hasSuffix(".md") || name.hasSuffix(".json")) {
                     // One that cannot be read does not keep the others from being copied.
-                    do { bytes.files[name] = try Data(contentsOf: notes.appendingPathComponent(name)) } catch { bytes.unreadable.append(name) }
+                    do { bytes.files[name] = try Data(contentsOf: notes.appendingPathComponent(name)) } catch {
+                        // A folder with such a name is nobody's note, and one that went meanwhile is no loss.
+                        var isFolder: ObjCBool = false
+                        if FileManager.default.fileExists(atPath: notes.appendingPathComponent(name).path, isDirectory: &isFolder), !isFolder.boolValue {
+                            bytes.unreadable.append(name)
+                        }
+                    }
                 }
                 return bytes
             })

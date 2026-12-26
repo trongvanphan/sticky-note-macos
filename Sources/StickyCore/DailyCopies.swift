@@ -34,6 +34,8 @@ public final class DailyCopies {
     /// Days that are kept in each place.
     nonisolated static let kept = 14
     public nonisolated static let folderName = "Sticky Note Copies"
+    /// In the folder of a day: the names of the files that could not be read that day, one on each line.
+    private nonisolated static let missedFile = "not-copied.txt"
     /// A text larger than this was not written by a person.
     private nonisolated static let largestFile = 20_000_000
 
@@ -179,24 +181,26 @@ public final class DailyCopies {
         // One that is missing here is missing for the note too, and does not keep the texts from being copied.
         let present = Set(try manager.contentsOfDirectory(atPath: attachments.path))
         let copied = Set(try manager.contentsOfDirectory(atPath: images.path))
-        var missed = content.unreadable.count
-        for name in names(of: present, in: Array(content.files.values)).subtracting(copied) {
+        var missed = content.unreadable
+        for name in content.files.values.reduce(into: Set<String>(), { $0.formUnion(names(of: present, in: $1)) }).subtracting(copied) {
             let source = attachments.appendingPathComponent(name), half = images.appendingPathComponent(".partial-" + UUID().uuidString)
             do {
                 try manager.copyItem(at: source, to: half)
                 try manager.moveItem(at: half, to: images.appendingPathComponent(name))
             } catch {
                 // The texts are worth more than one image. It may also have gone with its note a moment ago.
-                if manager.fileExists(atPath: source.path) { missed += 1 }
+                if manager.fileExists(atPath: source.path) { missed.append(name) }
             }
         }
         let half = root.appendingPathComponent(".partial-" + UUID().uuidString, isDirectory: true)
         try manager.createDirectory(at: half, withIntermediateDirectories: false)
         for (name, data) in content.files { try data.write(to: half.appendingPathComponent(name)) }
+        // Else a note would come back without them one day, as if it had never had them.
+        if !missed.isEmpty { try Data(missed.sorted().joined(separator: "\n").utf8).write(to: half.appendingPathComponent(missedFile)) }
         try manager.moveItem(at: half, to: target)
         // An old day may have the last good copy of what cannot be read now.
-        if missed == 0 { try prune(root, images, today: day) }
-        return missed
+        if missed.isEmpty { try prune(root, images, today: day) }
+        return missed.count
     }
 
     /// Oldest first. A day of the future was made while the clock was wrong, and counts as older than all others.
@@ -211,28 +215,37 @@ public final class DailyCopies {
         for name in days.dropLast(kept) { try manager.removeItem(at: root.appendingPathComponent(name)) }
         guard days.count > kept else { return }
         // What cannot be read may name any image, so an error ends this before one goes.
-        var texts: [Data] = []
+        var unnamed = Set(try manager.contentsOfDirectory(atPath: images.path).filter { UUID(uuidString: ($0 as NSString).deletingPathExtension) != nil })
         for day in days.suffix(kept) {
             let folder = root.appendingPathComponent(day)
-            for name in try manager.contentsOfDirectory(atPath: folder.path) { texts.append(try Data(contentsOf: folder.appendingPathComponent(name))) }
+            for name in try manager.contentsOfDirectory(atPath: folder.path) {
+                try autoreleasepool { unnamed.subtract(names(of: unnamed, in: try Data(contentsOf: folder.appendingPathComponent(name)))) }
+            }
         }
-        let ours = Set(try manager.contentsOfDirectory(atPath: images.path).filter { UUID(uuidString: ($0 as NSString).deletingPathExtension) != nil })
-        for name in ours.subtracting(names(of: ours, in: texts)) { try manager.removeItem(at: images.appendingPathComponent(name)) }
+        for name in unnamed { try manager.removeItem(at: images.appendingPathComponent(name)) }
     }
 
-    /// Which of these files the texts and states name. Case does not count, as on the disk.
-    private nonisolated static func names(of files: Set<String>, in texts: [Data]) -> Set<String> {
+    /// Which of these files a text or state names. Ours are named by a UUID, so one walk over the text finds them all, however many
+    /// there are; what comes behind the UUID does not count.
+    private nonisolated static func names(of files: Set<String>, in data: Data) -> Set<String> {
         guard !files.isEmpty else { return [] }
-        var left = files
-        for data in texts {
-            let text = String(decoding: data, as: UTF8.self).lowercased()
-            // UTF-16 has a zero in every other place.
-            let words = text.contains("\0") ? text.replacingOccurrences(of: "\0", with: "") : text
-            guard words.contains(".") else { continue }
-            left = left.filter { !words.contains($0.lowercased()) }
-            if left.isEmpty { break }
+        // UTF-16 has a zero in every other place.
+        let bytes = data.contains(0) ? data.filter { $0 != 0 } : data
+        var stems: Set<UUID> = []
+        bytes.withUnsafeBytes { (text: UnsafeRawBufferPointer) in
+            guard text.count > 36 else { return }
+            for dot in 36..<text.count where text[dot] == UInt8(ascii: ".") && text[dot - 13] == UInt8(ascii: "-") {
+                if let id = UUID(uuidString: String(decoding: text[(dot - 36)..<dot], as: UTF8.self)) { stems.insert(id) }
+            }
         }
-        return files.subtracting(left)
+        var others: String?
+        return files.filter { name in
+            if let id = UUID(uuidString: (name as NSString).deletingPathExtension) { return stems.contains(id) }
+            // Put there by somebody. Case does not count, as on the disk.
+            let text = others ?? String(decoding: bytes, as: UTF8.self).lowercased()
+            others = text
+            return text.contains(name.lowercased())
+        }
     }
 
     // MARK: The second place
@@ -275,10 +288,14 @@ public final class DailyCopies {
         return await beside.run { Self.days(in: root, now: today) }
     }
 
+    /// The second folder gave no answer when `days` asked last.
+    public private(set) var isSecondSilent = false
+
     /// Of both places, newest first. Of a day that is in both, the one beside the notes. A second folder that does not answer within
     /// `limit` seconds is left out.
     public func days(limit: TimeInterval = 4) async -> [Day] {
         let days = await daysBeside()
+        isSecondSilent = false
         guard let second, let chosen = second.chosen else { return days }
         let (mac, today) = (mac, now())
         let (stream, continuation) = AsyncStream.makeStream(of: [Day].self)
@@ -287,8 +304,10 @@ public final class DailyCopies {
             continuation.finish()
         }
         DispatchQueue.global().asyncAfter(deadline: .now() + limit) { continuation.finish() }
-        var more: [Day] = []
-        for await found in stream { more = found }
+        var answer: [Day]?
+        for await found in stream { answer = found }
+        isSecondSilent = answer == nil
+        let more = answer ?? []
         let known = Set(days.map(\.name))
         return days + more.filter { $0.mac != nil || !known.contains($0.name) }
     }
@@ -357,11 +376,17 @@ public final class DailyCopies {
         let present = manager.fileExists(atPath: images.path) ? Set(try manager.contentsOfDirectory(atPath: images.path)) : []
         try manager.createDirectory(at: target, withIntermediateDirectories: true)
         let names = Set(try manager.contentsOfDirectory(atPath: day.folder.path))
+        let missed: Set<String>
+        if names.contains(missedFile) {
+            guard let list = content(of: day.folder.appendingPathComponent(missedFile)) else { throw CocoaError(.fileReadUnknown) }
+            missed = Set(String(decoding: list, as: UTF8.self).split(separator: "\n").map(String.init))
+        } else { missed = [] }
         var found: [Found] = [], unreadable = 0
-        for name in names.sorted() {
+        for name in names.union(missed).sorted() {
             guard let id = noteID(name), !known.contains(id) else { continue }
             var note = Note(id: id, created: day.date ?? Date())
             let state = id.uuidString + ".json"
+            if missed.contains(state) { unreadable += 1; continue }
             if names.contains(state) {
                 // It may say that the note was thrown away.
                 guard let data = content(of: day.folder.appendingPathComponent(state)) else { unreadable += 1; continue }
@@ -371,7 +396,8 @@ public final class DailyCopies {
             guard let data = content(of: day.folder.appendingPathComponent(name)), let markdown = NoteFiles.text(in: data) else { unreadable += 1; continue }
             // An empty one is nothing to miss.
             guard note.picture != nil || !Markdown.read(markdown).isBlank else { continue }
-            let wanted = self.names(of: present, in: [Data((markdown + "\n" + (note.picture ?? "")).utf8)]).filter(Markdown.isAttachmentName)
+            // One that was gone already that day is missing for the note too, and does not keep it away.
+            let wanted = self.names(of: present.union(missed), in: Data((markdown + "\n" + (note.picture ?? "")).utf8)).filter(Markdown.isAttachmentName)
             let isWhole = wanted.allSatisfy { file in
                 let copy = target.appendingPathComponent(file), source = images.appendingPathComponent(file)
                 if manager.fileExists(atPath: copy.path) { return true }

@@ -9,11 +9,12 @@
 ├── attachments/<uuid>.png images; also .pdf and .m4a (ADR 0009)
 ├── sync.json              what was last the same in the sync folder (ADR 0012); only with sync
 ├── control                socket of the command `sticky`, only while Settings allows it (ADR 0010)
-├── offer-copy             empty; only until the user has answered whether to bring back a daily copy (ADR 0013)
+├── offer-copy             a day such as 2026-12-26; only until the user has answered whether to bring back a daily copy (ADR 0013)
 └── lock                   held by the running app
 
 ~/Library/Application Support/StickyNote Copies/     (ADR 0013; beside the folder above, whatever its name)
 ├── 2026-12-26/<uuid>.md, .json   all notes as they were when that day began, for the last 14 days with a change
+│                                 not-copied.txt there names files that could not be read that day
 └── attachments/                  what they name
 ```
 The same tree is in `Sticky Note Copies/<name of the Mac> <6 characters of its own>/` in the second folder, if the user chose one.

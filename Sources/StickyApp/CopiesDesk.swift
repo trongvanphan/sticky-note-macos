@@ -78,14 +78,19 @@ final class CopiesDesk {
     func askAndBringBack(finished: @escaping () -> Void) async {
         guard !isAsking else { return }
         isAsking = true
-        defer { isAsking = false }
         let days = await copies.days()
+        let silence = copies.isSecondSilent ? L("The second folder does not answer, so its copies are missing here.") : nil
         guard !days.isEmpty else {
-            return await tell(L("There is no copy yet"), L("The first copy is made when a note changes."))
+            await tell(L("There is no copy yet"), silence ?? L("The first copy is made when a note changes."))
+            isAsking = false
+            return
         }
         let (alert, menu) = Self.question(days)
+        if let silence { alert.informativeText += "\n\n" + silence }
         NSApp.activate(ignoringOtherApps: true)
         let answer = await Self.run(alert)
+        // Not later: a folder that hangs while notes come back must not lock the command.
+        isAsking = false
         let day = days[max(0, menu.indexOfSelectedItem)]
         switch answer {
         case .alertFirstButtonReturn: await bringBack(day, reopens: false, finished: finished)
@@ -100,9 +105,8 @@ final class CopiesDesk {
         alert.informativeText = L("Notes that are gone come back into the Library. Notes you still have, also in Recently Deleted, stay as they are.")
         let menu = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 230, height: 25))
         for day in days {
-            let count = day.count == 1 ? L("1 note") : String(format: L("%d notes"), day.count)
             // Not `addItem(withTitle:)`, which removes one with the same title.
-            menu.menu?.addItem(NSMenuItem(title: "\(day.date.map(text) ?? day.name) – \(count)" + (day.mac.map { " (\($0))" } ?? ""), action: nil, keyEquivalent: ""))
+            menu.menu?.addItem(NSMenuItem(title: (day.date.map(text) ?? day.name) + (day.mac.map { " (\($0))" } ?? ""), action: nil, keyEquivalent: ""))
         }
         menu.setAccessibilityLabel(L("Day"))
         alert.accessoryView = menu
@@ -113,14 +117,15 @@ final class CopiesDesk {
         return (alert, menu)
     }
 
-    /// There while the offer waits for its answer: the store has made a new notes folder by then, and the Mac may be restarted first.
+    /// Names the day that was offered, until the user answers: the store has made a new notes folder by then, and the Mac may be
+    /// restarted first. A newer copy could be one of the new folder.
     static func offerMark(in home: URL) -> URL { home.appendingPathComponent("offer-copy") }
 
     /// The notes folder is not there, but copies of it are. `otherwise` when the user starts with nothing.
     func offerNewest(_ day: DailyCopies.Day, otherwise: @escaping () -> Void) async {
         let mark = Self.offerMark(in: home)
         // Without it the offer is made only once.
-        try? Data().write(to: mark)
+        try? Data(day.name.utf8).write(to: mark)
         let alert = NSAlert()
         alert.messageText = L("Your notes are gone, but there is a copy")
         alert.informativeText = String(format: L("The notes folder is missing. The newest copy is from %@."), day.date.map(Self.text) ?? day.name)
@@ -143,7 +148,7 @@ final class CopiesDesk {
             let outcome = try await copies.bringBack(day, reopens: reopens)
             if outcome.restored > 0 { finished() }
             // They are on the screen.
-            if reopens, outcome.unreadable == 0 { return }
+            if reopens, outcome.unreadable == 0, outcome.restored > 0 { return }
             let (title, text) = Self.report(outcome)
             await tell(title, text)
         } catch { await tell(L("The notes could not be brought back"), error.localizedDescription) }
