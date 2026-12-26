@@ -16,6 +16,9 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     /// A click on a PDF or a recording.
     var onOpenFile: ((String) -> Void)?
 
+    /// A click on a link to another note.
+    var onOpenNote: ((UUID) -> Void)?
+
     private let markers = NoteLayoutManager()
     private let paragraphs: NSTextStorage
     private var styler: NoteStyler
@@ -154,6 +157,8 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     }
 
     private func finishChange() {
+        // Below the last line it is not text that changed.
+        if look.pattern != nil { needsDisplay = true }
         if !hasMarkedText(), let range = unstyled {
             unstyled = nil
             // One more character: after a new line break, the paragraph behind it is new too.
@@ -178,6 +183,40 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         guard hasMarkedText() else { return }
         inputContext?.discardMarkedText()
         unmarkText()
+    }
+
+    // MARK: - Lines on the paper (F-40)
+
+    override func draw(_ dirtyRect: NSRect) {
+        if let pattern = look.pattern, look.veil == nil, !look.isPrinted { drawPattern(pattern, in: dirtyRect) }
+        super.draw(dirtyRect)
+    }
+
+    /// Under each line of text, and on to the end of the note. Asks the layout and never changes it.
+    private func drawPattern(_ pattern: PaperPattern, in dirty: NSRect) {
+        guard let container = textContainer else { return }
+        let height = look.lineHeight, origin = textContainerOrigin
+        // Where a pen would put the letters: just under them, through the tails of g and y.
+        let foot = min(height, look.baseline + (look.fontSize * 0.2).rounded())
+        look.patternInk.setFill()
+        func rule(_ y: CGFloat) { if y > dirty.minY - 1, y < dirty.maxY + 1 { NSRect(x: 0, y: y.rounded(), width: bounds.width, height: 1).fill(using: .sourceOver) } }
+
+        let shown = dirty.offsetBy(dx: -origin.x, dy: -origin.y).insetBy(dx: 0, dy: -height)
+        let glyphs = markers.glyphRange(forBoundingRect: shown, in: container)
+        markers.enumerateLineFragments(forGlyphRange: glyphs) { line, _, _, _, _ in rule(origin.y + line.maxY - height + foot) }
+        markers.ensureLayout(for: container)
+        // Below the last line, which may be an empty one.
+        var y = origin.y + (markers.extraLineFragmentRect.height > 0 ? markers.extraLineFragmentRect.minY : markers.usedRect(for: container).maxY)
+        while y < min(bounds.maxY, dirty.maxY + height) {
+            rule(y + foot)
+            y += height
+        }
+        guard pattern == .squares else { return }
+        var x = origin.x.truncatingRemainder(dividingBy: height)
+        while x < bounds.width {
+            NSRect(x: x.rounded(), y: dirty.minY, width: 1, height: dirty.height).fill(using: .sourceOver)
+            x += height
+        }
     }
 
     // MARK: - Lists
@@ -338,6 +377,10 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     }
 
     override func clicked(onLink link: Any, at index: Int) {
+        if let id = ((link as? URL)?.relativeString ?? link as? String).flatMap(Markdown.noteID) {
+            onOpenNote?(id)
+            return
+        }
         if let name = ((link as? URL)?.relativeString ?? link as? String).flatMap(Markdown.attachmentName) {
             onOpenFile?(name)
             return
@@ -431,7 +474,7 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         }
         // Our own form too, or cutting a file and pasting it elsewhere would leave only its name.
         let own = RichTextBridge.richText(from: selection)
-        if own.spans.contains(where: { $0.link.flatMap(Markdown.attachmentName) != nil }) {
+        if own.spans.contains(where: { $0.link.map { Markdown.attachmentName(ofLink: $0) != nil || Markdown.noteID(ofLink: $0) != nil } == true }) {
             pasteboard.setString(Markdown.write(own), forType: Self.ownType)
         }
         let plain = text.string.replacingOccurrences(of: "\u{FFFC}", with: "")
@@ -463,13 +506,22 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         return true
     }
 
-    private static let ownType = NSPasteboard.PasteboardType("io.github.trongvanphan.sticky-note.markdown")
+    static let ownType = NSPasteboard.PasteboardType("io.github.trongvanphan.sticky-note.markdown")
 
     /// From the open panel.
     func insert(files: [URL]) {
         guard isEditable, let text = reader.read(files: files) else { return NSSound.beep() }
         commitComposition()
         insert(text)
+    }
+
+    /// Makes the selected words a link, or puts `title` there as one.
+    func insertLink(_ address: String, title: String) {
+        guard isEditable else { return NSSound.beep() }
+        commitComposition()
+        let words = selectedWords
+        guard words.isEmpty else { return changeAttributes(in: words) { paragraphs.addAttribute(.namedLink, value: address, range: $0) } }
+        insert(RichText(title, spans: [.init(range: NSRange(location: 0, length: (title as NSString).length), link: address)]))
     }
 
     /// Two columns, on lines of their own, with the first title selected.

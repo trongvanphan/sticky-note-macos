@@ -17,6 +17,9 @@ final class NotesController {
     /// Notes of the normal layer that other windows were in front of when Peek began, with those windows. Nearest first.
     private var covered: [(id: UUID, by: [Int])] = []
     private var windows: [UUID: NoteWindow] = [:]
+    /// The app in front. Our own windows do not count: the one before them stays (F-38).
+    private(set) var frontApp: String?
+    private var isHiding = false
     private var animatesPlacing = false
     var reminders: ReminderCenter?
     let voice: VoiceNotes
@@ -37,12 +40,15 @@ final class NotesController {
             view.insert(text)
             return true
         }
+        frontApp = desktop.frontApp()
         store.observe(self) { [weak self] in self?.storeChanged($0) }
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(looksChanged), name: Preferences.didChange, object: preferences)
         center.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(looksChanged), name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(frontAppChanged), name: NSWorkspace.didActivateApplicationNotification, object: nil)
     }
 
     func window(for id: UUID) -> NoteWindow? { windows[id] }
@@ -84,6 +90,7 @@ final class NotesController {
             $0.isCollapsed = false
         }
         isHidden = false
+        windows[id]?.isVisited = true
         updateWindows()
         guard let window = windows[id] else { return }
         window.isPresented = true
@@ -101,6 +108,7 @@ final class NotesController {
         }
         isHidden = false
         covered.removeAll { $0.id == id }
+        windows[id]?.isVisited = true
         updateWindows()
         windows[id].map(focus)
     }
@@ -206,7 +214,7 @@ final class NotesController {
         animatesPlacing = true
         defer { animatesPlacing = false }
         let screens = desktop.screens()
-        let groups = Dictionary(grouping: notes.compactMap { windows[$0.id] }) { window in
+        let groups = Dictionary(grouping: notes.compactMap { windows[$0.id] }.filter(\.isShown)) { window in
             screens.firstIndex(of: target ?? screen(at: CGPoint(x: window.frame.midX, y: window.frame.midY)) ?? .null) ?? 0
         }
         for (index, group) in groups where screens.indices.contains(index) {
@@ -258,6 +266,8 @@ final class NotesController {
             guard let note = store[id], note.isOpen, note.deleted == nil else { return closeWindow(id) }
             if let window = windows[id] {
                 window.refresh(animated: animatesPlacing)
+                // It belongs to another app now, or to none.
+                if window.isShown != isWanted(window) { updateWindows() }
             } else {
                 windows[id] = NoteWindow(note: note, controller: self)
                 updateWindows()
@@ -281,7 +291,9 @@ final class NotesController {
 
     private func hide(_ window: NoteWindow) {
         let hadKeyboard = window.isFocused
+        isHiding = true
         desktop.hide(window)
+        isHiding = false
         window.isShown = false
         if hadKeyboard { desktop.giveBack() }
     }
@@ -292,11 +304,34 @@ final class NotesController {
         if window.note?.isCollapsed == false { window.makeFirstResponder(window.textView) }
     }
 
+    /// Whether it should be on the screen now.
+    private func isWanted(_ window: NoteWindow) -> Bool {
+        if isPeeking || window.reminders.isSummoned { return true }
+        guard !isHidden, let app = window.note?.app else { return !isHidden }
+        return app == frontApp || window.isFocused || window.isVisited || window.isPresented || window.reminders.panel != nil
+    }
+
+    /// The user went from this note to something else.
+    func keyboardLeft(_ window: NoteWindow) {
+        window.isVisited = false
+        if window.note?.app != nil, !isHiding { updateWindows() }
+    }
+
+    @objc private func frontAppChanged() {
+        // Asked instead of taken from the notification: when two come at once, only the last one counts.
+        guard let app = desktop.frontApp(), app != frontApp else { return }
+        frontApp = app
+        let tied = windows.values.filter { $0.note?.app != nil }
+        guard !tied.isEmpty else { return }
+        for window in tied where !window.isFocused { (window.isVisited, window.isPresented) = (false, false) }
+        updateWindows()
+    }
+
     /// Makes every window as high and as visible as it should be. The last edited note ends up in front.
     private func updateWindows() {
         for note in store.notes.reversed() {
             guard let window = windows[note.id] else { continue }
-            let isVisible = isPeeking || !isHidden || window.reminders.isSummoned
+            let isVisible = isWanted(window)
             window.updateLevel()
             if isVisible, !window.isShown {
                 window.isShown = true

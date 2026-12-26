@@ -431,8 +431,28 @@ public final class NoteStore {
         let images = folder.appendingPathComponent("attachments", isDirectory: true)
         let notes = notes + (includingDeleted ? deletedNotes : [])
         var imageError: (any Error)?
+        // All names first, because a link names the file of another note.
+        var files: [UUID: String] = [:], taken: Set<String> = []
+        /// The disk takes names for the same that differ in case or in how accents are encoded.
+        func key(_ name: String) -> String { name.lowercased().precomposedStringWithCanonicalMapping }
         for note in notes {
-            let body = body(of: note.id)
+            let title = Self.fileName(ListEditing.title(of: body(of: note.id).string))
+            var name = title + ".md", number = 2
+            while taken.contains(key(name)) || manager.fileExists(atPath: folder.appendingPathComponent(name).path) {
+                name = "\(title) \(number).md"
+                number += 1
+            }
+            taken.insert(key(name))
+            files[note.id] = name
+        }
+        for note in notes {
+            var body = body(of: note.id)
+            body.spans = body.spans.map { span in
+                var span = span
+                // One that is not exported leaves its words.
+                if let id = span.link.flatMap(Markdown.noteID) { span.link = files[id].map(Self.address(ofFile:)) }
+                return span
+            }
             for name in body.attachments {
                 let copy = images.appendingPathComponent((name as NSString).lastPathComponent)
                 // A missing image must not keep the text from being exported.
@@ -447,18 +467,16 @@ public final class NoteStore {
                 .replacingOccurrences(of: "](../attachments/", with: "](attachments/")
                 .replacingOccurrences(of: "](<../attachments/", with: "](<attachments/")
 
-            let title = Self.fileName(ListEditing.title(of: body.string))
-            var file = folder.appendingPathComponent(title + ".md")
-            var number = 2
-            // Asking the disk also covers names that differ only in case or in how accents are encoded.
-            while manager.fileExists(atPath: file.path) {
-                file = folder.appendingPathComponent("\(title) \(number).md")
-                number += 1
-            }
+            let file = folder.appendingPathComponent(files[note.id]!)
             try Data(markdown.utf8).write(to: file, options: .atomic)
         }
         if let imageError { throw imageError }
         return notes.count
+    }
+
+    /// As a link writes the name of a file: in a web address some characters have another meaning.
+    private static func address(ofFile name: String) -> String {
+        name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: ":()"))) ?? name
     }
 
     private static func fileName(_ title: String) -> String {

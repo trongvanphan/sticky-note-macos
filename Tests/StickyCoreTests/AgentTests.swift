@@ -88,6 +88,41 @@ struct AgentTextTests {
     }
 }
 
+@MainActor struct NoteLinkExportTests {
+    @Test func linksNameTheExportedFiles() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("StickyLinks-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try NoteStore(home: home.appendingPathComponent("home"))
+        func link(_ text: String, _ id: UUID) -> RichText {
+            RichText(text, spans: [.init(range: NSRange(location: 0, length: (text as NSString).length), link: Markdown.link(toNote: id))])
+        }
+        let first = store.create(Note(), body: RichText("Mua sắm (Tết)")), second = store.create(Note(), body: RichText("mua sắm (tết)"))
+        let gone = store.create(Note(), body: RichText("Xoá"))
+        store.delete(gone.id)
+        _ = store.create(Note(), body: link("A", first.id).appending(link("B", second.id)).appending(link("C", gone.id)))
+        let folder = home.appendingPathComponent("out")
+        #expect(try store.export(to: folder) == 3)
+        let lines = try String(contentsOf: folder.appendingPathComponent("A.md"), encoding: .utf8).components(separatedBy: "\n")
+        for (line, text) in zip(lines, ["Mua sắm (Tết)", "mua sắm (tết)"]) {
+            let address = try #require(line.split(separator: "(", maxSplits: 1).last?.dropLast())
+            let name = try #require(String(address).removingPercentEncoding)
+            #expect(try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8) == text, "\(line)")
+        }
+        #expect(lines[2] == "C")
+    }
+
+    @Test func stateOfVersionThreeComesBack() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("StickyState-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        var store: NoteStore? = try NoteStore(home: home)
+        let id = try #require(store?.create(Note(pattern: .squares, app: "com.apple.Safari"), body: RichText("a")).id)
+        store?.flush()
+        store = nil
+        let note = try NoteStore(home: home)[id]
+        #expect(note?.pattern == .squares && note?.app == "com.apple.Safari")
+    }
+}
+
 struct AgentMCPTests {
     private final class Asked: @unchecked Sendable { var requests: [AgentRequest] = [] }
     private let asked = Asked()

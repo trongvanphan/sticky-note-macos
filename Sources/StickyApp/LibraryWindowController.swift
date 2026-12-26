@@ -270,6 +270,10 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         pasteboard.setString(text.joined(separator: "\n\n"), forType: .string)
     }
 
+    @objc func copySelectionLink(_ sender: Any?) {
+        if let id = selectedIDs.first { store.copyLink(to: id, on: pasteboard) }
+    }
+
     /// The form lies on the note, so the note opens first.
     @objc func remindSelection(_ sender: Any?) {
         guard let id = selectedIDs.first else { return }
@@ -288,7 +292,10 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         if section == .notes {
             add(L("Open"), #selector(openSelection))
             add(L("Copy Text"), #selector(copySelection))
-            if selectedIDs.count == 1 { add(L("Remind Me…"), #selector(remindSelection)) }
+            if selectedIDs.count == 1 {
+                add(L("Copy Link to Note"), #selector(copySelectionLink))
+                add(L("Remind Me…"), #selector(remindSelection))
+            }
             addVersions()
             menu.addItem(.separator())
             add(L("Delete"), #selector(deleteSelection))

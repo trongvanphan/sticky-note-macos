@@ -31,9 +31,10 @@ public enum NotePictures {
         view.backdrop.loadsAtOnce = true
         view.backdrop.show(note.picture.map { images.appendingPathComponent($0) }, filling: note.frame.size)
         view.header.isLocked = note.isLocked
+        view.header.app = note.app
         view.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         view.apply(NoteLook(
-            paper: note.paper, isDark: dark, isTranslucent: note.isTranslucent && note.picture == nil,
+            paper: note.paper, isDark: dark, isTranslucent: note.isTranslucent && note.picture == nil, pattern: note.pattern,
             design: TextDesign(rawValue: design) ?? .system, fontSize: note.fontSize), layer: note.layer)
         view.textView.load(body)
         view.isCollapsed = note.isCollapsed

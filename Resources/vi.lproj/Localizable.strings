@@ -308,3 +308,15 @@
 "Copied. Paste it into the file that Claude opens with Settings, Developer, Edit Config." = "Đã sao chép. Dán vào tệp mà Claude mở ở Settings, Developer, Edit Config.";
 "Copied. Paste it in Terminal and press Return. Then “sticky --help” works everywhere." = "Đã sao chép. Dán vào Terminal rồi nhấn Return. Sau đó gõ “sticky --help” ở đâu cũng được.";
 "The path of the notes folder is too long for this." = "Đường dẫn thư mục ghi chú quá dài nên không bật được.";
+
+/* Patterns, apps, links */
+"Plain" = "Trơn";
+"Ruled" = "Kẻ dòng";
+"Squares" = "Kẻ ô";
+"Show Only With" = "Chỉ hiện cùng";
+"Always Show" = "Luôn hiện";
+"Shows only with %@" = "Chỉ hiện cùng %@";
+"Link to Note" = "Liên kết tới ghi chú";
+"No Other Notes" = "Không có ghi chú nào khác";
+"Copy Link to Note" = "Sao chép liên kết tới ghi chú";
+"This note is in Recently Deleted" = "Ghi chú này đang ở mục Đã xóa gần đây";

@@ -21,6 +21,7 @@ final class TestDesk {
         var pointer = CGPoint(x: 700, y: 400)
         var visible: [ObjectIdentifier] = []
         weak var key: NSWindow?
+        var frontApp: String? = "com.example.editor"
         private var normal: [Int] = []
         private var known: [Int: Weak] = [:]
         private struct Weak { weak var window: NSWindow? }
@@ -73,6 +74,7 @@ final class TestDesk {
         desktop.screens = { state.screens }
         desktop.pointer = { state.pointer }
         desktop.animates = { false }
+        desktop.frontApp = { state.frontApp }
         desktop.number = { state.number($0) }
         desktop.normalWindows = { state.normalWindows() }
         desktop.putBehind = { state.put(state.number($0), behind: $1) }
@@ -115,6 +117,12 @@ final class TestDesk {
         let key = state.key
         state.key = nil
         (key as? any KeyboardUser)?.keyboardLeft()
+    }
+    /// The user goes to another app; `nil` is one of our own windows, such as the Library.
+    func switchTo(_ app: String?) {
+        state.frontApp = app
+        clickElsewhere()
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didActivateApplicationNotification, object: nil)
     }
     /// The user clicks the note.
     func click(_ window: NoteWindow) {

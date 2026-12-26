@@ -94,12 +94,7 @@ public final class AgentListener: Sendable {
     /// `file` belongs to the caller: whatever socket is there is left from a crash.
     public init(_ file: URL, answer: @escaping @MainActor @Sendable (Data) -> Data) throws {
         self.file = file
-        var info = stat()
-        if lstat(file.path, &info) == 0 {
-            // Not ours to remove.
-            guard info.st_mode & S_IFMT == S_IFSOCK else { throw AgentSocket.Failure(code: EEXIST) }
-            unlink(file.path)
-        }
+        guard Self.removeLeftover(file) else { throw AgentSocket.Failure(code: EEXIST) }
         let socket = try AgentSocket.make()
         do {
             try AgentSocket.withAddress(file) { bind(socket, $0, $1) }
@@ -117,6 +112,15 @@ public final class AgentListener: Sendable {
         }
         source.setCancelHandler { close(socket) }
         source.activate()
+    }
+
+    /// Whether the place is free now. What is no socket is not ours to remove.
+    @discardableResult
+    public static func removeLeftover(_ file: URL) -> Bool {
+        var info = stat()
+        guard lstat(file.path, &info) == 0 else { return true }
+        guard info.st_mode & S_IFMT == S_IFSOCK else { return false }
+        return unlink(file.path) == 0
     }
 
     private static func serve(_ client: Int32, _ answer: @escaping @MainActor @Sendable (Data) -> Data) {

@@ -12,6 +12,11 @@ struct Desktop {
     var gather: (NSWindow) -> Void = { window in bringHere(window) { window.orderFrontRegardless() } }
     /// With the keyboard. The app of the user stays the active one, because notes are non-activating panels.
     var focus: (NSWindow) -> Void = { window in bringHere(window) { window.makeKeyAndOrderFront(nil) } }
+    /// The app the user is in, by bundle id. `nil` when that is this one.
+    var frontApp: () -> String? = {
+        let app = NSWorkspace.shared.frontmostApplication
+        return app?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : app?.bundleIdentifier
+    }
     var hide: (NSWindow) -> Void = { $0.orderOut(nil) }
     var animates: () -> Bool = { !Motion.isReduced }
 

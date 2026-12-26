@@ -23,6 +23,8 @@ final class AgentDesk {
     @objc private func update() {
         guard notes.preferences.agentAccess != .off else {
             stop()
+            // Left from a crash. Off means that there is no door.
+            AgentListener.removeLeftover(AgentWire.socket(in: store.home))
             problem = nil
             return
         }
