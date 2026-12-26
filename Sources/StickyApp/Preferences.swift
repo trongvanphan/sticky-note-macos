@@ -34,6 +34,11 @@ final class Preferences {
         get { defaults.string(forKey: "textDesign").flatMap(TextDesign.init) ?? .system }
         set { set(newValue.rawValue, "textDesign") }
     }
+    /// Command-V takes only the characters of a text (F-45).
+    var pastesPlain: Bool {
+        get { defaults.bool(forKey: "pastesPlain") }
+        set { set(newValue, "pastesPlain") }
+    }
     var libraryOrder: NoteOrder {
         get { defaults.string(forKey: "libraryOrder").flatMap(NoteOrder.init) ?? .edited }
         set { set(newValue.rawValue, "libraryOrder") }
@@ -43,6 +48,11 @@ final class Preferences {
     var syncFolder: URL? {
         get { defaults.string(forKey: "syncFolder").map { URL(fileURLWithPath: $0, isDirectory: true) } }
         set { set(newValue?.path, "syncFolder") }
+    }
+    /// What other programs may do through `sticky` (F-37).
+    var agentAccess: AgentAccess {
+        get { defaults.string(forKey: "agentAccess").flatMap(AgentAccess.init) ?? .off }
+        set { set(newValue.rawValue, "agentAccess") }
     }
     /// `nil` when the user cleared it. Defaults: Control-Option-N, S, L.
     func shortcut(for action: GlobalAction) -> Shortcut? {

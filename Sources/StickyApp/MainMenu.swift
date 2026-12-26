@@ -61,6 +61,7 @@ enum MainMenu {
         menu.add(L("Close"), #selector(NoteActions.closeNote), "w")
         menu.add(L("Delete"), #selector(NoteActions.deleteNote), "\u{8}")
         menu.addItem(.separator())
+        menu.add(L("Copy Link to Note"), #selector(NoteActions.copyNoteLink))
         menu.add(L("Share…"), #selector(NoteActions.shareNote))
         menu.add(L("Share as PDF…"), #selector(NoteActions.shareNoteAsPDF))
         menu.add(L("Export as PDF…"), #selector(NoteActions.exportNoteAsPDF))
@@ -120,6 +121,7 @@ enum MainMenu {
         menu.add(L("Insert Table"), #selector(NoteActions.insertTable))
         menu.add(L("Attach PDF…"), #selector(NoteActions.attachFile))
         menu.add(L("Record Audio"), #selector(NoteActions.recordVoice))
+        menu.add(NoteLinkMenu { NSApp.keyWindow as? NoteWindow })
         menu.addItem(.separator())
         menu.add(L("Bigger"), #selector(NoteActions.makeTextBigger), "+")
         // The same key without Shift, which is what people press on most keyboards.
@@ -135,6 +137,7 @@ enum MainMenu {
         let menu = NSMenu(title: L("Note"))
         menu.add(paper())
         menu.add(layer())
+        menu.add(AppMenu { NSApp.keyWindow as? NoteWindow })
         menu.addItem(.separator())
         menu.add(L("Remind Me…"), #selector(NoteActions.remindMe), "r", [.command, .shift])
         menu.add(L("Reminder Done"), #selector(NoteActions.finishReminder))
@@ -157,6 +160,10 @@ enum MainMenu {
             let item = menu.add(paper.title, #selector(NoteActions.choosePaper), "\(index + 1)")
             item.tag = index
             item.image = NoteWindow.swatch(paper)
+        }
+        menu.addItem(.separator())
+        for (index, title) in ([L("Plain")] + PaperPattern.allCases.map(\.title)).enumerated() {
+            menu.add(title, #selector(NoteActions.choosePattern)).tag = index - 1
         }
         menu.addItem(.separator())
         menu.add(L("Choose Picture…"), #selector(NoteActions.choosePicture))

@@ -40,6 +40,9 @@
 - Closing gives the keyboard back to the app the user was in. So does closing the last of Library, Settings and other
   ordinary windows, unless the app has a Dock icon.
 - Dropping a text file into a note inserts its text; an image is inserted as an image, a PDF or an `.m4a` as a file.
+- With "Paste text without its look" in Settings (off at first, F-45), Command-V on text does what Command-Shift-Option-V does.
+  Files, images, tables and what was cut from a note with a file in it are pasted as always, and a web address over a
+  selection still makes a link. Dropping text keeps its look.
 - Insert Table, Attach PDF, Record Audio, Share and Export as PDF have no shortcut. They are in the note's more menu, and in
   the Format and File menus.
 - "Bring Notes to This Screen" (menu bar, Window menu) moves every open note to the screen with the pointer, also from other
@@ -52,9 +55,31 @@
 - Backspace right after a list marker removes the marker. Not within 30 ms of the Backspace before it, unless the key is held
   down: that is an input method that types again (F-20), never a person.
 - In a table, Tab and Shift-Tab go from cell to cell and Return makes a row. In an empty last row, Return ends the table.
+- Return at the end of a line that ends in `=` writes the result behind it, then breaks the line as always (F-43). One undo
+  takes both back, and nothing happens while an input method composes. A wrong number is the worst result, so whatever can be
+  read in two ways gets none:
+  - `35.000` and `35,000` are thirty-five thousand in every region, because nobody writes three zeros as decimals. For
+    `35.500` another number of the line decides, then the region. A sign that would mean both thousands and decimals gives
+    nothing (`1.250 + 0.750 =`), except before three zeros: `1.5 x 35.000 =` is 52.500.
+  - Words may stand before the calculation, with a space, a dash or a colon behind them. They hold no digit and no other
+    sign, or the calculation may have begun there (`35.000đ - 5.000 x 2 =`). Only a label with its colon may hold a small
+    number or a date: `Table 5: 3 x 4 =` is 12.
+  - Clock times (`8:30 + 1 =`), sums of dates (`31/12 - 25/12 =`) and numbers with a zero in front (`05/12 =`) give nothing.
+    `1/5 =` is a division, and `1 / 3 + 1 / 3 =` with spaces is one of fractions.
+  - `200 + 10% =` is 220, as on a pocket calculator. A sum that begins with a percentage gives nothing.
 - A click on a PDF opens it, a click on a recording plays or stops it. One thing records or plays at a time.
 - Whatever ends a note while it records (closing, locking, deleting, sleep, quitting) keeps the recording in it.
 - Printing and "Export as PDF…" use dark ink on white, whatever the paper of the note, with margins of 2 cm.
+- "Export as PDF…" in the menu of the selected cards of the Library makes one PDF (F-44): the notes in the order shown, each
+  beginning on a new page. It is named after the note, or "3 notes". Recently Deleted does not offer it.
+- A note with an app (F-38) is on the screen while that app is in front. Windows of Sticky Note itself are no other app: the
+  one before them stays. Somebody who opens the note, by whatever command, sees it until they leave it. Peek and a due
+  reminder show it, Hide All hides it. Choosing an app lifts a note from the desktop to Floating, where that app cannot
+  cover it.
+- "Link to Note" makes the selected words a link to another note, or puts its title at the cursor. It lists the twenty
+  edited last; "Copy Link to Note" and pasting reach the others. A click opens the note. One in Recently Deleted is offered
+  for Restore, for one that is gone the Mac beeps.
+- Plain, Ruled and Squares are in the paper menu, and rest while the note has a picture.
 - Deleting never asks. Restore is in the Library.
 - A locked note refuses every change of its text, place and size, "Delete" and "Earlier Versions". Undo waits until it is
   unlocked. The Library can still delete it: there the note was chosen on purpose, and it comes back for 30 days.

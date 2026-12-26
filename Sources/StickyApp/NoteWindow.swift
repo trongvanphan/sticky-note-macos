@@ -17,6 +17,12 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
     var wantsKeyboard = false
     /// Made by another app and not looked at yet. Lifted until the user has been in it, or puts all notes back.
     var isPresented = false
+    /// A file or print window of this note is open. One with an app must not go meanwhile, and has the keyboard afterwards.
+    var isAsking = false {
+        didSet { if oldValue, !isAsking, let note, note.app != nil, note.deleted == nil, note.isOpen { controller?.show(id) } }
+    }
+    /// With an app that is not in front, but somebody opened it: it stays until they leave it (F-38).
+    var isVisited = false
     /// Ordered in, by the controller.
     var isShown = false
     /// The window follows the store for these; it is not moved again while they stay the same.
@@ -68,7 +74,9 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
             guard let self, !isFocused else { return }
             self.controller?.focus(self)
         }
+        textView.pastesPlain = { [weak controller] in controller?.preferences.pastesPlain ?? false }
         textView.onOpenFile = { [weak self] in self?.openAttachment($0) }
+        textView.onOpenNote = { [weak self] in self?.openNote($0) }
         textView.onDeleteNote = { [weak self] in self?.deleteNote(nil) }
         noteView.onAppearanceChange = { [weak self] in self?.refresh() }
         refresh()
@@ -104,10 +112,10 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
         guard let note, let controller else { return }
         noteView.backdrop.show(note.picture.map(store.imageURL), filling: note.frame.size)
         noteView.header.isLocked = note.isLocked
+        noteView.header.app = note.app
         if textView.isEditable == note.isLocked { textView.isEditable = !note.isLocked }
         noteView.apply(NoteLook(
-            paper: note.paper, isDark: noteView.effectiveAppearance.isDark, isTranslucent: note.isTranslucent && note.picture == nil,
-            design: controller.preferences.textDesign, fontSize: note.fontSize), layer: note.layer)
+            paper: note.paper, isDark: noteView.effectiveAppearance.isDark, isTranslucent: note.isTranslucent && note.picture == nil, pattern: note.pattern, design: controller.preferences.textDesign, fontSize: note.fontSize), layer: note.layer)
         updateLevel()
         if placed?.home != note.frame || placed?.isCollapsed != note.isCollapsed || placed?.isLocked != note.isLocked {
             place(animated: animated || placed.map { $0.isCollapsed != note.isCollapsed } ?? false)
@@ -252,7 +260,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
         noteView.isFocused = false
         reminders.refresh()
         updateLevel()
-        controller?.onKeyboardLeft?()
+        controller?.keyboardLeft(self)
     }
 
     /// The menu has Command-Delete for the whole note. Where text is edited, also in the find bar, it is the system's own
@@ -325,7 +333,14 @@ extension NoteWindow: NoteActions {
         guard Layer.allCases.indices.contains(sender.tag) else { return }
         store.update(id) { $0.layer = Layer.allCases[sender.tag] }
     }
-    func choosePicture(_ sender: Any?) { PicturePanel.ask(for: id, in: store) }
+    func choosePattern(_ sender: NSMenuItem) {
+        let all = PaperPattern.allCases
+        store.update(id) { $0.pattern = all.indices.contains(sender.tag) ? all[sender.tag] : nil }
+    }
+    func choosePicture(_ sender: Any?) {
+        isAsking = true
+        PicturePanel.ask(for: id, in: store) { [weak self] in self?.isAsking = false }
+    }
     func removePicture(_ sender: Any?) { store.update(id) { $0.picture = nil } }
     func toggleTranslucent(_ sender: Any?) { store.update(id) { $0.isTranslucent.toggle() } }
     func toggleLocked(_ sender: Any?) {
@@ -357,8 +372,15 @@ extension NoteWindow: NoteActions {
         store.delete(id)
     }
 
-    func printNote(_ sender: Any?) { printer.askAndPrint() }
-    func exportNoteAsPDF(_ sender: Any?) { printer.askAndExport() }
+    func printNote(_ sender: Any?) {
+        isAsking = true
+        printer.askAndPrint()
+        isAsking = false
+    }
+    func exportNoteAsPDF(_ sender: Any?) {
+        isAsking = true
+        printer.askAndExport { [weak self] in self?.isAsking = false }
+    }
     var printer: NotePrinter {
         textView.commitComposition()
         let store = store
@@ -396,6 +418,11 @@ extension NoteWindow: NoteActions {
             tick(controller?.voice.isRecording(in: id) == true)
             return controller?.voice.system.isAvailable() == true && !note.isCollapsed
         case #selector(printNote), #selector(exportNoteAsPDF), #selector(shareNote), #selector(shareNoteAsPDF): return !textView.string.isEmpty
+        case #selector(choosePattern):
+            tick((note.pattern.flatMap(PaperPattern.allCases.firstIndex) ?? -1) == item.tag)
+            // There the lines are not drawn.
+            return note.picture == nil
+        case #selector(chooseApp), #selector(copyNoteLink): return true
         case #selector(choosePicture): return true
         case #selector(removePicture): return note.picture != nil
         case #selector(toggleTranslucent):

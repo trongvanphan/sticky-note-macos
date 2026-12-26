@@ -14,6 +14,7 @@ Package.swift, VERSION     targets; the version the app bundle gets
 Sources/StickyCore/        model, Markdown, list editing, store, geometry, papers, search. Never imports AppKit
 Sources/StickyApp/         windows, text view, menus, shortcuts, library, settings
 Sources/StickyNote/        main.swift of the app, nothing else
+Sources/StickyCommand/      the command `sticky` and MCP server; asks the running app (ADR 0010)
 Sources/StickyRender/      development tool: draws sample windows to PNG files, not shipped
 Tests/                     StickyCoreTests, StickyAppTests (Swift Testing), UI (what scripts/ui-test.sh runs)
 Resources/                 Info.plist, AppIcon.icns, <language>.lproj

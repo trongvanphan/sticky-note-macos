@@ -185,6 +185,15 @@ public enum ListEditing {
             selection: selection)
     }
 
+    /// The text with the `number`th checklist item, from 1, ticked or not. `nil` if there is no such item.
+    public static func setItem(_ number: Int, done: Bool, in text: String) -> String? {
+        let string = text as NSString
+        let items = lines(in: text, covering: NSRange(location: 0, length: string.length)).filter { $0.kind == .todo || $0.kind == .done }
+        guard items.indices.contains(number - 1) else { return nil }
+        // Both marks are one unit, so everything after it stays where it is.
+        return string.replacingCharacters(in: NSRange(location: items[number - 1].markerStart, length: 1), with: done ? "☑" : "☐")
+    }
+
     // MARK: Summaries
 
     /// Ticked and total items, or `nil` without a checklist.

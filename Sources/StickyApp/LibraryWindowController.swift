@@ -237,7 +237,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     var selectedIDs: [UUID] { grid.selectionIndexPaths.sorted().compactMap(dataSource.itemIdentifier) }
 
     /// Opens the selected notes. In Recently Deleted this restores them, as the menu there says.
-    @objc func openSelection(_ sender: Any?) { selectedIDs.reversed().forEach(notes.show) }
+    @objc func openSelection(_ sender: Any?) { notes.show(selectedIDs.reversed()) }
 
     @objc func deleteSelection(_ sender: Any?) {
         if section == .deleted { return deleteSelectionNow(sender) }
@@ -270,6 +270,31 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         pasteboard.setString(text.joined(separator: "\n\n"), forType: .string)
     }
 
+    @objc func copySelectionLink(_ sender: Any?) {
+        if let id = selectedIDs.first { store.copyLink(to: id, on: pasteboard) }
+    }
+
+    /// The selected notes in the order shown, as they are now: one can be deleted while the panel asks for a place.
+    func selectionAsPDF(_ info: NSPrintInfo = .shared) -> (title: String, pdf: @MainActor () throws -> Data) {
+        let store = store, design = notes.preferences.textDesign
+        let selected = selectedIDs.compactMap { id in store[id].map { (note: $0, body: store.body(of: id), title: store.title(of: id)) } }
+        let title = selected.count == 1 ? selected[0].title : String(format: L("%d notes"), selected.count)
+        return (title, {
+            try NotePrinter.joined(selected.map { part in
+                // Each has a text view of its own, which goes before the next one comes.
+                try autoreleasepool {
+                    try NotePrinter(note: part.note, body: part.body, title: part.title, design: design) { store.imageURL($0) }.pdf(info)
+                }
+            })
+        })
+    }
+
+    @objc func exportSelection(_ sender: Any?) {
+        guard !selectedIDs.isEmpty else { return }
+        let (title, pdf) = selectionAsPDF()
+        NotePrinter.askAndExport(title, pdf)
+    }
+
     /// The form lies on the note, so the note opens first.
     @objc func remindSelection(_ sender: Any?) {
         guard let id = selectedIDs.first else { return }
@@ -288,7 +313,11 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         if section == .notes {
             add(L("Open"), #selector(openSelection))
             add(L("Copy Text"), #selector(copySelection))
-            if selectedIDs.count == 1 { add(L("Remind Me…"), #selector(remindSelection)) }
+            add(L("Export as PDF…"), #selector(exportSelection))
+            if selectedIDs.count == 1 {
+                add(L("Copy Link to Note"), #selector(copySelectionLink))
+                add(L("Remind Me…"), #selector(remindSelection))
+            }
             addVersions()
             menu.addItem(.separator())
             add(L("Delete"), #selector(deleteSelection))

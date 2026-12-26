@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
     private var settings: SettingsWindowController?
     private var service: SelectionService?
     private var sync: SyncDesk?
+    private var agentDesk: AgentDesk?
     private var showsDockIcon = false
 
     init(preferences: Preferences = Preferences()) { self.preferences = preferences }
@@ -100,6 +101,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         var system = ReminderSystem()
         system.announcer = .system { [weak notes] in notes?.show($0) }
         ReminderCenter(notes: notes, system: system).start()
+        // After the reminders, which it may set.
+        agentDesk = AgentDesk(notes: notes)
     }
 
     static func isFirstLaunch(home: URL) -> Bool {
@@ -116,6 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
 
     func applicationWillTerminate(_ notification: Notification) {
         sync?.stop()
+        agentDesk?.stop()
         save()
     }
     @objc private func save() { notes?.store.flush() }
@@ -185,6 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
     func showSettings(_ sender: Any?) {
         guard let notes, let hotKeys else { return }
         let settings = settings ?? SettingsWindowController(preferences: preferences, hotKeys: hotKeys, home: notes.store.home, sync: sync)
+        settings.agentProblem = { [weak self] in self?.agentDesk?.problem }
         self.settings = settings
         settings.show()
     }

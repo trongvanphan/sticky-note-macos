@@ -1,6 +1,6 @@
 # Progress
 
-All 34 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
+All 45 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
 What the milestones mean: `GOAL.md` § Build order. Update this file in the change that makes a line untrue.
 
 | Milestone | Status | Notes |
@@ -12,7 +12,8 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 | M4 Bundle, icon, CI, measurements | Done | Every budget is met on the real bundle, and 1.3.0 is installed. Numbers: `README.md` § Fast and light |
 | M5 Version 1.1 (F-20 to F-27) | Done | Reminders, lunar dates, earlier versions, printing, Services |
 | M6 Version 1.2 (F-28 to F-30) | Done | Picture on the paper, lock, order in the Library. The UI test uses all three with real mouse and keyboard |
-| M7 Version 1.3 (F-31 to F-34) | Built, not all seen | Tables, PDFs, recordings, sharing. Tables, files and the strip seen in rendered pictures, a table and a file also in the release bundle |
+| M7 Version 1.3 (F-31 to F-34) | Built, not all seen | Tables, PDFs, recordings, sharing. The UI test types a table and attaches a PDF through the file window |
+| M8 Version 1.4 (F-35 to F-45) | Built, not all seen | Command and MCP server, notes with an app, links, lines on the paper, sync folder, several weekdays, calculations, several notes in one PDF, plain paste. The UI test uses the command, the lines, a link, an app and a calculation |
 
 ## Known gaps
 
@@ -25,15 +26,20 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - The Intel half of the universal copy is built, but has not been run on an Intel Mac.
 - Not tried by hand: VoiceOver, unplugging a second display, log out and log in, "New Sticky Note" in the Services menu of
   another app.
-- Nobody has recorded with a real microphone, answered its permission question, opened the share menu or used the file panel
-  of "Attach PDF…". The tests use a pretend microphone, and the UI test has no steps for F-31 to F-34 yet.
+- Nobody has recorded with a real microphone, answered its permission question or opened the share menu. The tests use a
+  pretend microphone.
+- The sync folder was tried with two copies of the app on one Mac, not with two Macs and iCloud Drive or Dropbox between them.
+- `sticky` was tried from a terminal and by Claude Code, not from the Shortcuts app or Claude Desktop.
+- Nobody has saved a PDF of several notes through the save window, or pressed Command-V with "Paste text without its look" on.
 - Nobody has imported real notes of Apple Stickies. Until 26 December 2026 the panel refused them; since then the same panel was
   tried with a made-up folder. macOS may ask whether the app may read data of another app.
 - In the reminder window, a date without any word (1/5) is day/month also where the region writes the month first, and 12/30
   is not read. "On 1/5" and "Jan 5" are read right.
 - More than about ten open notes with a picture go over the memory budget (N-02).
-- Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday), "thứ 2 và thứ 4 hàng tuần" and
-  "every Monday and Wednesday" (Mondays only), "the first Monday of every month" (once, next Monday), "a week from Monday"
+- Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday),
+  "every other Monday and Wednesday", "every Monday or Wednesday", "thứ 2 hàng tuần và thứ 4 hàng tuần" and "mỗi thứ 2 8h và
+  thứ 4 9h" (Mondays only), "cả thứ 2 lẫn thứ 4 hàng tuần" (once, on Monday), "T2-T6 8h, CN 9h" (Monday to Friday, but from
+  Sunday), "mỗi thứ 2 và 4 đi bơi" (Mondays, as if the 4 counted something), "Mondays at 9" (once, the next 9:00), "the first Monday of every month" (once, next Monday), "a week from Monday"
   (this coming Monday), "Christmas at 10am" (the next 10:00), "tomorrow at 14.30" (9:00), "half 7 tonight" (19:00). The date is
   always shown before a reminder is set.
 - Nobody has typed Chinese, Japanese or Korean with an input method, or used the app on a Mac set to another language than

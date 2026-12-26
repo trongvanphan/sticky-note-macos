@@ -49,6 +49,9 @@ extension NSAppearance {
     func choosePaper(_ sender: NSMenuItem)
     /// `tag` is the index in `Layer.allCases`.
     func chooseLayer(_ sender: NSMenuItem)
+    /// `tag` is the index in `PaperPattern.allCases`, or -1 for plain paper.
+    func choosePattern(_ sender: NSMenuItem)
+    func copyNoteLink(_ sender: Any?)
     func choosePicture(_ sender: Any?)
     func removePicture(_ sender: Any?)
     func toggleTranslucent(_ sender: Any?)

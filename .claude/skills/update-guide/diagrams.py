@@ -79,7 +79,7 @@ def overview():
     d.node('disk', 785, 92, 180, 104, 'Thư mục ghi chú', 'mỗi ghi chú một tệp,\nlưu trong 1 giây', 'data', role='store')
     d.node('open', 785, 244, 180, 72, 'Ứng dụng khác', 'mở và đọc được\ncác tệp này', 'ext')
     d.text(785, 352, 'Không tài khoản.')
-    d.text(785, 372, 'Không gửi gì lên mạng.')
+    d.text(785, 372, 'App không tự gửi gì đi.')
     d.edge('you', 't', 'keys', 'l', via=[(80, 106)])
     d.edge('you', 'r', 'bar', 'l', oa=0, ob=0)
     d.edge('you', 'b', 'svc', 'l', via=[(80, 350)])
@@ -174,44 +174,52 @@ def reminder():
 
 
 def architecture():
-    d = Arch(W, 640, 'Kiến trúc của app', 'Các module Swift, phần chính bên trong và chiều gọi giữa chúng.',
+    d = Arch(W, 770, 'Kiến trúc của app', 'Các module Swift, phần chính bên trong và chiều gọi giữa chúng.',
              legend={'core': 'StickyApp: cửa sổ, menu (AppKit)', 'ok': 'StickyCore: quy tắc và lưu trữ, không AppKit',
+                     'q': 'StickyCommand: chương trình riêng trong gói app',
                      'ext': 'macOS', 'data': 'Tệp trên máy', 'user': 'Chỉ để phát triển, không đi kèm app',
                      'e:': 'Gọi', 'e:acc': 'Đường của chữ bạn gõ', 'e:dash': 'Báo lại khi có thay đổi', 'shape:cylinder': ''})
     d.zone(15, 15, 690, 330, 'StickyApp', tone='core')
-    d.zone(15, 370, 690, 255, 'StickyCore', tone='data')
-    d.zone(735, 15, 250, 330, 'macOS')
-    d.node('app', 35, 46, 200, 72, 'AppDelegate', 'mở app, nối các phần,\nthoát an toàn', 'core')
-    d.node('in', 505, 46, 180, 72, 'Lối vào', 'MenuBar, HotKeyCenter,\nSelectionService', 'core')
-    d.node('lib', 270, 46, 200, 72, 'Cửa sổ khác', 'Library, Settings,\nImporter', 'core')
+    d.zone(15, 370, 690, 385, 'StickyCore', tone='data')
+    d.zone(735, 95, 250, 260, 'macOS')
+    d.node('app', 35, 46, 190, 72, 'AppDelegate', 'mở app, nối các phần,\nthoát an toàn', 'core')
+    d.node('lib', 250, 46, 190, 72, 'Cửa sổ khác', 'Library, Settings,\nImporter', 'core')
+    d.node('in', 465, 46, 220, 72, 'Lối vào', 'MenuBar, HotKeyCenter,\nSelectionService, AgentDesk', 'core')
     d.node('nc', 145, 160, 230, 72, 'NotesController', 'giữ mọi cửa sổ ghi chú,\nxem nhanh, ẩn, sắp xếp', 'core')
     d.node('rc', 455, 160, 230, 72, 'ReminderCenter', 'một đồng hồ duy nhất, cho\nlời nhắc gần nhất', 'core')
     d.node('nw', 145, 262, 230, 68, 'NoteWindow, NoteTextView', 'một cửa sổ, một ô soạn chữ;\nghi âm: VoiceNotes', 'core')
     d.node('store', 145, 405, 230, 72, 'NoteStore', 'nơi duy nhất sửa\nvà lưu ghi chú', 'ok')
     d.node('files', 145, 525, 230, 76, 'NoteFiles, Revisions', 'hàng đợi nền, ghi nguyên tử,\ngiữ bản trước', 'ok')
-    d.node('rules', 455, 405, 230, 72, 'Quy tắc thuần', 'Markdown, ListEditing,\nTableEditing, Placement, Paper', 'ok')
-    d.node('par', 455, 500, 230, 72, 'Hiểu giờ nhắc', 'ReminderParser,\nLunarCalendar (âm lịch)', 'ok')
-    d.node('ak', 755, 46, 210, 72, 'Phím tắt toàn cục', 'Carbon hot key, không cần\nquyền Trợ năng', 'ext')
-    d.node('un', 755, 160, 210, 72, 'Thông báo', 'dự phòng khi app đang tắt', 'ext')
-    d.node('ws', 755, 262, 210, 68, 'Cửa sổ và màn hình', 'NSPanel, mức cửa sổ, Space;\nmicrô, bảng chia sẻ', 'ext')
-    d.node('dev', 755, 385, 210, 82, 'StickyRender, Tests', 'vẽ ảnh mẫu, 488 test', 'user')
+    d.node('rules', 455, 405, 230, 72, 'Quy tắc thuần', 'Markdown, ListEditing, Calculation,\nTableEditing, Placement, Paper', 'ok')
+    d.node('par', 455, 495, 230, 72, 'Hiểu giờ nhắc', 'ReminderParser,\nLunarCalendar (âm lịch)', 'ok')
+    d.node('agent', 455, 608, 230, 56, 'Agent', 'yêu cầu, socket, máy chủ MCP', 'ok')
+    d.node('sync', 145, 680, 230, 60, 'Đồng bộ', 'so hai thư mục, chép qua lại', 'ok')
+    d.node('cmd', 755, 15, 210, 62, 'StickyCommand', 'lệnh sticky, sticky mcp;\nhỏi app qua một socket', 'q')
+    d.node('ak', 755, 124, 210, 62, 'Phím tắt toàn cục', 'Carbon hot key, không cần\nquyền Trợ năng', 'ext')
+    d.node('un', 755, 204, 210, 56, 'Thông báo', 'dự phòng khi app đang tắt', 'ext')
+    d.node('ws', 755, 278, 210, 62, 'Cửa sổ và màn hình', 'NSPanel, mức cửa sổ, Space;\nmicrô, bảng chia sẻ', 'ext')
+    d.node('dev', 755, 400, 210, 72, 'StickyRender, Tests', 'vẽ ảnh mẫu, test tự động', 'user')
     d.node('disk', 755, 530, 210, 84, 'Thư mục ghi chú', '.md  .json  ảnh  PDF  ghi âm', 'data', role='store')
-    d.edge('app', 'b', 'nc', 't', oa=55, ob=-70)
-    d.edge('lib', 'b', 'nc', 't', oa=-60, ob=50)
-    d.edge('in', 'r', 'ak', 'l')
-    d.edge('rc', 'b', 'par', 'r', via=[(670, 246), (696, 246), (696, 536)], oa=100, ob=0)
-    d.edge('in', 'b', 'nc', 'r', via=[(595, 139), (415, 139), (415, 182)], oa=0, ob=-14)
+    d.node('cloud', 755, 668, 210, 84, 'Thư mục đồng bộ', 'bạn chọn, mặc định tắt', 'data', role='store')
+    d.edge('app', 'b', 'nc', 't', oa=60, ob=-70)
+    d.edge('lib', 'b', 'nc', 't', oa=-35, ob=50)
+    d.edge('cmd', 'l', 'in', 'r', via=[(720, 46), (720, 66)], oa=0, ob=-16)
+    d.edge('in', 'r', 'ak', 'l', via=[(720, 98), (720, 155)], oa=16, ob=0)
+    d.edge('rc', 'b', 'par', 'r', via=[(670, 246), (696, 246), (696, 531)], oa=100, ob=0)
+    d.edge('in', 'b', 'nc', 'r', via=[(575, 139), (415, 139), (415, 182)], oa=0, ob=-14)
     d.edge('rc', 'l', 'nc', 'r', 'đến giờ', oa=14, ob=14, lpos=(415, 228))
-    d.edge('rc', 'r', 'un', 'l')
+    d.edge('rc', 'r', 'un', 'l', via=[(720, 196), (720, 232)], oa=0, ob=0)
     d.edge('nc', 'b', 'nw', 't')
-    d.edge('nw', 'r', 'ws', 'l')
+    d.edge('nw', 'r', 'ws', 'l', via=[(720, 296), (720, 309)], oa=0, ob=0)
     d.edge('nw', 'b', 'store', 't', 'setBody, update', 'acc', lpos=(320, 362))
-    d.edge('store', 'l', 'nc', 'l', 'observe', 'dash', via=[(118, 441), (118, 196)], lpos=(90, 361))
+    d.edge('store', 'l', 'nc', 'l', 'observe', 'dash', via=[(118, 427), (118, 196)], oa=-14, ob=0, lpos=(75, 361))
+    d.edge('sync', 'l', 'store', 'l', 'bản mới', via=[(90, 710), (90, 459)], oa=0, ob=18, lpos=(60, 640), arrow='both')
     d.edge('store', 'b', 'files', 't', 'việc cần ghi', 'acc', lpos=(305, 505))
     d.edge('files', 'r', 'disk', 'l', '', 'acc', via=[(415, 588), (720, 588), (720, 572)], oa=25, ob=0)
+    d.edge('sync', 'r', 'cloud', 'l', oa=0, ob=0, arrow='both')
     d.edge('store', 'r', 'rules', 'l')
     return d, 'Quy tắc nào nói được mà không cần cửa sổ thì nằm ở StickyCore và có test.', \
-        'Package.swift, AGENTS.md, ADR 0001, 0002, 0004, Sources/StickyApp/AppMain.swift, HotKeyCenter.swift'
+        'Package.swift, AGENTS.md, ADR 0001, 0002, 0004, 0010, 0012, Sources/StickyApp/AppMain.swift, AgentDesk.swift'
 
 
 def saving():
@@ -243,27 +251,31 @@ def saving():
 
 
 def files():
-    d = Arch(W, 460, 'Dữ liệu nằm ở đâu', 'Một ghi chú trên màn hình và các tệp của nó.',
+    d = Arch(W, 555, 'Dữ liệu nằm ở đâu', 'Một ghi chú trên màn hình và các tệp của nó.',
              legend={'core': 'Trên màn hình', 'data': 'Tệp mở được bằng ứng dụng khác', 'ext': 'Tệp riêng của app',
-                     'e:': 'Được lưu thành', 'e:dash': 'Bản cũ'})
-    d.zone(330, 15, 655, 430, '~/Library/Application Support/StickyNote', tone='data')
+                     'e:': 'Được lưu thành', 'e:dash': 'Bản cũ, hoặc bản sao', 'shape:cylinder': ''})
+    d.zone(330, 15, 655, 525, '~/Library/Application Support/StickyNote', tone='data')
     d.node('note', 20, 60, 240, 150, 'Ghi chú "Đi chợ"',
            '☑ Cà phê\n☐ Rau muống\n(một tấm ảnh)\ngiấy vàng, lớp dưới\nnhắc thứ Bảy 9:00', 'core')
     d.text(20, 250, '<mã> là mã của ghi chú;')
     d.text(20, 268, 'mỗi ảnh, tệp có mã riêng.')
     d.node('md', 400, 60, 270, 100, 'notes/<mã>.md', 'Đi chợ\n- [x] Cà phê\n- [ ] Rau muống\n![](../attachments/…png)', 'data')
-    d.node('js', 700, 60, 265, 100, 'notes/<mã>.json', 'màu giấy, lớp, vị trí, cỡ chữ,\nđang mở hay đóng, ngày xóa,\nlời nhắc, khóa, tên ảnh nền', 'ext')
+    d.node('js', 700, 60, 265, 100, 'notes/<mã>.json', 'giấy, kẻ dòng, lớp, chỗ, cỡ chữ,\nmở hay đóng, ngày xóa, lời nhắc,\nkhóa, ảnh nền, app đi cùng', 'ext')
     d.node('img', 400, 200, 270, 74, 'attachments/<mã>.png .pdf .m4a', 'ảnh, ảnh nền, PDF, bản ghi âm', 'data')
-    d.node('rev', 400, 330, 270, 100, 'revisions/<mã>/<giờ>.md', 'các phiên bản trước:\ntối đa 20 bản mỗi ghi chú,\nbản mới nhất luôn được giữ', 'data')
-    d.node('lock', 700, 330, 265, 100, 'lock', 'chỉ một bản app được mở\nthư mục này cùng lúc', 'ext')
+    d.node('rev', 400, 314, 270, 92, 'revisions/<mã>/<giờ>.md', 'các phiên bản trước:\ntối đa 20 bản mỗi ghi chú,\nbản mới nhất luôn được giữ', 'data')
+    d.node('sync', 400, 446, 270, 76, 'sync.json', 'hai thư mục giống nhau lần cuối\nra sao; chỉ có khi bật đồng bộ', 'ext')
+    d.node('lock', 700, 314, 265, 92, 'lock', 'chỉ một bản app được mở\nthư mục này cùng lúc', 'ext')
+    d.node('ctl', 700, 446, 265, 76, 'control', 'cổng của lệnh sticky; chỉ có\nkhi bạn cho phép trong Cài đặt', 'ext')
+    d.node('cloud', 20, 436, 240, 96, 'Thư mục đồng bộ', '<nơi bạn chọn>/Sticky Notes\nbản sao của notes, attachments', 'data', role='store')
     d.text(700, 192, 'Mất tệp .json: ghi chú vẫn hiện,')
     d.text(700, 210, 'màu và vị trí trở về mặc định.')
     d.edge('note', 'r', 'md', 'l', 'chữ', oa=-45, ob=-20, lpos=(300, 80))
     d.edge('note', 'r', 'img', 'l', 'ảnh', oa=40, ob=0, via=[(300, 175), (300, 237)], lpos=(276, 228))
     d.edge('note', 't', 'js', 't', 'màu, chỗ đặt, lời nhắc', via=[(140, 48), (832, 48)], oa=0, ob=0, lpos=(236, 38))
-    d.edge('md', 'l', 'rev', 'l', 'trước khi ghi đè', 'dash', via=[(372, 140), (372, 380)], oa=30, ob=0, lpos=(432, 306))
+    d.edge('md', 'l', 'rev', 'l', 'trước khi ghi đè', 'dash', via=[(372, 140), (372, 360)], oa=30, ob=0, lpos=(432, 296))
+    d.edge('cloud', 'r', 'sync', 'l', 'so sánh', 'dash', oa=0, ob=0, lpos=(295, 470), arrow='both')
     return d, 'Chữ của bạn là tệp Markdown thường. Gỡ app rồi vẫn đọc được.', \
-        'context/04-data/note-format.md, ADR 0002, 0007 đến 0009, Sources/StickyCore/NoteFiles.swift'
+        'context/04-data/note-format.md, ADR 0002, 0007 đến 0012, Sources/StickyCore/NoteFiles.swift'
 
 
 def clock():
@@ -292,7 +304,7 @@ def clock():
 def build():
     d = Arch(W, 440, 'Từ mã nguồn tới ứng dụng', 'Các script đóng gói, cài và kiểm tra.',
              legend={'ext': 'Đầu vào', 'core': 'Script', 'ok': 'Kết quả', 'warn': 'Kiểm tra', 'e:acc': 'Đóng gói và cài',
-                     'e:': 'Kiểm tra', 'e:dash': 'Mỗi lần push'})
+                     'e:': 'Kiểm tra', 'e:dash': 'Mỗi pull request, và main'})
     d.zone(45, 15, 940, 140, 'Đóng gói và cài', tone='core')
     d.zone(45, 185, 940, 120, 'Kiểm tra trên máy bạn')
     d.zone(45, 330, 940, 95, 'GitHub Actions')
@@ -300,10 +312,10 @@ def build():
     d.node('bld', 295, 50, 210, 88, 'build-app.sh', 'dịch mã, đóng gói,\nký ad hoc', 'core')
     d.node('dist', 560, 50, 186, 88, 'dist/Sticky Note.app', '--universal: chạy\ncả trên Mac Intel', 'ok')
     d.node('inst', 800, 50, 170, 88, 'install.sh', 'chờ bản cũ thoát,\nthay, rồi mở', 'core')
-    d.node('test', 65, 218, 176, 72, 'test.sh', '488 test', 'warn')
+    d.node('test', 65, 218, 176, 72, 'test.sh', 'mọi test tự động', 'warn')
     d.node('rend', 295, 218, 210, 72, 'render.sh', 'vẽ ghi chú mẫu ra ảnh', 'warn')
     d.node('meas', 560, 218, 186, 72, 'measure.sh', 'tốc độ, bộ nhớ, CPU,\ndung lượng', 'warn')
-    d.node('ui', 800, 218, 170, 72, 'ui-test.sh', 'chuột và bàn phím\nthật, 95 mục', 'warn')
+    d.node('ui', 800, 218, 170, 72, 'ui-test.sh', 'chuột và bàn phím\nthật', 'warn')
     d.node('ci', 295, 360, 210, 52, 'CI', 'test.sh, build --universal', 'warn')
     d.node('zip', 560, 360, 185, 52, 'Sticky-Note.zip', 'chưa công chứng', 'ok')
     d.edge('src', 'r', 'bld', 'l', kind='acc')
@@ -313,7 +325,7 @@ def build():
     d.edge('src', 'b', 'rend', 't', via=[(225, 170), (400, 170)], oa=72, ob=0)
     d.edge('dist', 'b', 'meas', 't', oa=0, ob=0)
     d.edge('dist', 'b', 'ui', 't', via=[(700, 170), (885, 170)], oa=47, ob=0)
-    d.edge('src', 'l', 'ci', 'l', 'git push', 'dash', via=[(25, 94), (25, 386)], lpos=(180, 377))
+    d.edge('src', 'l', 'ci', 'l', 'pull request, main', 'dash', via=[(25, 94), (25, 386)], lpos=(180, 377))
     d.edge('ci', 'r', 'zip', 'l', kind='dash')
     return d, 'Chỉ cần scripts/install.sh để có app. scripts/check.sh chạy test, đóng gói và đo trong một lần.', \
         'scripts/, .github/workflows, ADR 0005, context/05-guidelines/verification.md'
@@ -328,22 +340,56 @@ def factory():
              ('impl', 4, 2, 'Làm từng việc', 'test trước', 'core'),
              ('chk', 1, 2, 'Đọc diff, commit', 'tự chạy lại test', 'core'),
              ('rev', 5, 3, 'Soát và kiểm', 'tối đa 2 vòng soát', 'warn'),
-             ('ci', 1, 3, 'Đẩy nhánh', 'chờ CI xanh', 'core'),
+             ('ci', 1, 3, 'Mở pull request', 'chờ CI xanh', 'core'),
              ('a2', 3, 4, 'Duyệt kết quả', 'phải là "ship"', 'warn'),
              ('land', 1, 4, 'Vào main', 'đóng issue', 'ok'),
              ('rep', 0, 4, 'Đọc báo cáo', 'rồi tự cài app', 'user')]
     flows = [('ask', 'pre', ''), ('pre', 'plan', ''), ('plan', 'a1', ''), ('a1', 'impl', 'duyệt', 'acc'), ('impl', 'chk', ''),
              ('chk', 'rev', ''), ('rev', 'ci', ''), ('ci', 'a2', ''), ('a2', 'land', 'ship', 'acc'), ('land', 'rep', '')]
-    d = Swimlane(W, 'Factory: từ issue tới mã đã push', 'Ai làm gì trong một lần chạy /factory-full.', lanes, steps, flows,
+    d = Swimlane(W, 'Factory: từ issue tới main', 'Ai làm gì trong một lần chạy /factory-full.', lanes, steps, flows,
                  legend={'user': 'Bạn', 'core': 'Làm', 'warn': 'Cổng kiểm soát', 'ok': 'Kết quả', 'e:': 'Bàn giao',
                          'e:acc': 'Được duyệt', 'lane': 'Vai trò'}, label_w=130, lane_h=92, node_w=140, node_h=54)
     return d, 'Bạn gõ một lệnh rồi làm việc khác; advisor duyệt thay bạn hai lần. Việc nhỏ dùng /factory-lite.', \
         'docs/factory/README.md, .claude/agents/, .claude/commands/'
 
 
+def assistants():
+    d = Arch(W, 440, 'Trợ lý viết ghi chú giúp bạn thế nào', 'Từ câu bạn nói với Claude Code, hay lệnh bạn gõ, tới tệp trên máy.',
+             legend={'user': 'Bạn', 'ext': 'Chương trình khác', 'q': 'Lệnh sticky, đi kèm app', 'core': 'Trong app',
+                     'warn': 'Kiểm tra quyền', 'ok': 'Nơi duy nhất sửa ghi chú', 'data': 'Tệp trên máy', 'err': 'Không cho phép',
+                     'e:': 'Hỏi', 'e:acc': 'Được phép', 'e:err': 'Không được phép', 'e:dash': 'Chữ rời khỏi máy',
+                     'shape:pill': '', 'shape:cylinder': ''})
+    d.zone(600, 15, 385, 410, 'Sticky Note đang chạy', tone='core')
+    d.node('cloud', 170, 25, 190, 66, 'Công ty của trợ lý', 'nhận những gì\ntrợ lý đọc được', 'ext')
+    d.node('you', 15, 218, 110, 60, 'Bạn', '', 'user', role='person')
+    d.node('cc', 170, 142, 190, 76, 'Claude Code', 'hoặc trợ lý khác\nbiết dùng MCP', 'ext')
+    d.node('term', 170, 278, 190, 76, 'Terminal', 'hoặc ứng dụng Phím tắt', 'ext')
+    d.node('sticky', 420, 210, 110, 76, 'sticky', 'gửi yêu cầu,\nin câu trả lời', 'q')
+    d.node('perm', 620, 193, 150, 110, 'Cài đặt', 'cho phép?', 'warn', shape='diamond')
+    d.node('no', 620, 350, 150, 60, 'Từ chối', 'nói rõ lý do', 'err')
+    d.node('desk', 810, 50, 155, 72, 'AgentDesk', 'tìm ghi chú, kiểm\ntra khóa, trả lời', 'core')
+    d.node('store', 810, 210, 155, 76, 'NoteStore', 'sửa và lưu,\ngiữ bản trước', 'ok')
+    d.node('disk', 810, 330, 155, 82, 'Tệp', 'notes, revisions', 'data', role='store')
+    d.edge('you', 't', 'cc', 'l', 'nói', via=[(70, 180)], oa=0, ob=0, lpos=(110, 171))
+    d.edge('you', 'b', 'term', 'l', 'gõ lệnh', via=[(70, 316)], oa=0, ob=0, lpos=(112, 335))
+    d.edge('cc', 't', 'cloud', 'b', kind='dash')
+    d.edge('cc', 'r', 'sticky', 'l', 'MCP', via=[(390, 180), (390, 236)], oa=0, ob=-12, lpos=(410, 198))
+    d.edge('term', 'r', 'sticky', 'l', via=[(390, 316), (390, 260)], oa=0, ob=12)
+    d.edge('sticky', 'r', 'perm', 'l', 'control', oa=0, ob=0, lpos=(566, 239))
+    d.edge('perm', 't', 'desk', 'l', 'có', 'acc', via=[(695, 86)], oa=0, ob=0, lpos=(740, 77))
+    d.edge('perm', 'b', 'no', 't', 'không', 'err', lpos=(728, 328))
+    d.edge('desk', 'b', 'store', 't', kind='acc')
+    d.edge('store', 'b', 'disk', 't', kind='acc')
+    d.text(400, 330, 'control là một socket trong')
+    d.text(400, 348, 'thư mục ghi chú. Khi bạn tắt,')
+    d.text(400, 366, 'socket này không tồn tại.')
+    return d, 'Lệnh sticky không tự sửa tệp nào. Nó hỏi app đang chạy, và app kiểm tra quyền trước khi làm.', \
+        'ADR 0010, Sources/StickyApp/AgentDesk.swift, Sources/StickyCore/Agent, features.md (F-35 đến F-37)'
+
+
 PICTURES = {'01-overview': overview, '02-layers': layers, '03-note-lifecycle': lifecycle, '04-reminder-flow': reminder,
             '05-architecture': architecture, '06-saving': saving, '07-files-on-disk': files, '08-reminder-clock': clock,
-            '09-build-and-install': build, '10-factory': factory}
+            '09-build-and-install': build, '10-factory': factory, '11-assistants': assistants}
 
 LIGHT = dict(re.findall(r'--([\w-]+):([^;}]+)', CSS.split('@media', 1)[0]))
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"

@@ -15,6 +15,10 @@ A picture (F-28) shows through the paper, which covers it as far as reading need
 on light paper and half on dark paper: a dark photo turns pale paper grey long before the ink is hard to read. All of the
 note is then in full ink. No other effect: no blur, frame or shadow around the text, and no rim of bare picture at the edge.
 
+Lines on the paper (F-40) are 1 pt of ink at 13 % (dark: 16 %), under every line of text and on to the end of the note, so
+that letters stand on them. Squares are as wide as a line is high and begin at the text. They are left out on a picture, in
+print and on the cards of the Library.
+
 ## Type
 System font, 14 pt by default (11 to 28). Line spacing 1.15. The first line gets no special size: a note is not a
 document. Header title 11 pt medium.
@@ -35,6 +39,7 @@ note, or focus in it, the controls fade in: close on the left; paper, layer and 
 shows its title. Icons are SF Symbols, 11 pt, in secondary ink.
 
 A locked note has a closed lock at the left end, in line with the text, also at rest. The close button stands beside it.
+A note with an app shows the icon of that app there, after the lock, in its own colours: it says why the note comes and goes.
 
 A reminder adds a bell and its time beside the count or the title: `21:00` today, `Sat 21:00` within a week, else `26/12`.
 When there is no room, first the time goes, then the title. The bell is filled, in full ink, while the reminder is due.

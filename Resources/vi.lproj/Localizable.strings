@@ -173,6 +173,7 @@
 "Paper for new notes:" = "Giấy cho ghi chú mới:";
 "Layer for new notes:" = "Lớp cho ghi chú mới:";
 "Text in all notes:" = "Kiểu chữ của mọi ghi chú:";
+"Paste text without its look" = "Dán chữ, bỏ định dạng gốc";
 "System" = "Hệ thống";
 "Rounded" = "Bo tròn";
 "Serif" = "Có chân";
@@ -248,6 +249,7 @@
 "Every day" = "Hàng ngày";
 "Every weekday, Monday to Friday" = "Thứ Hai đến thứ Sáu hàng tuần";
 "Every %@" = "Mỗi %@";
+"%@ and %@" = "%@ và %@";
 "Every other %@" = "Hai tuần một lần, vào %@";
 "Every %ld weeks on %@" = "%ld tuần một lần, vào %@";
 "Every month on the %@" = "Ngày %@ hàng tháng";
@@ -305,3 +307,33 @@
 "It is in a temporary folder, which macOS empties. Move it to a safe place now." = "Bản ghi đang ở thư mục tạm, macOS sẽ dọn thư mục này. Hãy chuyển nó tới chỗ an toàn ngay.";
 "Share…" = "Chia sẻ…";
 "Share as PDF…" = "Chia sẻ dạng PDF…";
+
+/* Assistants */
+"Assistants" = "Trợ lý";
+"Assistants:" = "Trợ lý:";
+"Off" = "Tắt";
+"Add notes only" = "Chỉ được thêm ghi chú";
+"Add, read and change notes" = "Được thêm, đọc và sửa ghi chú";
+"Lets Claude and other programs on this Mac write notes for you." = "Cho Claude và chương trình khác trên máy này viết ghi chú giúp.";
+"Programs on this Mac can add notes. They get no text of yours." = "Chương trình trên máy này thêm được ghi chú, nhưng không đọc được chữ nào.";
+"What an assistant reads leaves this Mac if the assistant does, as Claude does." = "Trợ lý chạy trên mạng, như Claude, thì phần nó đọc sẽ được gửi ra khỏi máy.";
+"Set Up…" = "Cài cho…";
+"Copy Command for Claude Code" = "Sao chép lệnh cho Claude Code";
+"Copy Setup for Claude Desktop" = "Sao chép cấu hình cho Claude Desktop";
+"Copy Command for Terminal" = "Sao chép lệnh cho Terminal";
+"Copied. Paste it in Terminal and press Return." = "Đã sao chép. Dán vào Terminal rồi nhấn Return.";
+"Copied. Paste it into the file that Claude opens with Settings, Developer, Edit Config." = "Đã sao chép. Dán vào tệp mà Claude mở ở Settings, Developer, Edit Config.";
+"Copied. Paste it in Terminal and press Return. Then “sticky --help” works everywhere." = "Đã sao chép. Dán vào Terminal rồi nhấn Return. Sau đó gõ “sticky --help” ở đâu cũng được.";
+"The path of the notes folder is too long for this." = "Đường dẫn thư mục ghi chú quá dài nên không bật được.";
+
+/* Patterns, apps, links */
+"Plain" = "Trơn";
+"Ruled" = "Kẻ dòng";
+"Squares" = "Kẻ ô";
+"Show Only With" = "Chỉ hiện cùng";
+"Always Show" = "Luôn hiện";
+"Shows only with %@" = "Chỉ hiện cùng %@";
+"Link to Note" = "Liên kết tới ghi chú";
+"No Other Notes" = "Không có ghi chú nào khác";
+"Copy Link to Note" = "Sao chép liên kết tới ghi chú";
+"This note is in Recently Deleted" = "Ghi chú này đang ở mục Đã xóa gần đây";

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d11" viewBox="0 0 1000 640" role="img" aria-labelledby="d11-title d11-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d11-title">How an assistant writes a note for you</title>
+<desc id="d11-desc">From what you tell Claude Code, or a command you type, to the files on your Mac.</desc>
+<style>.dk .zone{fill:none;stroke:#e3e0da;stroke-width:1.5;stroke-dasharray:6 5}.dk .zlabel{fill:#6b6862;font-size:13px;font-weight:600}.dk .zone.t-core{fill:#eef4ff;fill-opacity:.35}.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.data rect,.dk .n.data polygon{fill:#ecf8ef;stroke:#2f8a4a}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .n.user rect,.dk .n.user polygon{fill:#f3edff;stroke:#7651c9}.dk .n.q rect,.dk .n.q polygon{fill:#fdf3e3;stroke:#b7791f}.dk .n.err rect,.dk .n.err polygon{fill:#fdecec;stroke:#c53b3b}.dk .n.ok rect,.dk .n.ok polygon{fill:#e3f4ef;stroke:#0f7f6e}.dk .n.warn rect,.dk .n.warn polygon{fill:#fff6dc;stroke:#a7700d}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .n.n rect.ibox{fill:transparent;stroke:none}.dk .n.n rect.ibox.cyl{stroke:none}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .e.err{stroke:#c53b3b;stroke-dasharray:6 4;stroke-width:1.8}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .note{font-size:12px;fill:#6b6862}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
+<rect width="1000" height="640" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">How an assistant writes a note for you</text><text x="16" y="55" font-size="13.5" fill="#6b6862">sticky changes no file itself. It asks the running app, which checks the permission first.</text>
+<g transform="translate(0 70)">
+<style>#d11 .grp,#d11 .hat{fill:url(#d11-hatch)}</style><defs><marker id="d11-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d11-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d11-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
+<rect class="zone t-core" x="600" y="15" width="385" height="410" rx="14"/><text class="zlabel" x="612" y="35">Sticky Note, running</text>
+<g class="n ext"><title>The assistant’s company</title>
+<rect x="170" y="25" width="190" height="66" rx="10"/><text class="nl" x="265.0" y="47.1" font-size="14.5">The assistant’s company</text><text class="ns" x="265.0" y="67.2" font-size="12.0">receives what the</text><text class="ns" x="265.0" y="82.2" font-size="12.0">assistant reads</text></g>
+<g class="n user"><title>You</title>
+<rect x="15" y="218" width="110" height="60" rx="30.0"/><text class="nl" x="70.0" y="252.1" font-size="14.5">You</text></g>
+<g class="n ext"><title>Claude Code</title>
+<rect x="170" y="142" width="190" height="76" rx="10"/><text class="nl" x="265.0" y="169.1" font-size="14.5">Claude Code</text><text class="ns" x="265.0" y="189.1" font-size="12.0">or another assistant</text><text class="ns" x="265.0" y="204.1" font-size="12.0">that speaks MCP</text></g>
+<g class="n ext"><title>Terminal</title>
+<rect x="170" y="278" width="190" height="76" rx="10"/><text class="nl" x="265.0" y="312.6" font-size="14.5">Terminal</text><text class="ns" x="265.0" y="332.6" font-size="12.0">or the Shortcuts app</text></g>
+<g class="n q"><title>sticky</title>
+<rect x="420" y="210" width="110" height="76" rx="10"/><text class="nl" x="475.0" y="237.1" font-size="14.5">sticky</text><text class="ns" x="475.0" y="257.1" font-size="12.0">sends a request,</text><text class="ns" x="475.0" y="272.1" font-size="12.0">prints the answer</text></g>
+<g class="n warn"><title>Settings</title><polygon points="695.0,193 770,248.0 695.0,303 620,248.0"/><text class="nl" x="695.0" y="244.6" font-size="14.5">Settings</text><text class="ns" x="695.0" y="264.6" font-size="12.0">allow it?</text></g>
+<g class="n err"><title>Refuses</title>
+<rect x="620" y="350" width="150" height="60" rx="10"/><text class="nl" x="695.0" y="376.6" font-size="14.5">Refuses</text><text class="ns" x="695.0" y="396.6" font-size="12.0">and says why</text></g>
+<g class="n core"><title>AgentDesk</title>
+<rect x="810" y="50" width="155" height="72" rx="10"/><text class="nl" x="887.5" y="75.1" font-size="14.5">AgentDesk</text><text class="ns" x="887.5" y="95.2" font-size="12.0">finds the note, looks</text><text class="ns" x="887.5" y="110.2" font-size="12.0">for a lock, answers</text></g>
+<g class="n ok"><title>NoteStore</title>
+<rect x="810" y="210" width="155" height="76" rx="10"/><text class="nl" x="887.5" y="237.1" font-size="14.5">NoteStore</text><text class="ns" x="887.5" y="257.1" font-size="12.0">changes and saves,</text><text class="ns" x="887.5" y="272.1" font-size="12.0">keeps the old text</text></g>
+<g class="n data"><title>Files</title>
+<rect class="ibox cyl" x="810" y="330" width="155" height="82" rx="10"/>
+<path d="M 810 339 A 77.5 9 0 0 1 965 339 L 965 403 A 77.5 9 0 0 1 810 403 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
+<path d="M 810 339 A 77.5 9 0 0 0 965 339" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="887.5" y="371.6" font-size="14.5">Files</text><text class="ns" x="887.5" y="391.6" font-size="12.0">notes, revisions</text></g>
+<path class="e " d="M 70.0 218.0 L 70.0 188.0 Q 70.0 180.0 78.0 180.0 L 170.0 180.0" marker-end="url(#d11-ah)"/><text class="el" x="110" y="171">says</text>
+<path class="e " d="M 70.0 278.0 L 70.0 308.0 Q 70.0 316.0 78.0 316.0 L 170.0 316.0" marker-end="url(#d11-ah)"/><text class="el" x="112" y="335">types</text>
+<path class="e dash" d="M 265.0 142.0 L 265.0 91.0" marker-end="url(#d11-ah)"/>
+<path class="e " d="M 360.0 180.0 L 382.0 180.0 Q 390.0 180.0 390.0 188.0 L 390.0 228.0 Q 390.0 236.0 398.0 236.0 L 420.0 236.0" marker-end="url(#d11-ah)"/><text class="el" x="410" y="198">MCP</text>
+<path class="e " d="M 360.0 316.0 L 382.0 316.0 Q 390.0 316.0 390.0 308.0 L 390.0 268.0 Q 390.0 260.0 398.0 260.0 L 420.0 260.0" marker-end="url(#d11-ah)"/>
+<path class="e " d="M 530.0 248.0 L 620.0 248.0" marker-end="url(#d11-ah)"/><text class="el" x="566" y="239">control</text>
+<path class="e acc" d="M 695.0 193.0 L 695.0 94.0 Q 695.0 86.0 703.0 86.0 L 810.0 86.0" marker-end="url(#d11-ahacc)"/><text class="el" x="740" y="77">yes</text>
+<path class="e err" d="M 695.0 303.0 L 695.0 350.0" marker-end="url(#d11-ah)"/><text class="el" x="728" y="328">no</text>
+<path class="e acc" d="M 887.5 122.0 L 887.5 210.0" marker-end="url(#d11-ahacc)"/>
+<path class="e acc" d="M 887.5 286.0 L 887.5 330.0" marker-end="url(#d11-ahacc)"/><text class="note" x="400" y="330" style="text-anchor:start">control is a socket in the</text><text class="note" x="400" y="348" style="text-anchor:start">notes folder. When you choose</text><text class="note" x="400" y="366" style="text-anchor:start">Off, it does not exist.</text>
+<line class="lgsep" x1="16" y1="444" x2="984" y2="444"/>
+<g class="n ext">
+<rect x="20" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="466">Another program</text>
+<g class="n user">
+<rect x="194.5596" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="228.5596" y="466">You</text>
+<g class="n q">
+<rect x="282.0496" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="316.0496" y="466">The command sticky, part of the app</text>
+<g class="n warn">
+<rect x="575.3119999999999" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="609.3119999999999" y="466">Permission check</text>
+<g class="n err">
+<rect x="747.3659999999999" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="781.3659999999999" y="466">Refused</text>
+<g class="n core">
+<rect x="20" y="481" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="492">In the app</text>
+<g class="n ok">
+<rect x="151.9644" y="481" width="26" height="15" rx="4"/></g><text class="lg" x="185.9644" y="492">The only place that changes notes</text>
+<g class="n data">
+<rect x="438.17980000000006" y="481" width="26" height="15" rx="4"/></g><text class="lg" x="472.17980000000006" y="492">Files on the Mac</text>
+<path class="e " d="M 599.8982000000001 488 L 623.8982000000001 488" marker-end="url(#d11-ah)"/><text class="lg" x="633.8982000000001" y="492">Asks</text>
+<path class="e dash" d="M 695.2182 488 L 719.2182 488" marker-end="url(#d11-ah)"/><text class="lg" x="729.2182" y="492">Text leaves the Mac</text>
+<path class="e acc" d="M 20 514 L 44 514" marker-end="url(#d11-ahacc)"/><text class="lg" x="54" y="518">Allowed</text>
+<path class="e err" d="M 126.7518 514 L 150.7518 514" marker-end="url(#d11-ah)"/><text class="lg" x="160.7518" y="518">Not allowed</text></g><text x="16" y="628" font-size="10.5" fill="#8a857c">Source: ADR 0010, Sources/StickyApp/AgentDesk.swift, Sources/StickyCore/Agent, features.md (F-35 to F-37)</text></svg>

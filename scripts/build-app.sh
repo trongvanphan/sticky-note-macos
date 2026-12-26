@@ -19,25 +19,31 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-build=(scripts/swift.sh build -c release --product StickyNote)
+# The app, and the command and MCP server (ADR 0010), which lies in Helpers as `sticky`.
+products=(StickyNote StickyCommand)
+build=(scripts/swift.sh build -c release)
 if [[ "${1:-}" == --universal ]]; then
   for arch in arm64 x86_64; do
     # A folder for each, because one build locks the other out of a shared one.
     one=("${build[@]}" --triple "$arch-apple-macosx14.0" --scratch-path ".build/$arch")
-    "${one[@]}"
-    cp "$("${one[@]}" --show-bin-path 2>/dev/null)/StickyNote" "$work/$arch"
+    for product in "${products[@]}"; do
+      "${one[@]}" --product "$product"
+      cp "$("${one[@]}" --show-bin-path 2>/dev/null)/$product" "$work/$product-$arch"
+    done
   done
-  binary="$work/universal"
-  lipo -create "$work/arm64" "$work/x86_64" -output "$binary"
+  for product in "${products[@]}"; do lipo -create "$work/$product-arm64" "$work/$product-x86_64" -output "$work/$product"; done
 else
-  "${build[@]}"
-  binary="$("${build[@]}" --show-bin-path 2>/dev/null)/StickyNote"
+  for product in "${products[@]}"; do
+    "${build[@]}" --product "$product"
+    cp "$("${build[@]}" --show-bin-path 2>/dev/null)/$product" "$work/$product"
+  done
 fi
 
 contents="$work/Sticky Note.app/Contents"
-mkdir -p "$contents/MacOS" "$contents/Resources"
-cp "$binary" "$contents/MacOS/StickyNote"
-strip "$contents/MacOS/StickyNote"
+mkdir -p "$contents/MacOS" "$contents/Helpers" "$contents/Resources"
+cp "$work/StickyNote" "$contents/MacOS/StickyNote"
+cp "$work/StickyCommand" "$contents/Helpers/sticky"
+strip "$contents/MacOS/StickyNote" "$contents/Helpers/sticky"
 cp Resources/AppIcon.icns "$contents/Resources/"
 cp Resources/Info.plist "$contents/"
 plutil -replace CFBundleShortVersionString -string "$version" "$contents/Info.plist"
@@ -52,6 +58,8 @@ done
 find "$contents/Resources" -name '*.strings' -print0 | xargs -0 -n 1 plutil -lint -s
 
 xattr -cr "$work/Sticky Note.app"
+# From the inside out: the signature of the bundle covers that of the command.
+codesign --force --sign - --identifier io.github.trongvanphan.sticky-note.command "$contents/Helpers/sticky"
 codesign --force --sign - "$work/Sticky Note.app"
 codesign --verify --strict "$work/Sticky Note.app"
 
