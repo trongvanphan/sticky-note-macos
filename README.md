@@ -13,12 +13,18 @@ Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
 - **Tables, PDFs and recordings.** A table is typed or pasted, a PDF is dropped in, a recording is one command away. Send a
   note through the share menu of macOS, as text or PDF.
 - **Your picture on the paper.** Any photo as the background, toned down just enough that the text stays readable.
+- **Ruled and squared paper**, with the text on the lines at every size.
+- **A note for one app.** It shows only while that app is in front.
+- **Links between notes**, and sums: end a line with `=`, press Return, and the result is there.
 - **Lock a note** you only want to read, so that nothing moves or changes it by accident.
-- **Reminders in plain words.** Write "remind me at 9pm tomorrow" or "remind me every Monday morning". The note shows
+- **Reminders in plain words.** Write "remind me at 9pm tomorrow" or "remind me every Monday and Wednesday". The note shows
   the date it understood before anything is set.
 - **English and Vietnamese**, following your Mac. Nothing rewrites what you type, and accents are never cut off. In
-  Vietnamese, "nhắc tôi 9h tối mai" and lunar dates (`rằm`, `mùng 5 Tết`) work too.
+  Vietnamese, "nhắc tôi 9h tối mai", "mỗi thứ 2, 4, 6" and lunar dates (`rằm`, `mùng 5 Tết`) work too.
 - **Hard to lose anything.** Saved as you type. Deleted notes stay for 30 days, and each note keeps earlier versions.
+- **Claude Code can write them for you**, if you allow it. See [Assistants](#assistants).
+- **Two Macs, the same notes**, through a folder in iCloud Drive or Dropbox that you choose. Two edits of one note give two
+  notes. Not yet tried with two real Macs.
 - **Your notes are files.** Markdown in a folder on your Mac. No account, no network code, no tracking.
 
 ![Reminders: a note that offers one, one that is due, and collapsed notes](docs/images/reminders-en.png)
@@ -64,6 +70,26 @@ Privacy & Security, and choose Open Anyway. Do that only for a copy from a sourc
 | `⌘⇧M` | Collapse | `⌘+`, `⌘-` | Text size |
 
 The three global shortcuts can be changed in Settings. All keys: [`interaction.md`](context/03-design/interaction.md).
+
+## Assistants
+
+Claude Code, other assistants that speak MCP, and your own scripts can add notes, and more if you allow it. This is off until you
+choose a permission in Settings, Assistants. Set Up… there copies the right command for you:
+
+```bash
+claude mcp add --scope user sticky-note -- '/Applications/Sticky Note.app/Contents/Helpers/sticky' mcp
+```
+
+The same from Terminal, after Set Up…, Copy Command for Terminal:
+
+```bash
+sticky add "remind me at 9pm tomorrow to call Mum"
+sticky list
+sticky --help
+```
+
+Nothing can be deleted for good this way, the text of a locked note cannot be changed, and a text of yours that is replaced stays among the
+earlier versions. What an assistant reads is sent to the company that runs it; "Add notes only" gives it nothing to read.
 
 ## Your notes on disk
 
