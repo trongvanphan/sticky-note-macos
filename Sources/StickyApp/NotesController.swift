@@ -19,6 +19,7 @@ final class NotesController {
     private var windows: [UUID: NoteWindow] = [:]
     private var animatesPlacing = false
     var reminders: ReminderCenter?
+    let voice: VoiceNotes
     /// The same for a note of the normal layer that a reminder brought forward.
     private var coveredBeforeCall: [UUID: [Int]] = [:]
 
@@ -26,6 +27,16 @@ final class NotesController {
         self.store = store
         self.preferences = preferences
         self.desktop = desktop
+        voice = VoiceNotes(store: store)
+        voice.onChange = { [weak self] in self?.windows[$0]?.reminders.refresh() }
+        voice.insert = { [weak self] text, id in
+            guard let view = self?.windows[id]?.textView, view.isEditable else { return false }
+            view.commitComposition()
+            // Behind what is selected, never in its place: nobody pressed a key.
+            view.setSelectedRange(NSRange(location: view.selectedRange().upperBound, length: 0))
+            view.insert(text)
+            return true
+        }
         store.observe(self) { [weak self] in self?.storeChanged($0) }
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(looksChanged), name: Preferences.didChange, object: preferences)
@@ -243,6 +254,8 @@ final class NotesController {
 
     private func closeWindow(_ id: UUID) {
         guard let window = windows.removeValue(forKey: id) else { return }
+        // From the Library, for example. The window is gone, so a recording goes to the end of the text.
+        if voice.activity(in: id) != nil { voice.stop() }
         window.reminders.closeForm(returnsFocus: false)
         hide(window)
         window.undoManager?.removeAllActions()

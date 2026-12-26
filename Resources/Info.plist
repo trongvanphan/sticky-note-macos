@@ -59,6 +59,9 @@
 	<!-- macOS asks when the print window looks for printers. Translated in InfoPlist.strings. -->
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Only for printing: the print window of macOS looks for printers near you. Sticky Note itself sends nothing over the network, and everything else works without this.</string>
+	<!-- F-33. macOS ends a program that uses the microphone without this text. Translated in InfoPlist.strings. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Only when you choose Record Audio in a note. The recording stays on this Mac.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSHighResolutionCapable</key>

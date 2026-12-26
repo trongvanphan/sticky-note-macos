@@ -47,6 +47,9 @@
   Recently Deleted.
 - Backspace right after a list marker removes the marker. Not within 30 ms of the Backspace before it, unless the key is held
   down: that is an input method that types again (F-20), never a person.
+- In a table, Tab and Shift-Tab go from cell to cell and Return makes a row. In an empty last row, Return ends the table.
+- A click on a PDF opens it, a click on a recording plays or stops it. One thing records or plays at a time.
+- Whatever ends a note while it records (closing, locking, deleting, sleep, quitting) keeps the recording in it.
 - Printing and "Export as PDF…" use dark ink on white, whatever the paper of the note, with margins of 2 cm.
 - Deleting never asks. Restore is in the Library.
 - A locked note refuses every change of its text, place and size, "Delete" and "Earlier Versions". Undo waits until it is

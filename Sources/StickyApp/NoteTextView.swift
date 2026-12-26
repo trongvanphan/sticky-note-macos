@@ -13,6 +13,9 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     /// Command-Delete with nothing before the cursor.
     var onDeleteNote: (() -> Void)?
 
+    /// A click on a PDF or a recording.
+    var onOpenFile: ((String) -> Void)?
+
     private let markers = NoteLayoutManager()
     private let paragraphs: NSTextStorage
     private var styler: NoteStyler
@@ -22,10 +25,11 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     private var unstyled: NSRange?
     private var isStyling = false
 
-    init(look: NoteLook, imageURL: @escaping (String) -> URL, addImage: @escaping (Data) -> String?) {
+    init(look: NoteLook, imageURL: @escaping (String) -> URL, addImage: @escaping (Data) -> String?,
+         addFile: @escaping (URL) -> String? = { _ in nil }) {
         styler = NoteStyler(look: look)
         self.imageURL = imageURL
-        reader = PasteReader(addImage: addImage)
+        reader = PasteReader(addImage: addImage, addFile: addFile)
         // The text view does not own a storage that is made for it, so it is kept here.
         paragraphs = NSTextStorage()
         let container = NSTextContainer(size: NSSize(width: 200, height: CGFloat.greatestFiniteMagnitude))
@@ -201,14 +205,16 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
 
     override func insertNewline(_ sender: Any?) {
         let style = typingStyle
-        guard !hasMarkedText(), apply(ListEditing.newline(in: string, selection: selectedRange())) else {
+        guard !hasMarkedText(), apply(TableEditing.newline(in: string, selection: selectedRange())
+            ?? ListEditing.newline(in: string, selection: selectedRange())) else {
             return super.insertNewline(sender)
         }
         setTypingStyle(style)
     }
 
     override func insertTab(_ sender: Any?) {
-        guard !hasMarkedText(), apply(ListEditing.indent(in: string, selection: selectedRange(), by: 1)) else {
+        guard !hasMarkedText(), apply(TableEditing.move(in: string, selection: selectedRange(), by: 1)
+            ?? ListEditing.indent(in: string, selection: selectedRange(), by: 1)) else {
             return super.insertTab(sender)
         }
     }
@@ -216,7 +222,8 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     override func insertBacktab(_ sender: Any?) {
         // Without a level to take away there is nothing to do; the system would move the focus out of the text.
         guard !hasMarkedText() else { return super.insertBacktab(sender) }
-        apply(ListEditing.indent(in: string, selection: selectedRange(), by: -1))
+        apply(TableEditing.move(in: string, selection: selectedRange(), by: -1)
+            ?? ListEditing.indent(in: string, selection: selectedRange(), by: -1))
     }
 
     /// When the key was pressed; `nil` for one that is held down, or no key. Tests have no events and set their own.
@@ -331,6 +338,10 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     }
 
     override func clicked(onLink link: Any, at index: Int) {
+        if let name = ((link as? URL)?.relativeString ?? link as? String).flatMap(Markdown.attachmentName) {
+            onOpenFile?(name)
+            return
+        }
         guard let url = link as? URL ?? (link as? String).flatMap({ URL(string: $0) }), LinkPolicy.isSafe(url) else { return NSSound.beep() }
         NSWorkspace.shared.open(url)
     }
@@ -418,6 +429,11 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
            let data = try? Data(contentsOf: file) { // Without the file the copy still has the text.
             pasteboard.setData(data, forType: .png)
         }
+        // Our own form too, or cutting a file and pasting it elsewhere would leave only its name.
+        let own = RichTextBridge.richText(from: selection)
+        if own.spans.contains(where: { $0.link.flatMap(Markdown.attachmentName) != nil }) {
+            pasteboard.setString(Markdown.write(own), forType: Self.ownType)
+        }
         let plain = text.string.replacingOccurrences(of: "\u{FFFC}", with: "")
         if !plain.isEmpty { pasteboard.setString(plain, forType: .string) }
         return true
@@ -436,9 +452,40 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
                 return true
             }
         }
+        if let own = pasteboard.string(forType: Self.ownType).map(Markdown.read),
+           // Written by a copy of the app with another folder, it names files that are not here.
+           own.attachments.allSatisfy({ FileManager.default.fileExists(atPath: imageURL($0).path) }) {
+            insert(own)
+            return true
+        }
         guard let text = reader.read(pasteboard) else { return false }
         insert(text)
         return true
+    }
+
+    private static let ownType = NSPasteboard.PasteboardType("io.github.trongvanphan.sticky-note.markdown")
+
+    /// From the open panel.
+    func insert(files: [URL]) {
+        guard isEditable, let text = reader.read(files: files) else { return NSSound.beep() }
+        commitComposition()
+        insert(text)
+    }
+
+    /// Two columns, on lines of their own, with the first title selected.
+    func insertTable() {
+        guard isEditable else { return }
+        commitComposition()
+        setSelectedRange(NSRange(location: selectedRange().upperBound, length: 0))
+        let line = currentLine, text = string as NSString
+        if line.range.length > 0 { setSelectedRange(NSRange(location: line.range.upperBound, length: 0)) }
+        let start = selectedRange().location + (line.range.length > 0 ? 1 : 0)
+        let isLast = line.range.upperBound == text.length
+        let title = L("Column %ld")
+        insert(RichText((line.range.length > 0 ? "\n" : "")
+            + TableEditing.table([[String(format: title, 1), String(format: title, 2)], ["", ""]]) + (isLast ? "\n" : "")))
+        setSelectedRange(NSRange(location: start + 2, length: (String(format: title, 1) as NSString).length))
+        scrollRangeToVisible(selectedRange())
     }
 
     override func pasteAsPlainText(_ sender: Any?) { pastePlainText(from: .general) }

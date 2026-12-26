@@ -39,6 +39,7 @@ Ideas only. No code, artwork or text is copied from any of them. Details: `conte
 | M4 | App bundle, icon, CI, measurements | Installed on the owner's Mac; every budget is met |
 | M5 | Version 1.1: Vietnamese typing, reminders, lunar dates, earlier versions, print, services | F-20 to F-27 hold |
 | M6 | Version 1.2: picture on the paper, lock, order in the Library | F-28 to F-30 hold |
+| M7 | Version 1.3: tables, PDFs, recordings, sharing | F-31 to F-34 hold |
 
 Later, only if daily use asks for it: a note tied to an app, links between notes, sync through a folder of the user's choice.
 

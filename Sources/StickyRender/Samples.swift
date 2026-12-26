@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import StickyApp
 import StickyCore
 
 /// One note to draw. The text is written as it would be in its file.
@@ -99,5 +100,43 @@ struct Sample {
             Rollback: <u>keep the old set</u>
             """)
         }
+    }
+}
+
+extension Sample {
+    /// Tables, files and a recording (F-31 to F-33), also in a note that is too narrow for its table.
+    @MainActor static func tables(in scene: Scene) {
+        let id = "8C0B6B0E-4B0B-4C39-9C5E-0F6A3B1D2E4F"
+        scene.draw(Sample(paper: .mint, text: """
+            **Đi chợ**
+            | Món | Tiền |
+            | --- | --- |
+            | Rau muống | 15.000 |
+            | Thịt ba chỉ | 90.000 |
+            | ==Ớt== | 5.000 |
+
+            Còn lại 40.000
+            """), at: CGPoint(x: 40, y: 36))
+        let files = Sample(paper: .peach, text: """
+            **Họp dự án**
+            [Hợp đồng thuê nhà.pdf](../attachments/\(id).pdf)
+            [Ghi âm 26 thg 12, 2026 lúc 10:32](../attachments/\(id).m4a)
+
+            - [ ] Đọc lại trang 3
+            - [x] [Trang web](https://example.com)
+            """)
+        NotePictures.recording(files.note, body: files.body, dark: scene.isDark).map { scene.draw($0, at: CGPoint(x: 324, y: 36)) }
+        scene.draw(Sample(paper: .sky, text: """
+            | Ngày | Việc | Ai |
+            | --- | --- | --- |
+            | T2 | Họp | Linh |
+            | T3 | Gửi báo giá | |
+            |  |  |  |
+            """, fontSize: 13), at: CGPoint(x: 608, y: 36))
+        scene.draw(Sample(paper: .graphite, text: """
+            | Tên | Địa chỉ | Điện thoại |
+            | --- | --- | --- |
+            | Phòng khám | 12 Lê Lợi, Huế | 0234 555 0199 |
+            """), at: CGPoint(x: 892, y: 36))
     }
 }

@@ -657,6 +657,57 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         #expect(names(in: home.attachments) == [used[0], used[1], "holiday.png"], "an earlier version names it (ADR 0007)")
     }
 
+    private func link(_ name: String) -> RichText {
+        RichText("Hợp đồng.pdf", spans: [.init(range: NSRange(location: 0, length: 12), link: Markdown.link(toAttachment: name))])
+    }
+    private func file(_ type: String) throws -> URL {
+        let file = home.url.appendingPathComponent("nguồn.\(type)")
+        try Data(type.utf8).write(to: file)
+        return file
+    }
+
+    @Test func filesGoLikeImagesOnlyWhenNobodyNeedsThem() throws {
+        var store: NoteStore? = try home.open()
+        var files: [String] = []
+        for type in ["pdf", "PDF", "m4a", "pdf"] { files.append(try #require(try store?.addFile(file(type)))) }
+        #expect(try store?.addFile(file("exe")) == nil)
+        let read = try #require(store?.create(Note(), body: link(files[0])).id)
+        store?.create(Note(), body: link(files[1]))
+        let edited = try #require(store?.create(Note(), body: link(files[2])).id)
+        store?.flush()
+        store?.setBody(RichText("bỏ rồi"), of: edited)
+        store?.removeExpired()
+        #expect(names(in: home.attachments).count == 4, "undo may bring them back")
+        store = nil
+
+        store = try home.open()
+        // Open notes have been read when the clean-up runs; the address is then not in the text any more.
+        #expect(store?.body(of: read) == link(files[0]))
+        store?.removeExpired()
+        #expect(names(in: home.attachments) == Set(files[..<3]), "one is in an earlier version")
+        #expect(names(in: home.trash) == [files[3]])
+    }
+
+    @Test func onlyOurOwnNamesAreFiles() {
+        let id = UUID().uuidString
+        #expect(Markdown.attachmentName(ofLink: "../attachments/\(id).pdf") == "\(id).pdf")
+        #expect(Markdown.attachmentName(ofLink: "../attachments/\(id).m4a") == "\(id).m4a")
+        for bad in ["../attachments/a.pdf", "../attachments/\(id).app", "../attachments/../\(id).pdf", "\(id).pdf", "https://a.vn/\(id).pdf"] {
+            #expect(Markdown.attachmentName(ofLink: bad) == nil, "\(bad)")
+        }
+    }
+
+    @Test func anExportHasTheFilesToo() throws {
+        let store = try home.open()
+        let name = try #require(try store.addFile(file("pdf")))
+        store.create(Note(), body: link(name))
+        let folder = home.url.appendingPathComponent("xuất")
+        #expect(try store.export(to: folder) == 1)
+        #expect(names(in: folder.appendingPathComponent("attachments")) == [name])
+        let text = try String(contentsOf: folder.appendingPathComponent("Hợp đồng.pdf.md"), encoding: .utf8)
+        #expect(text == "[Hợp đồng.pdf](attachments/\(name))")
+    }
+
     @Test func noImageIsRemovedWhileANoteCannotBeRead() throws {
         let name = UUID().uuidString + ".png"
         try home.put(Data([0xFF, 0xFE, 0x00]), "\(UUID().uuidString).md")

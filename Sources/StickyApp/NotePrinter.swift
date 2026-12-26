@@ -66,13 +66,15 @@ struct NotePrinter {
         panel.begin { response in
             defer { Activation.shared.giveBack(closing: panel) }
             guard response == .OK, let file = panel.url else { return }
-            do { try pdf().write(to: file, options: .atomic) } catch {
-                let alert = NSAlert()
-                alert.messageText = L("The PDF could not be saved")
-                alert.informativeText = error.localizedDescription
-                alert.runModal()
-            }
+            do { try pdf().write(to: file, options: .atomic) } catch { Self.explain(error) }
         }
+    }
+
+    static func explain(_ error: any Error) {
+        let alert = NSAlert()
+        alert.messageText = L("The PDF could not be saved")
+        alert.informativeText = error.localizedDescription
+        alert.runModal()
     }
 
     /// Without the characters that divide folders, and short enough for the disk, which allows 255 bytes.

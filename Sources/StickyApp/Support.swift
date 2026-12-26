@@ -63,6 +63,11 @@ extension NSAppearance {
     func deleteNote(_ sender: Any?)
     func printNote(_ sender: Any?)
     func exportNoteAsPDF(_ sender: Any?)
+    func shareNote(_ sender: Any?)
+    func shareNoteAsPDF(_ sender: Any?)
+    func insertTable(_ sender: Any?)
+    func attachFile(_ sender: Any?)
+    func recordVoice(_ sender: Any?)
 }
 
 extension Metrics {

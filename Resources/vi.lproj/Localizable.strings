@@ -272,3 +272,21 @@
 "Remove Reminder" = "Xóa lời nhắc";
 "System notifications are off." = "Thông báo hệ thống đang tắt.";
 "Open Settings…" = "Mở Cài đặt…";
+
+/* Tables, files, sound, sharing */
+"Insert Table" = "Chèn bảng";
+"Column %ld" = "Cột %ld";
+"Attach PDF…" = "Đính kèm PDF…";
+"Record Audio" = "Ghi âm";
+"Recording %@" = "Ghi âm %@";
+"Recording since %@" = "Đang ghi từ %@";
+"Playing" = "Đang phát";
+"Stop" = "Dừng";
+"Sticky Note may not use the microphone" = "Sticky Note chưa được dùng micrô";
+"Allow it in System Settings, under Privacy & Security, Microphone." = "Hãy cho phép trong Cài đặt hệ thống, mục Quyền riêng tư & Bảo mật, Micrô.";
+"Recording could not start" = "Không bắt đầu ghi âm được";
+"Check that a microphone is connected." = "Hãy kiểm tra xem máy đã có micrô chưa.";
+"The recording could not be saved" = "Không lưu được bản ghi âm";
+"It is in a temporary folder, which macOS empties. Move it to a safe place now." = "Bản ghi đang ở thư mục tạm, macOS sẽ dọn thư mục này. Hãy chuyển nó tới chỗ an toàn ngay.";
+"Share…" = "Chia sẻ…";
+"Share as PDF…" = "Chia sẻ dạng PDF…";

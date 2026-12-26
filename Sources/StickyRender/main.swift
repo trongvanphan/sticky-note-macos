@@ -49,6 +49,9 @@ MainActor.assumeIsolated {
             scene.draw(large, at: CGPoint(x: 892, y: 36))
         }
     }
+    for dark in [false, true] {
+        scene.save("tables-\(dark ? "dark" : "light")", size: CGSize(width: 1180, height: 330), dark: dark, Sample.tables)
+    }
     Reminders.draw(in: scene)
     Backgrounds.draw(in: scene)
     scene.save("hero", size: CGSize(width: 1120, height: 660), dark: false, Hero.draw)

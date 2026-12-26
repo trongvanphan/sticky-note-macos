@@ -12,6 +12,15 @@ public enum NotePictures {
         draw(note, body: body, dark: dark, showsControls: showsControls, design: design, images: images)
     }
 
+    /// With the strip of a note that records.
+    public static func recording(_ note: Note, body: RichText, dark: Bool) -> NSBitmapImageRep? {
+        draw(note, body: body, dark: dark) { view in
+            let bar = VoiceBar()
+            bar.activity = .recording(since: Date(timeIntervalSince1970: 1_798_210_800))
+            view.footer = bar
+        }
+    }
+
     /// `prepare` changes the view before it is laid out.
     static func draw(
         _ note: Note, body: RichText, dark: Bool, showsControls: Bool = false, design: String = "system",

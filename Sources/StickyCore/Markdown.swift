@@ -54,6 +54,24 @@ public enum Markdown {
         }
     }
 
+    /// Kinds of files that a note can hold besides images. They are links in the text (ADR 0009).
+    public static let fileTypes: Set<String> = ["pdf", "m4a"]
+
+    /// The address of a file in the attachments folder, for `RichText.Span.link`.
+    public static func link(toAttachment name: String) -> String { attachments + name }
+
+    /// The file that such a link means. Only names that we gave: a note can come from anywhere.
+    public static func attachmentName(ofLink address: String) -> String? {
+        guard address.hasPrefix(attachments) else { return nil }
+        let name = String(address.dropFirst(attachments.count))
+        return isFileName(name) ? name : nil
+    }
+
+    static func isFileName(_ name: String) -> Bool {
+        let parts = name.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count == 2 && fileTypes.contains(parts[1].lowercased()) && UUID(uuidString: String(parts[0])) != nil
+    }
+
     /// A name that stays inside the attachments folder.
     static func isAttachmentName(_ name: String) -> Bool {
         !name.isEmpty && name != "." && name != ".." && !name.utf16.contains { $0 == Unit.slash || Unit.isControl($0) }

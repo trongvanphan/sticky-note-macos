@@ -53,6 +53,12 @@ A card is its note made small: same paper, picture and ink, 176 high, 16 apart, 
 icons have no circle of their own, because the toolbar draws one; only the filter gets a filled one while notes are left
 out.
 
+## Tables, files, recording
+- Pipes and the line of dashes are secondary ink at 45 %, the head is bold. No grid and no filled rows.
+- A file is its title on ink at 10 %, without underline: a label, not an address.
+- The strip of a recording is the banner of a reminder with another symbol and one filled button. It says since when, not
+  for how long: a running clock would need a timer.
+
 ## Checkbox
 Drawn, not a character: a rounded square, 1.2 pt stroke in secondary ink. Done is filled with ink, with a paper-coloured
 tick; its text is dimmed and struck through.

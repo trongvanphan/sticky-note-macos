@@ -241,7 +241,10 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
 
     @objc func deleteSelection(_ sender: Any?) {
         if section == .deleted { return deleteSelectionNow(sender) }
-        selectedIDs.forEach { store.delete($0) }
+        let ids = selectedIDs
+        // First: with a recording in it, a note is not empty and is kept for 30 days.
+        if ids.contains(where: notes.voice.isRecording) { notes.voice.stop() }
+        ids.forEach { store.delete($0) }
     }
 
     @objc func deleteSelectionNow(_ sender: Any?) {

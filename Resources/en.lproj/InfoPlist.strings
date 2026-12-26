@@ -1,2 +1,3 @@
 /* Texts of Info.plist. */
 NSLocalNetworkUsageDescription = "Only for printing: the print window of macOS looks for printers near you. Sticky Note itself sends nothing over the network, and everything else works without this.";
+NSMicrophoneUsageDescription = "Only when you choose Record Audio in a note. The recording stays on this Mac.";

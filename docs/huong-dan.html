@@ -231,7 +231,7 @@
 <div class="layout">
 
 <nav>
-  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">Hướng dẫn sử dụng · v1.2.0</div></div>
+  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">Hướng dẫn sử dụng · v1.3.0</div></div>
   <span class="nav-section">Tổng quan</span>
   <a href="#overview">Sticky Note là gì</a>
   <a href="#how">Hoạt động thế nào</a>
@@ -261,7 +261,7 @@
   <h1>Sticky Note cho macOS</h1>
   <p>Ghi chú dán ngay trên màn hình máy Mac. Nhấn một phím ở bất cứ đâu, viết, xong. Miễn phí, nhẹ, không gửi gì lên mạng.</p>
   <div class="badges">
-    <span class="badge">v1.2.0</span><span class="badge">macOS 14 trở lên</span><span class="badge">Miễn phí, giấy phép MIT</span>
+    <span class="badge">v1.3.0</span><span class="badge">macOS 14 trở lên</span><span class="badge">Miễn phí, giấy phép MIT</span>
     <span class="badge">Tiếng Việt và tiếng Anh</span><span class="badge">Không cần tài khoản</span>
   </div>
 </div>
@@ -445,8 +445,8 @@
     <li><strong>Mở Terminal và cài công cụ của Apple</strong><p>Chỉ cần làm một lần. Nếu máy đã có, lệnh sẽ báo là đã cài.</p><pre>xcode-select --install</pre></li>
     <li><strong>Tải mã nguồn và cài app</strong><p>Script tự dịch, chép app vào thư mục Ứng dụng rồi mở.</p><pre>git clone https://github.com/trongvanphan/sticky-note-macos.git
 cd sticky-note-macos
-scripts/install.sh</pre><p>Khi xong, hai dòng cuối là:</p><div class="prompt">Built dist/Sticky Note.app, version 1.2.0, arm64
-Installed /Applications/Sticky Note.app, version 1.2.0</div></li>
+scripts/install.sh</pre><p>Khi xong, hai dòng cuối là:</p><div class="prompt">Built dist/Sticky Note.app, version 1.3.0, arm64
+Installed /Applications/Sticky Note.app, version 1.3.0</div></li>
     <li><strong>Nhìn lên thanh menu</strong><p>Có biểu tượng tờ giấy là app đang chạy. Lần đầu tiên, một ghi chú chào mừng hiện ra để bạn làm quen.</p></li>
     <li><strong>Chọn tiếng Việt, nếu máy bạn dùng tiếng Anh</strong><p>Cài đặt hệ thống, Cài đặt chung, Ngôn ngữ &amp; Vùng, Ứng dụng: thêm Sticky Note, chọn Tiếng Việt, rồi mở lại app.</p></li>
   </ol>
@@ -494,11 +494,15 @@ scripts/install.sh</pre></div>
       <tr><td>Gạch ngang, tô sáng</td><td><code>⌘⇧X</code>, <code>⌘⇧H</code></td></tr>
       <tr><td>Chèn liên kết</td><td>Bôi đen chữ, rồi dán một địa chỉ web lên đó</td></tr>
       <tr><td>Chèn ảnh</td><td>Dán hoặc kéo ảnh vào ghi chú</td></tr>
+      <tr><td>Chèn bảng</td><td>Nút <code>···</code>, Chèn bảng. <code>Tab</code> sang ô kế, Return thêm hàng, Return ở hàng trống cuối để thoát. Bảng chép từ trang web dán vào vẫn là bảng</td></tr>
+      <tr><td>Đính kèm PDF</td><td>Kéo tệp vào ghi chú, hoặc nút <code>···</code>, Đính kèm PDF…. Nhấp vào tên tệp để mở</td></tr>
+      <tr><td>Ghi âm</td><td>Nút <code>···</code>, Ghi âm. Nhấn Dừng thì bản ghi nằm trong ghi chú, nhấp vào để nghe. Lần đầu macOS hỏi quyền dùng micrô</td></tr>
       <tr><td>Dán chữ không kèm định dạng</td><td><code>⌘⌥⇧V</code></td></tr>
       <tr><td>Tìm trong ghi chú</td><td><code>⌘F</code></td></tr>
     </tbody>
   </table>
   <div class="callout info"><strong>Gõ VNI hoặc Telex</strong><p>App không tự sửa chính tả, dấu nháy hay dấu gạch. Nếu bộ gõ làm phím <code>[</code> khó gõ, hãy gõ <code>-</code> và dấu cách, rồi nhấn <code>⌘⇧L</code> để đổi thành danh sách việc. Đã thử bằng phím thật với VNI của macOS. OpenKey và EVKey mới được giả lập, Telex chưa thử bằng phím thật.</p></div>
+  <div class="callout info"><strong>Chưa xác minh</strong><p>Ghi âm bằng micrô thật và bảng chia sẻ của macOS chưa có ai thử tay. Bảng rộng hơn ghi chú thì các cột không thẳng hàng: hãy kéo ghi chú rộng ra.</p></div>
   <h3>Lấy chữ từ ứng dụng khác</h3>
   <p>Bôi đen chữ ở ứng dụng khác, nhấp chuột phải, chọn Dịch vụ, rồi "New Sticky Note". Ghi chú hiện ra phía trên, bàn phím vẫn ở ứng dụng bạn đang dùng.</p>
 </section>
@@ -630,6 +634,7 @@ scripts/install.sh</pre></div>
       <tr><td>Tìm một ghi chú</td><td>Gõ vào ô tìm kiếm. Không cần dấu, không phân biệt hoa thường: gõ <code>di cho</code> vẫn ra "Đi chợ"</td></tr>
       <tr><td>Lấy lại ghi chú đã xóa</td><td>Chọn "Đã xóa gần đây", chọn ghi chú, Khôi phục. Còn lại bao nhiêu ngày được ghi trên ghi chú</td></tr>
       <tr><td>Lấy lại chữ đã lỡ xóa</td><td>Nút <code>···</code> của ghi chú, Các phiên bản trước. Bản hiện tại được giữ lại trước khi thay</td></tr>
+      <tr><td>Chia sẻ</td><td>Nút <code>···</code>, Chia sẻ… hoặc Chia sẻ dạng PDF…. Mở bảng chia sẻ của macOS: AirDrop, Mail, Tin nhắn</td></tr>
       <tr><td>In, hoặc lưu thành PDF</td><td><code>⌘P</code>, hoặc nút <code>···</code>, Xuất thành PDF. Luôn là chữ đậm trên nền trắng</td></tr>
       <tr><td>Chuyển từ Stickies của Apple</td><td>Trong Stickies: Tệp, Xuất tất cả vào thư mục. Trong Sticky Note: thanh menu, Thêm, Nhập, chọn thư mục đó</td></tr>
       <tr><td>Nhập tệp khác</td><td>Cũng từ menu Nhập. Nhận tệp văn bản, Markdown, RTF và RTFD; mỗi tệp thành một ghi chú</td></tr>
@@ -682,7 +687,7 @@ scripts/install.sh</pre></div>
   <p>Đây là <strong>Markdown</strong>: chữ thường, với vài ký hiệu cho danh sách và chữ đậm.</p>
   <h3>Sao lưu</h3>
   <ol class="steps">
-    <li><strong>Xuất ra thư mục bạn chọn</strong><p>Thanh menu, Thêm, Xuất tất cả ghi chú. Mỗi ghi chú thành một tệp mang tên dòng đầu tiên, ảnh nằm trong thư mục <code>attachments</code>. Tệp đã có sẵn không bao giờ bị ghi đè.</p></li>
+    <li><strong>Xuất ra thư mục bạn chọn</strong><p>Thanh menu, Thêm, Xuất tất cả ghi chú. Mỗi ghi chú thành một tệp mang tên dòng đầu tiên, ảnh, PDF và bản ghi âm nằm trong thư mục <code>attachments</code>. Tệp đã có sẵn không bao giờ bị ghi đè.</p></li>
     <li><strong>Hoặc sao lưu cả thư mục ghi chú</strong><p>Cài đặt, "Hiện trong Finder". Thoát app trước khi chép, để có bản mới nhất.</p></li>
   </ol>
   <div class="callout danger"><strong>Đừng ghi mật khẩu vào ghi chú</strong><p>Các tệp không được mã hóa. Ai mở được tài khoản máy của bạn cũng đọc được.</p></div>

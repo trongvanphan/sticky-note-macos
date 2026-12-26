@@ -106,6 +106,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let notes else { return .terminateNow }
+        // A recording goes into its note, and that has to be saved.
+        notes.voice.stop()
+        defer { SharedFile.clear() }
         return Quitting(store: notes.store).mayQuit() ? .terminateNow : .terminateCancel
     }
 

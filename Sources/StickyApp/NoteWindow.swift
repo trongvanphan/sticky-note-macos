@@ -22,6 +22,8 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
     /// The window follows the store for these; it is not moved again while they stay the same.
     private var placed: (home: CGRect, isCollapsed: Bool, isLocked: Bool)?
     private var isSaving = false
+    /// While its menu is open.
+    var picker: NSSharingServicePicker?
     private var drag: (mouse: NSPoint, origin: NSPoint, hasMoved: Bool)?
 
     var note: Note? { store[id] }
@@ -36,6 +38,9 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
             look: NoteLook(), imageURL: { store.imageURL($0) },
             addImage: { data in
                 do { return try store.addImage(data) } catch { store.onError?(error); return nil }
+            },
+            addFile: { file in
+                do { return try store.addFile(file) } catch { store.onError?(error); return nil }
             })
         super.init(contentRect: CGRect(origin: note.frame.origin, size: note.frame.size),
                    styleMask: [.borderless, .resizable, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -63,6 +68,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
             guard let self, !isFocused else { return }
             self.controller?.focus(self)
         }
+        textView.onOpenFile = { [weak self] in self?.openAttachment($0) }
         textView.onDeleteNote = { [weak self] in self?.deleteNote(nil) }
         noteView.onAppearanceChange = { [weak self] in self?.refresh() }
         refresh()
@@ -323,6 +329,8 @@ extension NoteWindow: NoteActions {
     func toggleTranslucent(_ sender: Any?) { store.update(id) { $0.isTranslucent.toggle() } }
     func toggleLocked(_ sender: Any?) {
         drag = nil
+        // A recording still has to get into the text.
+        if controller?.voice.isRecording(in: id) == true { controller?.voice.stop() }
         // What an input method still has on the line belongs to the text that is locked.
         textView.commitComposition()
         store.update(id) { $0.isLocked.toggle() }
@@ -333,6 +341,8 @@ extension NoteWindow: NoteActions {
         store.update(id) { $0.isCollapsed.toggle() }
     }
     func closeNote(_ sender: Any?) {
+        // Before: with a recording in it, the note is not empty.
+        if controller?.voice.activity(in: id) != nil { controller?.voice.stop() }
         textView.commitComposition()
         // Whoever closes a note that is calling has seen it. Else it would come back at every launch.
         reminders.finish()
@@ -341,6 +351,7 @@ extension NoteWindow: NoteActions {
     func deleteNote(_ sender: Any?) {
         // Command-Delete comes here without asking the menu.
         guard note?.isLocked == false else { return NSSound.beep() }
+        if controller?.voice.activity(in: id) != nil { controller?.voice.stop() }
         textView.commitComposition()
         store.delete(id)
     }
@@ -357,7 +368,7 @@ extension NoteWindow: NoteActions {
     private static let refusedWhenLocked: Set<Selector> = [
         #selector(toggleBold), #selector(toggleItalic), #selector(toggleUnderline), #selector(toggleStrikethrough),
         #selector(toggleHighlight), #selector(toggleBullets), #selector(toggleChecklist), #selector(toggleDone),
-        #selector(deleteNote), Selector(("undo:")), Selector(("redo:")),
+        #selector(deleteNote), #selector(insertTable), #selector(attachFile), #selector(recordVoice), Selector(("undo:")), Selector(("redo:")),
     ]
 
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
@@ -380,7 +391,10 @@ extension NoteWindow: NoteActions {
         case #selector(makeTextSmaller): return note.fontSize > Note.fontSizes.lowerBound
         case #selector(choosePaper): tick(Paper.allCases.firstIndex(of: note.paper) == item.tag); return true
         case #selector(chooseLayer): tick(Layer.allCases.firstIndex(of: note.layer) == item.tag); return true
-        case #selector(printNote), #selector(exportNoteAsPDF): return !textView.string.isEmpty
+        case #selector(recordVoice):
+            tick(controller?.voice.isRecording(in: id) == true)
+            return controller?.voice.system.isAvailable() == true && !note.isCollapsed
+        case #selector(printNote), #selector(exportNoteAsPDF), #selector(shareNote), #selector(shareNoteAsPDF): return !textView.string.isEmpty
         case #selector(choosePicture): return true
         case #selector(removePicture): return note.picture != nil
         case #selector(toggleTranslucent):

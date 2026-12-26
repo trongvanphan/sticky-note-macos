@@ -75,7 +75,13 @@ final class NoteReminders: NSObject {
         guard let note = window.note else { return }
         let view = window.noteView, text = system.text, ring = center?.ringing[window.id]
         view.header.setReminder(note.remindsAt.map(text.short), isDue: ring != nil)
-        if let ring {
+        if let activity = window.controller?.voice.activity(in: window.id) {
+            let bar = view.footer as? VoiceBar ?? VoiceBar()
+            bar.stopButton.target = window
+            bar.stopButton.action = #selector(NoteWindow.stopVoice)
+            bar.activity = activity
+            view.footer = bar
+        } else if let ring {
             let banner = view.footer as? ReminderBanner ?? makeBanner()
             banner.text = ring.isLate ? String(format: L("Late · %@"), text.short(ring.moment)) : text.time(ring.moment)
             view.footer = banner

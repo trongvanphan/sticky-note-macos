@@ -22,6 +22,7 @@ struct NoteStyler {
     }
     private var cache = Cache()
 
+    private var hasTable = false
     private var textWidth = CGFloat.greatestFiniteMagnitude
 
     init(look: NoteLook) { self.look = look }
@@ -32,6 +33,8 @@ struct NoteStyler {
         guard width != textWidth else { return false }
         let before = limit
         textWidth = width
+        // The columns of a table are aligned only while they fit.
+        if hasTable { return true }
         guard cache.paragraphs.keys.contains(where: { min(indent($0), before) != min(indent($0), limit) }) else { return false }
         cache = Cache()
         return true
@@ -70,7 +73,14 @@ struct NoteStyler {
         guard storage.length > 0 else { return }
         let text = storage.string as NSString
         let start = min(range.location, text.length)
-        let paragraphs = text.paragraphRange(for: NSRange(location: start, length: min(range.length, text.length - start)))
+        var paragraphs = text.paragraphRange(for: NSRange(location: start, length: min(range.length, text.length - start)))
+        // One cell changes its whole table. A row that is none any more leaves the others to themselves.
+        while paragraphs.location > 0,
+              case let before = text.paragraphRange(for: NSRange(location: paragraphs.location - 1, length: 0)),
+              text.character(at: before.location) == Self.pipe { paragraphs.formUnion(before) }
+        while paragraphs.upperBound < text.length, text.character(at: paragraphs.upperBound) == Self.pipe {
+            paragraphs.formUnion(text.paragraphRange(for: NSRange(location: paragraphs.upperBound, length: 0)))
+        }
         // A native copy of just these paragraphs: the cost does not depend on the length of the note.
         var part = text.substring(with: paragraphs)
         part.makeContiguousUTF8()
@@ -78,7 +88,50 @@ struct NoteStyler {
         for line in ListEditing.lines(in: part, covering: NSRange(location: 0, length: paragraphs.length)) {
             style(storage, line, offset: paragraphs.location)
         }
+        for table in TableEditing.tables(in: part) { align(table, in: storage, offset: paragraphs.location) }
         storage.endEditing()
+    }
+
+    private static let pipe: unichar = 0x7C
+
+    /// Columns under each other, by space behind the shorter cells: no character is added. The head is bold, the pipes
+    /// step back. A table wider than the note stays as it is typed, because wrapped lines have no columns.
+    private mutating func align(_ rows: [TableEditing.Row], in storage: NSTextStorage, offset: Int) {
+        hasTable = true
+        func place(_ range: NSRange) -> NSRange { NSRange(location: range.location + offset, length: range.length) }
+        for cell in rows[0].cells {
+            storage.enumerateAttribute(.inlineStyle, in: place(cell)) { value, range, _ in
+                let style = InlineStyle(rawValue: value as? Int ?? 0).union(.bold)
+                storage.addAttribute(.font, value: look.font(style).font, range: range)
+            }
+        }
+        let faint = look.secondaryInk.withAlphaComponent(0.45)
+        for row in rows {
+            guard !row.isDelimiter else { storage.addAttribute(.foregroundColor, value: faint, range: place(row.range)); continue }
+            var next = row.range.location
+            for end in row.cells.map(\.location) + [row.range.upperBound] where end > next {
+                // The pipe in front of a cell, or the last one.
+                let pipe = NSRange(location: end - 1, length: 1)
+                if (storage.string as NSString).character(at: pipe.location + offset) == Self.pipe {
+                    storage.addAttribute(.foregroundColor, value: faint, range: place(pipe))
+                }
+                next = end
+            }
+        }
+        let widths = rows.map { $0.cells.map { storage.attributedSubstring(from: place($0)).size().width } }
+        let columns = (0..<(widths.map(\.count).max() ?? 0)).map { column in
+            widths.compactMap { $0.indices.contains(column) ? $0[column] : nil }.max() ?? 0
+        }
+        let pipes = CGFloat(columns.count + 1) * ("|" as NSString).size(withAttributes: [.font: look.baseFont]).width
+        guard columns.reduce(pipes, +) < textWidth - 1 else { return }
+        for (row, widths) in zip(rows, widths) {
+            for (column, cell) in row.cells.enumerated() where columns[column] - widths[column] > 0.1 {
+                // On the last character of the cell, or on the pipe before an empty one.
+                let last = NSRange(location: cell.upperBound - 1, length: 1)
+                let own = storage.attribute(.kern, at: last.location + offset, effectiveRange: nil) as? CGFloat ?? 0
+                storage.addAttribute(.kern, value: own + columns[column] - widths[column], range: place(last))
+            }
+        }
     }
 
     private mutating func style(_ storage: NSTextStorage, _ line: Line, offset: Int) {
@@ -140,7 +193,9 @@ struct NoteStyler {
     }
 
     private func linkAttributes(_ address: String) -> [NSAttributedString.Key: Any] {
-        [.link: address, .underlineStyle: NSUnderlineStyle.single.rawValue, .underlineColor: look.secondaryInk]
+        // A file in the note looks like a label, not like an address.
+        if Markdown.attachmentName(ofLink: address) != nil { return [.link: address, .backgroundColor: look.ink.withAlphaComponent(0.1)] }
+        return [.link: address, .underlineStyle: NSUnderlineStyle.single.rawValue, .underlineColor: look.secondaryInk]
     }
 
     private mutating func paragraph(_ kind: ParagraphKind) -> NSParagraphStyle {

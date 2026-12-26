@@ -178,13 +178,21 @@ final class NoteFiles: Sendable {
         }
     }
 
-    /// Hands the images we made that neither the caller nor an earlier version uses to `trash`. Other files in the folder
+    /// A copy costs no space where the disk can clone.
+    func addFile(_ source: URL, name: String) throws {
+        try queue.sync {
+            try createFolders()
+            try FileManager.default.copyItem(at: source, to: attachments.appendingPathComponent(name))
+        }
+    }
+
+    /// Hands the images and files we made that neither the caller nor an earlier version uses to `trash`. Other files in the folder
     /// are not ours to remove.
     func removeImages(where isUnused: (String) -> Bool, trash: (URL) throws -> Void) {
         queue.sync {
             // Failing here loses nothing: the images stay and the next launch tries again.
             var unused = ((try? FileManager.default.contentsOfDirectory(atPath: attachments.path)) ?? []).filter {
-                $0.hasSuffix(".png") && UUID(uuidString: String($0.dropLast(4))) != nil && isUnused($0)
+                ($0.hasSuffix(".png") && UUID(uuidString: String($0.dropLast(4))) != nil || Markdown.isFileName($0)) && isUnused($0)
             }
             // Earlier versions are read only when there is something to decide. One that cannot be read may use any image.
             guard !unused.isEmpty, let texts = try? revisionTexts() else { return }

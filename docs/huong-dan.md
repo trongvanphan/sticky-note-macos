@@ -39,6 +39,10 @@ Vẫn mở. Chỉ làm vậy với bản lấy từ nguồn bạn tin.
 - `- ` bắt đầu danh sách dấu đầu dòng. `Tab` thụt vào, `⇧Tab` lùi ra, Return hai lần để kết thúc.
 - `⌘B` đậm, `⌘I` nghiêng, `⌘U` gạch chân, `⌘⇧X` gạch ngang, `⌘⇧H` tô sáng.
 - Dán hoặc kéo ảnh vào ghi chú. Dán chữ không kèm định dạng: `⌘⇧⌥V`.
+- Bảng: menu `···`, **Chèn bảng**. `Tab` sang ô kế, Return thêm hàng, Return ở hàng trống cuối để thoát bảng.
+- Kéo tệp PDF vào ghi chú, hoặc menu `···`, **Đính kèm PDF…**. Nhấp vào tên tệp để mở.
+- Menu `···`, **Ghi âm**: nói xong nhấn **Dừng**. Nhấp vào bản ghi để nghe lại. Lần đầu macOS sẽ hỏi quyền dùng micrô.
+- Menu `···`, **Chia sẻ…** để gửi ghi chú qua AirDrop, Mail, Tin nhắn, dạng chữ hoặc PDF.
 - Bôi đen chữ ở ứng dụng khác, chuột phải, Dịch vụ, để biến nó thành ghi chú.
 
 Ứng dụng không tự sửa chữ bạn gõ, nên hợp với Telex và VNI. Nếu dùng VNI mà khó gõ dấu `[`, hãy gõ `- ` rồi nhấn `⌘⇧L`.

@@ -199,7 +199,7 @@ public final class NoteStore {
         guard let note = entries[id]?.note else { return }
         let old = self.body(of: id)
         guard body != old else { return }
-        keptImages.formUnion(old.spans.compactMap(\.image))
+        keptImages.formUnion(old.attachments)
         entries[id] = Entry(note: note, body: .read(body))
         entries[id]?.note.modified = Date()
         changed(id, [.body, .state], .body(id))
@@ -276,8 +276,9 @@ public final class NoteStore {
             switch entry.body {
             case .unread(let markdown): text = markdown
             case .read(let body):
-                used.formUnion(body.spans.compactMap(\.image))
-                text = body.string
+                used.formUnion(body.attachments)
+                // The address of a link is not in the text.
+                text = body.string + body.spans.compactMap(\.link).joined(separator: "\n")
             }
             // Also finds a link that our reader takes for plain text.
             if text.contains("attachments/") { texts += text.lowercased() + "\n" }
@@ -391,6 +392,19 @@ public final class NoteStore {
         return name
     }
 
+    /// Copies a PDF or a recording to the attachments and returns its name there. `nil` for other kinds of files.
+    public func addFile(_ source: URL) throws -> String? {
+        let type = source.pathExtension.lowercased()
+        // What a link leads to, and only a file: a "PDF" that is an app in disguise would start with a click.
+        let source = source.resolvingSymlinksInPath()
+        guard Markdown.fileTypes.contains(type),
+              (try? source.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { return nil }
+        let name = UUID().uuidString + "." + type
+        try files.addFile(source, name: name)
+        keptImages.insert(name)
+        return name
+    }
+
     public func imageURL(_ name: String) -> URL {
         // The name comes from a file anyone can edit: it must not lead out of the folder.
         files.attachments.appendingPathComponent((name as NSString).lastPathComponent)
@@ -407,7 +421,7 @@ public final class NoteStore {
         var imageError: (any Error)?
         for note in notes {
             let body = body(of: note.id)
-            for name in body.spans.compactMap(\.image) {
+            for name in body.attachments {
                 let copy = images.appendingPathComponent((name as NSString).lastPathComponent)
                 // A missing image must not keep the text from being exported.
                 guard manager.fileExists(atPath: imageURL(name).path), !manager.fileExists(atPath: copy.path) else { continue }

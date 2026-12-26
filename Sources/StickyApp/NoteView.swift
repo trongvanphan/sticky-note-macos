@@ -39,8 +39,9 @@ final class NoteView: NSView {
     func isFooter(at point: NSPoint) -> Bool { footer.map { $0.frame.contains(convert(point, from: nil)) } ?? false }
     private(set) var title = ""
 
-    init(look: NoteLook, imageURL: @escaping (String) -> URL, addImage: @escaping (Data) -> String?) {
-        textView = NoteTextView(look: look, imageURL: imageURL, addImage: addImage)
+    init(look: NoteLook, imageURL: @escaping (String) -> URL, addImage: @escaping (Data) -> String?,
+         addFile: @escaping (URL) -> String? = { _ in nil }) {
+        textView = NoteTextView(look: look, imageURL: imageURL, addImage: addImage, addFile: addFile)
         super.init(frame: NSRect(origin: .zero, size: Note.defaultSize))
         wantsLayer = true
         paper.wantsLayer = true

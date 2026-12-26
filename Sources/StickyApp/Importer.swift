@@ -164,10 +164,22 @@ extension Importer {
     /// A Markdown file names its images; copies of them belong to us. An image that is missing is left out.
     func withImages(_ body: RichText, from folder: URL) throws -> RichText {
         var body = body
+        func find(_ name: String) -> URL? {
+            [folder, folder.deletingLastPathComponent()].map { $0.appendingPathComponent("attachments").appendingPathComponent(name) }
+                .first { FileManager.default.fileExists(atPath: $0.path) }
+        }
+        // A title that is partly bold is more than one link to the same file.
+        var copies: [String: String] = [:]
         for index in body.spans.indices.reversed() {
+            // The words of a link to a missing file stay, as plain text.
+            if let name = body.spans[index].link.flatMap(Markdown.attachmentName) {
+                if copies[name] == nil { copies[name] = try find(name).flatMap(store.addFile) }
+                body.spans[index].link = copies[name].map(Markdown.link)
+                if body.spans[index].link == nil, body.spans[index].style.isEmpty { body.spans.remove(at: index) }
+                continue
+            }
             guard let name = body.spans[index].image else { continue }
-            let places = [folder, folder.deletingLastPathComponent()].map { $0.appendingPathComponent("attachments") }
-            if let file = places.map({ $0.appendingPathComponent(name) }).first(where: { FileManager.default.fileExists(atPath: $0.path) }) {
+            if let file = find(name) {
                 body.spans[index].image = try store.addImage(Data(contentsOf: file))
                 continue
             }

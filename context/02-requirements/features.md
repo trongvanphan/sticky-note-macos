@@ -63,3 +63,16 @@ Chosen from `../00-product/research-2026-12-b.md`.
 | F-30 | Order in the Library | One toolbar menu: by date edited, date created or title, and only the notes on one paper. The order is remembered; the paper is not, and the icon is filled while notes are left out. | T A |
 
 Considered and left for later: patterned paper, a note that shows only with a chosen app.
+
+# Features of version 1.3
+
+What Apple Notes has and a sticky note can have too (ADR 0009).
+
+| Id | Feature | Acceptance | Check |
+|---|---|---|---|
+| F-31 | Tables | "Insert Table", or rows typed as `\| a \| b \|` with `\| --- \| --- \|` below the first. Columns stand under each other while the table fits. Tab and Shift-Tab go from cell to cell, Tab after the last one and Return make a row, Return in an empty last row ends the table. A table copied from a web page stays one. | T A |
+| F-32 | PDF in a note | Drop, paste or "Attach PDF…". It is copied, and a click opens it. Cut and paste between notes, export and import keep it. A file that no note and no earlier version uses goes to the Trash at launch. | T A |
+| F-33 | Recording | "Record Audio" asks for the microphone the first time only. A strip shows that it records, with Stop; the recording is then in the note, and a click plays or stops it. Closing, locking or deleting the note, sleep and quitting end the recording and keep it. | T A |
+| F-34 | Share | "Share…" gives text, images and files to the share menu of macOS, "Share as PDF…" the printed page. | T A |
+
+Left out: a password (ADR 0009), and writing together, which needs a server.

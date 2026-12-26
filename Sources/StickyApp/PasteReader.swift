@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 struct PasteReader {
     /// Stores PNG data and returns its file name; `nil` when that failed.
     var addImage: (Data) -> String?
+    /// Copies a PDF or a recording and returns its name there; `nil` when that failed.
+    var addFile: (URL) -> String? = { _ in nil }
 
     static let types: [NSPasteboard.PasteboardType] = [.fileURL, .rtfd, .rtf, .html, .png, .tiff, .string, .URL]
 
@@ -15,6 +17,9 @@ struct PasteReader {
         let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
         if let files = pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL], !files.isEmpty,
            let text = read(files: files) { return text }
+        // RTF has the cells of a table as loose lines; HTML has the table.
+        if pasteboard.data(forType: .rtfd) == nil, let html = pasteboard.string(forType: .html), html.range(of: "<table", options: .caseInsensitive) != nil,
+           let text = HTMLReader.read(html, addImage: store), !TableEditing.tables(in: text.string).isEmpty { return text }
         if let data = pasteboard.data(forType: .rtfd), let text = NSAttributedString(rtfd: data, documentAttributes: nil),
            let found = visible(RichTextBridge.richText(foreign: text, addImage: store)) { return found }
         if let data = pasteboard.data(forType: .rtf), let text = NSAttributedString(rtf: data, documentAttributes: nil),
@@ -57,6 +62,9 @@ struct PasteReader {
         let info = try? file.resourceValues(forKeys: [.contentTypeKey, .fileSizeKey]) // Unknown is handled as unsupported.
         guard let type = info?.contentType else { return nil }
         if type.conforms(to: .image) { return (try? Data(contentsOf: file)).flatMap(store).map(Self.image) }
+        if type.conforms(to: .pdf) || file.pathExtension.lowercased() == "m4a" {
+            return addFile(file).map { .file($0, title: file.lastPathComponent) }
+        }
         if type.conforms(to: .rtfd) || type.conforms(to: .rtf) {
             let kind: NSAttributedString.DocumentType = type.conforms(to: .rtf) ? .rtf : .rtfd
             return (try? NSAttributedString(url: file, options: [.documentType: kind], documentAttributes: nil))
@@ -70,7 +78,7 @@ struct PasteReader {
         if ["md", "markdown"].contains(file.pathExtension.lowercased()) {
             var read = Markdown.read(text)
             // Its images are paths beside that file, not in our folder.
-            read.spans.removeAll { $0.image != nil }
+            read.spans.removeAll { $0.image != nil || $0.link.flatMap(Markdown.attachmentName) != nil }
             return RichText(read.string.replacingOccurrences(of: "\u{FFFC}", with: " "), spans: read.spans)
         }
         return RichTextBridge.richText(plain: text)
@@ -184,6 +192,7 @@ struct HTMLReader {
         default: break
         }
 
+        if name == "table", let rows = simpleTable(element) { return write(rows, of: element, inner) }
         let isBlock = ["p", "div", "li", "ul", "ol", "menu", "pre", "blockquote", "tr", "table",
                        "h1", "h2", "h3", "h4", "h5", "h6", "dt", "dd"].contains(name)
         // The paragraph inside a list item belongs on the line of its marker.
@@ -198,6 +207,47 @@ struct HTMLReader {
         }
         if name == "td" || name == "th" { append(" ") }
         if isBlock, !isAtLineStart { breakLine() }
+    }
+
+    private func write(_ rows: [[XMLElement]], of table: XMLElement, _ context: Context) {
+        if !isAtLineStart { breakLine() }
+        for case let caption as XMLElement in table.children ?? [] where caption.name?.lowercased() == "caption" { walk(caption, context) }
+        if !isAtLineStart { breakLine() }
+        let columns = rows.map(\.count).max() ?? 0
+        for (index, row) in rows.enumerated() {
+            append("|")
+            for column in 0..<columns {
+                let start = result.length
+                if column < row.count { for child in row[column].children ?? [] { walk(child, context) } }
+                // A pipe or a line break in a cell would end it.
+                for (end, instead) in [("|", "¦"), ("\n", " ")] {
+                    result.mutableString.replaceOccurrences(
+                        of: end, with: instead, range: NSRange(location: start, length: result.length - start))
+                }
+                while result.length > start, endsWith(" ") { result.deleteCharacters(in: NSRange(location: result.length - 1, length: 1)) }
+                while result.length > start, result.mutableString.character(at: start) == 0x20 {
+                    result.deleteCharacters(in: NSRange(location: start, length: 1))
+                }
+                result.insert(NSAttributedString(string: " "), at: start)
+                append(" |")
+            }
+            append("\n")
+            if index == 0 { append("|" + String(repeating: " --- |", count: columns) + "\n") }
+        }
+    }
+
+    /// The cells of a real table. `nil` for one that only lays out a page: a single row or column, or more than words in
+    /// its cells.
+    private func simpleTable(_ table: XMLElement) -> [[XMLElement]]? {
+        func children(_ element: XMLElement, _ names: Set<String>) -> [XMLElement] {
+            (element.children ?? []).compactMap { $0 as? XMLElement }.filter { names.contains($0.name?.lowercased() ?? "") }
+        }
+        let lines = children(table, ["tr"]) + children(table, ["thead", "tbody", "tfoot"]).flatMap { children($0, ["tr"]) }
+        let cells = lines.map { children($0, ["td", "th"]) }.filter { !$0.isEmpty }
+        guard cells.count > 1, cells.contains(where: { $0.count > 1 }),
+              cells.joined().allSatisfy({ ((try? $0.nodes(forXPath: ".//table|.//ul|.//ol|.//img|.//input|.//pre")) ?? []).isEmpty })
+        else { return nil }
+        return cells
     }
 
     private func apply(css: String, to style: inout InlineStyle) {

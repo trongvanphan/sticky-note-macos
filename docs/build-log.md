@@ -5,6 +5,13 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **1.3 takes tables, PDFs, recordings and sharing from Apple Notes, and not its password** (ADR 0009). The owner asked for
+  what can be done; a password cannot be done safely with these files.
+- **Pasted HTML gets an encoding.** Without one, the parser of macOS drops every letter up to U+00FF, so "Giá" from an app that
+  does not name its encoding became "Gi".
+- **HTML comes before RTF when it holds a table.** RTF gives its cells as loose lines.
+- **A recording is written to the temporary folder and copied when it ends.** After a crash it is lost: an m4a that was never
+  finished cannot be played anyway.
 - **Light paper covers at least 70 % of a picture, dark paper 50 %.** At 4.5:1 the ink can be read, but a dark photo had made
   the sky paper slate, the yellow one green and the graphite one lifeless. 60, 65 and 70 % were compared side by side; dark
   paper kept its colour at 50 % already.

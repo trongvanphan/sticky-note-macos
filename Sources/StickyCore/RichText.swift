@@ -38,4 +38,7 @@ public struct RichText: Equatable, Sendable {
         self.string = string
         self.spans = spans
     }
+
+    /// Names of the images and files in `attachments/` that this text uses.
+    public var attachments: [String] { spans.compactMap { $0.image ?? $0.link.flatMap(Markdown.attachmentName) } }
 }

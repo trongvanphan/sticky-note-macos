@@ -67,7 +67,8 @@ enum RichTextBridge {
             if span.style.contains(.underline) { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
             if span.style.contains(.strikethrough) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
             if span.style.contains(.highlight) { attributes[.backgroundColor] = look.highlight }
-            if let link = span.link.flatMap({ URL(string: $0) }) { attributes[.link] = link }
+            // A file of ours means nothing to another app.
+            if let link = span.link, Markdown.attachmentName(ofLink: link) == nil, let link = URL(string: link) { attributes[.link] = link }
             if span.image != nil,
                let url = (text.attribute(.attachment, at: span.range.location, effectiveRange: nil) as? ImageAttachment)?.url,
                let file = try? FileWrapper(url: url) { // A missing file is only left out of the copy.
