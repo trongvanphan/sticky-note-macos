@@ -19,6 +19,10 @@ struct NoteLook: Equatable {
     var secondaryInk: NSColor { veil == nil ? NSColor(tone.secondaryInk) : ink }
     var background: NSColor { NSColor(tone.background) }
     var highlight: NSColor { NSColor(tone.highlight) }
+    /// Behind selected text. On a picture it is what it would be on plain paper, but opaque: the veil has no room for it.
+    var selection: NSColor {
+        veil == nil ? ink.withAlphaComponent(0.16) : NSColor(tone.ink.over(tone.background, alpha: 0.16))
+    }
 
     /// Width of one list level, marker included. Grows with large text so that the checkbox has room.
     var listIndent: CGFloat { max(Metrics.listIndent, (Metrics.listIndent * fontSize / Note.defaultFontSize).rounded()) }

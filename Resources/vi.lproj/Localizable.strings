@@ -42,7 +42,7 @@
 "Date Created" = "Ngày tạo";
 "Title" = "Tiêu đề";
 "All Papers" = "Mọi màu giấy";
-"No note here has the paper “%@”." = "Không có ghi chú nào ở đây dùng giấy “%@”.";
+"No note here is on “%@” paper." = "Không có ghi chú nào ở đây dùng giấy “%@”.";
 "Show" = "Hiển thị";
 "Recently Deleted" = "Đã xóa gần đây";
 "1 note" = "1 ghi chú";
@@ -55,7 +55,7 @@
 "Choose New Note in the menu bar to write one." = "Chọn Ghi chú mới trên thanh menu để viết.";
 "No Results" = "Không có kết quả";
 "No note contains “%@”." = "Không có ghi chú nào chứa “%@”.";
-"No note with the paper “%@” contains “%@”." = "Không có ghi chú giấy “%@” nào chứa “%@”.";
+"No note on “%@” paper contains “%@”." = "Không có ghi chú nào trên giấy “%@” chứa “%@”.";
 "No Deleted Notes" = "Không có ghi chú đã xóa";
 "Notes you delete stay here for 30 days." = "Ghi chú bạn xóa được giữ ở đây 30 ngày.";
 "Open" = "Mở";

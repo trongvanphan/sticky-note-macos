@@ -221,9 +221,9 @@ public final class NoteStore {
     }
 
     /// Closes the note. One without text or image goes to Recently Deleted if it has earlier versions, and is removed for
-    /// good if not (F-08). With a reminder it is kept: it may be no more than "in one hour". So is one with a picture.
+    /// good if not (F-08). With a reminder it is kept: it may be no more than "in one hour". So is one with a picture, or a locked one.
     public func close(_ id: UUID) {
-        if body(of: id).isBlank, let note = entries[id]?.note, note.reminder == nil, note.picture == nil { delete(id) } else { update(id) { $0.isOpen = false } }
+        if body(of: id).isBlank, let note = entries[id]?.note, note.reminder == nil, note.picture == nil, !note.isLocked { delete(id) } else { update(id) { $0.isOpen = false } }
     }
 
     /// To Recently Deleted. A note that is empty and always was is removed for good.

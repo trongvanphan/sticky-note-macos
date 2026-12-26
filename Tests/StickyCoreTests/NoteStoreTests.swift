@@ -395,6 +395,13 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         #expect(calls == 1)
     }
 
+    @Test func closingKeepsALockedNoteThatIsEmpty() throws {
+        let store = try home.open()
+        let id = store.create(Note(isLocked: true)).id
+        store.close(id)
+        #expect(store[id]?.isOpen == false && store[id]?.deleted == nil)
+    }
+
     @Test func closingKeepsANoteAndRemovesAnEmptyOne() throws {
         let store = try home.open()
         let kept = store.create(Note(), body: RichText("sữa")).id

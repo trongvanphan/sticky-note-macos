@@ -67,6 +67,68 @@ extension Desktop {
         }
     }
 
+    @Test func theFilterIsSeenAndForgottenButTheOrderIsKept() throws {
+        try withStore { store in
+            let ids = add(store, "Cam", "Bưởi")
+            store.update(ids[1]) { $0.paper = .sky }
+            try withPreferences { preferences in
+                let notes = NotesController(store: store, preferences: preferences, desktop: .none)
+                let library = LibraryWindowController(notes: notes)
+                library.activate()
+                let plain = library.sortItem.image?.tiffRepresentation
+                library.sort(by: .title)
+                library.show(only: .sky)
+                #expect(library.ids == [ids[1]])
+                #expect(library.sortItem.image?.tiffRepresentation != plain)
+                library.windowWillClose(Notification(name: NSWindow.willCloseNotification))
+                library.activate()
+                #expect(library.ids == [ids[1], ids[0]])
+                #expect(library.sortItem.image?.tiffRepresentation == plain)
+                // As after the next launch.
+                let next = LibraryWindowController(notes: notes)
+                next.activate()
+                #expect(next.ids == [ids[1], ids[0]])
+            }
+        }
+    }
+
+    @Test func theDatesBelongToTheOrder() throws {
+        try withStore { store in
+            let ids = add(store, "Cam")
+            store.setBody(RichText("Cam sành"), of: ids[0])
+            let note = try #require(store[ids[0]])
+            try library(store) { library in
+                let edited = try card(library, 0).content.footer
+                #expect(edited == LibraryWindowController.date(note.modified))
+                library.sort(by: .created)
+                let created = try card(library, 0).content.footer
+                #expect(created == LibraryWindowController.date(note.created))
+                let menu = NSMenu()
+                library.menuNeedsUpdate(menu)
+                #expect(menu.items.contains { $0.title == "Date Edited" })
+                library.select(.deleted)
+                library.menuNeedsUpdate(menu)
+                #expect(menu.items.contains { $0.title == "Date Deleted" } && !menu.items.contains { $0.title == "Date Edited" })
+            }
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aCardShowsThePictureAndTheLock() async throws {
+        let desk = try TestDesk(), window = try desk.note("có hình")
+        let name = try desk.store.addImage(samplePNG(width: 400, height: 300))
+        desk.store.update(window.id) { $0.picture = name; $0.isLocked = true }
+        let library = LibraryWindowController(notes: desk.notes)
+        library.activate()
+        let card = try card(library, 0)
+        #expect(card.accessibilityLabel()?.contains("Locked") == true)
+        // Read in the background: the Library opens without waiting for it.
+        #expect(card.picture == nil)
+        while card.picture == nil { try await Task.sleep(for: .milliseconds(5)) }
+        desk.store.update(window.id) { $0.picture = nil; $0.isLocked = false }
+        #expect(card.picture == nil)
+        #expect(card.accessibilityLabel()?.contains("Locked") == false)
+    }
+
     @Test func cardsAreInOrderOfTheLastEdit() throws {
         try withStore { store in
             let ids = add(store, "one", "two", "three")

@@ -39,7 +39,7 @@ final class ImageCell: NSTextAttachmentCell {
         let size = natural ?? NSSize(width: 120, height: 72)
         let room = max(16, line.width - glyphPosition.x)
         let scale = min(1, room / max(size.width, 1), maximumHeight / max(size.height, 1))
-        return NSRect(x: 0, y: 0, width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
+        return NSRect(x: 0, y: 0, width: max(1, (size.width * scale).rounded()), height: max(1, (size.height * scale).rounded()))
     }
 
     override func cellBaselineOffset() -> NSPoint { .zero }
@@ -90,7 +90,22 @@ enum ImageFile {
         // Screenshots of a Retina display say 144 dpi: they are shown at the size they had on screen.
         let dpi = max(72, info[kCGImagePropertyDPIWidth] as? CGFloat ?? 72)
         if let turn = info[kCGImagePropertyOrientation] as? Int, turn >= 5 { swap(&width, &height) }
-        return NSSize(width: (width * 72 / dpi).rounded(), height: (height * 72 / dpi).rounded())
+        // A line of one pixel is still something to show: nobody has to divide by zero.
+        return NSSize(width: max(1, (width * 72 / dpi).rounded()), height: max(1, (height * 72 / dpi).rounded()))
+    }
+
+    /// The kinds that `png(from:)` reads. SVG is an image to macOS, but not to ImageIO.
+    static let types = (CGImageSourceCopyTypeIdentifiers() as? [String] ?? []).compactMap(UTType.init).filter { $0.conforms(to: .image) }
+
+    /// False when the file ends in the middle, as after a broken download.
+    static func isComplete(_ data: Data) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) != nil else { return false }
+        // ImageIO says nothing about a PNG that lacks its end.
+        if CGImageSourceGetType(source) as String? == UTType.png.identifier, data.range(of: Data("IEND".utf8), options: .backwards) == nil {
+            return false
+        }
+        return CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete
     }
 
     static func thumbnail(of url: URL, side: CGFloat) -> CGImage? {

@@ -11,8 +11,9 @@ secondary ink to 4.5:1, light and dark.
 
 Printed notes use `Paper.printed`: nearly black on white, with a paler highlight.
 
-A picture (F-28) lies under the paper, which covers it as far as reading needs: at least half, more on a strong photo. All
-of the note is then in full ink. No other effect: no blur, frame or shadow around the text.
+A picture (F-28) shows through the paper, which covers it as far as reading needs, more on a strong photo. The least is 70 %
+on light paper and half on dark paper: a dark photo turns pale paper grey long before the ink is hard to read. All of the
+note is then in full ink. No other effect: no blur, frame or shadow around the text, and no rim of bare picture at the edge.
 
 ## Type
 System font, 14 pt by default (11 to 28). Line spacing 1.15. The first line gets no special size: a note is not a
@@ -46,6 +47,11 @@ When there is no room, first the time goes, then the title. The bell is filled, 
 - The form is a lighter slip of the note's own paper, 300 wide, with the note's corner radius. It lies on the note, below
   the header.
 - The full date is always written out before it is set. Secondary: how far away it is, and the lunar date.
+
+## Library
+A card is its note made small: same paper, picture and ink, 176 high, 16 apart, 20 from the edge of the window. Toolbar
+icons have no circle of their own, because the toolbar draws one; only the filter gets a filled one while notes are left
+out.
 
 ## Checkbox
 Drawn, not a character: a rounded square, 1.2 pt stroke in secondary ink. Done is filled with ink, with a paper-coloured

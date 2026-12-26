@@ -5,6 +5,8 @@ import StickyCore
 class NoteTextView: NSTextView, NSTextStorageDelegate {
     /// After every change of the text by the user, undo included.
     var onChange: (() -> Void)?
+    /// Called once, when the input method has finished the word it is composing.
+    var whenComposed: (() -> Void)?
     var onEscape: (() -> Void)?
     /// VoiceOver wants to write here.
     var onKeyboardRequest: (() -> Void)?
@@ -101,7 +103,7 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         let style = typingStyle
         markers.look = look
         insertionPointColor = look.ink
-        selectedTextAttributes = [.backgroundColor: look.ink.withAlphaComponent(0.16)]
+        selectedTextAttributes = [.backgroundColor: look.selection]
         restyle(NSRange(location: 0, length: paragraphs.length))
         setTypingStyle(style)
         needsDisplay = true
@@ -155,6 +157,10 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
             if paragraphs.length == 0 { setTypingStyle(typingStyle) }
         }
         onChange?()
+        if !hasMarkedText(), let whenComposed {
+            self.whenComposed = nil
+            whenComposed()
+        }
     }
 
     /// Everything that changes the text asks here. AppKit does not promise that for a text that is not editable, and a locked

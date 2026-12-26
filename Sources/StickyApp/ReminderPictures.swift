@@ -25,10 +25,11 @@ public struct ReminderPictures {
     private static let now = Date(timeIntervalSince1970: 1_798_210_800)
 
     /// `words` are what the reminder was read from.
-    public func note(_ note: Note, body: RichText, words: String, _ state: State, showsControls: Bool = false) -> NSBitmapImageRep? {
+    public func note(_ note: Note, body: RichText, words: String, _ state: State, showsControls: Bool = false,
+                     images: URL = FileManager.default.temporaryDirectory) -> NSBitmapImageRep? {
         Localization.$current.withValue(localization) {
             let text = system.text, due = system.parse(words)?.reminder.due ?? Self.now
-            return NotePictures.draw(note, body: body, dark: dark, showsControls: showsControls) { view in
+            return NotePictures.draw(note, body: body, dark: dark, showsControls: showsControls, images: images) { view in
                 if state != .chip { view.header.setReminder(text.short(due), isDue: state != .set) }
                 switch state {
                 case .set: break
@@ -57,9 +58,9 @@ public struct ReminderPictures {
     }
 
     /// The Library, with some reminders in it.
-    public func library(store: NoteStore, size: NSSize) -> NSBitmapImageRep? {
+    public func library(store: NoteStore, only paper: Paper? = nil, query: String = "", size: NSSize) -> NSBitmapImageRep? {
         Localization.$current.withValue(localization) {
-            Pictures.library(store: store, size: size, dark: dark, reminders: system)
+            Pictures.library(store: store, only: paper, query: query, size: size, dark: dark, reminders: system)
         }
     }
 

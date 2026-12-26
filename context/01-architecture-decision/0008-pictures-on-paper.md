@@ -12,8 +12,11 @@ says how text stays readable (`../00-product/research-2026-12-b.md`).
 The picture lies below the paper, and the paper over it becomes a veil whose strength the app computes.
 
 - The veil is the least that keeps ink at 4.5:1 on the darkest and the lightest part of the picture, 7:1 with Increase
-  Contrast. It is never below 50 %, so that a note still has the colour of its paper. The rule is in `Paper.Tone.veil`.
-  The picture is judged in cells of about 3 pt: dots smaller than that do not make a letter unreadable.
+  Contrast. It is never below 70 % on light and 50 % on dark paper, so that a note still has the colour of
+  its paper. The rule is in `Paper.Tone.veil`. The picture is judged in cells of about 3 pt: dots smaller than that do not
+  make a letter unreadable. Because cells soften the extremes, the app aims at 4.7 and 7.3.
+- It is drawn the other way round, with the same colours: opaque paper, and on it the picture at the rest of the strength.
+  A veil on top has soft corners, beside which the bare picture shone out as a rim.
 - Secondary ink becomes ink on a picture: the veil has no room for a paler one.
 - The picture is copied to `attachments/` as PNG like any image, at most 1600 px, and its name is in the state as `picture`.
   It is decoded in the background, one after the other, at the size of the note. Until then, and when the file is missing, the paper is plain.

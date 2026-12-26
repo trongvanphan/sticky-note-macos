@@ -43,7 +43,9 @@ struct BackdropImage: Sendable {
 
     /// The picture in cells of about 3 points as shown: smaller dots do not make a letter unreadable, larger areas do.
     private static func pixels(of image: CGImage, over gray: CGFloat, shown: CGSize) -> [UInt8]? {
-        let (columns, rows) = (max(1, Int((shown.width / 3).rounded(.up))), max(1, Int((shown.height / 3).rounded(.up))))
+        // Never more cells than pixels: a strip that is one pixel wide would be shown as high as a house.
+        let columns = min(image.width, max(1, Int((shown.width / 3).rounded(.up))))
+        let rows = min(image.height, max(1, Int((shown.height / 3).rounded(.up))))
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(data: nil, width: columns, height: rows, bitsPerComponent: 8, bytesPerRow: columns * 4, space: space,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
@@ -57,15 +59,17 @@ struct BackdropImage: Sendable {
 }
 
 extension Paper.Tone {
-    @MainActor func veil(over picture: BackdropImage) -> CGFloat {
-        veil(darkest: picture.darkest, lightest: picture.lightest,
-             contrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 7 : 4.5)
+    /// Aims a little higher than 4.5 and 7, because the cells the picture is judged in soften its extremes.
+    @MainActor func veil(
+        over picture: BackdropImage, increasesContrast: Bool = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+    ) -> CGFloat {
+        veil(darkest: picture.darkest, lightest: picture.lightest, contrast: increasesContrast ? 7.3 : 4.7)
     }
 }
 
 /// Decodes one picture after the other, off the main thread: a decoder needs far more memory than the picture it makes, and
 /// the heap keeps what several of them needed at once (N-02).
-private actor Decoder {
+actor Decoder {
     static let shared = Decoder()
     func load(_ url: URL, filling size: CGSize, scale: CGFloat) -> BackdropImage? {
         guard !Task.isCancelled else { return nil }
@@ -73,7 +77,7 @@ private actor Decoder {
     }
 }
 
-/// Lies below the paper of a note, which is then the veil. Fills the note, cutting off what does not fit.
+/// Lies on the paper of a note, as faint as the veil makes it. Fills the note, cutting off what does not fit.
 final class BackdropView: NSView {
     /// The picture is there, or is gone.
     var onChange: (() -> Void)?
@@ -136,7 +140,7 @@ enum PicturePanel {
         let panel = NSOpenPanel()
         panel.message = L("Choose a picture for the background of the note.")
         panel.prompt = L("Choose")
-        panel.allowedContentTypes = [.image]
+        panel.allowedContentTypes = ImageFile.types
         NSApp.activate(ignoringOtherApps: true)
         panel.begin { response in
             defer { Activation.shared.giveBack(closing: panel) }
@@ -150,7 +154,7 @@ enum PicturePanel {
 
     /// False when the file is not a picture. A copy that cannot be stored is told by the store.
     static func use(_ file: URL, for id: UUID, in store: NoteStore) -> Bool {
-        guard let png = (try? Data(contentsOf: file)).flatMap(ImageFile.png) else { return false }
+        guard let data = try? Data(contentsOf: file), ImageFile.isComplete(data), let png = ImageFile.png(from: data) else { return false }
         do {
             let name = try store.addImage(png)
             store.update(id) { $0.picture = name }

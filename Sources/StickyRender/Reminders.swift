@@ -5,7 +5,7 @@ import StickyCore
 /// The bell, the chip, the banner and the form, in both languages.
 @MainActor
 enum Reminders {
-    private static let vietnamese = URL(fileURLWithPath: #filePath)
+    static let vietnamese = URL(fileURLWithPath: #filePath)
         .appendingPathComponent("../../../Resources/vi.lproj").standardizedFileURL
 
     static func draw(in scene: Scene) {

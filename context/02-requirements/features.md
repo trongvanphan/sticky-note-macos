@@ -58,8 +58,8 @@ Chosen from `../00-product/research-2026-12-b.md`.
 
 | Id | Feature | Acceptance | Check |
 |---|---|---|---|
-| F-28 | Picture on the paper | ADR 0008. "Choose Picture…" in the paper menu takes any image macOS can read. It fills the note, also after resizing, and shows on the card in the Library. Text is readable on every picture, light and dark. "Remove Picture" brings the plain paper back. A file that is no image changes nothing and says so. | T A |
-| F-29 | Lock | Command-Option-L. Text, checkboxes, place and size stay as they are, and the note cannot be deleted from itself. A lock in the header shows it at rest; clicking it unlocks. Copying, searching, scrolling, collapsing, closing, look and reminders work. Tidy Up goes around locked notes, Stack leaves them out, "Bring Notes to This Screen" takes them along. | T A |
+| F-28 | Picture on the paper | ADR 0008. "Choose Picture…" in the paper menu takes photos and other pixel images macOS can read, not SVG. It fills the note, also after resizing, and shows on the card in the Library. Text is readable on every picture, light and dark. "Remove Picture" brings the plain paper back. A file that is no image, or ends in the middle, changes nothing and says so. It arrives without ending a word that is being composed. | T A |
+| F-29 | Lock | Command-Option-L. Text, checkboxes, place and size stay as they are, and the note cannot be deleted from itself. A lock in the header shows it at rest; clicking it unlocks. Copying, searching, scrolling, collapsing, closing, look and reminders work. Tidy Up goes around locked notes, Stack leaves them out, "Bring Notes to This Screen" takes them along. An empty one is kept when it closes. Its card in the Library has a lock. | T A |
 | F-30 | Order in the Library | One toolbar menu: by date edited, date created or title, and only the notes on one paper. The order is remembered; the paper is not, and the icon is filled while notes are left out. | T A |
 
 Considered and left for later: patterned paper, a note that shows only with a chosen app.

@@ -29,14 +29,47 @@ enum Backgrounds {
                     draw(note, Sample.paper(.yellow).body, at: CGPoint(x: 892, y: 36 + index * 60), controls: controls, store, scene)
                 }
             }
+            // Strips, collapsed notes, the smallest note, large text: what a picture can make unreadable.
+            scene.save("pictures-states-\(dark ? "dark" : "light")", size: CGSize(width: 1180, height: 330), dark: dark) { scene in
+                let reminders = ReminderPictures(dark: dark, strings: nil), images = store.imageURL("x").deletingLastPathComponent()
+                for (index, state) in [ReminderPictures.State.due, .chip].enumerated() {
+                    var note = Sample.paper([.pink, .graphite][index]).note
+                    note.picture = names[index]
+                    reminders.note(note, body: Markdown.read("**Mum**\nAsk about the recipe\n\nremind me to call at 9pm tomorrow"),
+                                   words: "9pm tomorrow", state, showsControls: index == 1, images: images)
+                        .map { scene.draw($0, at: CGPoint(x: 40 + index * 284, y: 36)) }
+                }
+                var large = Sample(paper: .lilac, text: "- [x] Ở nhà\n- [ ] Đi chợ 🥬\n  - [ ] rau muống\n- ề ộ ự ỹ Ễ")
+                large.fontSize = 24
+                var note = large.note
+                note.picture = names[1]
+                draw(note, large.body, at: CGPoint(x: 608, y: 36), controls: false, store, scene)
+                for (index, paper) in [Paper.yellow, .sand, .graphite].enumerated() {
+                    var note = Sample.paper(paper).note
+                    (note.picture, note.isLocked, note.isCollapsed) = (names[index], index != 1, true)
+                    let title = "**Khám răng cho bé ở phòng khám quận Ba, mang theo sổ**"
+                    draw(note, Markdown.read(title), at: CGPoint(x: 892, y: 36 + index * 44), controls: index == 1, store, scene)
+                }
+                var small = Sample.paper(.yellow).note
+                (small.picture, small.isLocked, small.frame.size) = (names[0], true, CGSize(width: 160, height: 90))
+                draw(small, Sample.paper(.yellow).body, at: CGPoint(x: 892, y: 176), controls: true, store, scene)
+            }
             scene.save("pictures-library-\(dark ? "dark" : "light")", size: CGSize(width: 960, height: 460), dark: dark) { scene in
                 for (index, (paper, name, _)) in samples.enumerated() where store.notes.count < 3 {
                     var note = Sample.paper(paper).note
-                    (note.picture, note.isOpen) = (name, index != 1)
+                    (note.picture, note.isOpen, note.isLocked) = (name, index != 1, index != 0)
                     store.create(note, body: Sample.paper(paper).body)
                 }
                 Pictures.library(store: store, size: NSSize(width: 880, height: 400), dark: dark)
                     .map { scene.draw($0, at: CGPoint(x: 40, y: 30), isActive: true) }
+            }
+            // What is left of the Library when a paper is chosen that few or no notes have.
+            scene.save("pictures-filter-\(dark ? "dark" : "light")", size: CGSize(width: 1240, height: 440), dark: dark) { scene in
+                for (index, (paper, query)) in [(Paper.sky, ""), (.yellow, "bún")].enumerated() {
+                    ReminderPictures(dark: dark, strings: index == 0 ? nil : Reminders.vietnamese)
+                        .library(store: store, only: paper, query: query, size: NSSize(width: 560, height: 380))
+                        .map { scene.draw($0, at: CGPoint(x: 40 + index * 600, y: 30), isActive: true) }
+                }
             }
         }
     }

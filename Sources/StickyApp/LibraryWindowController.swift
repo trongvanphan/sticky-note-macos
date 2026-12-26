@@ -20,12 +20,15 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     let grid = NoteGrid()
     let emptyView = LibraryEmptyView()
     private let sectionItem: NSToolbarItemGroup
-    private let sortItem = NSMenuToolbarItem(itemIdentifier: .init("sort"))
+    let sortItem = NSMenuToolbarItem(itemIdentifier: .init("sort"))
     private let searchItem = NSSearchToolbarItem(itemIdentifier: .init("search"))
     private var dataSource: NSCollectionViewDiffableDataSource<Int, UUID>!
     private let thumbnails = NSCache<NSString, NSImage>()
     private final class Backdrop { let image: BackdropImage; init(_ image: BackdropImage) { self.image = image } }
     private let backdrops = NSCache<NSString, Backdrop>()
+    private var decoding: Set<String> = []
+    /// Drawn windows cannot wait for pictures.
+    var loadsAtOnce = false
 
     init(notes: NotesController) {
         self.notes = notes
@@ -141,11 +144,11 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         if !query.isEmpty, let paper {
             // Without the paper it would sound as if the note were gone.
             emptyView.show("magnifyingglass", L("No Results"),
-                           String(format: L("No note with the paper “%@” contains “%@”."), paper.title, query))
+                           String(format: L("No note on “%@” paper contains “%@”."), paper.title, query))
         } else if !query.isEmpty {
             emptyView.show("magnifyingglass", L("No Results"), String(format: L("No note contains “%@”."), query))
         } else if let paper {
-            emptyView.show("paintpalette", L("No Results"), String(format: L("No note here has the paper “%@”."), paper.title))
+            emptyView.show("paintpalette", L("No Results"), String(format: L("No note here is on “%@” paper."), paper.title))
         } else if section == .deleted {
             emptyView.show("trash", L("No Deleted Notes"), L("Notes you delete stay here for 30 days."))
         } else {
@@ -180,7 +183,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         item.card.content = NoteCardView.Content(
             title: store.title(of: id), body: store.body(of: id), paper: note.paper, picture: note.picture, design: notes.preferences.textDesign,
             footer: note.deleted.map { Self.timeLeft(deleted: $0) } ?? Self.date(notes.preferences.libraryOrder == .created ? note.created : note.modified),
-            isOpen: note.isOpen && note.deleted == nil,
+            isOpen: note.isOpen && note.deleted == nil, isLocked: note.isLocked,
             reminder: note.remindsAt.map { (notes.reminders?.system ?? ReminderSystem()).text.short($0) } ?? "")
     }
 
@@ -210,9 +213,23 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
 
     private func backdrop(_ name: String) -> BackdropImage? {
         if let known = backdrops.object(forKey: name as NSString) { return known.image }
-        guard let image = BackdropImage.load(store.imageURL(name), filling: CGSize(width: 260, height: 176), scale: 2) else { return nil }
-        backdrops.setObject(Backdrop(image), forKey: name as NSString)
-        return image
+        let url = store.imageURL(name), size = CGSize(width: 260, height: 176)
+        if loadsAtOnce {
+            let image = BackdropImage.load(url, filling: size, scale: 2)
+            if let image { backdrops.setObject(Backdrop(image), forKey: name as NSString) }
+            return image
+        }
+        // The card is plain paper until its picture is there.
+        guard decoding.insert(name).inserted else { return nil }
+        Task { [weak self] in
+            let image = await Decoder.shared.load(url, filling: size, scale: 2)
+            guard let self else { return }
+            decoding.remove(name)
+            guard isActive, let image else { return }
+            backdrops.setObject(Backdrop(image), forKey: name as NSString)
+            for case let item as NoteCardItem in grid.visibleItems() where item.card.content.picture == name { item.card.picture = image }
+        }
+        return nil
     }
 
     // MARK: Actions
@@ -322,9 +339,10 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         }
     }
 
-    /// Filled while notes are left out, so that nobody looks for them in vain.
+    /// Filled while notes are left out, so that nobody looks for them in vain. Only then has it a circle: the toolbar draws
+    /// one around its buttons already.
     private func updateSortItem() {
-        sortItem.image = NSImage(systemSymbolName: "line.3.horizontal.decrease.circle" + (paper == nil ? "" : ".fill"),
+        sortItem.image = NSImage(systemSymbolName: "line.3.horizontal.decrease" + (paper == nil ? "" : ".circle.fill"),
                                  accessibilityDescription: L("Sort and Filter"))
     }
 
@@ -512,7 +530,7 @@ final class NoteCardItem: NSCollectionViewItem {
 final class NoteCardView: NSView {
     struct Content: Equatable {
         var title = "", body = RichText(), paper = Paper.yellow, picture: String?, design = TextDesign.system
-        var footer = "", isOpen = false
+        var footer = "", isOpen = false, isLocked = false
         /// When the note reminds of itself, or empty.
         var reminder = ""
     }
@@ -520,7 +538,7 @@ final class NoteCardView: NSView {
     var content = Content() { didSet { if content != oldValue { contentChanged() } } }
     var image: (String) -> NSImage? = { _ in nil }
     var backdrop: (String) -> BackdropImage? = { _ in nil }
-    private var picture: BackdropImage?
+    var picture: BackdropImage? { didSet { needsDisplay = true; updateColors() } }
     var isSelected = false { didSet { updateColors() } }
     /// VoiceOver presses the card. Says whether that did something.
     var onPress: () -> Bool = { false }
@@ -557,7 +575,7 @@ final class NoteCardView: NSView {
     override var isFlipped: Bool { true }
     private var look: NoteLook {
         var look = NoteLook(paper: content.paper, isDark: effectiveAppearance.isDark, design: content.design, fontSize: 12)
-        look.veil = picture.map(look.tone.veil)
+        look.veil = picture.map { look.tone.veil(over: $0) }
         return look
     }
 
@@ -566,7 +584,7 @@ final class NoteCardView: NSView {
         picture = content.picture.flatMap(backdrop)
         needsDisplay = true
         updateColors()
-        setAccessibilityLabel([content.title, content.footer, content.isOpen ? L("Open on the desktop") : "",
+        setAccessibilityLabel([content.title, content.footer, content.isOpen ? L("Open on the desktop") : "", content.isLocked ? L("Locked") : "",
                                content.reminder.isEmpty ? "" : String(format: L("Reminder, %@"), content.reminder)]
             .filter { !$0.isEmpty }.joined(separator: ", "))
     }
@@ -598,7 +616,7 @@ final class NoteCardView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let look = look
         let ink = look.secondaryInk
-        if let picture, let veil = look.veil { draw(picture.image, look.background.withAlphaComponent(veil)) }
+        if let picture, let veil = look.veil { draw(picture.image, strength: 1 - veil) }
         let width = bounds.width - 2 * Self.inset
         layOutText(look, NSSize(width: width, height: bounds.height - 12 - Self.footerHeight))
         let glyphs = layoutManager.glyphRange(for: container)
@@ -610,7 +628,7 @@ final class NoteCardView: NSView {
         ])
         let baseline = bounds.height - 12
         // The bell stands before the mark of an open note, and gives up its time before the date is cut.
-        let right = bounds.width - Self.inset - (content.isOpen ? 22 : 0)
+        let right = bounds.width - Self.inset - (content.isOpen ? 22 : 0) - (content.isLocked ? 18 : 0)
         let hasTime = Self.inset + footer.size().width + 8 + ReminderBadge.width(of: content.reminder) <= right
         let reminder = content.reminder.isEmpty ? 0 : (hasTime ? ReminderBadge.width(of: content.reminder) : 12) + 6
         if reminder > 0 {
@@ -619,17 +637,18 @@ final class NoteCardView: NSView {
         }
         footer.draw(with: NSRect(x: Self.inset, y: baseline - 14, width: right - reminder - Self.inset, height: 16),
                     options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
-        guard content.isOpen else { return }
         let configuration = NSImage.SymbolConfiguration(pointSize: 11, weight: .regular).applying(.init(paletteColors: [ink]))
-        if let mark = NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil)?.withSymbolConfiguration(configuration) {
-            mark.draw(in: NSRect(x: bounds.width - Self.inset - mark.size.width, y: baseline - 13,
-                                 width: mark.size.width, height: mark.size.height),
+        func drawMark(_ symbol: String, endingAt x: CGFloat) {
+            guard let mark = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(configuration) else { return }
+            mark.draw(in: NSRect(x: x - mark.size.width, y: baseline - 6 - mark.size.height / 2, width: mark.size.width, height: mark.size.height),
                       from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         }
+        if content.isOpen { drawMark("macwindow", endingAt: bounds.width - Self.inset) }
+        if content.isLocked { drawMark("lock.fill", endingAt: bounds.width - Self.inset - (content.isOpen ? 22 : 0)) }
     }
 
-    /// As `BackdropView` shows it on the note.
-    private func draw(_ picture: CGImage, _ veil: NSColor) {
+    /// On the paper that the layer has drawn, as on the note.
+    private func draw(_ picture: CGImage, strength: CGFloat) {
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         NSBezierPath(roundedRect: bounds, xRadius: Metrics.cornerRadius, yRadius: Metrics.cornerRadius).addClip()
@@ -638,9 +657,7 @@ final class NoteCardView: NSView {
         let size = NSSize(width: natural.width * scale, height: natural.height * scale)
         NSImage(cgImage: picture, size: size).draw(
             in: NSRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2, width: size.width, height: size.height),
-            from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-        veil.setFill()
-        bounds.fill(using: .sourceOver)
+            from: .zero, operation: .sourceOver, fraction: strength, respectFlipped: true, hints: nil)
     }
 
     // MARK: Text

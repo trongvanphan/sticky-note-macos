@@ -11,7 +11,7 @@ public enum Pictures {
         library(store: store, showsDeleted: showsDeleted, query: query, selected: selected, size: size, dark: dark, reminders: ReminderSystem())
     }
 
-    static func library(store: NoteStore, showsDeleted: Bool = false, query: String = "", selected: [Int] = [],
+    static func library(store: NoteStore, showsDeleted: Bool = false, only paper: Paper? = nil, query: String = "", selected: [Int] = [],
                         size: NSSize, dark: Bool, reminders: ReminderSystem) -> NSBitmapImageRep? {
         let notes = NotesController(store: store, preferences: samplePreferences(), desktop: Desktop(show: { _ in }, gather: { _ in }, focus: { _ in }))
         // Not started: nothing rings in a picture.
@@ -20,8 +20,10 @@ public enum Pictures {
         guard let window = library.window else { return nil }
         window.setContentSize(size)
         window.contentView?.layoutSubtreeIfNeeded()
+        library.loadsAtOnce = true
         library.activate()
         library.select(showsDeleted ? .deleted : .notes)
+        if let paper { library.show(only: paper) }
         if !query.isEmpty { library.search(query) }
         library.grid.selectionIndexPaths = Set(selected.map { IndexPath(item: $0, section: 0) })
         return picture(of: window, dark: dark)

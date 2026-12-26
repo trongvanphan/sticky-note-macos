@@ -5,6 +5,12 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **Light paper covers at least 70 % of a picture, dark paper 50 %.** At 4.5:1 the ink can be read, but a dark photo had made
+  the sky paper slate, the yellow one green and the graphite one lifeless. 60, 65 and 70 % were compared side by side; dark
+  paper kept its colour at 50 % already.
+- **The UI test runs a copy of the app with its own id and its own shortcuts.** The installed app would answer the usual
+  shortcuts too, in the owner's own notes, and the order of the Library is a setting that both would share.
+- **A picture one pixel wide stopped the app** (found in review). Its size in points was rounded to zero and divided by.
 - **Patterned paper was left out of 1.2.** Lines have to sit under the lines of the text and scroll with them, which means
   changing the drawing that F-20 depends on, for something one Mac app sells.
 - **A locked note keeps its close button, beside the lock.** The menu of a note has no Close, so a person without a keyboard

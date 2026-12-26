@@ -26,7 +26,7 @@ public struct RGB: Equatable, Sendable {
         return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
 
-    private var luminance: Double {
+    fileprivate var luminance: Double {
         func linear(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
         return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
     }
@@ -38,12 +38,13 @@ public enum Paper: String, Codable, CaseIterable, Sendable {
 
     public struct Tone: Equatable, Sendable {
         public let background, ink, secondaryInk, highlight: RGB
+        static let leastVeil = (light: 0.7, dark: 0.5)
 
         /// How much paper has to lie over a picture so that ink is readable everywhere on it (F-28). `darkest` and
         /// `lightest` hold the lowest and highest value of each channel, so every part of the picture is between them.
         public func veil(darkest: RGB, lightest: RGB, contrast: Double = 4.5) -> Double {
-            // Less, and the colour of the paper could not be told any more.
-            var alpha = 0.5
+            // Less, and the colour of the paper could not be told any more. Pale paper turns grey much sooner than deep paper.
+            var alpha = background.luminance > ink.luminance ? Self.leastVeil.light : Self.leastVeil.dark
             while alpha < 1, [darkest, lightest].contains(where: { background.over($0, alpha: alpha).contrast(with: ink) < contrast }) {
                 alpha += 0.01
             }

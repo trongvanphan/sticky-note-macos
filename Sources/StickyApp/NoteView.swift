@@ -8,7 +8,7 @@ final class NoteView: NSView {
     let textView: NoteTextView
     let scrollView = NSScrollView()
     private let paper = NSView()
-    /// The picture of the note, below the paper.
+    /// The picture of the note, under text and controls.
     let backdrop = BackdropView()
     private var given: (look: NoteLook, layer: Layer)?
     private var glass: NSVisualEffectView?
@@ -72,15 +72,30 @@ final class NoteView: NSView {
     func apply(_ look: NoteLook, layer: Layer) {
         given = (look, layer)
         var look = look
-        look.veil = backdrop.picture.map(look.tone.veil)
+        var waiting = look
+        waiting.veil = textView.look.veil
+        if textView.hasMarkedText(), waiting == textView.look {
+            // A new look would end the word that is being composed (F-20), and a picture can wait for it.
+            look = waiting
+            textView.whenComposed = { [weak self] in
+                guard let self, let given else { return }
+                apply(given.look, layer: given.layer)
+            }
+        } else {
+            textView.whenComposed = nil
+            look.veil = backdrop.picture.map { look.tone.veil(over: $0) }
+        }
         textView.look = look
         header.apply(look, layer: layer)
         footer?.apply(look)
         let isGlass = look.veil == nil && look.isTranslucent && (isPicture || !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)
         setGlass(isGlass && !isPicture)
-        paper.layer?.backgroundColor = look.background.withAlphaComponent(look.veil ?? (isGlass ? Self.glassTint : 1)).cgColor
+        // With a picture the paper lies at the very bottom and the picture on it, as faint as the veil makes it. The colours are
+        // the same as with the paper on top, whose soft corners would let the bare picture shine out as a rim.
+        self.layer?.backgroundColor = look.veil == nil ? nil : look.background.cgColor
+        backdrop.alphaValue = 1 - (look.veil ?? 0)
         backdrop.isHidden = look.veil == nil
-        backdrop.layer?.backgroundColor = look.background.cgColor
+        paper.layer?.backgroundColor = look.veil == nil ? look.background.withAlphaComponent(isGlass ? Self.glassTint : 1).cgColor : nil
         paper.layer?.borderWidth = 0.5
         paper.layer?.borderColor = look.ink.withAlphaComponent(look.isDark ? 0.16 : 0.1).cgColor
         // A light scroller on dark paper, and the other way round.

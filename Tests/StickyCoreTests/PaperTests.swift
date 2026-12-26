@@ -18,7 +18,7 @@ import Testing
 @Test func inkIsReadableOnAnyPicture() {
     let (black, white) = (RGB(0x000000), RGB(0xFFFFFF))
     for paper in Paper.allCases {
-        for tone in [paper.tone(dark: false), paper.tone(dark: true)] {
+        for (tone, least) in [(paper.tone(dark: false), 0.7), (paper.tone(dark: true), 0.5)] {
             for contrast in [4.5, 7] {
                 let veil = tone.veil(darkest: black, lightest: white, contrast: contrast)
                 #expect(veil < 1, "\(paper): the picture can still be seen")
@@ -27,7 +27,7 @@ import Testing
                     #expect(part.contrast(with: tone.ink) >= contrast, "\(paper) \(gray)")
                 }
             }
-            #expect(tone.veil(darkest: tone.background, lightest: tone.background) == 0.5)
+            #expect(tone.veil(darkest: tone.background, lightest: tone.background) == least)
         }
     }
 }
