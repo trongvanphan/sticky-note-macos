@@ -5,54 +5,89 @@
 
 ## Context
 People with two Macs want the same notes on both. ADR 0002 left it open: "put the folder in iCloud Drive" needs file watching and an
-answer to conflicts. Services such as iCloud Drive and Dropbox move files late, in any order, may take a file away from the disk to
-save space, and settle conflicts by themselves. Reviews of other apps blame sync for lost notes. Losing a word is the worst failure.
+answer to conflicts. Services such as iCloud Drive and Dropbox move files late, in any order, one of a pair without the other, may take
+a file away from the disk to save space, and settle conflicts by themselves by picking one side. Reviews of other apps blame sync for
+lost notes. Losing a word is the worst failure.
 
 ## Decision
 The notes folder stays where it is and stays the truth for this Mac. A second folder, chosen in Settings, gets a copy of every note.
 The app compares the two and carries changes across. Off by default. It is still no network code: the service moves the files.
 
-**What is in it.** `<chosen>/Sticky Notes/`, with `notes/` and `attachments/` as in the note format. The state there has only what
-belongs to the note: dates, paper, pattern, app, text size, translucent, locked, picture, deleted, reminder. Place, layer,
-open and collapsed belong to each Mac.
+### What is there
+`<chosen>/Sticky Notes/` with `notes/<id>.md`, `notes/<id>.json` and `attachments/`. The state there has only what belongs to the note:
+`created`, `modified`, `paper`, `pattern`, `app`, `fontSize`, `isTranslucent`, `isLocked`, `picture`, `deleted`, `reminder`, `snoozed`. Place,
+layer, open and collapsed belong to each Mac. It also has:
 
-**When.** At launch, a moment after a save, and when macOS reports a change in the folder (FSEvents). No timer (N-06).
+- `text`: SHA-256 of the `.md` it belongs to. While the two do not fit, one of them has not arrived: the note waits, in both directions.
+- `history`: SHA-256 of the texts that this one replaced, newest last, at most 100.
+- `stamps`: for each field, when a person last changed it.
+- `removed`: true for a note that was removed for good. Its `.md` is gone. It is a field with a stamp like the others.
 
-**How.** For each note this Mac remembers the text and state that were last the same on both sides (`sync.json` in the notes
-folder, fingerprints only). Then, separately for text and state:
+Fields that this version does not know are kept when it writes the file again.
+
+### What this Mac remembers
+`sync.json` in the notes folder: for each note the SHA-256 of the text as we wrote it here and as it was there (two numbers, because two
+versions of the app may write the same text differently), its history, the shared fields with their stamps, and the ids of notes removed
+for good here with the SHA-256 of their last text. Written after the files, never before.
+
+### When
+At launch, two seconds after a change of a note, when a note loses the keyboard, and when macOS reports a change in the folder
+(FSEvents). No polling (N-06). A pass that finds nothing new writes nothing, so two Macs never answer each other for ever.
+
+### Texts
+"Here" is what `NoteStore` holds in memory, not the file, which lags behind. It is judged and changed in one step on the main thread.
 
 | Here | There | What happens |
 |---|---|---|
 | same | same | nothing |
-| changed | same | copied there |
-| same | changed | taken here; the text that was here goes to the earlier versions first |
-| changed | changed | equal now: nothing. State: the newer `modified` wins. Text: see below |
-| any | missing | **never removes a note here.** Written again, unless it is in Recently Deleted here |
-| missing | there | a new note here, open, unless it is deleted there |
+| changed | same | written there; the replaced SHA joins the history |
+| same | changed, and our last text is in its history | taken here, with its `modified`; the text that was here goes to the earlier versions first |
+| same or changed | an older text of ours, from our history | the service brought back an old file: ours is written again |
+| otherwise | | two edits of one text, also when the service has picked one of them. See below |
+| present | missing | written again. **A missing file never removes or changes a note here** |
+| missing | present | a new note here, unless it was removed for good here |
 
-**Both texts changed:** the note keeps the text of this Mac, and the other text becomes a new note beside it, whose first line says that
-it is the other version. Nobody has to choose at that moment, and nothing is lost. The new note is synced like any other.
+**Two edits:** the note keeps the text of this Mac. The other one becomes a new note beside it, whose first line says that it is the other
+version. In this order: the new note is saved here, then our text is written there with both histories and the other text's SHA in it, then
+`sync.json`. The other Mac then finds its own text in the history and takes ours without a second conflict. If both Macs do this
+at the same moment, there is one note too many. That is allowed; one too few is not.
 
-- **Removed for good** on one Mac (Delete Now, or 30 days): the text there goes, and the state stays as a mark `"removed": true`.
-  The other Mac moves its note to Recently Deleted, if its text did not change since. If it did, the note comes back.
-- A note arrives only when all its images and files are there. Until then it waits for the next change.
-- A file there that cannot be read, or is no note, is left alone.
-- While a word is being composed in a note, what arrives for it waits (F-20).
-- A copy that a service made of a conflict ("… (conflicted copy).md") has no name we know and is ignored: both Macs had their
-  own text in their own folder, so the text it holds is in the earlier versions of one of them.
-- Turning sync off leaves both folders as they are. Turning it on with a folder that has notes joins them, by id.
+### Fields
+For each field the later stamp wins; for equal stamps the greater value as text, which both Macs compute alike. `created` is the
+earliest, `modified` the latest. A value here that differs from `sync.json` was changed by a person and gets the time of now.
+So a reminder set on one Mac and a paper chosen on the other in the same second both survive.
+A deletion that arrives for a note whose text was changed here since the last pass is not taken: the note stays, and says so there.
+
+### Removed for good
+Only when `NoteStore` reports the removal of a note, never because it is absent, does this Mac write `removed` there and take the `.md`
+away. When it later finds the same text there without the mark, it writes the mark again. Another text there is somebody's edit: the note comes
+back. A Mac that finds the mark moves its note to Recently Deleted, unless its text was changed since; restoring it there takes the mark away.
+
+### Caution
+- Before it writes, the app looks whether the files there are still those it judged. If not, it judges again.
+- A note that has the keyboard waits (F-20). So does one whose images or files are not all there yet.
+- A file that cannot be read here (`unreadable`) or there is left alone, on both sides.
+- If the folder `Sticky Notes` is missing, for example because a disk is not connected, nothing happens and Settings says so. It is made
+  only when the user chooses the folder.
+- An empty note that never had a text is not copied.
+- When a Mac joins a folder that already has notes, they arrive closed, in the Library. Later ones arrive open if they are new.
+- Names that a service made ("… (conflicted copy).md") are ignored; the texts are in the notes of the Macs that wrote them.
 - Reading and writing there happens on a queue of its own, with file coordination, because a file may first have to be fetched.
+- Turning sync off leaves both folders as they are and forgets `sync.json`.
 
 ## Alternatives considered
 | Option | For | Against |
 |---|---|---|
 | Copy and compare (chosen) | A fault of the service cannot reach the notes here; works offline | Every note twice on disk |
 | Move the notes folder into the synced one | No new code but watching | Two apps write one folder; a file that is late or taken away looks like a deleted note |
+| Compare with the last common text only | Simpler | When the service picks one of two edits, the other Mac takes it for a new version of its own |
 | CloudKit | Apple does conflicts per record | Paid developer account, a server, network code |
 | Last writer wins | Simple | Loses words |
 
 ## Consequences
-- Settings of the app and window places are not synced, on purpose.
-- A reminder is on both Macs and rings on both; answering it on one stops the other when the file arrives.
+- Settings of the app and window places are not synced, on purpose. Earlier versions stay on the Mac that made them.
+- A reminder rings on both Macs; answering it on one stops the other when the file arrives.
 - Images that no note uses any more are never removed from the chosen folder: another Mac may need them in an earlier version.
-- Two Macs that both edit a note offline end with two notes. That is meant.
+- A person who edits a `.md` in the chosen folder makes it unfit for its state, and the note waits. Settings says how many wait.
+- A clock that is wrong by hours decides fields wrongly, never texts.
+- A third timer that does not repeat: the two seconds after a change.

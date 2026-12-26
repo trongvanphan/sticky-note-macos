@@ -20,10 +20,14 @@ a Unix socket and prints the answer. `sticky mcp` is the same thing as an MCP se
   no text back.
 - **Nobody is identified.** The socket is `<home>/control`, mode 0600, so only programs of this user reach it. Those can read the
   notes folder without us, so the setting is about what an assistant is *offered*, not a wall. Documents say so.
-- **Nothing is lost.** Before a text is replaced or lines are ticked, the present text goes to the earlier versions (ADR 0007),
-  whatever their age. Deleting means Recently Deleted. There is no command that deletes for good, unlocks, or changes settings.
-  A locked note is refused. So is a note in which a word is being composed (F-20): "busy, try again".
+- **Nothing is lost.** Before `replace` puts another text in place of one that a person wrote or changed, the present text goes to the
+  earlier versions (ADR 0007), whatever their age. Everything else, and an assistant that replaces its own text again, follows the
+  ordinary rules there: twenty copies are kept, and twenty-one commands must not push out what a person wrote. Deleting means
+  Recently Deleted. There is no command that deletes for good, unlocks, or changes settings. A locked note is refused.
+- **A note that has the keyboard is refused** for every change of its text: "try again in a moment". Asking only whether a word is being
+  composed is not enough, because OpenKey and EVKey take letters back with Backspaces and leave no trace of that (F-20).
 - **The keyboard stays** where it is. A new note comes in front as one from Services does (F-25). `open` shows a note the same way.
+- **What it prints is English**, like every command line, and dates are `2026-12-27 21:00`. Settings and the guides are in both languages.
 - **Notes are named by code**: the first eight characters of the id. Any unique beginning of four or more works. No match and
   several matches are errors.
 - **Text is our Markdown**, in both directions, so a checklist is `- [ ] item`. With `add`, a text that asks for a reminder gets
