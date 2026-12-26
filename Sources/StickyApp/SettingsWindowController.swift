@@ -36,6 +36,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     let plainPasteBox = NSButton(checkboxWithTitle: L("Paste text without its look"), target: nil, action: nil)
     private(set) var recorders: [GlobalAction: ShortcutRecorder] = [:]
     let shortcutMessage = SettingsWindowController.caption("")
+    let noteShortcutsButton = NSButton(title: L("Note Shortcuts…"), target: nil, action: nil)
+    private(set) var noteShortcuts: NoteShortcutsSheet?
     let syncMessage = SettingsWindowController.caption("")
     let syncShowButton = NSButton(title: L("Show in Finder"), target: nil, action: nil)
     let syncOffButton = NSButton(title: L("Turn Off"), target: nil, action: nil)
@@ -107,6 +109,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         agentSetup.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
 
         for action in GlobalAction.allCases { recorders[action] = makeRecorder(action) }
+        connect(noteShortcutsButton, #selector(showNoteShortcuts))
         let folder = NSButton(title: L("Show in Finder"), target: self, action: #selector(showFolder))
         folder.setAccessibilityLabel(L("Show the notes folder in Finder"))
 
@@ -147,6 +150,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             [empty, plainPasteBox],
         ] + GlobalAction.allCases.map { [Self.label($0.displayName + ":"), recorders[$0]!] } + [
             [empty, shortcutMessage],
+            [empty, noteShortcutsButton],
             [Self.label(L("Assistants:")), agentMenu],
             [empty, agent],
             [Self.label(L("Notes folder:")), folder],
@@ -200,8 +204,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         recorder.onChange = { [preferences] in preferences.setShortcut($0, for: action) }
         recorder.onRecording = { [hotKeys] in hotKeys.isSuspended = $0 }
         recorder.onMessage = { [weak self] in self?.showShortcutMessage($0) }
-        recorder.problem = { [hotKeys] shortcut in
-            switch hotKeys.problem(with: shortcut, for: action) {
+        recorder.problem = { [hotKeys, preferences] shortcut in
+            if let title = NoteShortcuts.title(using: shortcut, preferences) {
+                return String(format: L("%@ is already used for “%@”."), shortcut.glyphs, title)
+            }
+            return switch hotKeys.problem(with: shortcut, for: action) {
             case nil: nil
             case .usedBySystem: String(format: L("macOS already uses %@."), shortcut.glyphs)
             case .usedByOtherAction: String(format: L("%@ is already used by another shortcut here."), shortcut.glyphs)
@@ -217,7 +224,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         return label
     }
 
-    private static func caption(_ text: String) -> NSTextField {
+    static func caption(_ text: String) -> NSTextField {
         let label = NSTextField(wrappingLabelWithString: text)
         label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         label.textColor = .secondaryLabelColor
@@ -334,6 +341,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         pasteboard.clearContents()
         pasteboard.setString(setup.text(), forType: .string)
         showAgentMessage(setup.hint)
+    }
+    @objc func showNoteShortcuts() {
+        // Made again each time: the keyboard layout may have changed.
+        let sheet = NoteShortcutsSheet(preferences: preferences, hotKeys: hotKeys)
+        noteShortcuts = sheet
+        window?.beginSheet(sheet) { [weak self] _ in self?.noteShortcuts = nil }
     }
     @objc private func changePlainPaste() { preferences.pastesPlain = plainPasteBox.state == .on }
     @objc private func showFolder() { NSWorkspace.shared.activateFileViewerSelecting([home]) }

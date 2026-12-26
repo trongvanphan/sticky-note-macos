@@ -40,6 +40,11 @@ public enum Pictures {
         return settings.window.flatMap { picture(of: $0, dark: dark) }
     }
 
+    static func noteShortcuts(dark: Bool) -> NSBitmapImageRep? {
+        let preferences = samplePreferences()
+        return picture(of: NoteShortcutsSheet(preferences: preferences, hotKeys: HotKeyCenter(preferences: preferences) { _ in }), dark: dark)
+    }
+
     /// Never the user's own settings: nothing is stored under this name.
     private static func samplePreferences() -> Preferences {
         Preferences(defaults: UserDefaults(suiteName: "io.github.trongvanphan.sticky-note.pictures") ?? .standard)

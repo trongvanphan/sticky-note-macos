@@ -79,6 +79,11 @@ final class Preferences {
     func setShortcut(_ shortcut: Shortcut?, for action: GlobalAction) {
         set(try? JSONEncoder().encode(shortcut), "shortcut." + action.rawValue)
     }
+    /// What the user changed, by `NoteShortcuts.Command.id` (F-46); a value of `nil` is a command without keys.
+    var noteShortcuts: [String: Shortcut?] {
+        get { defaults.data(forKey: "noteShortcuts").flatMap { try? JSONDecoder().decode([String: Shortcut?].self, from: $0) } ?? [:] }
+        set { set(newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue), "noteShortcuts") }
+    }
 
     private func set(_ value: Any?, _ key: String) {
         defaults.set(value, forKey: key)

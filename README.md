@@ -69,7 +69,7 @@ Privacy & Security, and choose Open Anyway. Do that only for a copy from a sourc
 | `⌘⌥L` | Lock or unlock | | |
 | `⌘⇧M` | Collapse | `⌘+`, `⌘-` | Text size |
 
-The three global shortcuts can be changed in Settings. All keys: [`interaction.md`](context/03-design/interaction.md).
+The global shortcuts and the ones in a note can be changed in Settings. All keys: [`interaction.md`](context/03-design/interaction.md).
 
 ## Assistants
 

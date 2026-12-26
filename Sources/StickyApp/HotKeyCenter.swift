@@ -51,7 +51,7 @@ final class HotKeyCenter {
         if GlobalAction.allCases.contains(where: { $0 != action && preferences.shortcut(for: $0) == shortcut }) {
             return .usedByOtherAction
         }
-        if Self.systemShortcuts().contains(shortcut) { return .usedBySystem }
+        if Self.isUsedBySystem(shortcut) { return .usedBySystem }
         if registered.values.contains(where: { $0.shortcut == shortcut }) { return nil }
         guard let reference = Self.register(shortcut, id: 0) else { return .refused }
         UnregisterEventHotKey(reference)
@@ -88,6 +88,8 @@ final class HotKeyCenter {
     }
 
     /// What macOS itself listens for (Spotlight, screenshots, input sources): those win, and ours would never fire.
+    static func isUsedBySystem(_ shortcut: Shortcut) -> Bool { systemShortcuts().contains(shortcut) }
+
     private static func systemShortcuts() -> [Shortcut] {
         var list: Unmanaged<CFArray>?
         guard CopySymbolicHotKeys(&list) == noErr, let keys = list?.takeRetainedValue() as? [[String: Any]] else { return [] }
@@ -124,14 +126,13 @@ extension Shortcut {
 
     /// `nil` when the event has none of Control, Option and Command: it would take a plain key from every app.
     init?(event: NSEvent) {
-        let flags = event.modifierFlags
-        guard !flags.isDisjoint(with: [.control, .option, .command]) else { return nil }
-        var modifiers = 0
-        if flags.contains(.control) { modifiers |= controlKey }
-        if flags.contains(.option) { modifiers |= optionKey }
-        if flags.contains(.shift) { modifiers |= shiftKey }
-        if flags.contains(.command) { modifiers |= cmdKey }
-        self.init(keyCode: UInt32(event.keyCode), modifiers: UInt32(modifiers))
+        guard !event.modifierFlags.isDisjoint(with: [.control, .option, .command]) else { return nil }
+        self.init(keyCode: UInt32(event.keyCode), flags: event.modifierFlags)
+    }
+
+    init(keyCode: UInt32, flags: NSEvent.ModifierFlags) {
+        let pairs: [(NSEvent.ModifierFlags, Int)] = [(.control, controlKey), (.option, optionKey), (.shift, shiftKey), (.command, cmdKey)]
+        self.init(keyCode: keyCode, modifiers: UInt32(pairs.reduce(0) { flags.contains($1.0) ? $0 | $1.1 : $0 }))
     }
 
     var modifierFlags: NSEvent.ModifierFlags {
@@ -171,7 +172,12 @@ enum KeyNames {
         return character(of: keyCode).lowercased()
     }
 
-    private static func character(of keyCode: UInt32) -> String {
+    /// The key that writes `key` without Shift; the main keys come before the number pad, which alone has a `+`.
+    static func keyCode(of key: String) -> UInt32? { (0..<128).first { menuKeyEquivalent(of: $0) == key } }
+
+    static func shifted(_ keyCode: UInt32) -> String { special[Int(keyCode)] == nil ? character(of: keyCode, shift: true) : "" }
+
+    private static func character(of keyCode: UInt32, shift: Bool = false) -> String {
         // An input method such as Telex sits on a layout; only the layout knows the keys.
         let sources = [TISCopyCurrentKeyboardLayoutInputSource(), TISCopyCurrentASCIICapableKeyboardLayoutInputSource()]
         for source in sources.compactMap({ $0?.takeRetainedValue() }) {
@@ -181,7 +187,7 @@ enum KeyNames {
                 guard let layout = bytes.bindMemory(to: UCKeyboardLayout.self).baseAddress else { return "" }
                 var (deadKeys, length) = (UInt32(0), 0)
                 var characters = [UniChar](repeating: 0, count: 4)
-                UCKeyTranslate(layout, UInt16(keyCode), UInt16(kUCKeyActionDisplay), 0, UInt32(LMGetKbdType()),
+                UCKeyTranslate(layout, UInt16(keyCode), UInt16(kUCKeyActionDisplay), shift ? UInt32(shiftKey >> 8) : 0, UInt32(LMGetKbdType()),
                                OptionBits(kUCKeyTranslateNoDeadKeysMask), &deadKeys, characters.count, &length, &characters)
                 return String(utf16CodeUnits: characters, count: length)
             }

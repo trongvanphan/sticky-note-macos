@@ -77,7 +77,10 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
         textView.pastesPlain = { [weak controller] in controller?.preferences.pastesPlain ?? false }
         textView.onOpenFile = { [weak self] in self?.openAttachment($0) }
         textView.onOpenNote = { [weak self] in self?.openNote($0) }
-        textView.onDeleteNote = { [weak self] in self?.deleteNote(nil) }
+        textView.isCommand = { [weak controller] event in
+            controller.map { NoteShortcuts.isChanged(to: event, $0.preferences) } ?? false
+        }
+        textView.onDeleteNote = { [weak self] in if self?.deletesWithStandardKeys == true { self?.deleteNote(nil) } }
         noteView.onAppearanceChange = { [weak self] in self?.refresh() }
         refresh()
         textView.load(store.body(of: id))
@@ -267,12 +270,15 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
     /// command; the note's text view decides when that means the note.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
-        if flags == .command, event.keyCode == 51, let text = firstResponder as? NSTextView {
+        if flags == .command, event.keyCode == 51, deletesWithStandardKeys, let text = firstResponder as? NSTextView {
             text.deleteToBeginningOfLine(nil)
             return true
         }
         return super.performKeyEquivalent(with: event)
     }
+
+    /// The user may have given the command other keys, or these keys to another command (F-46).
+    var deletesWithStandardKeys: Bool { controller.map { NoteShortcuts.deletesWithStandardKeys($0.preferences) } ?? true }
 
     /// Escape in a collapsed note, where the text does not have the keyboard.
     override func cancelOperation(_ sender: Any?) { controller?.endPeek() }

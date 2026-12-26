@@ -130,7 +130,7 @@ dữ liệu của ứng dụng khác không, hãy cho phép.
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| Phím tắt không chạy | Có thể ứng dụng khác đang dùng phím đó. Đổi trong Cài đặt |
+| Phím tắt không chạy | Có thể ứng dụng khác đang dùng phím đó. Đổi trong Cài đặt. Phím dùng trong ghi chú cũng đổi ở đó: "Phím tắt trong ghi chú…" |
 | "Trong mờ" không thấy khác gì | macOS đang bật Giảm độ trong suốt, trong Cài đặt hệ thống, Trợ năng, Màn hình |
 | Lần đầu in, macOS hỏi về "mạng nội bộ" | Đó là cửa sổ In của macOS đi tìm máy in. Cho phép nếu bạn dùng máy in qua mạng; không thì từ chối, mọi thứ khác vẫn chạy |
 | Không có thông báo nhắc việc | Cài đặt hệ thống, Thông báo, Sticky Note, cho phép. Khi ứng dụng đang chạy, chính ghi chú nổi lên thay cho thông báo |

@@ -1,6 +1,6 @@
 # Features of version 1
 
-Features F-01 to F-34 are built; F-35 to F-45 are version 1.4, and `PROGRESS.md` says which of them are done. What is not: § Not built, at the end. What nobody has tried by hand yet:
+Features F-01 to F-34 are built; F-35 to F-45 are version 1.4, F-46 is version 1.5, and `PROGRESS.md` says which of them are done. What is not: § Not built, at the end. What nobody has tried by hand yet:
 `PROGRESS.md` § Known gaps.
 
 Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen in the running app.
@@ -89,6 +89,7 @@ A way in for assistants such as Claude Code, and what the list of open ideas sti
 | F-43 | Calculations | Return at the end of a line that ends in `=` writes the result: `35.000 x 3 =` gives `105.000`. + - x * / : ( ) and %, with the separators the line itself uses, or else those of the region. Exact decimals. Anything that is no calculation is an ordinary Return, and undo takes the result back. | T A |
 | F-44 | Several notes in one PDF | "Export as PDF…" for the selected cards of the Library: one file, each note begins on a page of its own. | T |
 | F-45 | Plain paste by default | A setting: Command-V pastes text without its look. Images, files and tables are pasted as before. | T |
+| F-46 | Shortcuts in a note | "Note Shortcuts…" in Settings lists every command of a note. Each takes new keys, also one that had none, or is cleared; "Restore Defaults" brings all back. Keys in use are refused, and the message names their command. All menus show the new keys. | T A |
 
 # Not built
 

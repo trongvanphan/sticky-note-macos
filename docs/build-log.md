@@ -5,6 +5,10 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **The main menu is the list of the shortcuts that can be changed** (F-46). A table beside it would have to be kept in step. A new
+  command of a note appears in Settings by itself. The name of its action is what is stored, so an action keeps its name.
+- **Keys in use are refused, not taken over.** Taking them over would leave the other command without keys, unseen in a long list.
+- **Command-Shift-/ is refused.** AppKit gives it to no menu item, measured on macOS 27 with 88 combinations. All others worked.
 - **A Mac repairs two files in the sync folder that do not fit, if they are left over from its own texts.** By the first ADR 0012 the
   note waited for ever. A test with random edits and a careless pretend service found it; a crash between the two files did the same.
 - **A date in a state file is rounded and not cut off.** Half of all dates lie just below their millisecond once they were read, so

@@ -505,6 +505,26 @@ if let bar = attribute(tested, kAXExtrasMenuBarAttribute), let status = children
         check("Settings opens in front", opened, "\(windows())")
         spin(0.4); picture("12-settings")
         if opened {
+            // F-46. Pressed through accessibility, because the list has to be scrolled to reach some of them.
+            func press(_ name: String) -> AXUIElement? {
+                guard let button = element(kAXButtonRole, name) else { return nil }
+                AXUIElementPerformAction(button, kAXPressAction as CFString); spin(0.4)
+                return button
+            }
+            func record(_ name: String, _ code: Int, _ flags: CGEventFlags) -> String? {
+                guard let field = press(name) else { return nil }
+                key(code, flags); spin(0.3)
+                return attribute(field, kAXValueAttribute) as? String
+            }
+            if press("Note Shortcuts…") != nil, wait(until: { element(kAXButtonRole, "Strikethrough") != nil }) {
+                check("a note command takes new keys", record("Strikethrough", kVK_ANSI_1, [.maskCommand, .maskShift]) == "⇧⌘1")
+                check("also with Control alone", record("Highlight", kVK_ANSI_J, .maskControl) == "⌃J")
+                check("and keys that edit text elsewhere", record("Remove Picture", kVK_ANSI_K, .maskControl) == "⌃K")
+                check("keys in use are refused", record("Underline", kVK_ANSI_B, .maskCommand) == "Type Shortcut")
+                key(kVK_Escape); spin(0.3); picture("12-note-shortcuts")
+                _ = press("Done")
+                check("Done closes the list", wait { element(kAXButtonRole, "Strikethrough") == nil })
+            } else { check("Settings offers the note shortcuts", false) }
             key(kVK_ANSI_W, .maskCommand)
             check("Command-W closes Settings", wait { !windows().contains { $0.layer == 0 } }, "\(windows())")
             check("the other app is in front after Settings", wait { front() == getpid() })
@@ -783,6 +803,16 @@ if let made = windows().first(where: { !earlier.contains($0.number) })?.number {
     check("a table is typed with Tab and Return", wait { body("Đi chợ")?.contains("| Rau | 15.000 |\n| Cà | 5.000 |") == true }, "\(bodies())")
     check("Return after = writes the result", wait { body("Đi chợ")?.hasSuffix("Cà phê: 35.000 x 3 = 105.000\nhết") == true }, "\(bodies())")
     spin(0.3); picture("19-table")
+
+    // F-46, with the keys that were recorded in Settings.
+    key(kVK_ANSI_1, [.maskCommand, .maskShift]); type("bỏ"); key(kVK_ANSI_1, [.maskCommand, .maskShift])
+    key(kVK_ANSI_J, .maskControl); type("nhớ"); key(kVK_ANSI_J, .maskControl)
+    key(kVK_ANSI_X, [.maskCommand, .maskShift]); type("thường")
+    check("the new keys work in a note and the old ones do not", wait { body("Đi chợ")?.hasSuffix("hết~~bỏ~~==nhớ==thường") == true }, "\(bodies())")
+    // The note has no picture, so the command is disabled. Control-E in between shows that such keys do arrive in the text.
+    key(kVK_LeftArrow); key(kVK_LeftArrow); key(kVK_ANSI_K, .maskControl); spin(0.3); key(kVK_ANSI_E, .maskControl); type("!")
+    check("keys of a disabled command do not edit the text", wait { body("Đi chợ")?.hasSuffix("==thường!") == true }, "\(bodies())")
+    key(kVK_Delete)
 
     // F-40
     check("the paper menu has Ruled", header("Paper", of: made).map { choose("Ruled", inMenuAt: $0) } ?? false)

@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         showsDockIcon = preferences.showsDockIcon
         NSApp.setActivationPolicy(showsDockIcon ? .regular : .accessory)
         let menu = MainMenu.make(target: self)
+        NoteShortcuts.apply(preferences, toNew: menu)
         NSApp.mainMenu = menu
         NSApp.windowsMenu = menu.items.last?.submenu
     }
@@ -143,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
     }
 
     @objc private func preferencesChanged() {
+        if let menu = NSApp.mainMenu { NoteShortcuts.apply(preferences, to: menu) }
         guard preferences.showsDockIcon != showsDockIcon else { return }
         showsDockIcon = preferences.showsDockIcon
         NSApp.setActivationPolicy(showsDockIcon ? .regular : .accessory)
