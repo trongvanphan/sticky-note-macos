@@ -432,17 +432,20 @@ public final class NoteStore {
         let notes = notes + (includingDeleted ? deletedNotes : [])
         var imageError: (any Error)?
         // All names first, because a link names the file of another note.
-        var files: [UUID: String] = [:], taken: Set<String> = []
-        /// The disk takes names for the same that differ in case or in how accents are encoded.
-        func key(_ name: String) -> String { name.lowercased().precomposedStringWithCanonicalMapping }
+        var files: [UUID: String] = [:]
+        // Nothing empty stays behind when a text cannot be written.
+        var unwritten: Set<String> = []
+        defer { for name in unwritten { try? manager.removeItem(at: folder.appendingPathComponent(name)) } }
         for note in notes {
             let title = Self.fileName(ListEditing.title(of: body(of: note.id).string))
             var name = title + ".md", number = 2
-            while taken.contains(key(name)) || manager.fileExists(atPath: folder.appendingPathComponent(name).path) {
+            while manager.fileExists(atPath: folder.appendingPathComponent(name).path) {
                 name = "\(title) \(number).md"
                 number += 1
             }
-            taken.insert(key(name))
+            // Made at once, so that the disk decides which names are the same: case, accents, ß and ss.
+            try Data().write(to: folder.appendingPathComponent(name), options: .withoutOverwriting)
+            unwritten.insert(name)
             files[note.id] = name
         }
         for note in notes {
@@ -469,6 +472,7 @@ public final class NoteStore {
 
             let file = folder.appendingPathComponent(files[note.id]!)
             try Data(markdown.utf8).write(to: file, options: .atomic)
+            unwritten.remove(files[note.id]!)
         }
         if let imageError { throw imageError }
         return notes.count

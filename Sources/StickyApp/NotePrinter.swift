@@ -98,17 +98,21 @@ struct NotePrinter {
         Activation.shared.giveBack()
     }
 
-    func askAndExport() { Self.askAndExport(title) { try pdf() } }
+    func askAndExport(then done: @escaping @MainActor () -> Void) { Self.askAndExport(title, { try pdf() }, then: done) }
 
     /// Makes the PDF only after the user has chosen a place for it.
-    static func askAndExport(_ title: String, _ pdf: @escaping @MainActor () throws -> Data) {
+    static func askAndExport(_ title: String, _ pdf: @escaping @MainActor () throws -> Data,
+                             then done: @escaping @MainActor () -> Void = {}) {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]
         panel.canCreateDirectories = true
         panel.nameFieldStringValue = fileName(title)
         NSApp.activate(ignoringOtherApps: true)
         panel.begin { response in
-            defer { Activation.shared.giveBack(closing: panel) }
+            defer {
+                Activation.shared.giveBack(closing: panel)
+                done()
+            }
             guard response == .OK, let file = panel.url else { return }
             do { try pdf().write(to: file, options: .atomic) } catch { explain(error) }
         }

@@ -102,6 +102,29 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         setSelectedRange(NSRange(location: paragraphs.length, length: 0))
     }
 
+    /// Changes only what is different, as one step for undo. False, with nothing changed, when styles elsewhere differ
+    /// too: a tick and an added line never do that.
+    func absorb(_ text: RichText) -> Bool {
+        let old = string as NSString, new = RichTextBridge.attributed(text, imageURL: imageURL), words = new.string as NSString
+        let shorter = min(old.length, words.length)
+        var start = 0, end = 0
+        while start < shorter, old.character(at: start) == words.character(at: start) { start += 1 }
+        while end < shorter - start, old.character(at: old.length - 1 - end) == words.character(at: words.length - 1 - end) { end += 1 }
+        let part = NSRange(location: start, length: old.length - start - end)
+        let change = new.attributedSubstring(from: NSRange(location: start, length: words.length - start - end))
+        // Tried on a copy first: a style that changed outside of that part would be lost.
+        let result = NSMutableAttributedString(attributedString: paragraphs)
+        result.replaceCharacters(in: part, with: change)
+        guard RichTextBridge.richText(from: result) == text else { return false }
+        commitComposition()
+        breakUndoCoalescing()
+        guard shouldChangeText(in: part, replacementString: change.string) else { return false }
+        paragraphs.replaceCharacters(in: part, with: change)
+        didChangeText()
+        breakUndoCoalescing()
+        return true
+    }
+
     var look: NoteLook {
         get { styler.look }
         set {
@@ -210,12 +233,14 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         let shown = dirty.offsetBy(dx: -origin.x, dy: -origin.y).insetBy(dx: 0, dy: -height)
         let glyphs = markers.glyphRange(forBoundingRect: shown, in: container)
         markers.enumerateLineFragments(forGlyphRange: glyphs) { line, _, _, _, _ in rule(origin.y + line.maxY - height + foot) }
-        markers.ensureLayout(for: container)
-        // Below the last line, which may be an empty one.
-        var y = origin.y + (markers.extraLineFragmentRect.height > 0 ? markers.extraLineFragmentRect.minY : markers.usedRect(for: container).maxY)
-        while y < min(bounds.maxY, dirty.maxY + height) {
-            rule(y + foot)
-            y += height
+        // Below the last line, which may be an empty one. Only when that is in sight: else a long note would be laid out whole.
+        if glyphs.length == 0 || NSMaxRange(markers.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)) >= (string as NSString).length {
+            markers.ensureLayout(for: container)
+            var y = origin.y + (markers.extraLineFragmentRect.height > 0 ? markers.extraLineFragmentRect.minY : markers.usedRect(for: container).maxY)
+            while y < min(bounds.maxY, dirty.maxY + height) {
+                rule(y + foot)
+                y += height
+            }
         }
         guard pattern == .squares else { return }
         var x = origin.x.truncatingRemainder(dividingBy: height)

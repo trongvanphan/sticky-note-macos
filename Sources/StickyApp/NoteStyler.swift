@@ -194,6 +194,8 @@ struct NoteStyler {
 
     private func linkAttributes(_ address: String) -> [NSAttributedString.Key: Any] {
         // A file in the note looks like a label, not like an address.
+        // On paper and in a PDF there is nothing behind it.
+        if look.isPrinted, Markdown.attachmentName(ofLink: address) != nil || Markdown.noteID(ofLink: address) != nil { return [:] }
         if Markdown.attachmentName(ofLink: address) != nil { return [.link: address, .backgroundColor: look.ink.withAlphaComponent(0.1)] }
         return [.link: address, .underlineStyle: NSUnderlineStyle.single.rawValue, .underlineColor: look.secondaryInk]
     }

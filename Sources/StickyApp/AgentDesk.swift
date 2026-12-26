@@ -60,6 +60,8 @@ final class AgentDesk {
         guard access.allows(request.action) else {
             return .failure("The user allows adding notes only. Settings > Assistants in Sticky Note can allow more.")
         }
+        // `sticky` and the MCP tools never send these; another program could.
+        guard request.limit ?? 1 > 0, request.item ?? 1 > 0 else { return .failure("Numbers begin with 1.") }
         switch request.action {
         case .add: return add(request)
         case .list: return list(store.notes, request.limit, none: "There are no notes.")
@@ -94,23 +96,26 @@ final class AgentDesk {
         case .append:
             let text = Markdown.read(request.text ?? "")
             guard !text.string.allSatisfy(\.isWhitespace) else { return .failure("There is no text.") }
-            store.setBody(body.appending(text), of: id)
+            change(id, to: body.appending(text))
             if written[id] == body { written[id] = store.body(of: id) }
             return AgentAnswer("Added to note \(name).")
         case .replace:
             let text = Markdown.read(request.text ?? "")
             guard !text.string.allSatisfy(\.isWhitespace) else { return .failure("There is no text. To delete the note, use delete.") }
-            if written[id] == body { store.setBody(text, of: id) } else if !store.replaceBody(text, of: id) {
+            // Unchanged text stays the text of whoever wrote it.
+            guard text != body else { return AgentAnswer("Note \(name) has this text already.") }
+            let isOwn = written[id] == body
+            if isOwn { store.setBody(text, of: id) } else if !store.replaceBody(text, of: id) {
                 return .failure("The old text could not be kept among the earlier versions, so note \(name) stays as it is.")
             }
             written[id] = text
-            return AgentAnswer("Note \(name) has the new text. The old one is among its earlier versions.", notes: store[id].map { [describe($0)] })
+            return AgentAnswer("Note \(name) has the new text." + (isOwn || body.isBlank ? "" : " The old one is among its earlier versions."), notes: store[id].map { [describe($0)] })
         case .tick, .untick:
             let number = request.item ?? 0
             guard let text = ListEditing.setItem(number, done: request.action == .tick, in: body.string) else {
                 return .failure("Note \(name) has \(ListEditing.progress(in: body.string)?.total ?? 0) items to tick, and no number \(number).")
             }
-            store.setBody(RichText(text, spans: body.spans), of: id)
+            change(id, to: RichText(text, spans: body.spans))
             if written[id] == body { written[id] = store.body(of: id) }
             return AgentAnswer("Item \(number) of note \(name) is \(request.action == .tick ? "ticked" : "open").", notes: store[id].map { [describe($0)] })
         default:
@@ -119,6 +124,11 @@ final class AgentDesk {
             written[id] = nil
             return AgentAnswer("Note \(name) is in Recently Deleted for 30 days.")
         }
+    }
+
+    /// As an edit in the note, when it has a window: what the user can undo there stays (F-35).
+    private func change(_ id: UUID, to text: RichText) {
+        if notes.window(for: id)?.textView.absorb(text) != true { store.setBody(text, of: id) }
     }
 
     // MARK: - One by one

@@ -51,6 +51,38 @@ import Testing
         #expect(desk.store.body(of: id).string == "Bí mật\nthêm")
     }
 
+    @Test func aNumberBelowOneIsRefused() throws {
+        let (desk, agent) = try open()
+        let code = NoteStore.code(of: desk.note("☐ a"))
+        #expect(agent.answer(.init(.list, limit: -1)).isError)
+        #expect(agent.answer(.init(.tick, note: code, item: .min)).isError)
+    }
+
+    @Test func sendingBackThePersonsTextDoesNotMakeItTheAssistants() throws {
+        let (desk, agent) = try open()
+        let id = desk.note("Một\nhai"), code = NoteStore.code(of: id)
+        #expect(!agent.answer(.init(.replace, note: code, text: "Một\nhai")).isError)
+        #expect(agent.answer(.init(.replace, note: code, text: "Một\nba")).message.contains("earlier versions"))
+        #expect(desk.store.revisions(of: id).contains { desk.store.revisionBody($0.id, of: id)?.string == "Một\nhai" })
+        // Its own text is replaced without a copy, and it does not say otherwise.
+        #expect(!agent.answer(.init(.replace, note: code, text: "bốn")).message.contains("earlier versions"))
+    }
+
+    @Test func undoReachesPastAnAssistant() throws {
+        let (desk, agent) = try open()
+        let id = desk.note("☐ a\n☐ b"), window = try desk.desk.window(id), code = NoteStore.code(of: id)
+        window.textView.type("\nquan trọng")
+        let typed = window.textView.string
+        window.textView.nextEvent()
+        #expect(!agent.answer(.init(.tick, note: code, item: 1)).isError)
+        window.textView.nextEvent()
+        #expect(!agent.answer(.init(.append, note: code, text: "**thêm**")).isError)
+        #expect(Markdown.write(desk.store.body(of: id)).hasPrefix("- [x] a\n") && Markdown.write(desk.store.body(of: id)).hasSuffix("**thêm**"))
+        window.textView.undo()
+        window.textView.undo()
+        #expect(window.textView.string == typed && desk.store.body(of: id).string == typed)
+    }
+
     @Test func listsSearchesAndReads() throws {
         let (desk, agent) = try open()
         let milk = desk.note("Mua sữa\n☐ a\n☑ b"), deal = desk.note("Hợp đồng", due: "2026-12-27 09:00", repeats: .weekly(interval: 1))

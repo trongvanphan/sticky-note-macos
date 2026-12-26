@@ -17,6 +17,10 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
     var wantsKeyboard = false
     /// Made by another app and not looked at yet. Lifted until the user has been in it, or puts all notes back.
     var isPresented = false
+    /// A file or print window of this note is open. One with an app must not go meanwhile, and has the keyboard afterwards.
+    var isAsking = false {
+        didSet { if oldValue, !isAsking, let note, note.app != nil, note.deleted == nil, note.isOpen { controller?.show(id) } }
+    }
     /// With an app that is not in front, but somebody opened it: it stays until they leave it (F-38).
     var isVisited = false
     /// Ordered in, by the controller.
@@ -333,7 +337,10 @@ extension NoteWindow: NoteActions {
         let all = PaperPattern.allCases
         store.update(id) { $0.pattern = all.indices.contains(sender.tag) ? all[sender.tag] : nil }
     }
-    func choosePicture(_ sender: Any?) { PicturePanel.ask(for: id, in: store) }
+    func choosePicture(_ sender: Any?) {
+        isAsking = true
+        PicturePanel.ask(for: id, in: store) { [weak self] in self?.isAsking = false }
+    }
     func removePicture(_ sender: Any?) { store.update(id) { $0.picture = nil } }
     func toggleTranslucent(_ sender: Any?) { store.update(id) { $0.isTranslucent.toggle() } }
     func toggleLocked(_ sender: Any?) {
@@ -365,8 +372,15 @@ extension NoteWindow: NoteActions {
         store.delete(id)
     }
 
-    func printNote(_ sender: Any?) { printer.askAndPrint() }
-    func exportNoteAsPDF(_ sender: Any?) { printer.askAndExport() }
+    func printNote(_ sender: Any?) {
+        isAsking = true
+        printer.askAndPrint()
+        isAsking = false
+    }
+    func exportNoteAsPDF(_ sender: Any?) {
+        isAsking = true
+        printer.askAndExport { [weak self] in self?.isAsking = false }
+    }
     var printer: NotePrinter {
         textView.commitComposition()
         let store = store

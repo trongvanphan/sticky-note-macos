@@ -31,7 +31,11 @@ final class NotesController {
         self.preferences = preferences
         self.desktop = desktop
         voice = VoiceNotes(store: store)
-        voice.onChange = { [weak self] in self?.windows[$0]?.reminders.refresh() }
+        voice.onChange = { [weak self] in
+            self?.windows[$0]?.reminders.refresh()
+            // One with an app stays until the recording ends, and goes then.
+            if self?.windows[$0]?.note?.app != nil { self?.updateWindows() }
+        }
         voice.insert = { [weak self] text, id in
             guard let view = self?.windows[id]?.textView, view.isEditable else { return false }
             view.commitComposition()
@@ -111,6 +115,13 @@ final class NotesController {
         windows[id]?.isVisited = true
         updateWindows()
         windows[id].map(focus)
+    }
+
+    /// The keyboard goes to the last one, but all were asked for and stay until the user goes to an app.
+    func show(_ ids: [UUID]) {
+        ids.forEach { show($0) }
+        ids.forEach { windows[$0]?.isVisited = true }
+        updateWindows()
     }
 
     func togglePeek() { isPeeking ? endPeek() : beginPeek() }
@@ -308,7 +319,9 @@ final class NotesController {
     private func isWanted(_ window: NoteWindow) -> Bool {
         if isPeeking || window.reminders.isSummoned { return true }
         guard !isHidden, let app = window.note?.app else { return !isHidden }
-        return app == frontApp || window.isFocused || window.isVisited || window.isPresented || window.reminders.panel != nil
+        if app == frontApp || window.isFocused || window.isVisited || window.isPresented { return true }
+        // Its form or file window is open, or it records or plays: the button that stops the sound is on the note.
+        return window.reminders.panel != nil || window.isAsking || voice.activity(in: window.id) != nil
     }
 
     /// The user went from this note to something else.
@@ -319,7 +332,8 @@ final class NotesController {
 
     @objc private func frontAppChanged() {
         // Asked instead of taken from the notification: when two come at once, only the last one counts.
-        guard let app = desktop.frontApp(), app != frontApp else { return }
+        // The same app as before counts too: the user comes back to it from a window of ours.
+        guard let app = desktop.frontApp() else { return }
         frontApp = app
         let tied = windows.values.filter { $0.note?.app != nil }
         guard !tied.isEmpty else { return }

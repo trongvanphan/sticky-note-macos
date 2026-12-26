@@ -136,7 +136,9 @@ final class NoteHeaderView: NSView {
         label.isHidden = shown == 0
         label.frame.origin.x = x
         label.frame.size.width = shown
-        reminderBadge.frame = NSRect(x: x + total - badge, y: (Metrics.headerHeight - 22) / 2, width: badge, height: 22)
+        // A locked note with an app has no room for it at the least width while the pointer is on it.
+        reminderBadge.alphaValue = bell <= room ? 1 : 0
+        reminderBadge.frame = bell > room ? .zero : NSRect(x: x + total - badge, y: (Metrics.headerHeight - 22) / 2, width: badge, height: 22)
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {

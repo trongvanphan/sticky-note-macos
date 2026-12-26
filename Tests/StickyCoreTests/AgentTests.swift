@@ -111,6 +111,18 @@ struct AgentTextTests {
         #expect(lines[2] == "C")
     }
 
+    /// The disk takes ß and ss for the same.
+    @Test func noNoteIsWrittenOverAnother() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("StickyNames-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try NoteStore(home: home.appendingPathComponent("home"))
+        for title in ["Straße", "Strasse", "STRASSE", "ﬁn", "fin", "Tết", "Tết".decomposedStringWithCanonicalMapping] { _ = store.create(Note(), body: RichText(title)) }
+        let folder = home.appendingPathComponent("out")
+        #expect(try store.export(to: folder) == 7)
+        let texts = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).map { try String(contentsOf: $0, encoding: .utf8) }
+        #expect(texts.count == 7 && texts.allSatisfy { !$0.isEmpty })
+    }
+
     @Test func stateOfVersionThreeComesBack() throws {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("StickyState-" + UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: home) }

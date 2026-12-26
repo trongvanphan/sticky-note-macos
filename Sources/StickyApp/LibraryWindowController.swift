@@ -237,7 +237,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     var selectedIDs: [UUID] { grid.selectionIndexPaths.sorted().compactMap(dataSource.itemIdentifier) }
 
     /// Opens the selected notes. In Recently Deleted this restores them, as the menu there says.
-    @objc func openSelection(_ sender: Any?) { selectedIDs.reversed().forEach(notes.show) }
+    @objc func openSelection(_ sender: Any?) { notes.show(selectedIDs.reversed()) }
 
     @objc func deleteSelection(_ sender: Any?) {
         if section == .deleted { return deleteSelectionNow(sender) }

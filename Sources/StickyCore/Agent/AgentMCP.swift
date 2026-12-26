@@ -149,6 +149,8 @@ public struct AgentMCP {
         }
 
         func request(_ arguments: Object) -> Result<AgentRequest, Problem> {
+            // Some clients send null for what they leave out.
+            let arguments = arguments.filter { !($0.value is NSNull) }
             for name in arguments.keys where !fields.contains(where: { $0.name == name }) {
                 return .failure(Problem(text: "\(self.name) has no argument “\(name)”."))
             }

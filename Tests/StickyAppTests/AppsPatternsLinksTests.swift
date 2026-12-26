@@ -66,6 +66,53 @@ import Testing
         #expect(desk.isVisible(window))
     }
 
+    @Test func severalOpenedAtOnceAllShow() throws {
+        let desk = try TestDesk(), first = try tied(desk), second = try tied(desk)
+        desk.notes.show([first.id, second.id])
+        #expect(desk.isVisible(first) && desk.isVisible(second) && second.isFocused)
+        // Back to the app that was in front before, from a window of ours.
+        desk.switchTo("com.example.editor")
+        #expect(!desk.isVisible(first) && !desk.isVisible(second))
+    }
+
+    @Test func staysWhileItsFileWindowIsOpen() throws {
+        let desk = try TestDesk(), window = try tied(desk)
+        desk.notes.show(window.id)
+        window.isAsking = true
+        desk.clickElsewhere()
+        #expect(desk.isVisible(window))
+        window.isAsking = false
+        #expect(desk.isVisible(window) && window.isFocused)
+        desk.clickElsewhere()
+        #expect(!desk.isVisible(window))
+    }
+
+    @Test func goesAfterItsReminderFormIsLeft() async throws {
+        let reminders = try ReminderDesk(), desk = reminders.desk, window = try tied(desk)
+        desk.notes.show(window.id)
+        window.remindMe(nil)
+        #expect(desk.isVisible(window) && window.reminders.panel != nil)
+        window.reminders.closeForm(returnsFocus: false)
+        desk.clickElsewhere()
+        for _ in 0..<200 where desk.isVisible(window) { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(!desk.isVisible(window))
+    }
+
+    /// The button that stops the microphone is on the note.
+    @Test func staysWhileItRecords() async throws {
+        let desk = try TestDesk(), window = try tied(desk)
+        final class Run: AudioRun { func stop() {} }
+        desk.notes.voice.system = AudioSystem(
+            isAvailable: { true }, isAllowed: { true }, explainDenied: {}, explainFailed: {}, explainUnsaved: { _ in },
+            record: { file, _ in try Data("a".utf8).write(to: file); return Run() }, play: { _, _ in Run() })
+        desk.switchTo(Self.safari)
+        await desk.notes.voice.record(in: window.id)
+        desk.switchTo(Self.mail)
+        #expect(desk.isVisible(window))
+        desk.notes.voice.stop()
+        #expect(!desk.isVisible(window))
+    }
+
     @Test func tidyingLeavesItAwayWhereItIs() throws {
         let desk = try TestDesk(), window = try tied(desk), frame = window.note?.frame
         _ = try desk.note("b")

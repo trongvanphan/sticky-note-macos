@@ -136,14 +136,17 @@ final class BackdropView: NSView {
 @MainActor
 enum PicturePanel {
     /// By id: the window may be gone when the answer comes.
-    static func ask(for id: UUID, in store: NoteStore) {
+    static func ask(for id: UUID, in store: NoteStore, then done: @escaping @MainActor () -> Void) {
         let panel = NSOpenPanel()
         panel.message = L("Choose a picture for the background of the note.")
         panel.prompt = L("Choose")
         panel.allowedContentTypes = ImageFile.types
         NSApp.activate(ignoringOtherApps: true)
         panel.begin { response in
-            defer { Activation.shared.giveBack(closing: panel) }
+            defer {
+                Activation.shared.giveBack(closing: panel)
+                done()
+            }
             guard response == .OK, let file = panel.url, !use(file, for: id, in: store) else { return }
             let alert = NSAlert()
             alert.messageText = L("The picture could not be read")
