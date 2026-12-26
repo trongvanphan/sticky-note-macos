@@ -126,6 +126,19 @@ import Testing
         #expect(HTMLReader.read(layout) { _ in nil }?.string.contains("|") == false)
     }
 
+    // MARK: Text files
+
+    @Test func severalFilesStandBelowEachOther() throws {
+        let window = try desk.note()
+        let files = try [("trống.txt", ""), ("một.txt", "một"), ("hai.md", "**hai**\n"), ("ba.txt", "ba")].map { name, text in
+            let file = desk.home.appendingPathComponent(name)
+            try Data(text.utf8).write(to: file)
+            return file
+        }
+        window.textView.insert(files: files)
+        #expect(Markdown.write(desk.store.body(of: window.id)) == "một\n**hai**\nba", "an empty file leaves no empty line")
+    }
+
     // MARK: PDF
 
     @Test func aPDFIsCopiedAndOpensWithAClick() throws {
@@ -215,6 +228,16 @@ import Testing
         desk.store.delete(fromLibrary.id)
         #expect(desk.store.body(of: fromLibrary.id).attachments.count == 1)
         #expect(studio.runs.map(\.isStopped) == [true, true, true])
+    }
+
+    @Test func aRecordingGoesOnTheEmptyLastLine() async throws {
+        let studio = Studio(), window = try desk.note("Họp\n")
+        desk.notes.voice.system = studio.system
+        await desk.notes.voice.record(in: window.id)
+        desk.store.delete(window.id)
+        let body = desk.store.body(of: window.id)
+        #expect(body.string.hasPrefix("Họp\nRecording "), "no empty line between them")
+        #expect(body.attachments.count == 1)
     }
 
     /// Nobody pressed a key, so nothing may be replaced: closing also clears Undo.

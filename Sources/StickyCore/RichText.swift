@@ -41,4 +41,23 @@ public struct RichText: Equatable, Sendable {
 
     /// Names of the images and files in `attachments/` that this text uses.
     public var attachments: [String] { spans.compactMap { $0.image ?? $0.link.flatMap(Markdown.attachmentName) } }
+
+    /// Nothing a person wrote. A list marker alone is not; an image is a character, so it counts.
+    public var isBlank: Bool {
+        string.unicodeScalars.allSatisfy {
+            CharacterSet.whitespacesAndNewlines.contains($0) || "•☐☑".unicodeScalars.contains($0)
+        }
+    }
+
+    /// With `other` on lines of its own at the end.
+    public func appending(_ other: RichText) -> RichText {
+        guard !string.isEmpty else { return other }
+        let start = string + (string.hasSuffix("\n") ? "" : "\n")
+        let offset = (start as NSString).length
+        return RichText(start + other.string, spans: spans + other.spans.map {
+            var span = $0
+            span.range.location += offset
+            return span
+        })
+    }
 }

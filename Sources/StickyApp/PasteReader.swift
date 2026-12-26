@@ -62,14 +62,7 @@ struct PasteReader {
     /// Text and images, one below the other. Files of other kinds are left out; `nil` when nothing is left.
     func read(files: [URL]) -> RichText? {
         let parts = files.compactMap(read(file:))
-        guard var result = parts.first else { return nil }
-        for part in parts.dropFirst() {
-            if !result.string.hasSuffix("\n") { result.string += "\n" }
-            let offset = (result.string as NSString).length
-            result.string += part.string
-            result.spans += part.spans.map { var span = $0; span.range.location += offset; return span }
-        }
-        return result
+        return parts.isEmpty ? nil : parts.reduce(RichText()) { $0.appending($1) }
     }
 
     private func read(file: URL) -> RichText? {
