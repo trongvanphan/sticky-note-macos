@@ -55,8 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
             // After the store is done, and from the run loop: the store must keep saving while the alert is up.
             RunLoop.main.perform {
                 MainActor.assumeIsolated {
-                    let (title, text) = StoreAlerts.failure(error)
-                    Self.alert(title, text, home, (error as? NoteStore.CopyError)?.underlying ?? error)
+                    let (title, text, cause) = StoreAlerts.failure(error)
+                    Self.alert(title, text, home, cause)
                 }
             }
         }

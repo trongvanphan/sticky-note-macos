@@ -17,6 +17,12 @@ public final class NoteStore {
         public init(underlying: any Error) { self.underlying = underlying }
     }
 
+    /// An image or a file is not in the attachments. Unlike a text it is not kept in memory, and nobody tries again.
+    public struct AttachmentError: Error {
+        public let underlying: any Error
+        public init(underlying: any Error) { self.underlying = underlying }
+    }
+
     enum Body: Sendable {
         case unread(String), read(RichText)
         /// May have to read Markdown.
@@ -49,6 +55,7 @@ public final class NoteStore {
     /// Files that look like notes and could not be read when the store was opened (N-12). They are not touched.
     public let unreadableFiles: [URL]
     /// Called once per run of failures, with the first error (N-11). `CopyError` when only a copy failed.
+    /// Who adds an image or a file tells its `AttachmentError` here too.
     public var onError: ((Error) -> Void)?
 
     /// Dates earlier versions. Tests set it, so that none of them has to wait.
@@ -485,7 +492,7 @@ public final class NoteStore {
     /// Stores PNG data, returns the file name for `RichText.Span.image`.
     public func addImage(_ png: Data) throws -> String {
         let name = UUID().uuidString + ".png"
-        try files.addImage(png, name: name)
+        do { try files.addImage(png, name: name) } catch { throw AttachmentError(underlying: error) }
         keptImages.insert(name)
         return name
     }
@@ -498,7 +505,7 @@ public final class NoteStore {
         guard Markdown.fileTypes.contains(type),
               (try? source.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { return nil }
         let name = UUID().uuidString + "." + type
-        try files.addFile(source, name: name)
+        do { try files.addFile(source, name: name) } catch { throw AttachmentError(underlying: error) }
         keptImages.insert(name)
         return name
     }

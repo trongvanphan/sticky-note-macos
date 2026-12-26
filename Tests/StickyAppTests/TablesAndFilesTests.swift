@@ -271,7 +271,11 @@ import Testing
         let document = try pdf(), picture = desk.home.appendingPathComponent("ảnh.png")
         try samplePNG(width: 40, height: 30).write(to: picture)
         var told: [(title: String, text: String)] = []
-        desk.store.onError = { told.append(StoreAlerts.failure($0)) }
+        desk.store.onError = {
+            let failure = StoreAlerts.failure($0)
+            told.append((failure.title, failure.text))
+            #expect(!(failure.cause is NoteStore.AttachmentError), "the alert shows what the system said")
+        }
         let folder = desk.home.appendingPathComponent("attachments")
         try? FileManager.default.removeItem(at: folder)
         try Data().write(to: folder)
