@@ -51,6 +51,55 @@ import Testing
         #expect(vietnam(text) == nil)
     }
 
+    /// What stands before a dash, a colon or a space may be an amount, a formula or a unit.
+    @Test(arguments: [
+        "35.000đ - 5.000 x 2 =", "500k - 120 x 2 =", "$100 - 20 - 30 =", "$ 100 - 20 =", "100 USD - 20 x 2 =", "20k : 4 x 2 =", "20k: 4 x 2 =",
+        "35.000đ: 5 x 2 =", "Tổng 35.000: 5 x 2 =", "Tổng 20k: 4 x 2 =", "12: 4 x 2 =", "10 – 3 x 2 =", "10 — 3 x 2 =", "2 ^ 3 + 1 =", "x² - 3 x 4 =",
+        "1 1/2 + 1 =", "2 ½ - 3 x 4 =", "100 USD 20 x 2 =", "a - 3 x 4 =", "a − 3 x 4 =", "f(y) - 3 x 4 =", "√ 9 + 1 =", "sin 3 + 4 =", "~ 3 + 4 =",
+        "- 3 + 4 =", "* 3 + 4 =", "Cà phê ➕ 3 x 4 =", "Cà phê, 3 x 4 =", "a x b 3 + 4 =", "Cà phê -35.000 x 3 =", "Bàn 5 : 3 x 4 =", "Bàn 5:3 x 4 =",
+        "Bàn 5 - 35.000 x 2 =", "Bàn 2 x 5: 3 x 4 =", "1. 35.000 x 3 =", "căn 9 + 1 =", "trừ 3 + 4 =", "ba nghìn - 3 x 4 =", "0x10 + 1 =",
+    ]) func whatStandsBeforeIsInDoubt(text: String) {
+        #expect(vietnam(text) == nil)
+        #expect(america(text) == nil)
+    }
+
+    @Test(arguments: [
+        ("Cà phê – 35.000 x 3 =", "105.000"), ("Cà phê : 35.000 x 3 =", "105.000"), ("1. Cà phê: 35.000 x 3 =", "105.000"),
+        ("Ngày 1/5: 35.000 x 3 =", "105.000"), ("Cà phê (đá): 35.000 x 3 =", "105.000"), ("Nhiệt độ: -3 + 5 =", "2"),
+        ("Kết quả: 12 : 4 =", "3"), ("Còn 100 - 20 - 30 =", "50"), ("T-shirt 2 x 150.000 =", "300.000"), ("🥚 2 x 15 =", "30"),
+    ]) func wordsAndLabelsMayStandBefore(text: String, expected: String) {
+        #expect(vietnam(text) == text + " " + expected)
+    }
+
+    @Test(arguments: [
+        "17:30 - 8:15 =", "8:30 + 1 =", "9:30 + 2 =", "Họp: 17:30 - 8:15 =", "1 + 8:30 =", "12:40 =", "1:2:3 =", "31/12 - 25/12 =", "1/5 + 2/5 =", "12/31 - 12/25 =",
+        "25/12 + 7 =", "(31/12 - 25/12) x 2 =", "1/5/2024 =", "25-12-2024 =", "2024-12-25 =", "05/12 =", "090-1234567 =",
+    ]) func timesAndDatesAreNotDivided(text: String) {
+        #expect(vietnam(text) == nil)
+        #expect(america(text) == nil)
+    }
+
+    @Test(arguments: ["10% + 5% =", "50% - 20% =", "10% + 200 =", "200 x (10% + 5%) ="]) func aSumThatBeginsWithAPercentageIsInDoubt(text: String) {
+        #expect(vietnam(text) == nil)
+    }
+
+    @Test func aPercentageMayStandInBrackets() {
+        #expect(vietnam("200 + (10%) =") == "200 + (10%) = 220")
+        #expect(vietnam("200 x (1 + 10%) =") == "200 x (1 + 10%) = 220")
+    }
+
+    @Test(arguments: ["1.250 + 0.750 =", "1.500 + 2.25 =", "1.000 + 0.250 =", "1.5 x 35.001 =", "1,250 + 0,750 =", "1,000 + 0,250 =", "1.5 x 35.000 x 1.250 =",
+                      "1234.567 + 1.250 =", "1234.567 + 35.000 =", "1,234.5 x 35.000 =", "1.000 + 1.5555 ="])
+    func oneSignWithTwoMeaningsGivesNothing(text: String) {
+        #expect(vietnam(text) == nil)
+        #expect(america(text) == nil)
+    }
+
+    @Test func theRegionAndTheLineMustNotDisagree() {
+        #expect(vietnam("35,000 x 1.250 =") == nil)
+        #expect(america("35,000 x 1.250 =") == "35,000 x 1.250 = 43,750")
+    }
+
     @Test func aDashOrColonBehindWordsIsNoOperator() {
         #expect(vietnam("Cà phê - 35.000 x 3 =") == "Cà phê - 35.000 x 3 = 105.000")
         #expect(vietnam("Bàn 5: 3 x 4 =") == "Bàn 5: 3 x 4 = 12")
@@ -63,11 +112,11 @@ import Testing
         ("35.500 x 2 =", "71.000", "71"),
         ("1.234.567 + 1 =", "1.234.568", "1.234.568"), ("1,234,567 + 1 =", "1,234,568", "1,234,568"),
         ("1.234,5 x 2 =", "2.469", "2.469"), ("1,234.5 + 1 =", "1,235.5", "1,235.5"),
-        ("1.234.567 + 35.000 =", "1.269.567", "1.269.567"), ("1,234,567 + 0.125 =", "1,234,567.125", "1,234,567.125"),
+        ("46.000 + 15.000,5 =", "61.000,5", "61.000,5"), ("1.234.567 + 35.000 =", "1.269.567", "1.269.567"), ("1,234,567 + 0.125 =", "1,234,567.125", "1,234,567.125"),
         // The other number shows which one is the decimal separator.
         ("3,5 x 35.000 =", "122.500", "122.500"), ("3.5 x 35,000 =", "122,500", "122,500"),
-        // Both ways of writing on one line: the region decides about the thousands.
-        ("1.5 x 35.000 =", "52.500", "52.500"), ("1.5 x 35.001 =", "52.501,5", "52.5015"),
+        // Both ways of writing on one line: three zeros are thousands all the same.
+        ("1.5 x 35.000 =", "52.500", "52.500"), ("1.5 x 1.000.000 =", "1.500.000", "1.500.000"),
         ("0.125 x 2 =", "0.25", "0.25"), ("1234.567 x 2 =", "2469.134", "2469.134"),
         ("7 / 2 =", "3,5", "3.5"), ("2.5 x 3 =", "7.5", "7.5"), ("2,5 x 3 =", "7,5", "7,5"),
         // Grouped only when a number of the calculation is.
@@ -79,8 +128,10 @@ import Testing
 
     @Test(arguments: [
         ("0.1 + 0.2 =", "0.3"), ("10 / 3 =", "3.3333333333"), ("2 / 3 =", "0.6666666667"), ("10 / 4 =", "2.5"), ("1 / 3 x 3 =", "1"),
-        ("1/3 + 1/3 + 1/3 - 1 =", "0"), ("1 / 30000000000 =", "0.00000000003333333333"),
+        ("1 / 3 + 1 / 3 + 1 / 3 - 1 =", "0"), ("1 / 30000000000 =", "0.00000000003333333333"),
         ("0.123456789012 x 2 =", "0.246913578024"), ("1.10 + 1.10 =", "2.2"),
+        // `Decimal` alone gets only twenty digits of this right.
+        ("7037320 x 3602460.93 / (6417440.03 / (6648269 x 4787120)) =", "125726740858671964225.0238726423"),
     ]) func decimalsAreExact(text: String, expected: String) {
         #expect(america(text) == text + " " + expected)
     }
