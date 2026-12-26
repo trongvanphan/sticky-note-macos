@@ -157,6 +157,7 @@ extension Note {
     }
 
     /// Takes values that came from another Mac, read as the state file is: what makes no sense has its default.
+    /// A field that is not shared has to be named here, or it is lost. `NoteFieldsTests` finds one that is not.
     mutating func apply(_ values: [SyncField: String]) {
         var json = Dictionary(uniqueKeysWithValues: syncFields.map { ($0.key.rawValue, $0.value) })
         for (field, value) in values where field != .removed { json[field.rawValue] = value }
