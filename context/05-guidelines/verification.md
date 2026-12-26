@@ -7,6 +7,7 @@ What has to pass for a change, by the paths it touches. Report results as they a
 | Any Swift file | `scripts/test.sh` |
 | `Sources/StickyApp/**`, `Resources/**` | also `scripts/build-app.sh`, then look at `scripts/render.sh` output |
 | Launch, store, windows, text drawing | also `scripts/measure.sh` |
+| Menus, focus, dragging, panels, the Library | also `scripts/ui-test.sh`, when nobody uses the Mac; a new feature a person clicks gets steps in it |
 | `scripts/**`, `.github/**` | the script itself, and `bash -n` |
 | `context/**`, `docs/**` only | links and names mentioned still exist |
 

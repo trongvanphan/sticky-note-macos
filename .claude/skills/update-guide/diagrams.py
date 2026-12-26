@@ -259,7 +259,7 @@ def build():
     d.node('test', 65, 218, 176, 72, 'test.sh', '412 test', 'warn')
     d.node('rend', 295, 218, 210, 72, 'render.sh', 'vẽ ghi chú mẫu ra ảnh', 'warn')
     d.node('meas', 560, 218, 186, 72, 'measure.sh', 'tốc độ, bộ nhớ, CPU,\ndung lượng', 'warn')
-    d.node('ui', 800, 218, 170, 72, 'ui-test.sh', 'chuột và bàn phím\nthật, 62 mục', 'warn')
+    d.node('ui', 800, 218, 170, 72, 'ui-test.sh', 'chuột và bàn phím\nthật, 95 mục', 'warn')
     d.node('ci', 295, 360, 210, 52, 'CI', 'test.sh, build --universal', 'warn')
     d.node('zip', 560, 360, 185, 52, 'Sticky-Note.zip', 'chưa công chứng', 'ok')
     d.edge('src', 'r', 'bld', 'l', kind='acc')

@@ -1,7 +1,7 @@
 // Drives the real app with real mouse and keyboard events, and checks what a user would see:
 // windows (from the window server) and files (from the notes folder). Run by scripts/ui-test.sh.
 //
-// It takes over the pointer and keyboard for about a minute. It works on a temporary notes folder, and it types only
+// It takes over the pointer and keyboard for about two minutes. It works on a temporary notes folder, and it types only
 // after checking that the app under test has a focused note. The process itself plays "the other app": it owns a large
 // window that covers the middle of the screen, so that nothing of the user's is clicked.
 import AppKit
@@ -157,6 +157,11 @@ func launch() {
     child.executableURL = binary
     child.environment = ProcessInfo.processInfo.environment.merging(["STICKY_NOTE_HOME": home.path]) { $1 }
     child.arguments = ["-AppleLanguages", "(en)", "-newNoteLayer", "desktop", "-showsDockIcon", "NO"]
+    // Not the usual shortcuts: an installed copy that runs would answer them too, in the user's own notes.
+    for (action, code) in [("newNote", kVK_ANSI_N), ("peek", kVK_ANSI_S), ("library", kVK_ANSI_L)] {
+        let json = Data(#"{"keyCode":\#(code),"modifiers":\#(controlKey | optionKey | shiftKey)}"#.utf8)
+        child.arguments! += ["-shortcut." + action, "<" + json.map { String(format: "%02x", $0) }.joined() + ">"]
+    }
     try! child.run()
 }
 func quit() {
@@ -233,7 +238,7 @@ func finish() -> Never {
 
 let desktopLayer = Int(CGWindowLevelForKey(.desktopIconWindow)) + 1
 let floatingLayer = Int(CGWindowLevelForKey(.floatingWindow))
-let hyper: CGEventFlags = [.maskControl, .maskAlternate]
+let hyper: CGEventFlags = [.maskControl, .maskAlternate, .maskShift]
 
 activateOtherApp()
 launch()
@@ -508,6 +513,224 @@ if let bar = attribute(tested, kAXExtrasMenuBarAttribute), let status = children
 } else {
     check("the app is in the menu bar", false)
 }
+
+// MARK: - Pictures, locked notes and the order of the Library
+
+/// The first element with this role and name in the windows of the app under test, as VoiceOver would find it.
+func element(_ role: String, _ name: String) -> AXUIElement? {
+    elements { attribute($0, kAXRoleAttribute) as? String == role && names($0).contains(name) }.first
+}
+func names(_ element: AXUIElement) -> [String] {
+    [kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute].compactMap { attribute(element, $0) as? String }
+}
+func elements(where matches: (AXUIElement) -> Bool) -> [AXUIElement] {
+    var found: [AXUIElement] = []
+    func visit(_ element: AXUIElement, _ depth: Int) {
+        if matches(element) { found.append(element) }
+        if depth < 14 { for child in children(element) { visit(child, depth + 1) } }
+    }
+    let tested = AXUIElementCreateApplication(child.processIdentifier)
+    for window in attribute(tested, kAXWindowsAttribute) as? [AXUIElement] ?? [] { visit(window, 0) }
+    return found
+}
+/// Clicks the item in the menu that is open below or beside `point`. Closes the menu when the item is not there.
+func choose(_ title: String, inMenuAt point: CGPoint) -> Bool {
+    let tested = AXUIElementCreateApplication(child.processIdentifier)
+    for x in [point.x + 30, point.x - 30] {
+        for y in stride(from: point.y + 14, to: min(point.y + 480, screen.frame.height), by: 9) {
+            var hit: AXUIElement?
+            AXUIElementCopyElementAtPosition(tested, Float(x), Float(y), &hit)
+            if let hit, attribute(hit, kAXRoleAttribute) as? String == kAXMenuItemRole, attribute(hit, kAXTitleAttribute) as? String == title {
+                // A click would leave the menu open.
+                guard attribute(hit, kAXEnabledAttribute) as? Bool == true else { key(kVK_Escape); return false }
+                click(CGPoint(x: x, y: y)); spin(0.3)
+                return true
+            }
+        }
+    }
+    key(kVK_Escape)
+    return false
+}
+/// Brings a note that rests on the desktop above the other app, with Peek. Else a click would not reach it, and a check that
+/// nothing happens to it would say nothing.
+func reach(_ note: Int) {
+    if (window(note)?.layer ?? 0) < floatingLayer { key(kVK_ANSI_S, hyper); spin(0.4) }
+    check("the note is in reach", wait { (window(note)?.layer ?? 0) >= floatingLayer }, "\(windows())")
+}
+/// Clicks a button of the header of a note, which shows its buttons while the pointer is over it.
+func header(_ name: String, of note: Int) -> CGPoint? {
+    guard let frame = window(note)?.frame else { return nil }
+    mouse(.mouseMoved, CGPoint(x: frame.midX, y: frame.minY + 14)); spin(0.4)
+    let found = elements { attribute($0, kAXRoleAttribute) as? String == kAXButtonRole && names($0).contains(name) }
+        .map(centre).first { frame.contains($0) }
+    if let found { click(found); spin(0.3) }
+    return found
+}
+func chooseFile(_ file: URL, for note: Int) -> Bool {
+    let known = Set(windows().map(\.number))
+    guard let button = header("Paper", of: note), choose("Choose Picture…", inMenuAt: button) else { return false }
+    let opened = wait(6) { front() == child.processIdentifier && windows().contains { !known.contains($0.number) && $0.frame.width > 400 } }
+    guard opened else { return false }
+    spin(0.8)
+    key(kVK_ANSI_G, [.maskCommand, .maskShift]); spin(0.8)
+    post(file.path); spin(0.8)
+    key(kVK_Return); spin(1)
+    key(kVK_Return); spin(0.5)
+    return true
+}
+/// Colours of the note as the window server shows it, at parts of its width and height.
+func colours(_ note: Int, _ points: [CGPoint]) -> [NSColor] {
+    let file = home.appendingPathComponent("window.png")
+    let task = Process()
+    task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    task.arguments = ["-x", "-o", "-l", "\(note)", file.path]
+    try? task.run(); task.waitUntilExit()
+    guard let data = try? Data(contentsOf: file), let bitmap = NSBitmapImageRep(data: data) else { return [] }
+    return points.compactMap {
+        bitmap.colorAt(x: Int($0.x * CGFloat(bitmap.pixelsWide)), y: Int($0.y * CGFloat(bitmap.pixelsHigh)))?.usingColorSpace(.sRGB)
+    }
+}
+/// The test picture is red on the left and blue on the right.
+func showsPicture(_ note: Int) -> Bool {
+    let seen = colours(note, [CGPoint(x: 0.1, y: 0.85), CGPoint(x: 0.9, y: 0.85)])
+    return seen.count == 2 && seen[0].redComponent - seen[1].redComponent > 0.1 && seen[1].blueComponent - seen[0].blueComponent > 0.1
+}
+
+let redAndBlue = home.appendingPathComponent("red-and-blue.png"), broken = home.appendingPathComponent("broken.png")
+do {
+    let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 800, pixelsHigh: 600, bitsPerSample: 8, samplesPerPixel: 4,
+                                  hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+    NSColor.red.setFill(); NSRect(x: 0, y: 0, width: 400, height: 600).fill()
+    NSColor.blue.setFill(); NSRect(x: 400, y: 0, width: 400, height: 600).fill()
+    NSGraphicsContext.current = nil
+    try! bitmap.representation(using: .png, properties: [:])!.write(to: redAndBlue)
+    try! Data("not a picture".utf8).write(to: broken)
+}
+
+// F-28
+activateOtherApp()
+let others = Set(windows().map(\.number))
+key(kVK_ANSI_N, hyper)
+_ = wait { windows().count == others.count + 1 && focusedElementIsInNote() }
+if let pictured = windows().first(where: { !others.contains($0.number) })?.number {
+    type("ảnh nền\n[] một\nhai")
+    let written = "ảnh nền\n- [ ] một\n- [ ] hai"
+    func text() -> String? { bodies().first { $0.contains("ảnh nền") }?.trimmingCharacters(in: .newlines) }
+    func stored(_ name: String) -> Any? { state("ảnh nền")?[name] }
+    check("the note for the picture is saved", wait { text() == written }, "\(bodies())")
+    check("a plain note shows no picture", !showsPicture(pictured))
+
+    if chooseFile(broken, for: pictured) {
+        spin(0.5); picture("14-no-picture")
+        check("a file that is no picture is refused with a message", elements {
+            (attribute($0, kAXValueAttribute) as? String) == "The picture could not be read"
+        }.count == 1)
+        key(kVK_Return); spin(0.5)
+        check("and the note stays as it was", stored("picture") == nil)
+    } else { check("Choose Picture… opens the file window", false, "\(windows())"); key(kVK_Escape) }
+
+    reach(pictured)
+    let asked = chooseFile(redAndBlue, for: pictured)
+    check("a picture can be chosen", asked && wait(5) { stored("picture") is String }, "\(String(describing: state("ảnh nền")))")
+    check("it is copied into the notes folder", (stored("picture") as? String).map {
+        FileManager.default.fileExists(atPath: home.appendingPathComponent("attachments/" + $0).path)
+    } ?? false)
+    check("the note shows it", wait(4) { showsPicture(pictured) }, "\(colours(pictured, [CGPoint(x: 0.1, y: 0.85), CGPoint(x: 0.9, y: 0.85)]))")
+    check("the other app is in front after the file window", wait { front() == getpid() })
+    picture("15-picture")
+
+    // F-29, with everything a hand could do to the note.
+    var place = window(pictured)!.frame
+    func focusNote() { click(CGPoint(x: place.midX, y: place.maxY - 20)) }
+    reach(pictured)
+    focusNote()
+    check("the note has the keyboard before it is locked", wait { focusedElementIsInNote() })
+    key(kVK_ANSI_L, [.maskCommand, .maskAlternate])
+    check("Command-Option-L locks", wait { stored("isLocked") as? Bool == true }, "\(String(describing: state("ảnh nền")))")
+    post("x"); key(kVK_Delete); key(kVK_ANSI_Z, .maskCommand); key(kVK_ANSI_V, .maskCommand); key(kVK_ANSI_B, .maskCommand)
+    for y in stride(from: place.minY + 44, to: place.minY + 100, by: 9) { click(CGPoint(x: place.minX + 22, y: y)) }
+    spin(1)
+    check("keys, undo, paste and checkboxes change nothing", text() == written, "\(bodies())")
+    reach(pictured)
+    focusNote(); key(kVK_Delete, .maskCommand); spin(0.5)
+    check("Command-Delete does not delete it", window(pictured) != nil && text() == written)
+    drag(from: CGPoint(x: place.midX, y: place.minY + 12), to: CGPoint(x: place.midX + 90, y: place.minY + 70))
+    check("the header does not move it", window(pictured)?.frame == place, "\(place) \(windows())")
+    drag(from: CGPoint(x: place.maxX - 5, y: place.maxY - 5), to: CGPoint(x: place.maxX + 60, y: place.maxY + 50))
+    drag(from: CGPoint(x: place.maxX - 1, y: place.midY), to: CGPoint(x: place.maxX + 60, y: place.midY))
+    drag(from: CGPoint(x: place.minX + 1, y: place.midY), to: CGPoint(x: place.minX - 60, y: place.midY))
+    check("its edges do not resize it", window(pictured)?.frame == place, "\(place) \(windows())")
+    picture("16-locked")
+    click(CGPoint(x: place.midX, y: place.minY + 12), count: 2)
+    check("it still collapses", wait { (window(pictured)?.frame.height ?? 99) <= 40 }, "\(windows())")
+    spin(0.6)
+    click(CGPoint(x: place.midX, y: place.minY + 12), count: 2)
+    check("and expands to its old size", wait { window(pictured)?.frame == place }, "\(place) \(windows())")
+
+    // Both are there after the next launch. A signal ends the app without a last save, so give it the second it has (N-10).
+    spin(1); quit(); activateOtherApp(); launch()
+    func found() -> Window? { windows().first { abs($0.frame.minX - place.minX) < 2 && abs($0.frame.minY - place.minY) < 2 && $0.frame.size == place.size } }
+    check("the note is back after a restart", wait(6) { found() != nil }, "\(place) \(windows())")
+    check("still locked", stored("isLocked") as? Bool == true)
+    if let again = found()?.number {
+        reach(again)
+        check("with its picture", wait(4) { showsPicture(again) })
+        check("the lock in the header is there", header("Unlock", of: again) != nil)
+        check("a click on it unlocks", wait { stored("isLocked") as? Bool != true }, "\(String(describing: state("ảnh nền")))")
+        focusNote()
+        key(kVK_DownArrow, .maskCommand); type(" ba")
+        check("it can be written in again", wait { text() == written + " ba" }, "\(bodies())")
+        drag(from: CGPoint(x: place.maxX - 5, y: place.maxY - 5), to: CGPoint(x: place.maxX + 80, y: place.maxY + 40))
+        check("and resized", (window(again)?.frame.width ?? 0) > place.width + 40, "\(place) \(windows())")
+        check("the picture fills the new size", wait(4) { showsPicture(again) })
+        place = window(again)!.frame
+        let removed = header("Paper", of: again).map { choose("Remove Picture", inMenuAt: $0) } ?? false
+        check("Remove Picture brings the paper back", removed && wait(4) { stored("picture") == nil && !showsPicture(again) },
+              "\(String(describing: state("ảnh nền")))")
+    }
+    if windows().contains(where: { $0.layer >= floatingLayer }) { key(kVK_ANSI_S, hyper); spin(0.3) }
+} else {
+    check("the shortcut opens a note for the picture", false, "\(windows())")
+}
+
+// F-30. The copy under test has settings of its own (scripts/ui-test.sh), so the order may be changed here.
+func cards() -> [String] {
+    elements {
+        var size = CGSize.zero
+        if let value = attribute($0, kAXSizeAttribute) { AXValueGetValue(value as! AXValue, .cgSize, &size) }
+        return attribute($0, kAXRoleAttribute) as? String == kAXButtonRole && size.width > 120 && size.height > 100
+    }
+    .sorted { let a = centre($0), b = centre($1); return abs(a.y - b.y) > 20 ? a.y < b.y : a.x < b.x }
+    .compactMap { (attribute($0, kAXDescriptionAttribute) as? String)?.components(separatedBy: ", ").first }
+}
+func sortMenu(_ title: String) -> Bool {
+    guard let button = element(kAXMenuButtonRole, "Sort and Filter") ?? element(kAXButtonRole, "Sort and Filter")
+            ?? element(kAXPopUpButtonRole, "Sort and Filter") else { return false }
+    let point = centre(button)
+    click(point); spin(0.4)
+    return choose(title, inMenuAt: point)
+}
+activateOtherApp()
+key(kVK_ANSI_L, hyper)
+_ = wait { windows().contains { $0.frame.width > 400 } }
+spin(0.6)
+let newest = cards()
+check("the Library starts with the note edited last", newest.count >= 3 && newest.first == "ảnh nền", "\(newest)")
+check("the sort menu has Title", sortMenu("Title"))
+let byTitle = newest.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+check("and it sorts the cards", newest != byTitle && wait { cards() == byTitle }, "\(cards()) expected \(byTitle)")
+picture("17-by-title")
+check("the sort menu has the papers", sortMenu("Sky"))
+check("only notes on that paper are left", wait { cards() == ["Mua đồ ăn tối"] }, "\(cards())")
+picture("18-only-sky")
+key(kVK_ANSI_W, .maskCommand)
+_ = wait { !windows().contains { $0.frame.width > 400 } }
+key(kVK_ANSI_L, hyper)
+_ = wait { windows().contains { $0.frame.width > 400 } }
+check("opened again it has all notes, still by title", wait { cards() == byTitle }, "\(cards()) expected \(byTitle)")
+check("back to the date", sortMenu("Date Edited") && wait { cards() == newest }, "\(cards())")
+key(kVK_ANSI_W, .maskCommand); spin(0.3)
 
 // F-26: the print window comes and goes, and the user's app has the keyboard again. Only when asked for: the print window
 // of macOS looks for printers, and the first time macOS asks the owner whether this app may look at the local network.
