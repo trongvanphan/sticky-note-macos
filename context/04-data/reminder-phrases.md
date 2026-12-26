@@ -193,6 +193,7 @@ Still read wrongly:
 | T2-T7 8h30, without "hàng tuần" | Once, on Monday |
 | T2-T6 8h, CN 9h | Mon–Fri 08:00, but from Sunday |
 | Mondays at 9 | Once, the next 9:00 |
+| cách ngày 8h sáng; mỗi 2 ngày 8h sáng; every 2 days at 8am; every second night at 9pm; every other 5th at 9am | Once |
 | Gym Mondays and Thursdays, without "on" or a time | Nothing |
 
 ## Complete or nothing (from Wednesday 2026-12-23 10:00)
@@ -231,7 +232,8 @@ Still read wrongly:
 | 7h tối đến 9h tối mai | Thu 24/12 19:00 |
 | 10h tối đến 6h sáng mai | Wed 23/12 22:00 |
 | mỗi ngày trừ chủ nhật 7h sáng | Nothing |
-| every other night; every other day at 8am; the 5th of every other month | Nothing: only weeks and weekdays can be every other |
+| every other night; every other day at 8am; the 5th of every other month | Nothing: only weeks, weekdays and the weekend can be every other |
+| call Mum tomorrow at 9am, I work every other night | Thu 24/12 09:00: the day is its own, and words stand between the two |
 | ngày 31 tháng sau, said on 31/1 | Nothing |
 | thứ 2 tháng sau | Nothing |
 | 9h năm sau | Nothing |
