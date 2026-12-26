@@ -443,8 +443,9 @@ private enum Words {
         "floor", "street", "st", "avenue", "ave", "row", "page", "time", "day", "try", "attempt", "place", "level", "line",
         "grade", "anniversary", "birthday", "edition", "chapter", "one",
     ]
-    /// "phòng 9 tối mai" is a room, tomorrow evening.
-    static let numbered: Set<String> = ["phong", "lop", "so", "ban", "tang", "thang", "ngay", "doi", "nhom", "quan", "bai", "room"]
+    /// "phòng 9 tối mai" is a room, tomorrow evening, and "dinner for 8 tonight" is eight people.
+    static let numbered: Set<String> = ["phong", "lop", "so", "ban", "tang", "thang", "ngay", "doi", "nhom", "quan", "bai",
+                                        "room", "table", "gate", "bus", "episode", "chapter", "for", "of", "all"]
     static let family: Set<String> = ["ong", "ba", "bo", "me", "cu", "co", "chu", "bac", "to", "noi", "ngoai", "cha"]
     /// Bare words that are no Vietnamese words of their own, so they are read even in a text with accents.
     static let onlyLazy: Set<String> = ["toi", "chieu", "trua", "nua", "gio", "tuan", "phut", "tieng", "nhac"]
@@ -1354,10 +1355,17 @@ private struct Reader {
         return (time, next)
     }
 
-    /// Whether a number with nothing but a part of the day after it is an hour: "9 tối mai", "mai 9 tối", "nhắc tôi 9 tối".
+    /// Whether a number with nothing but a part of the day after it is an hour: "9 tối mai", "mai 9 tối", "nhắc tôi 9 tối",
+    /// "9 tonight", "9 tomorrow night".
     private func isHour(_ hour: Int, from index: Int, to next: Int, afterDay: Bool) -> Bool {
-        guard (1...12).contains(hour), let (_, end) = find(Words.periods, at: next), let before = token(index - 1) ?? tokens.first,
+        guard (1...12).contains(hour), let before = token(index - 1) ?? tokens.first,
               index == 0 || !Words.numbered.contains(before.bare) && !Words.ordinals.contains(before.text) else { return false }
+        // Only from five to eleven: "take 2 tonight" counts pills, "order 12 tomorrow morning" a dozen.
+        if !isVietnamese, (5...11).contains(hour), find(Words.periods, at: next) == nil, let day = piece(at: next), day.day != nil, day.time == nil,
+           day.period != nil || find(Words.periods, at: day.to) != nil {
+            return true
+        }
+        guard let (_, end) = find(Words.periods, at: next) else { return false }
         // "ba tối mai" is dad, "anh Bảy" a name.
         if tokens[index].kind == .word, hour < 7 || tokens[index].isCapitalized || Words.titles.contains(before.text) { return false }
         return afterDay || requestEnds.contains(index) || piece(at: end)?.day != nil
