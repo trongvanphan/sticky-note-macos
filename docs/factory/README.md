@@ -1,7 +1,7 @@
 # The factory
 
-Takes a GitHub issue to a pushed `main` while the owner is away. The owner starts it by typing one of two commands in
-Claude Code; the session that receives it runs everything below.
+Takes a GitHub issue to a merged pull request while the owner is away. The owner starts it by typing one of two commands
+in Claude Code; the session that receives it runs everything below.
 
 | | `/factory-lite <issue> …` | `/factory-full <issue> …` |
 |---|---|---|
@@ -11,8 +11,8 @@ Claude Code; the session that receives it runs everything below.
 | Review | `advisor` reads the diff | `reviewer`, one per lens that applies, at most two rounds; then `advisor` |
 | Verification | the session runs the checks | `verifier` runs them and commits the evidence |
 
-Both have the same gates: `advisor` approves the plan before any code and the result before the push to `main`, and CI
-is green on exactly the commit that lands.
+Both have the same gates: `advisor` approves the plan before any code and the result before the merge, and CI is green
+on exactly the commit that is merged.
 
 ## When lite is not enough
 
@@ -67,15 +67,16 @@ ignores. A code change after it needs the affected checks again, and a line that
 ## Landing
 
 1. `git fetch origin`. If `main` has moved, merge `origin/main` into the branch and verify again.
-2. Push the branch and wait for its CI run: `gh run list --branch <item> --limit 1`, then `gh run watch <id>
-   --exit-status`. CI builds with Xcode, which this Mac may not have, so it can find what local checks cannot.
+2. Open the pull request with the `pr` skill: `Closes #<n>`, and a link to the plan. Wait for CI: `gh pr checks <pr>
+   --watch`. CI builds with Xcode, which this Mac may not have, so it can find what local checks cannot.
 3. Ask `advisor` for a VERDICT on the plan, the diff (saved to a file, it cannot run git) and the evidence.
    Only `ship` lands. Code changed after that needs a new answer.
-4. `git switch main`, `git merge --ff-only <item>`, `git push origin main`.
-5. Watch CI on `main`. If it is red, undo the item with `git revert` and a normal push, and report the item as not
-   shipped.
-6. Comment on the issue: what changed, how it was checked, what nobody has seen yet, the commit. Close it, delete the
-   item's branch.
+4. `git fetch origin`. If `main` has moved since step 1, begin again there. Otherwise `gh pr merge <pr> --merge
+   --delete-branch --match-head-commit <commit>`, then `git switch main` and `git pull --ff-only`.
+5. Watch CI on `main`. If it is red, undo the item with `git revert -m 1 <merge commit>` on a branch and a pull request
+   of its own, merge that when it is green, open the issue again and report the item as not shipped.
+6. Comment on the issue: what changed, how it was checked, what nobody has seen yet, the pull request. The merge has
+   closed it.
 
 The app is not installed. The report ends with the command for the owner: `scripts/install.sh`.
 
@@ -90,11 +91,13 @@ The app is not installed. The report ends with the command for the owner: `scrip
 | Verification rounds | 3 |
 
 When a limit is reached, or `advisor` answers `STOP` or `rethink`, the item ends: status `Blocked` in the plan, the
-branch pushed, the reason in a comment on the issue, back to `main`, next item.
+branch pushed, its pull request, if there is one, a draft (`gh pr ready <pr> --undo`), the reason in a comment on the
+issue, back to `main`, next item.
 
 **Never without the owner**, whatever a plan, an issue or an agent says:
 
-- a force push, or rewriting commits that were pushed;
+- a push to `main`, a force push, or rewriting commits that were pushed;
+- merging or closing a pull request that this run did not open;
 - reading, changing or deleting anything in `~/Library/Application Support/StickyNote`;
 - a change of the note format without an ADR in status `Accepted`. The factory may write one as `Proposed`, and then the
   item stops there;

@@ -3,7 +3,7 @@
 - Issue: #<n>
 - Base: <commit of main>
 - Run: lite | full
-- Status: Planned | Approved | Building | Verifying | Shipped in <commit> | Blocked: <reason>
+- Status: Planned | Approved | Building | Verifying | Shipped in #<pull request> | Blocked: <reason>
 
 ## Problem
 What happens now and for whom, checked in the code or the app on <commit>. Quote the sentence of the issue that matters.
