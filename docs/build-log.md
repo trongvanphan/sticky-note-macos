@@ -5,6 +5,8 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **The newest version is installed without asking**, once its checks passed and it is on `main`. The owner asked for this; before,
+  each installation waited for a request.
 - **1.3 takes tables, PDFs, recordings and sharing from Apple Notes, and not its password** (ADR 0009). The owner asked for
   what can be done; a password cannot be done safely with these files.
 - **Pasted HTML gets an encoding.** Without one, the parser of macOS drops every letter up to U+00FF, so "Giá" from an app that
