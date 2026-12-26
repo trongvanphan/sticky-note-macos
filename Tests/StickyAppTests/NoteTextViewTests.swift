@@ -331,6 +331,14 @@ import Testing
         #expect(window.textView.content == RichText("đậm", spans: [.init(range: NSRange(location: 0, length: 3), style: .bold)]))
     }
 
+    /// "Giá" used to become "Gi" when the other app did not name the encoding.
+    @Test(arguments: ["%@", "<html><body>%@</body></html>", "<meta charset='utf-8'>%@",
+                      "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>x</title></head><body>%@</body></html>"])
+    func everyVietnameseLetterOfAWebPageArrives(_ page: String) throws {
+        let words = "àáâãèéêìíòóôõùúýăđĩũơư ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝĂĐĨŨƠƯ ạảấầẩẫậ ỳỷỹỵ"
+        #expect(HTMLReader.read(page.replacingOccurrences(of: "%@", with: "<p>\(words)</p>")) { _ in nil }?.string == words)
+    }
+
     @Test func zeroCharactersAreNotPasted() throws {
         let window = try desk.note()
         paste(pasteboard { $0.setString("m\0ột\0", forType: .string) }, into: window.textView)

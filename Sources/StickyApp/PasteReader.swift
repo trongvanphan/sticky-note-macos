@@ -99,7 +99,8 @@ struct HTMLReader {
             .replacingOccurrences(of: "\0", with: "")
         let ascii = html.unicodeScalars.reduce(into: "") { $0 += $1.isASCII ? String($1) : "&#\($1.value);" }
         guard let document = try? XMLDocument(
-            data: Data(ascii.utf8), options: [.documentTidyHTML, .nodeLoadExternalEntitiesNever, .nodePreserveWhitespace]),
+            // Without this, a page that does not name its encoding loses "á", "ó" and every other letter up to U+00FF.
+            data: Data(("<meta charset=\"utf-8\">" + ascii).utf8), options: [.documentTidyHTML, .nodeLoadExternalEntitiesNever, .nodePreserveWhitespace]),
             let root = document.rootElement() else { return nil }
         let reader = HTMLReader(addImage: addImage)
         reader.walk(root, Context())
