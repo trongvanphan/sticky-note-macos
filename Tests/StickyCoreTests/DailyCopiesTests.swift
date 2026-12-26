@@ -368,11 +368,12 @@ import Testing
         copies.mac = { gate.wait(); return ("Mac", "0") }
         #expect(try await copies.choose(chosen))
         // Its first copy waits, so this answers only after the user has turned it off.
-        async let late = copies.choose(chosen)
-        for _ in 0..<10 { await Task.yield() }
+        var hasAsked = false
+        let late = Task { hasAsked = true; return try await copies.choose(chosen) }
+        while !hasAsked { await Task.yield() }
         #expect(try await copies.choose(nil))
         gate.signal()
-        #expect(try await late == false && copies.chosen == nil)
+        #expect(try await late.value == false && copies.chosen == nil)
         copies.mac = { ("Mac", "0") }
         #expect(try await copies.choose(chosen))
         await copies.finish()
