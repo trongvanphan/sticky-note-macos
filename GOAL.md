@@ -6,8 +6,9 @@ A native macOS app that sticks notes on the desktop. It should feel like part of
 nothing to notice while idle, and good-looking enough to leave on screen all day.
 
 The first user is the owner, every day, on one Mac with displays that come and go. The app is then offered, free and open,
-to everyone in Vietnam. So Vietnamese is a first language here, not a translation: typing with any Vietnamese input
-method, times written the way people say them, lunar dates.
+to everyone in Vietnam and in the rest of the world. It is one app for both. Vietnamese is a first language here, not a
+translation: typing with any Vietnamese input method, times written the way people say them, lunar dates. English is the
+language for everybody else, so nothing may need Vietnamese to be used or understood: app, guide, pictures.
 
 ## What we take from each reference
 

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d06" viewBox="0 0 1000 868" role="img" aria-labelledby="d06-title d06-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d06-title">From a key press to a file</title>
+<desc id="d06-desc">Normal typing, quitting, and a disk that refuses.</desc>
+<style>.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.data rect,.dk .n.data polygon{fill:#ecf8ef;stroke:#2f8a4a}.dk .n.user rect,.dk .n.user polygon{fill:#f3edff;stroke:#7651c9}.dk .n.err rect,.dk .n.err polygon{fill:#fdecec;stroke:#c53b3b}.dk .n.ok rect,.dk .n.ok polygon{fill:#e3f4ef;stroke:#0f7f6e}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .e.err{stroke:#c53b3b;stroke-dasharray:6 4;stroke-width:1.8}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .note{font-size:12px;fill:#6b6862}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}.dk .life{stroke:#e3e0da;stroke-width:1.4;stroke-dasharray:4 4}.dk .sm{font-size:12px;fill:#22211f;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px;font-family:ui-monospace,Menlo,monospace!important}.dk .sframe{fill:none;stroke-width:1.4}.dk .schipt{font-size:11px;font-weight:700;fill:#fff;text-anchor:middle;letter-spacing:.04em}.dk .sframe.t-core{stroke:#3b63c4}.dk .schip.t-core{fill:#3b63c4}.dk .sframe.t-err{stroke:#c53b3b}.dk .schip.t-err{fill:#c53b3b}.dk .sframe.t-ok{stroke:#0f7f6e}.dk .schip.t-ok{fill:#0f7f6e}.dk .pill{stroke-width:1.4}.dk .pillt{font-size:11.5px;font-weight:700;text-anchor:middle}.dk .pill.t-ok{fill:#e3f4ef;stroke:#0f7f6e}.dk .pillt.t-ok{fill:#0f7f6e}.dk .pill.t-err{fill:#fdecec;stroke:#c53b3b}.dk .pillt.t-err{fill:#c53b3b}.dk .pill.t-core{fill:#eef4ff;stroke:#3b63c4}.dk .pillt.t-core{fill:#3b63c4}</style>
+<rect width="1000" height="868" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">From a key press to a file</text><text x="16" y="55" font-size="13.5" fill="#6b6862">There is no Save button. The app writes by itself, and speaks up when it cannot.</text>
+<g transform="translate(0 70)">
+<style>#d06 .grp,#d06 .hat{fill:url(#d06-hatch)}</style><defs><marker id="d06-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d06-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d06-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
+<line class="life" x1="116" y1="66" x2="116" y2="716"/>
+<g class="n user"><title>You</title>
+<rect x="71.0" y="20" width="90" height="46" rx="10"/><text class="nl" x="116.0" y="46.5" font-size="13">You</text></g>
+<line class="life" x1="308" y1="66" x2="308" y2="716"/>
+<g class="n core"><title>NoteWindow</title>
+<rect x="258.976" y="20" width="98.048" height="46" rx="10"/><text class="nl" x="308.0" y="46.5" font-size="13">NoteWindow</text></g>
+<line class="life" x1="500" y1="66" x2="500" y2="716"/>
+<g class="n ok"><title>NoteStore (memory)</title>
+<rect x="423.1872" y="20" width="153.6256" height="46" rx="10"/><text class="nl" x="500.0" y="46.5" font-size="13">NoteStore (memory)</text></g>
+<line class="life" x1="692" y1="66" x2="692" y2="716"/>
+<g class="n ok"><title>NoteFiles (background)</title>
+<rect x="602.208" y="20" width="179.584" height="46" rx="10"/><text class="nl" x="692.0" y="46.5" font-size="13">NoteFiles (background)</text></g>
+<line class="life" x1="884" y1="66" x2="884" y2="716"/>
+<g class="n data"><title>Disk</title>
+<rect x="839.0" y="20" width="90" height="46" rx="10"/><text class="nl" x="884.0" y="46.5" font-size="13">Disk</text></g>
+<rect class="sframe t-err" x="12" y="504" width="976" height="192" rx="10"/>
+<rect class="schip t-err" x="22" y="503" width="163" height="20" rx="5"/><text class="schipt" x="103" y="517">C · THE DISK REFUSES</text><text class="note" x="195" y="517">full, no permission…</text>
+<rect class="sframe t-ok" x="12" y="354" width="976" height="132" rx="10"/>
+<rect class="schip t-ok" x="22" y="353" width="179" height="20" rx="5"/><text class="schipt" x="111" y="367">B · QUIT, SLEEP, LOG OUT</text><text class="note" x="211" y="367">without the 0.4 s</text>
+<rect class="sframe t-core" x="12" y="92" width="976" height="244" rx="10"/>
+<rect class="schip t-core" x="22" y="91" width="142" height="20" rx="5"/><text class="schipt" x="93" y="105">A · NORMAL TYPING</text><text class="note" x="174" y="105">the text is on the disk within 1 second</text>
+<path class="e " d="M 119 132 L 305 132" marker-end="url(#d06-ah)"/><text class="sm" x="212" y="126">types</text>
+<path class="e " d="M 311 160 L 497 160" marker-end="url(#d06-ah)"/><text class="sm" x="404" y="154">setBody</text>
+<path class="e" d="M 503 182 L 528 182 L 528 194 L 506 194" marker-end="url(#d06-ah)"/><text class="sm" x="536" y="192" style="text-anchor:start">waits 0.4 s from the first change</text>
+<path class="e " d="M 503 216 L 689 216" marker-end="url(#d06-ah)"/><text class="sm" x="596" y="210">what changed</text>
+<path class="e acc" d="M 695 244 L 881 244" marker-end="url(#d06-ahacc)"/><text class="sm" x="788" y="238">earlier version (if due)</text>
+<path class="e acc" d="M 695 272 L 881 272" marker-end="url(#d06-ahacc)"/><text class="sm" x="788" y="266">.md, then .json</text>
+<path class="e dash" d="M 689 300 L 503 300" marker-end="url(#d06-ah)"/><text class="sm" x="596" y="294">written</text>
+<path class="e " d="M 503 394 L 689 394" marker-end="url(#d06-ah)"/><text class="sm" x="596" y="388">flush: write and wait</text>
+<path class="e acc" d="M 695 422 L 881 422" marker-end="url(#d06-ahacc)"/><text class="sm" x="788" y="416">everything left</text>
+<path class="e dash" d="M 689 450 L 503 450" marker-end="url(#d06-ah)"/><text class="sm" x="596" y="444">written</text>
+<path class="e err" d="M 689 544 L 503 544" marker-end="url(#d06-ah)"/><text class="sm" x="596" y="538">cannot write</text>
+<path class="e" d="M 503 566 L 528 566 L 528 578 L 506 578" marker-end="url(#d06-ah)"/><text class="sm" x="536" y="576" style="text-anchor:start">keeps the text, tries again at the next change</text>
+<path class="e err" d="M 497 600 L 119 600" marker-end="url(#d06-ah)"/><text class="sm" x="308" y="594">tells you once</text>
+<path class="e " d="M 119 628 L 497 628" marker-end="url(#d06-ah)"/><text class="sm" x="308" y="622">quits now: the app asks first</text>
+<rect class="pill t-core" x="666" y="644" width="304" height="22" rx="6"/><text class="pillt t-core" x="818" y="659">Try Again · Save a Copy · Quit Anyway · Cancel</text>
+<line class="lgsep" x1="16" y1="724" x2="984" y2="724"/>
+<g class="n user">
+<rect x="20" y="735" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="746">You</text>
+<g class="n core">
+<rect x="107.49000000000001" y="735" width="26" height="15" rx="4"/></g><text class="lg" x="141.49" y="746">Window</text>
+<g class="n ok">
+<rect x="209.85700000000003" y="735" width="26" height="15" rx="4"/></g><text class="lg" x="243.85700000000003" y="746">StickyCore</text>
+<g class="n data">
+<rect x="346.98920000000004" y="735" width="26" height="15" rx="4"/></g><text class="lg" x="380.98920000000004" y="746">Files</text>
+<path class="e " d="M 439.8036000000001 742 L 463.8036000000001 742" marker-end="url(#d06-ah)"/><text class="lg" x="473.8036000000001" y="746">Calls</text>
+<path class="e acc" d="M 532.618 742 L 556.618 742" marker-end="url(#d06-ahacc)"/><text class="lg" x="566.618" y="746">Writes a file</text>
+<path class="e dash" d="M 670.8464 742 L 694.8464 742" marker-end="url(#d06-ah)"/><text class="lg" x="704.8464" y="746">Answers</text>
+<path class="e err" d="M 787.9338 742 L 811.9338 742" marker-end="url(#d06-ah)"/><text class="lg" x="821.9338" y="746">Error</text></g><text x="16" y="856" font-size="10.5" fill="#8a857c">Source: Sources/StickyCore/NoteStore.swift, NoteFiles.swift, ADR 0002, 0007, non-functional.md (N-10 to N-12)</text></svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d02" viewBox="0 0 1000 618" role="img" aria-labelledby="d02-title d02-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d02-title">The three layers of a note</title>
+<desc id="d02-desc">The order from top to bottom, and when a note is lifted.</desc>
+<style>.dk .zone{fill:none;stroke:#e3e0da;stroke-width:1.5;stroke-dasharray:6 5}.dk .zlabel{fill:#6b6862;font-size:13px;font-weight:600}.dk .zone.t-core{fill:#eef4ff;fill-opacity:.35}.dk .zone.t-q{fill:#fdf3e3;fill-opacity:.35}.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .n.warn rect,.dk .n.warn polygon{fill:#fff6dc;stroke:#a7700d}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
+<rect width="1000" height="618" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">The three layers of a note</text><text x="16" y="55" font-size="13.5" fill="#6b6862">Every note has its own place to rest. When it is needed it is lifted, and then it goes back.</text>
+<g transform="translate(0 70)">
+<style>#d02 .grp,#d02 .hat{fill:url(#d02-hatch)}</style><defs><marker id="d02-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d02-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d02-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
+<rect class="zone t-q" x="15" y="20" width="970" height="130" rx="14"/><text class="zlabel" x="27" y="40">TOP: above every window</text>
+<rect class="zone" x="15" y="172" width="970" height="106" rx="14"/><text class="zlabel" x="27" y="192">MIDDLE: among the windows of your apps</text>
+<rect class="zone t-core" x="15" y="300" width="970" height="92" rx="14"/><text class="zlabel" x="27" y="320">BOTTOM: just above the icons of the desktop</text>
+<g class="n core"><title>Layer “Floating”</title>
+<rect x="40" y="54" width="260" height="80" rx="10"/><text class="nl" x="170.0" y="83.1" font-size="14.5">Layer “Floating”</text><text class="ns" x="170.0" y="103.2" font-size="12.0">⌘⌥3 · always here, even over</text><text class="ns" x="170.0" y="118.2" font-size="12.0">a full-screen app</text></g>
+<g class="n warn"><title>Lifted for a moment</title>
+<rect x="400" y="54" width="480" height="80" rx="10"/><text class="nl" x="640.0" y="83.1" font-size="14.5">Lifted for a moment</text><text class="ns" x="640.0" y="103.2" font-size="12.0">by Peek ⌃⌥S, or when a reminder is due;</text><text class="ns" x="640.0" y="118.2" font-size="12.0">a desktop note also while you write in it</text></g>
+<g class="n ext"><title>App windows</title>
+<rect x="40" y="206" width="260" height="58" rx="10"/><text class="nl" x="170.0" y="231.6" font-size="14.5">App windows</text><text class="ns" x="170.0" y="251.6" font-size="12.0">browser, documents…</text></g>
+<g class="n core"><title>Layer “Normal”</title>
+<rect x="400" y="206" width="210" height="58" rx="10"/><text class="nl" x="505.0" y="231.6" font-size="14.5">Layer “Normal”</text><text class="ns" x="505.0" y="251.6" font-size="12.0">⌘⌥2 · like any window</text></g>
+<g class="n core"><title>Layer “Desktop”</title>
+<rect x="640" y="330" width="240" height="52" rx="10"/><text class="nl" x="760.0" y="352.6" font-size="14.5">Layer “Desktop”</text><text class="ns" x="760.0" y="372.6" font-size="12.0">⌘⌥1 · the default</text></g>
+<g class="n ext"><title>Icons and wallpaper of macOS</title>
+<rect x="40" y="408" width="840" height="44" rx="10"/><text class="nl" x="460.0" y="434.1" font-size="14.5">Icons and wallpaper of macOS</text></g>
+<path class="e acc" d="M 470.0 206.0 L 470.0 134.0" marker-end="url(#d02-ahacc)"/>
+<path class="e dash" d="M 540.0 134.0 L 540.0 206.0" marker-end="url(#d02-ah)"/>
+<path class="e acc" d="M 700.0 330.0 L 700.0 134.0" marker-end="url(#d02-ahacc)"/><text class="el" x="665" y="240">lifted</text>
+<path class="e dash" d="M 820.0 134.0 L 820.0 330.0" marker-end="url(#d02-ah)"/><text class="el" x="848" y="240">returns</text>
+<line class="lgsep" x1="16" y1="474" x2="984" y2="474"/>
+<g class="n core">
+<rect x="20" y="485" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="496">Note at rest</text>
+<g class="n warn">
+<rect x="167.62439999999998" y="485" width="26" height="15" rx="4"/></g><text class="lg" x="201.62439999999998" y="496">Note lifted for a moment</text>
+<g class="n ext">
+<rect x="385.09239999999994" y="485" width="26" height="15" rx="4"/></g><text class="lg" x="419.09239999999994" y="496">Not a note</text>
+<path class="e acc" d="M 517.0568 492 L 541.0568 492" marker-end="url(#d02-ahacc)"/><text class="lg" x="551.0568" y="496">Lifted</text>
+<path class="e dash" d="M 622.8689999999999 492 L 646.8689999999999 492" marker-end="url(#d02-ah)"/><text class="lg" x="656.8689999999999" y="496">Back to its place</text></g><text x="16" y="606" font-size="10.5" fill="#8a857c">Source: context/01-architecture-decision/0003-window-layers.md, Sources/StickyApp/NoteWindow.swift</text></svg>

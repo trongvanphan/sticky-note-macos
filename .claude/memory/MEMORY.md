@@ -1,5 +1,5 @@
 - [Knowledge stays in the repo](knowledge-stays-in-the-repo.md) — memory, skills and agents of this project live in `.claude/` here, and are public
-- [Product goal](sticky-note-product-goal.md) — free app for everyone in Vietnam; beauty and speed are requirements
+- [Product goal](sticky-note-product-goal.md) — free app for Vietnam and the world, one app in two languages; beauty and speed are requirements
 - [Working style](owner-working-style.md) — decide alone, push often, test for real, install the newest version without asking, Vietnamese report
 - [Personal GitHub identity](personal-github-identity.md) — public repo, use the repo's own git identity
 - [Release waits for notarization](release-is-waiting-for-notarization.md) — no public release yet

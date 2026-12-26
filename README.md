@@ -2,9 +2,9 @@
 
 Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
 
-**[Hướng dẫn tiếng Việt](https://trongvanphan.github.io/sticky-note-macos/)** · [short version](docs/huong-dan.md)
+**[User guide](https://trongvanphan.github.io/sticky-note-macos/en/)** · **[Hướng dẫn tiếng Việt](https://trongvanphan.github.io/sticky-note-macos/)** ([bản ngắn](docs/huong-dan.md))
 
-![Notes on a desktop: checklists, a recipe, an outline](docs/images/hero.png)
+![Notes on a desktop: checklists, a recipe, an outline](docs/images/hero-en.png)
 
 - **On the desktop, not in the way.** A note rests on the desktop, among your windows, or above all of them. You choose
   for each note. `⌃⌥S` brings every note to the front for a look and sends them back.
@@ -14,13 +14,14 @@ Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
   note through the share menu of macOS, as text or PDF.
 - **Your picture on the paper.** Any photo as the background, toned down just enough that the text stays readable.
 - **Lock a note** you only want to read, so that nothing moves or changes it by accident.
-- **Reminders in plain words.** Write "remind me tomorrow at 9" or "nhắc tôi 9h tối mai". Lunar dates work too:
-  `rằm`, `mùng 1`, `mùng 5 Tết`.
-- **Made for Vietnamese and English.** Nothing rewrites what an input method types, and accents are never cut off.
+- **Reminders in plain words.** Write "remind me at 9pm tomorrow" or "every Monday morning". The note shows the date it
+  understood before anything is set.
+- **English and Vietnamese**, following your Mac. Nothing rewrites what you type, and accents are never cut off. In
+  Vietnamese, "nhắc tôi 9h tối mai" and lunar dates (`rằm`, `mùng 5 Tết`) work too.
 - **Hard to lose anything.** Saved as you type. Deleted notes stay for 30 days, and each note keeps earlier versions.
 - **Your notes are files.** Markdown in a folder on your Mac. No account, no network code, no tracking.
 
-![Reminders: a note that offers one, one that is due, and collapsed notes](docs/images/reminders.png)
+![Reminders: a note that offers one, one that is due, and collapsed notes](docs/images/reminders-en.png)
 
 ## Fast and light
 

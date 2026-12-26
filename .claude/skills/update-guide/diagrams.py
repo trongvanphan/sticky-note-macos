@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Draws context/00-product/diagrams/*.svg. Run: python3 .claude/skills/update-guide/diagrams.py <folder with diagkit.py>
+"""Draws context/00-product/diagrams/*.svg and the English ones in en/ beside them.
+Run: python3 .claude/skills/update-guide/diagrams.py <folder with diagkit.py>
 
-The labels are Vietnamese because the user guide shows these pictures. Every statement in them comes from the sources named
-at the bottom of its picture: change both together. Each file stands alone: no script, no font, no colour theme to load.
+Each picture is described once, with Vietnamese labels; english.py has the English of every label. Every statement in a
+picture comes from the sources named at its bottom: change both together. Each file stands alone: no script, no font, no
+colour theme to load.
 """
 import html
 import pathlib
@@ -10,11 +12,53 @@ import re
 import sys
 
 sys.path.insert(0, sys.argv[1])
-from diagkit import CSS, Arch, Sequence, Swimlane  # noqa: E402
+import diagkit  # noqa: E402
+from diagkit import CSS  # noqa: E402
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from english import ENGLISH  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 OUT = ROOT / 'context/00-product/diagrams'
 W = 1000
+VIETNAMESE = re.compile('[à-ãè-êìíò-õùúýăđĩũơưạ-ỹ]', re.I)
+
+language = 'vi'
+used, missing = set(), set()
+
+
+def say(value):
+    """A label in the language that is being drawn, also inside lists and legends."""
+    if isinstance(value, dict):
+        return {key: say(text) for key, text in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(say(item) for item in value)
+    if language == 'vi' or not isinstance(value, str):
+        return value
+    if value in ENGLISH:
+        used.add(value)
+    elif VIETNAMESE.search(value):
+        missing.add(value)
+    return ENGLISH.get(value, value)
+
+
+def translated(kind):
+    """The class of the kit, with every label passed through say()."""
+    class Picture(kind):
+        def __init__(self, *args, **options):
+            super().__init__(*say(args), lang=language, **say(options))
+
+    def method(name):
+        original = getattr(kind, name)
+        return lambda self, *args, **options: original(self, *say(args), **say(options))
+    # Only for the calls below. A kit class that calls its own node() with a finished label finds nothing to translate.
+    for name in ('zone', 'node', 'text', 'edge', 'frame', 'msg', 'ret', 'self_', 'outcome'):
+        if hasattr(kind, name):
+            setattr(Picture, name, method(name))
+    return Picture
+
+
+Arch, Sequence, Swimlane = map(translated, (diagkit.Arch, diagkit.Sequence, diagkit.Swimlane))
 
 
 def overview():
@@ -150,7 +194,7 @@ def architecture():
     d.node('ak', 755, 46, 210, 72, 'Phím tắt toàn cục', 'Carbon hot key, không cần\nquyền Trợ năng', 'ext')
     d.node('un', 755, 160, 210, 72, 'Thông báo', 'dự phòng khi app đang tắt', 'ext')
     d.node('ws', 755, 262, 210, 68, 'Cửa sổ và màn hình', 'NSPanel, mức cửa sổ, Space;\nmicrô, bảng chia sẻ', 'ext')
-    d.node('dev', 755, 385, 210, 82, 'StickyRender, Tests', 'vẽ ảnh mẫu, 485 test', 'user')
+    d.node('dev', 755, 385, 210, 82, 'StickyRender, Tests', 'vẽ ảnh mẫu, 486 test', 'user')
     d.node('disk', 755, 530, 210, 84, 'Thư mục ghi chú', '.md  .json  ảnh  PDF  ghi âm', 'data', role='store')
     d.edge('app', 'b', 'nc', 't', oa=55, ob=-70)
     d.edge('lib', 'b', 'nc', 't', oa=-60, ob=50)
@@ -215,7 +259,7 @@ def files():
     d.text(700, 192, 'Mất tệp .json: ghi chú vẫn hiện,')
     d.text(700, 210, 'màu và vị trí trở về mặc định.')
     d.edge('note', 'r', 'md', 'l', 'chữ', oa=-45, ob=-20, lpos=(300, 80))
-    d.edge('note', 'r', 'img', 'l', 'ảnh', oa=40, ob=0, via=[(300, 175), (300, 237)], lpos=(283, 228))
+    d.edge('note', 'r', 'img', 'l', 'ảnh', oa=40, ob=0, via=[(300, 175), (300, 237)], lpos=(276, 228))
     d.edge('note', 't', 'js', 't', 'màu, chỗ đặt, lời nhắc', via=[(140, 48), (832, 48)], oa=0, ob=0, lpos=(236, 38))
     d.edge('md', 'l', 'rev', 'l', 'trước khi ghi đè', 'dash', via=[(372, 140), (372, 380)], oa=30, ob=0, lpos=(432, 306))
     return d, 'Chữ của bạn là tệp Markdown thường. Gỡ app rồi vẫn đọc được.', \
@@ -256,7 +300,7 @@ def build():
     d.node('bld', 295, 50, 210, 88, 'build-app.sh', 'dịch mã, đóng gói,\nký ad hoc', 'core')
     d.node('dist', 560, 50, 186, 88, 'dist/Sticky Note.app', '--universal: chạy\ncả trên Mac Intel', 'ok')
     d.node('inst', 800, 50, 170, 88, 'install.sh', 'chờ bản cũ thoát,\nthay, rồi mở', 'core')
-    d.node('test', 65, 218, 176, 72, 'test.sh', '485 test', 'warn')
+    d.node('test', 65, 218, 176, 72, 'test.sh', '486 test', 'warn')
     d.node('rend', 295, 218, 210, 72, 'render.sh', 'vẽ ghi chú mẫu ra ảnh', 'warn')
     d.node('meas', 560, 218, 186, 72, 'measure.sh', 'tốc độ, bộ nhớ, CPU,\ndung lượng', 'warn')
     d.node('ui', 800, 218, 170, 72, 'ui-test.sh', 'chuột và bàn phím\nthật, 95 mục', 'warn')
@@ -319,7 +363,7 @@ def rules(svg):
     return ''.join(kept)
 
 
-def finish(name, picture, subtitle, sources):
+def finish(folder, name, picture, subtitle, sources):
     svg = picture.svg(wrap=False)
     key = 'd' + name[:2]
     svg = svg.replace(picture.pid, key)
@@ -327,6 +371,7 @@ def finish(name, picture, subtitle, sources):
     top = 70
     total = round(picture.total_h) + top + 34
     esc = html.escape
+    source = 'Nguồn' if language == 'vi' else 'Source'
     text = (f'<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="{key}" viewBox="0 0 {W} {total}" role="img" '
             f'aria-labelledby="{key}-title {key}-desc" font-family="{FONT}">'
             f'<title id="{key}-title">{esc(picture.title)}</title><desc id="{key}-desc">{esc(picture.desc)}</desc>'
@@ -334,22 +379,28 @@ def finish(name, picture, subtitle, sources):
             f'<text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">{esc(picture.title)}</text>'
             f'<text x="16" y="55" font-size="13.5" fill="#6b6862">{esc(subtitle)}</text>'
             f'<g transform="translate(0 {top})">{body}</g>'
-            f'<text x="16" y="{total - 12}" font-size="10.5" fill="#8a857c">Nguồn: {esc(sources)}</text></svg>\n')
+            f'<text x="16" y="{total - 12}" font-size="10.5" fill="#8a857c">{source}: {esc(sources)}</text></svg>\n')
     # The colours themselves, because a variable means nothing to a program that is not a browser.
     text = re.sub(r'var\(--([\w-]+)(?:,[^)]*)?\)', lambda m: LIGHT[m.group(1)], text)
     # One element per line, so that a change can be read in a diff.
     text = re.sub(r'(?<=>)(?=<(?:g|rect|path|circle|line|style|desc|text x="16")\b)', '\n', text)
-    (OUT / f'{name}.svg').write_text(text, encoding='utf-8')
+    (folder / f'{name}.svg').write_text(text, encoding='utf-8')
 
 
 if __name__ == '__main__':
-    OUT.mkdir(parents=True, exist_ok=True)
     bad = 0
-    for name, make in PICTURES.items():
-        picture, subtitle, sources = make()
-        for problem in picture.lint() if hasattr(picture, 'lint') else []:
-            bad += 1
-            print(f'{name}: {problem}')
-        finish(name, picture, subtitle, sources)
-    print(f'{len(PICTURES)} pictures, {bad} problems')
+    for language, folder in (('vi', OUT), ('en', OUT / 'en')):
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, make in PICTURES.items():
+            picture, subtitle, sources = make()
+            for problem in picture.lint() if hasattr(picture, 'lint') else []:
+                bad += 1
+                print(f'{language} {name}: {problem}')
+            finish(folder, name, picture, say(subtitle), say(sources))
+    for label in sorted(missing):
+        print(f'no English for: {label!r}')
+    for label in sorted(set(ENGLISH) - used):
+        print(f'English nobody uses: {label!r}')
+    bad += len(missing) + len(set(ENGLISH) - used)
+    print(f'{len(PICTURES)} pictures in 2 languages, {bad} problems')
     sys.exit(1 if bad else 0)

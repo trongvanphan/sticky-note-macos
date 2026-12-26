@@ -39,6 +39,16 @@ private func strings(_ language: String) throws -> [String: String] {
     #expect(SelectionService.instancesRespond(to: Selector("\(message):userData:error:")))
 }
 
+/// F-19: a Mac set to a language we do not have shows English, not Vietnamese.
+@Test(arguments: [("fr-FR", "en"), ("ja-JP", "en"), ("en-GB", "en"), ("vi-VN", "vi")])
+func anyOtherLanguageGetsEnglish(system: String, expected: String) throws {
+    let info = try #require(PropertyListSerialization.propertyList(
+        from: Data(contentsOf: root.appendingPathComponent("Resources/Info.plist")), format: nil) as? [String: Any])
+    #expect(info["CFBundleDevelopmentRegion"] as? String == "en")
+    let ours = try #require(info["CFBundleLocalizations"] as? [String])
+    #expect(Bundle.preferredLocalizations(from: ours, forPreferences: [system]).first == expected)
+}
+
 private func specifiers(_ text: String) -> [String] { text.matches(of: /%(?:\d+\$)?(?:@|l*d|%)/).map { String($0.0) }.sorted() }
 
 @Test func everyTextHasAVietnameseLine() throws {

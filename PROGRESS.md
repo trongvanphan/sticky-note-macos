@@ -9,7 +9,7 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 | M1 `StickyCore` | Done | |
 | M2 Note windows | Done | |
 | M3 Around the notes | Done | |
-| M4 Bundle, icon, CI, measurements | Done | Every budget is met on the real bundle, and 1.3.0 is installed. Numbers: `docs/report-2026-12-26.md` |
+| M4 Bundle, icon, CI, measurements | Done | Every budget is met on the real bundle, and 1.3.0 is installed. Numbers: `README.md` § Fast and light |
 | M5 Version 1.1 (F-20 to F-27) | Done | Reminders, lunar dates, earlier versions, printing, Services |
 | M6 Version 1.2 (F-28 to F-30) | Done | Picture on the paper, lock, order in the Library. The UI test uses all three with real mouse and keyboard |
 | M7 Version 1.3 (F-31 to F-34) | Built, not all seen | Tables, PDFs, recordings, sharing. Tables, files and the strip seen in rendered pictures, a table and a file also in the release bundle |
@@ -28,5 +28,9 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - Nobody has recorded with a real microphone, answered its permission question, opened the share menu or used the file panel
   of "Attach PDF…". The tests use a pretend microphone, and the UI test has no steps for F-31 to F-34 yet.
 - More than about ten open notes with a picture go over the memory budget (N-02).
-- Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday), "9 tonight" (20:00), "thứ 2 và
-  thứ 4 hàng tuần" (Mondays only). The date is always shown before a reminder is set.
+- Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday), "thứ 2 và thứ 4 hàng tuần" and
+  "every Monday and Wednesday" (Mondays only), "the first Monday of every month" (once, next Monday), "a week from Monday"
+  (this coming Monday), "Christmas at 10am" (the next 10:00), "tomorrow at 14.30" (9:00), "half 7 tonight" (19:00). The date is
+  always shown before a reminder is set.
+- Nobody has typed Chinese, Japanese or Korean with an input method, or used the app on a Mac set to another language than
+  English or Vietnamese.

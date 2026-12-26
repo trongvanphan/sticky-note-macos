@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d10" viewBox="0 0 1000 720" role="img" aria-labelledby="d10-title d10-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d10-title">Factory: from an issue to pushed code</title>
+<desc id="d10-desc">Who does what in one run of /factory-full.</desc>
+<style>.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.user rect,.dk .n.user polygon{fill:#f3edff;stroke:#7651c9}.dk .n.ok rect,.dk .n.ok polygon{fill:#e3f4ef;stroke:#0f7f6e}.dk .n.warn rect,.dk .n.warn polygon{fill:#fff6dc;stroke:#a7700d}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}.dk .layer{font-size:12px;font-weight:700;letter-spacing:.04em;fill:#22211f;text-transform:uppercase}.dk .lane{fill:#fff;stroke:#e3e0da}.dk .lane.alt{fill:#ffffff;fill-opacity:.45}.dk .lanesep{stroke:#e3e0da;stroke-width:1.4}</style>
+<rect width="1000" height="720" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">Factory: from an issue to pushed code</text><text x="16" y="55" font-size="13.5" fill="#6b6862">You type one command and do something else; advisor approves twice in your place. Small work: /factory-lite.</text>
+<g transform="translate(0 70)">
+<style>#d10 .grp,#d10 .hat{fill:url(#d10-hatch)}</style><defs><marker id="d10-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d10-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d10-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
+<rect class="lane" x="10" y="10" width="980" height="92"/><text class="layer" x="22" y="60">Owner</text>
+<rect class="lane alt" x="10" y="102" width="980" height="92"/><text class="layer" x="22" y="152">Main session</text>
+<rect class="lane" x="10" y="194" width="980" height="92"/><text class="layer" x="22" y="244">planner</text>
+<rect class="lane alt" x="10" y="286" width="980" height="92"/><text class="layer" x="22" y="336">advisor</text>
+<rect class="lane" x="10" y="378" width="980" height="92"/><text class="layer" x="22" y="420">implementer,</text><text class="layer" x="22" y="436">ui-designer</text>
+<rect class="lane alt" x="10" y="470" width="980" height="92"/><text class="layer" x="22" y="512">reviewer,</text><text class="layer" x="22" y="528">verifier</text>
+<line class="lanesep" x1="130" y1="10" x2="130" y2="562"/>
+<g class="n user"><title>Types a command</title>
+<rect x="145" y="29" width="140" height="54" rx="10"/><text class="nl" x="215.0" y="52.6" font-size="14.5">Types a command</text><text class="ns" x="215.0" y="72.7" font-size="12.0">/factory-full 12</text></g>
+<g class="n core"><title>Reads the issue</title>
+<rect x="145" y="121" width="140" height="54" rx="10"/><text class="nl" x="215.0" y="144.6" font-size="14.5">Reads the issue</text><text class="ns" x="215.0" y="164.6" font-size="12.0">on its own branch</text></g>
+<g class="n core"><title>Spec and plan</title>
+<rect x="315" y="213" width="140" height="54" rx="10"/><text class="nl" x="385.0" y="236.6" font-size="14.5">Spec and plan</text><text class="ns" x="385.0" y="256.6" font-size="12.0">changes context/</text></g>
+<g class="n warn"><title>Approves plan</title>
+<rect x="315" y="305" width="140" height="54" rx="10"/><text class="nl" x="385.0" y="328.6" font-size="14.5">Approves plan</text><text class="ns" x="385.0" y="348.6" font-size="12.0">before any code</text></g>
+<g class="n core"><title>Does each task</title>
+<rect x="485" y="397" width="140" height="54" rx="10"/><text class="nl" x="555.0" y="420.6" font-size="14.5">Does each task</text><text class="ns" x="555.0" y="440.6" font-size="12.0">test first</text></g>
+<g class="n core"><title>Reads the diff</title>
+<rect x="485" y="121" width="140" height="54" rx="10"/><text class="nl" x="555.0" y="144.6" font-size="14.5">Reads the diff</text><text class="ns" x="555.0" y="164.6" font-size="12.0">tests again, commits</text></g>
+<g class="n warn"><title>Review, checks</title>
+<rect x="655" y="489" width="140" height="54" rx="10"/><text class="nl" x="725.0" y="512.6" font-size="14.5">Review, checks</text><text class="ns" x="725.0" y="532.7" font-size="12.0">at most 2 rounds</text></g>
+<g class="n core"><title>Pushes it</title>
+<rect x="655" y="121" width="140" height="54" rx="10"/><text class="nl" x="725.0" y="144.6" font-size="14.5">Pushes it</text><text class="ns" x="725.0" y="164.6" font-size="12.0">waits for green CI</text></g>
+<g class="n warn"><title>Final approval</title>
+<rect x="825" y="305" width="140" height="54" rx="10"/><text class="nl" x="895.0" y="328.6" font-size="14.5">Final approval</text><text class="ns" x="895.0" y="348.6" font-size="12.0">must say “ship”</text></g>
+<g class="n ok"><title>Lands on main</title>
+<rect x="825" y="121" width="140" height="54" rx="10"/><text class="nl" x="895.0" y="144.6" font-size="14.5">Lands on main</text><text class="ns" x="895.0" y="164.6" font-size="12.0">closes the issue</text></g>
+<g class="n user"><title>Reads the report</title>
+<rect x="825" y="29" width="140" height="54" rx="10"/><text class="nl" x="895.0" y="52.6" font-size="14.5">Reads the report</text><text class="ns" x="895.0" y="72.7" font-size="12.0">then installs the app</text></g>
+<path class="e " d="M 215.0 83.0 L 215.0 121.0" marker-end="url(#d10-ah)"/>
+<path class="e " d="M 285.0 148.0 L 292.5 148.0 Q 300.0 148.0 300.0 155.5 L 300.0 232.5 Q 300.0 240.0 307.5 240.0 L 315.0 240.0" marker-end="url(#d10-ah)"/>
+<path class="e " d="M 385.0 267.0 L 385.0 305.0" marker-end="url(#d10-ah)"/>
+<path class="e acc" d="M 455.0 332.0 L 462.5 332.0 Q 470.0 332.0 470.0 339.5 L 470.0 416.5 Q 470.0 424.0 477.5 424.0 L 485.0 424.0" marker-end="url(#d10-ahacc)"/><text class="el" x="478" y="382" style="text-anchor:start">approved</text>
+<path class="e " d="M 555.0 397.0 L 555.0 175.0" marker-end="url(#d10-ah)"/>
+<path class="e " d="M 625.0 148.0 L 632.5 148.0 Q 640.0 148.0 640.0 155.5 L 640.0 508.5 Q 640.0 516.0 647.5 516.0 L 655.0 516.0" marker-end="url(#d10-ah)"/>
+<path class="e " d="M 725.0 489.0 L 725.0 175.0" marker-end="url(#d10-ah)"/>
+<path class="e " d="M 795.0 148.0 L 802.5 148.0 Q 810.0 148.0 810.0 155.5 L 810.0 324.5 Q 810.0 332.0 817.5 332.0 L 825.0 332.0" marker-end="url(#d10-ah)"/>
+<path class="e acc" d="M 895.0 305.0 L 895.0 175.0" marker-end="url(#d10-ahacc)"/><text class="el" x="903" y="244" style="text-anchor:start">ship</text>
+<path class="e " d="M 895.0 121.0 L 895.0 83.0" marker-end="url(#d10-ah)"/>
+<line class="lgsep" x1="16" y1="576" x2="984" y2="576"/>
+<g class="n user">
+<rect x="20" y="587" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="598">You</text>
+<g class="n core">
+<rect x="107.49000000000001" y="587" width="26" height="15" rx="4"/></g><text class="lg" x="141.49" y="598">Work</text>
+<g class="n warn">
+<rect x="201.0874" y="587" width="26" height="15" rx="4"/></g><text class="lg" x="235.0874" y="598">Gate</text>
+<g class="n ok">
+<rect x="296.4074" y="587" width="26" height="15" rx="4"/></g><text class="lg" x="330.4074" y="598">Result</text>
+<path class="e " d="M 402.2196 594 L 426.2196 594" marker-end="url(#d10-ah)"/><text class="lg" x="436.2196" y="598">Handover</text>
+<path class="e acc" d="M 528.8596 594 L 552.8596 594" marker-end="url(#d10-ahacc)"/><text class="lg" x="562.8596" y="598">Approved</text>
+<rect class="lane alt" x="655.4996" y="587" width="26" height="15"/><text class="lg" x="689.4996" y="598">Role</text></g><text x="16" y="708" font-size="10.5" fill="#8a857c">Source: docs/factory/README.md, .claude/agents/, .claude/commands/</text></svg>

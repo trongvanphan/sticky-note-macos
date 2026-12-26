@@ -1,0 +1,448 @@
+<title>Sticky Note: user guide</title>
+<nav>
+  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">User guide · v{{version}}</div></div>
+  <a href="https://trongvanphan.github.io/sticky-note-macos/" lang="vi" hreflang="vi">🌐 Tiếng Việt</a>
+  <span class="nav-section">Overview</span>
+  <a href="#overview">What Sticky Note is</a>
+  <a href="#how">How it works</a>
+  <a href="#installation">Install</a>
+  <span class="nav-section">Using it</span>
+  <a href="#start">The first 5 minutes</a>
+  <a href="#write">Writing and checklists</a>
+  <a href="#arrange">Arranging, colours, layers</a>
+  <a href="#reminders">Reminders</a>
+  <a href="#library">Library, finding, printing</a>
+  <a href="#data">Your files and backup</a>
+  <span class="nav-section">For developers</span>
+  <a href="#architecture">Architecture</a>
+  <a href="#saving">Saving and timing</a>
+  <a href="#build">Commands, build, checks</a>
+  <a href="#factory">Factory, agents, memory</a>
+  <span class="nav-section">Look it up</span>
+  <a href="#shortcuts">All shortcuts</a>
+  <a href="#settings">Settings</a>
+  <a href="#troubleshoot">When something is wrong</a>
+  <a href="#faq">Questions</a>
+  <a href="#glossary">Glossary</a>
+</nav>
+<main>
+<div class="hero">
+  <h1>Sticky Note for macOS</h1>
+  <p>Notes that stick to the desktop of your Mac. Press a shortcut anywhere, write, done. Free, small, and nothing is sent over the network.</p>
+  <div class="badges">
+    <span class="badge">v{{version}}</span><span class="badge">macOS 14 or later</span><span class="badge">Free, MIT licence</span>
+    <span class="badge">English and Vietnamese</span><span class="badge">No account</span>
+  </div>
+</div>
+
+<section id="overview"><h2><span class="icon">🗒️</span> What Sticky Note is</h2>
+  <div class="card">
+    <p><strong>Sticky Note</strong> is a notes app for the Mac. Every note is a sheet of coloured paper on your screen: a phone number, three things to do, a command you keep forgetting. You see them without opening an app.</p>
+    <p>It is for people who work on a Mac all day and want to write something down in two seconds. You need no technical knowledge to use it. If you are a developer, the part from <a href="#architecture">Architecture</a> on is for you.</p>
+  </div>
+  <img src="{{image hero-en}}" alt="Coloured notes on a desktop: a checklist, a recipe, the outline of a talk" style="width:100%;border-radius:12px">
+  <h3>Why use it?</h3>
+  <div class="card-grid">
+    <div class="card-sm"><h4>⚡ A note in two seconds</h4><p><code>⌃⌥N</code> opens a new note, whatever app you are in. That app stays in front.</p></div>
+    <div class="card-sm"><h4>👀 A look with one shortcut</h4><p><code>⌃⌥S</code> brings every note to the front. Press it again to send them back.</p></div>
+    <div class="card-sm"><h4>⏰ Reminders in plain words</h4><p>Write "remind me at 9pm tomorrow". The note shows the date it understood, and one click sets it.</p></div>
+    <div class="card-sm"><h4>✍️ Your words stay yours</h4><p>Nothing corrects or rewrites what you type. Accented letters are never cut off.</p></div>
+    <div class="card-sm"><h4>🛟 Hard to lose anything</h4><p>Saved as you type. Deleted notes stay for 30 days, and every note keeps earlier versions.</p></div>
+    <div class="card-sm"><h4>📁 Your notes are files</h4><p>Each note is a Markdown file on your Mac that other apps can open.</p></div>
+  </div>
+  <h3>How light is it?</h3>
+  <table>
+    <thead><tr><th>Measured on 26 December 2026, on an Apple Silicon Mac</th><th>Result</th><th>Our own limit</th></tr></thead>
+    <tbody>
+      <tr><td>From opening the app until you can use it</td><td>356 ms</td><td>500 ms</td></tr>
+      <tr><td>A new note</td><td>35 ms</td><td>50 ms</td></tr>
+      <tr><td>Memory with 20 open notes, 5 of them with a picture</td><td>74 MB</td><td>80 MB</td></tr>
+      <tr><td>Processor while nothing happens</td><td>0.1 %</td><td>0.5 %</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="how"><h2><span class="icon">🧭</span> How it works</h2>
+  <p>The app runs quietly and has no icon in the Dock. You call it with a shortcut, with the paper icon in the <strong>menu bar</strong> (the strip at the top of the screen, on the right), or from the Services menu of another app.</p>
+  <div class="diagram-container">{{diagram 01-overview}}</div>
+  <h3>Three layers: above or below your windows?</h3>
+  <p>Every note has its own place to rest, called its <strong>layer</strong>. A new note rests on the lowest one, right on the desktop, so it does not cover what you are doing.</p>
+  <div class="diagram-container">{{diagram 02-layers}}</div>
+  <h3>Closed, deleted, gone: what is the difference?</h3>
+  <div class="diagram-container">{{diagram 03-note-lifecycle}}</div>
+  <div class="callout info"><strong>Empty notes are different</strong><p>A note that never had anything in it disappears when you close it, so that blank paper does not pile up. If it has a reminder, a picture or earlier versions, or is locked, the app keeps it.</p></div>
+</section>
+
+<section id="installation"><h2><span class="icon">⬇️</span> Install</h2>
+  <table>
+    <thead><tr><th>You need</th><th>How much</th><th>What for</th><th>How to check</th></tr></thead>
+    <tbody>
+      <tr><td>macOS 14 or later</td><td><span class="tag tag-warn">Required</span></td><td>running the app</td><td>Apple menu, About This Mac</td></tr>
+      <tr><td>Command Line Tools</td><td><span class="tag tag-warn">Required</span></td><td>building it; free from Apple, no Xcode needed</td><td><code>xcode-select -p</code></td></tr>
+      <tr><td>A Mac with an Apple chip</td><td><span class="tag tag-flexible">Recommended</span></td><td>the version that was tested; one for Intel is built, but nobody has run it yet</td><td><code>uname -m</code> says <code>arm64</code></td></tr>
+    </tbody>
+  </table>
+  <ol class="steps">
+    <li><strong>Open Terminal and install Apple's tools</strong><p>Only once. If your Mac has them already, the command says so.</p><pre>xcode-select --install</pre></li>
+    <li><strong>Get the source code and install the app</strong><p>The script builds the app, copies it into the Applications folder and opens it.</p><pre>git clone https://github.com/trongvanphan/sticky-note-macos.git
+cd sticky-note-macos
+scripts/install.sh</pre><p>When it is done, the last two lines are:</p><div class="prompt">Built dist/Sticky Note.app, version {{version}}, arm64
+Installed /Applications/Sticky Note.app, version {{version}}</div></li>
+    <li><strong>Look at the menu bar</strong><p>A paper icon there means that the app is running. The first time, a welcome note helps you get started.</p></li>
+    <li><strong>The language follows your Mac</strong><p>Vietnamese on a Mac set to Vietnamese, otherwise English. To choose it for this app alone: System Settings, General, Language &amp; Region, Applications, add Sticky Note, then open the app again.</p></li>
+  </ol>
+  <h3>Update and remove</h3>
+  <div class="card-grid">
+    <div class="card-sm"><h4>🔄 Update</h4><p>The script waits until the old app has saved and quit before it replaces it. Your notes are not touched.</p><pre>cd sticky-note-macos
+git pull
+scripts/install.sh</pre></div>
+    <div class="card-sm"><h4>🗑️ Remove</h4><p>Turn off "Open at login" in Settings, quit the app from the menu bar, then drag Sticky Note from the Applications folder to the Trash. The folder with your notes stays, readable like any other files.</p></div>
+  </div>
+  <div class="callout warning"><strong>macOS stops a copy that was downloaded ready-made</strong><p>The app is not notarized by Apple, which takes a paid developer account. Open it once, then go to System Settings, Privacy &amp; Security, and choose Open Anyway. Do that only for a copy from a source you trust. An app you build yourself, as above, is not stopped.</p></div>
+</section>
+
+<section id="start"><h2><span class="icon">🚀</span> The first 5 minutes</h2>
+  <ol class="steps">
+    <li><strong>Make a note</strong><p>In any app, press <code>⌃⌥N</code> (hold Control and Option, press N). Type a few words and click somewhere else. There is nothing to save.</p></li>
+    <li><strong>Peek</strong><p>Let a window cover the note, then press <code>⌃⌥S</code>. All notes rise. Press it again, or <code>Esc</code>, to send them back.</p></li>
+    <li><strong>Make a checklist</strong><p>Type <code>[]</code> and a space, write something to do, press Return for the next one. Click a box to tick it. The top of the note counts what is done, for example 2/5.</p></li>
+    <li><strong>Set a reminder</strong><p>Write the line below, then click the button with the time that the note offers.</p><div class="prompt">remind me in 15 minutes to call Mum</div></li>
+    <li><strong>Close it and find it again</strong><p><code>⌘W</code> closes the note. <code>⌃⌥L</code> opens the Library, and there it is.</p></li>
+  </ol>
+  <h3>The buttons on a note</h3>
+  <p>Move the pointer over a note to see the buttons along its top.</p>
+  <table>
+    <thead><tr><th>Where</th><th>Button</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Left</td><td>✕</td><td>Closes the note. It stays in the Library</td></tr>
+      <tr><td>Right</td><td>Palette</td><td>One of 8 papers, or a picture for the background</td></tr>
+      <tr><td>Right</td><td>Layers</td><td>Whether the note rests above or below your windows</td></tr>
+      <tr><td>Right</td><td>···</td><td>Everything else: lists, reminder, format, earlier versions, print, delete</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="write"><h2><span class="icon">✍️</span> Writing and checklists</h2>
+  <table>
+    <thead><tr><th>You want</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td>A checklist</td><td>Type <code>[]</code> and a space at the start of a line, or press <code>⌘⇧L</code></td></tr>
+      <tr><td>Bullets</td><td>Type <code>-</code> and a space, or press <code>⌘⇧U</code></td></tr>
+      <tr><td>To tick something off</td><td>Click the box, or press <code>⌘↩</code></td></tr>
+      <tr><td>To move an item in or out</td><td><code>Tab</code>, <code>⇧Tab</code></td></tr>
+      <tr><td>To end the list</td><td>Press Return on an empty item</td></tr>
+      <tr><td>Bold, italic, underline</td><td><code>⌘B</code>, <code>⌘I</code>, <code>⌘U</code></td></tr>
+      <tr><td>Strikethrough, highlight</td><td><code>⌘⇧X</code>, <code>⌘⇧H</code></td></tr>
+      <tr><td>A link</td><td>Select some text and paste a web address over it</td></tr>
+      <tr><td>An image</td><td>Paste it, or drag it into the note</td></tr>
+      <tr><td>A table</td><td><code>···</code>, Insert Table. <code>Tab</code> goes to the next cell, Return adds a row, Return in an empty last row ends the table. A table copied from a web page stays a table</td></tr>
+      <tr><td>A PDF</td><td>Drag the file into the note, or <code>···</code>, Attach PDF. Click its name to open it</td></tr>
+      <tr><td>A recording</td><td><code>···</code>, Record Audio. Press Stop and the recording is in the note; click it to listen. The first time, macOS asks whether the app may use the microphone</td></tr>
+      <tr><td>To paste without formatting</td><td><code>⌘⌥⇧V</code></td></tr>
+      <tr><td>To search in the note</td><td><code>⌘F</code></td></tr>
+    </tbody>
+  </table>
+  <div class="callout info"><strong>Typing in your language</strong><p>Autocorrect, smart quotes and smart dashes are off, and lists wait until an input method has finished a word. This was made for and tested with Vietnamese; nobody has tried Chinese, Japanese or Korean input yet. If <code>[</code> is hard to reach on your keyboard, type <code>-</code> and a space, then press <code>⌘⇧L</code> to turn the line into a checklist.</p></div>
+  <div class="callout info"><strong>Not verified yet</strong><p>Nobody has tried recording with a real microphone or the share menu by hand. The columns of a table that is wider than its note do not line up: make the note wider.</p></div>
+  <h3>Take text from another app</h3>
+  <p>Select text in another app, right-click, choose Services, then "New Sticky Note". The note appears on top, and the keyboard stays with the app you are in.</p>
+</section>
+
+<section id="arrange"><h2><span class="icon">🎨</span> Arranging, colours, layers</h2>
+  <div class="card-grid">
+    <div class="card-sm"><h4>↔️ Move and resize</h4><p>Drag a note by its top. Edges snap to other notes and to the screen. Hold <code>⌘</code> to turn that off.</p></div>
+    <div class="card-sm"><h4>➖ Collapse</h4><p>Double-click the top, or <code>⌘⇧M</code>. Only the title is left.</p></div>
+    <div class="card-sm"><h4>🔠 Text size</h4><p><code>⌘+</code> and <code>⌘-</code>, from 11 to 28. <code>⌘0</code> goes back to normal.</p></div>
+    <div class="card-sm"><h4>🫥 Translucent</h4><p><code>⌘⌥T</code> makes the paper see-through. The text stays clear.</p></div>
+    <div class="card-sm"><h4>🖼️ Picture</h4><p>Palette button, Choose Picture. It is toned down just enough that the text is always easy to read. Remove Picture brings the plain paper back.</p></div>
+    <div class="card-sm"><h4>🔒 Lock</h4><p><code>⌘⌥L</code> keeps text, place and size as they are. Click the lock to unlock. This is not a password.</p></div>
+    <div class="card-sm"><h4>🧹 Tidy up</h4><p>Menu bar, Tidy Up: columns, nothing on top of each other. Stack: one pile.</p></div>
+    <div class="card-sm"><h4>🖥️ Several displays</h4><p>Unplug a display and its notes move to one that is left; plug it in and they go back. "Bring Notes to This Screen" gathers them all.</p></div>
+  </div>
+  <h3>Papers</h3>
+  <table>
+    <thead><tr><th>Keys</th><th>Paper</th><th>Keys</th><th>Paper</th></tr></thead>
+    <tbody>
+      <tr><td><code>⌘1</code></td><td>Yellow (the default)</td><td><code>⌘5</code></td><td>Sky</td></tr>
+      <tr><td><code>⌘2</code></td><td>Peach</td><td><code>⌘6</code></td><td>Mint</td></tr>
+      <tr><td><code>⌘3</code></td><td>Pink</td><td><code>⌘7</code></td><td>Sand</td></tr>
+      <tr><td><code>⌘4</code></td><td>Lilac</td><td><code>⌘8</code></td><td>Graphite</td></tr>
+    </tbody>
+  </table>
+  <p>Every paper has a light and a dark version, and follows macOS.</p>
+  <h3>Which layer?</h3>
+  <table>
+    <thead><tr><th>Keys</th><th>Layer</th><th>Good for</th></tr></thead>
+    <tbody>
+      <tr><td><code>⌘⌥1</code></td><td>Desktop</td><td>Things for the whole day that you look at now and then. In every Space</td></tr>
+      <tr><td><code>⌘⌥2</code></td><td>Normal</td><td>A note that belongs to the work in one Space</td></tr>
+      <tr><td><code>⌘⌥3</code></td><td>Floating</td><td>What you have to see all the time: a number, the outline for a call. Also above full-screen apps</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="reminders"><h2><span class="icon">⏰</span> Reminders</h2>
+  <p>Write a line with "remind me" and a time. The note shows a button with the date and time it understood. Click it, and the reminder is set. Or press <code>⌘⇧R</code> to choose a time for the line you are in.</p>
+  <img src="{{image reminders-en}}" alt="Notes with reminders: one offers a reminder, one is due, and some are collapsed" style="width:100%;border-radius:12px">
+  <div class="diagram-container">{{diagram 04-reminder-flow}}</div>
+  <h3>What can you write?</h3>
+  <table>
+    <thead><tr><th>You write</th><th>The app understands</th><th>Kind</th></tr></thead>
+    <tbody>
+      <tr><td>remind me at 9pm tomorrow</td><td>tomorrow, 21:00</td><td>day and time</td></tr>
+      <tr><td>9 tonight</td><td>today, 21:00</td><td>day and time</td></tr>
+      <tr><td>in 15 minutes</td><td>15 minutes from now</td><td>length of time</td></tr>
+      <tr><td>in an hour and a half</td><td>90 minutes from now</td><td>length of time</td></tr>
+      <tr><td>Saturday afternoon</td><td>Saturday, 15:00</td><td>part of the day</td></tr>
+      <tr><td>Dec 30 at 2pm</td><td>30 December, 14:00</td><td>date</td></tr>
+      <tr><td>end of the month</td><td>the last day of the month, 9:00</td><td>date</td></tr>
+      <tr><td>every Monday morning</td><td>every Monday, 9:00</td><td>repeats</td></tr>
+      <tr><td>weekdays at 8:30</td><td>Monday to Friday, 8:30</td><td>repeats</td></tr>
+      <tr><td>every other Friday</td><td>every second Friday, 9:00</td><td>repeats</td></tr>
+      <tr><td>5th of every month</td><td>the 5th of each month, 9:00</td><td>repeats</td></tr>
+    </tbody>
+  </table>
+  <p>If you name only a part of the day, the app picks the time: morning 9:00, noon 12:00, afternoon 15:00, evening and night 20:00. When a reminder is due, choose <strong>Done</strong>, or <strong>Snooze</strong> for 10 minutes, 1 hour, or until 9:00 tomorrow.</p>
+  <p>A date such as 1/5 follows the region of your Mac: 5 January in the United States, 1 May in most other places. Vietnamese works too, with lunar dates such as <code lang="vi">rằm</code> (the full moon) and <code lang="vi">mùng 1 Tết</code> (Lunar New Year in Vietnam).</p>
+  <div class="callout warning"><strong>Always look at the date before you set it</strong><p>Some phrases can be read in two ways, and some are still read wrong: "every Monday and Wednesday" reminds on Mondays only, "the first Monday of every month" once and next Monday, "a week from Monday" this coming Monday, and "Christmas at 10am" does not know the day. The app always shows the full date and time first.</p></div>
+  <div class="callout info"><strong>The first time, macOS asks about notifications</strong><p>Allow them, so that you are reminded when the app is not running. A note has one reminder; if you need two, make two notes.</p></div>
+</section>
+
+<section id="library"><h2><span class="icon">📚</span> Library, finding, printing</h2>
+  <p>The <strong>Library</strong> (<code>⌃⌥L</code>) is the window with all your notes, closed and deleted ones too. The filter button in its toolbar sorts by date edited, date created or title, and can show the notes on one paper only.</p>
+  <table>
+    <thead><tr><th>You want</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td>To find a note</td><td>Type in the search field. Capitals and accents do not matter: <code>cafe</code> finds "Café"</td></tr>
+      <tr><td>A deleted note back</td><td>Choose "Recently Deleted", select the note, Restore. The note says how many days are left</td></tr>
+      <tr><td>Deleted text back</td><td><code>···</code> on the note, Earlier Versions. The current text is kept before it is replaced</td></tr>
+      <tr><td>To share</td><td><code>···</code>, Share… or Share as PDF. Opens the share menu of macOS: AirDrop, Mail, Messages</td></tr>
+      <tr><td>To print, or save a PDF</td><td><code>⌘P</code>, or <code>···</code>, Export as PDF. Always dark text on white</td></tr>
+      <tr><td>To move from Apple's Stickies</td><td>Menu bar, More, Import…. The window opens in the folder where Stickies keeps its notes; click Import. Your notes in Stickies stay as they are</td></tr>
+      <tr><td>To import other files</td><td>Also with Import. It takes text, Markdown, RTF and RTFD files; each becomes a note</td></tr>
+    </tbody>
+  </table>
+  <p>The app keeps an earlier version when the last one is more than 10 minutes old, or when you delete more than half of the text. Each note keeps 20 at most.</p>
+</section>
+
+<section id="data"><h2><span class="icon">📁</span> Your files and backup</h2>
+  <div class="diagram-container">{{diagram 07-files-on-disk}}</div>
+  <h3>What does a note look like in its file?</h3>
+  <pre>Groceries
+- [x] Coffee
+- [ ] Spinach
+**Bring** a bag, check the ==price== first</pre>
+  <p>This is <strong>Markdown</strong>: plain text with a few signs for lists and bold words.</p>
+  <h3>Backup</h3>
+  <ol class="steps">
+    <li><strong>Export to a folder you choose</strong><p>Menu bar, More, Export All Notes. Each note becomes a file named after its first line, and images, PDFs and recordings go into the folder <code>attachments</code>. Files that are there already are never overwritten.</p></li>
+    <li><strong>Or back up the whole notes folder</strong><p>Settings, "Show in Finder". Quit the app before you copy it, to have the newest text.</p></li>
+  </ol>
+  <div class="callout danger"><strong>Do not write passwords into notes</strong><p>The files are not encrypted. Whoever can use your account on the Mac can read them.</p></div>
+  <div class="callout warning"><strong>Want to change a file with another app?</strong><p>Quit Sticky Note first. It does not watch for changes from outside while it runs. If it is about to write over a file that was changed, it keeps that text in Earlier Versions.</p></div>
+</section>
+
+<section id="architecture"><h2><span class="icon">🏛️</span> Architecture</h2>
+  <p>The app is written in Swift 6 with AppKit and built with SwiftPM. There is no third-party library, no web view and no code that uses the network. That is why it starts fast and stays small. The reasons for each choice are in <code>context/01-architecture-decision/</code>.</p>
+  <div class="diagram-container">{{diagram 05-architecture}}</div>
+  <h3>The main parts</h3>
+  <div class="skill-card"><div class="skill-title">NotesController</div><p>Keeps every note window and decides which one shows and how high. Peek, hiding and arranging are here.</p></div>
+  <div class="skill-card"><div class="skill-title">NoteWindow, NoteTextView</div><p>One window and its text. The window takes the keyboard without bringing the app to the front, so the app you are in keeps its place.</p></div>
+  <div class="skill-card green"><div class="skill-title">NoteStore</div><p>The only place that changes and saves notes. A change is in memory at once and on the disk within a second.</p></div>
+  <div class="skill-card green"><div class="skill-title">Markdown, ListEditing, Placement</div><p>Pure rules: reading and writing files, editing lists, placing notes. They need no window, so they are tested directly.</p></div>
+  <div class="skill-card purple"><div class="skill-title">ReminderParser, LunarCalendar</div><p>Read reminders in English and Vietnamese, and compute the Vietnamese lunar calendar. The phrases are in <code>context/04-data/reminder-phrases.md</code>, and each row is a test.</p></div>
+  <h3>Folders</h3>
+  <pre>sticky-note-macos/
+├── GOAL.md, PROGRESS.md     the goal; where it stands and what is missing
+├── AGENTS.md, CLAUDE.md     rules for agents, read first
+├── Package.swift, VERSION   the modules; the version number
+├── Sources/
+│   ├── StickyCore/          rules and storage, no AppKit
+│   ├── StickyApp/           windows, menus, shortcuts, Library, Settings
+│   ├── StickyNote/          main.swift of the app
+│   └── StickyRender/        draws sample pictures, not shipped
+├── Tests/                   automated tests, and UI/ for the one with a real mouse
+├── Resources/               icon, English and Vietnamese text
+├── scripts/                 build, test, measure, install
+├── context/                 specifications, decisions, diagrams
+├── docs/                    guides, reports, log of decisions
+└── .claude/                 agents, skills, factory commands, memory</pre>
+</section>
+
+<section id="saving"><h2><span class="icon">💾</span> Saving and timing</h2>
+  <h3>From a key press to the disk</h3>
+  <div class="diagram-container">{{diagram 06-saving}}</div>
+  <p>The text (<code>.md</code>) and the state (<code>.json</code>) are written separately, and each write is <strong>atomic</strong>: the file has either the whole new version or the whole old one. A crash in between leaves no half-written file.</p>
+  <h3>When a reminder is due</h3>
+  <div class="diagram-container">{{diagram 08-reminder-clock}}</div>
+  <div class="callout warning"><strong>Not verified yet</strong><p>Part B (the app is not running) is in the code and has tests, but nobody has seen the real notification appear on a Mac.</p></div>
+</section>
+
+<section id="build"><h2><span class="icon">🛠️</span> Commands, build, checks</h2>
+  <div class="diagram-container">{{diagram 09-build-and-install}}</div>
+  <table>
+    <thead><tr><th>Command</th><th>What it does</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td><code>scripts/test.sh</code></td><td>Runs all tests</td><td>Add <code>--filter Markdown</code> to run some of them</td></tr>
+      <tr><td><code>scripts/swift.sh build</code></td><td>Debug build</td><td>Use it instead of <code>swift build</code>, because a Mac may have no Xcode</td></tr>
+      <tr><td><code>scripts/render.sh</code></td><td>Draws sample notes into <code>dist/render/</code></td><td>Opens no window</td></tr>
+      <tr><td><code>scripts/build-app.sh</code></td><td>Makes <code>dist/Sticky Note.app</code></td><td><code>--universal</code>: for Apple chips and Intel</td></tr>
+      <tr><td><code>scripts/measure.sh</code></td><td>Measures speed, memory, processor and size</td><td>Notes flash on the screen for half a minute</td></tr>
+      <tr><td><code>scripts/check.sh</code></td><td>Tests, builds and measures</td><td>Stops at the first failure</td></tr>
+      <tr><td><code>scripts/ui-test.sh</code></td><td>Drives the app with the real mouse and keyboard</td><td>Only when nobody is using the Mac</td></tr>
+      <tr><td><code>scripts/install.sh</code></td><td>Installs into the Applications folder</td><td>Replaces the copy that is there</td></tr>
+    </tbody>
+  </table>
+  <h3>Example: change code, then check it</h3>
+  <pre>scripts/test.sh --filter Reminder   # quick, for the part you are changing
+scripts/check.sh                    # everything, before you push</pre>
+  <div class="callout danger"><strong>Never try things out on real notes</strong><p>A development copy needs a notes folder of its own, set with the variable <code>STICKY_NOTE_HOME</code>. The skill <code>run-app</code> does that for you.</p></div>
+</section>
+
+<section id="factory"><h2><span class="icon">🏭</span> Factory, agents, memory</h2>
+  <p>The repository has everything <strong>Claude Code</strong> needs to work on its own in a fixed process. All of it is in the folder <code>.claude/</code> of the repository and depends on no global setup.</p>
+  <div class="diagram-container">{{diagram 10-factory}}</div>
+  <h3>Two commands that you type yourself</h3>
+  <table>
+    <thead><tr><th>Command</th><th>When</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><code>/factory-lite</code></td><td>Small work, when it is clear what to do</td><td><code>/factory-lite 12</code></td></tr>
+      <tr><td><code>/factory-full</code></td><td>A new feature, or work on saving or window layers</td><td><code>/factory-full 12+15 18</code></td></tr>
+    </tbody>
+  </table>
+  <p>The numbers are issues on GitHub. <code>12+15</code> means both issues together in one run. The whole process and its limits: <code>docs/factory/README.md</code>.</p>
+  <h3>Agents</h3>
+  <div class="card-grid">
+    <div class="skill-card"><div class="skill-title">advisor</div><p>Helps with hard decisions, approves plans and results. Only reads.</p></div>
+    <div class="skill-card purple"><div class="skill-title">planner</div><p>Turns an issue into a specification and a plan.</p></div>
+    <div class="skill-card green"><div class="skill-title">implementer</div><p>Writes code and tests for something already decided.</p></div>
+    <div class="skill-card green"><div class="skill-title">ui-designer</div><p>Everything a person sees.</p></div>
+    <div class="skill-card orange"><div class="skill-title">reviewer</div><p>Reads code that someone else wrote. Only reads.</p></div>
+    <div class="skill-card orange"><div class="skill-title">verifier</div><p>Runs the checks and records the evidence.</p></div>
+  </div>
+  <h3>Skills and memory</h3>
+  <table>
+    <thead><tr><th>Where</th><th>What</th></tr></thead>
+    <tbody>
+      <tr><td><code>.claude/skills/run-app</code></td><td>Runs a test copy with its own notes folder</td></tr>
+      <tr><td><code>.claude/skills/verify-change</code></td><td>Picks and runs the right checks for a change</td></tr>
+      <tr><td><code>.claude/skills/add-string</code></td><td>Adds text to the app in both languages</td></tr>
+      <tr><td><code>.claude/skills/update-guide</code></td><td>Redraws the diagrams and rebuilds this page</td></tr>
+      <tr><td><code>.claude/memory/</code></td><td>What is known about the goal and the way of working</td></tr>
+      <tr><td><code>.claude/agent-memory/</code></td><td>What each agent has learned</td></tr>
+    </tbody>
+  </table>
+  <p>To let Claude Code write new memory into the repository on another Mac, make the file <code>.claude/settings.local.json</code> with the path to your clone:</p>
+  <pre>{ "autoMemoryDirectory": "~/path/to/sticky-note-macos/.claude/memory" }</pre>
+  <div class="callout warning"><strong>This repository is public</strong><p>So are its memory and what the agents learned. Keep private things out of them.</p></div>
+</section>
+
+<section id="shortcuts"><h2><span class="icon">⌨️</span> All shortcuts</h2>
+  <p><code>⌃</code> is Control, <code>⌥</code> is Option, <code>⌘</code> is Command, <code>⇧</code> is Shift, <code>↩</code> is Return, <code>⌫</code> is Delete (backwards).</p>
+  <h3>In every app (can be changed in Settings)</h3>
+  <table>
+    <thead><tr><th>Keys</th><th>What they do</th></tr></thead>
+    <tbody>
+      <tr><td><code>⌃⌥N</code></td><td>New note</td></tr>
+      <tr><td><code>⌃⌥S</code></td><td>Peek at all notes; again to send them back</td></tr>
+      <tr><td><code>⌃⌥L</code></td><td>Open the Library</td></tr>
+    </tbody>
+  </table>
+  <h3>In a note</h3>
+  <table>
+    <thead><tr><th>Keys</th><th>What they do</th><th>Keys</th><th>What they do</th></tr></thead>
+    <tbody>
+      <tr><td><code>⌘N</code></td><td>New note</td><td><code>⌘W</code></td><td>Close</td></tr>
+      <tr><td><code>⌘⇧L</code></td><td>Checklist</td><td><code>⌘⇧U</code></td><td>Bullets</td></tr>
+      <tr><td><code>⌘↩</code></td><td>Tick the line</td><td><code>⌘⇧R</code></td><td>Remind me</td></tr>
+      <tr><td><code>⌘B</code> <code>⌘I</code> <code>⌘U</code></td><td>Bold, italic, underline</td><td><code>⌘⇧X</code> <code>⌘⇧H</code></td><td>Strikethrough, highlight</td></tr>
+      <tr><td><code>⌘+</code> <code>⌘-</code> <code>⌘0</code></td><td>Text size</td><td><code>⌘1</code> to <code>⌘8</code></td><td>Paper</td></tr>
+      <tr><td><code>⌘⌥1</code> <code>2</code> <code>3</code></td><td>Layer</td><td><code>⌘⌥T</code></td><td>Translucent</td></tr>
+      <tr><td><code>⌘⌥L</code></td><td>Lock, unlock</td><td></td><td></td></tr>
+      <tr><td><code>⌘⇧M</code></td><td>Collapse</td><td><code>⌘⌥⇧V</code></td><td>Paste as plain text</td></tr>
+      <tr><td><code>⌘F</code></td><td>Find in the note</td><td><code>⌘⇧F</code></td><td>Search the Library</td></tr>
+      <tr><td><code>⌘P</code></td><td>Print</td><td><code>⌘,</code></td><td>Settings</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info"><strong><code>⌘⌫</code> does two things</strong><p>In an empty note, or with the cursor at the very start and nothing selected, it deletes the note. Otherwise it deletes the text back to the start of the line, as in every app.</p></div>
+</section>
+
+<section id="settings"><h2><span class="icon">⚙️</span> Settings</h2>
+  <p>Open them from the icon in the menu bar. Every change works at once.</p>
+  <table>
+    <thead><tr><th>Setting</th><th>Default</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td>Open at login</td><td>Off</td><td>Your notes are there whenever you start the Mac. Worth turning on</td></tr>
+      <tr><td>Show icon in the Dock</td><td>Off</td><td>Turn it on if you also want the full menus of the app</td></tr>
+      <tr><td>Paper for new notes</td><td>Yellow</td><td>One of 8 papers</td></tr>
+      <tr><td>Layer for new notes</td><td>Desktop</td><td>One of the three layers</td></tr>
+      <tr><td>Text in all notes</td><td>System</td><td>System, Rounded, Serif, Monospaced</td></tr>
+      <tr><td>Shortcuts</td><td><code>⌃⌥N</code> <code>⌃⌥S</code> <code>⌃⌥L</code></td><td>Click one and press the new keys, or clear it</td></tr>
+      <tr><td>Notes folder</td><td></td><td>"Show in Finder" opens the place where the files are</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="troubleshoot"><h2><span class="icon">🩺</span> When something is wrong</h2>
+  <table>
+    <thead><tr><th>What you see</th><th>Why</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td>A shortcut does nothing</td><td>Another app has it</td><td>Choose other keys in Settings</td></tr>
+      <tr><td>You cannot see your notes</td><td>Windows cover them, or they are hidden</td><td>Press <code>⌃⌥S</code>. If they are on another display: menu bar, Bring Notes to This Screen</td></tr>
+      <tr><td>No notification for a reminder</td><td>Notifications are not allowed</td><td>System Settings, Notifications, Sticky Note, allow them</td></tr>
+      <tr><td>"Translucent" makes no difference</td><td>Reduce transparency is on in macOS</td><td>System Settings, Accessibility, Display, turn it off</td></tr>
+      <tr><td>When you print, macOS asks about the "local network"</td><td>The print window of macOS looks for printers</td><td>Allow it if you use a network printer. If you do not, nothing else is affected</td></tr>
+      <tr><td>"Your notes cannot be saved"</td><td>The disk is full, or the folder cannot be written to</td><td>Do not quit yet: the text is still in memory. Free some space and type another letter, or choose Save a Copy… when you quit</td></tr>
+      <tr><td>macOS says it cannot open the app</td><td>A downloaded copy is not notarized</td><td>See the note under <a href="#installation">Install</a></td></tr>
+      <tr><td>The script says another app is in <code>/Applications</code></td><td>There is a different app with the same name</td><td>Move or rename that app and run the script again</td></tr>
+    </tbody>
+  </table>
+  <p>Problems and ideas: <a href="https://github.com/trongvanphan/sticky-note-macos/issues">GitHub Issues</a>. Do not paste private notes there, because everybody can read them.</p>
+</section>
+
+<section id="faq"><h2><span class="icon">❓</span> Questions</h2>
+  <div class="card-grid">
+    <div class="card-sm"><h4>Does it cost anything?</h4><p>No. It is free, and open source under the MIT licence.</p></div>
+    <div class="card-sm"><h4>Are my notes sent anywhere?</h4><p>No. The app has no code that uses the network. A link in a note opens only when you click it, in your browser.</p></div>
+    <div class="card-sm"><h4>Does it sync with my iPhone?</h4><p>No. Your notes are on this Mac only.</p></div>
+    <div class="card-sm"><h4>What if I forget to save?</h4><p>There is no Save button. The app saves within a second, and at once when you quit or the Mac goes to sleep.</p></div>
+    <div class="card-sm"><h4>Does it run on an Intel Mac?</h4><p>There is a version for Intel, made with <code>scripts/build-app.sh --universal</code>, but nobody has tried it on a real one yet.</p></div>
+    <div class="card-sm"><h4>How does it differ from Stickies?</h4><p>Closing a note does not delete it. There are also checklists, reminders, a Library with search, and earlier versions.</p></div>
+    <div class="card-sm"><h4>Can a note have several reminders?</h4><p>One for each note, and it can repeat. For more, make another note.</p></div>
+    <div class="card-sm"><h4>Will there be other languages?</h4><p>The app speaks English and Vietnamese. A translation is three small text files in <code>Resources</code>; an issue on GitHub is a good place to offer one.</p></div>
+  </div>
+</section>
+
+<section id="glossary"><h2><span class="icon">📖</span> Glossary</h2>
+  <table>
+    <thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Ad hoc signature</td><td>A signature without the name of a developer, enough to run on the Mac that built the app</td></tr>
+      <tr><td>ADR</td><td>The record of an architecture decision: what was chosen, why, and what was not</td></tr>
+      <tr><td>Agent</td><td>An AI assistant with one role, for example reading code</td></tr>
+      <tr><td>AppKit</td><td>Apple's toolkit for Mac apps</td></tr>
+      <tr><td>Atomic write</td><td>The file has the whole new version or the whole old one, never something in between</td></tr>
+      <tr><td>CI</td><td>A server that tests and builds after every push</td></tr>
+      <tr><td>Closed</td><td>Not on the screen any more, but still in the Library</td></tr>
+      <tr><td>Command Line Tools</td><td>Apple's free tools for building code, smaller than Xcode</td></tr>
+      <tr><td>Earlier version</td><td>An older text of a note, kept by the app</td></tr>
+      <tr><td>Factory</td><td>The automatic process from an issue to pushed code</td></tr>
+      <tr><td>Issue</td><td>A task or a fault written down on GitHub</td></tr>
+      <tr><td>Layer</td><td>Whether a note rests above, among or below the windows</td></tr>
+      <tr><td>Library</td><td>The window with all notes, and search</td></tr>
+      <tr><td>Lunar date</td><td>A date in the calendar of the moon, used in Vietnam for the full moon, family days and the New Year</td></tr>
+      <tr><td>Markdown</td><td>Plain text with simple signs for lists and bold words</td></tr>
+      <tr><td>Memory</td><td>What Claude Code remembers about the project from one session to the next</td></tr>
+      <tr><td>Menu bar</td><td>The strip at the top of the screen. The icon of the app is on the right</td></tr>
+      <tr><td>Notarize</td><td>Apple checks an app and lets it open without a warning. Takes a paid account</td></tr>
+      <tr><td>Paper</td><td>The colours of a note, background and text</td></tr>
+      <tr><td>Peek</td><td>Bring all notes to the front for a moment, then send them back</td></tr>
+      <tr><td>Services</td><td>A menu of macOS that sends selected text to another app</td></tr>
+      <tr><td>Skill</td><td>Ready-made instructions for an agent for one kind of work</td></tr>
+      <tr><td>Space</td><td>One of the virtual desktops of macOS</td></tr>
+      <tr><td>SwiftPM</td><td>The build tool that comes with Swift</td></tr>
+      <tr><td>Universal</td><td>One app for both Apple chips and Intel</td></tr>
+    </tbody>
+  </table>
+</section>
+</main>

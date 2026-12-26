@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dk" id="d01" viewBox="0 0 1000 614" role="img" aria-labelledby="d01-title d01-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title id="d01-title">How Sticky Note works</title>
+<desc id="d01-desc">Three ways to call the app, notes on the screen, the Library and the folder on the Mac.</desc>
+<style>.dk .zone{fill:none;stroke:#e3e0da;stroke-width:1.5;stroke-dasharray:6 5}.dk .zlabel{fill:#6b6862;font-size:13px;font-weight:600}.dk .zone.t-core{fill:#eef4ff;fill-opacity:.35}.dk .zone.t-data{fill:#ecf8ef;fill-opacity:.35}.dk .n rect,.dk .n polygon{stroke-width:1.6}.dk .nl{font-weight:700;text-anchor:middle;fill:#22211f}.dk .ns{text-anchor:middle;fill:#6b6862}.dk .n.core rect,.dk .n.core polygon{fill:#eef4ff;stroke:#3b63c4}.dk .n.data rect,.dk .n.data polygon{fill:#ecf8ef;stroke:#2f8a4a}.dk .n.ext rect,.dk .n.ext polygon{fill:#ffffff;stroke:#8a857c}.dk .n.user rect,.dk .n.user polygon{fill:#f3edff;stroke:#7651c9}.dk .n.warn rect,.dk .n.warn polygon{fill:#fff6dc;stroke:#a7700d}.dk .hatchl{stroke:#6b6862;stroke-width:2.2;opacity:.45}.dk .n.n rect.ibox{fill:transparent;stroke:none}.dk .n.n rect.ibox.cyl{stroke:none}.dk .e{fill:none;stroke:#6b6862;stroke-width:1.6}.dk .e.dash{stroke-dasharray:6 5}.dk .e.acc{stroke:#c2410c;stroke-width:2.4}.dk .ahp{fill:#6b6862}.dk .ahp.acc{fill:#c2410c}.dk .el{font-size:12px;fill:#6b6862;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:4px}.dk .note{font-size:12px;fill:#6b6862}.dk .lg{font-size:12.5px;fill:#22211f}.dk .lgsep{stroke:#e3e0da}</style>
+<rect width="1000" height="614" fill="#ffffff"/><text x="16" y="32" font-size="22" font-weight="700" fill="#22211f">How Sticky Note works</text><text x="16" y="55" font-size="13.5" fill="#6b6862">A note goes from your head to a file on your Mac.</text>
+<g transform="translate(0 70)">
+<style>#d01 .grp,#d01 .hat{fill:url(#d01-hatch)}</style><defs><marker id="d01-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker><marker id="d01-ahacc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp acc"/></marker><pattern id="d01-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="9" class="hatchl"/></pattern></defs>
+<rect class="zone" x="180" y="20" width="240" height="400" rx="14"/><text class="zlabel" x="192" y="40">Call it from anywhere</text>
+<rect class="zone t-core" x="465" y="20" width="265" height="400" rx="14"/><text class="zlabel" x="477" y="40">Sticky Note</text>
+<rect class="zone t-data" x="765" y="20" width="220" height="400" rx="14"/><text class="zlabel" x="777" y="40">On your Mac</text>
+<g class="n user"><title>You</title>
+<rect x="15" y="180" width="130" height="64" rx="32.0"/><text class="nl" x="80.0" y="208.6" font-size="14.5">You</text><text class="ns" x="80.0" y="228.6" font-size="12.0">doing other work</text></g>
+<g class="n ext"><title>Three shortcuts</title>
+<rect x="198" y="60" width="204" height="92" rx="10"/><text class="nl" x="300.0" y="87.6" font-size="14.5">Three shortcuts</text><text class="ns" x="300.0" y="107.7" font-size="12.0">⌃⌥N new note</text><text class="ns" x="300.0" y="122.7" font-size="12.0">⌃⌥S Peek</text><text class="ns" x="300.0" y="137.7" font-size="12.0">⌃⌥L Library</text></g>
+<g class="n ext"><title>Menu bar icon</title>
+<rect x="198" y="172" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="201.1" font-size="14.5">Menu bar icon</text><text class="ns" x="300.0" y="221.1" font-size="12.0">every command, and</text><text class="ns" x="300.0" y="236.1" font-size="12.0">a list of open notes</text></g>
+<g class="n ext"><title>Services menu</title>
+<rect x="198" y="310" width="204" height="80" rx="10"/><text class="nl" x="300.0" y="339.1" font-size="14.5">Services menu</text><text class="ns" x="300.0" y="359.1" font-size="12.0">select text in another</text><text class="ns" x="300.0" y="374.1" font-size="12.0">app, make it a note</text></g>
+<g class="n core"><title>Note</title>
+<rect x="485" y="100" width="210" height="88" rx="10"/><text class="nl" x="590.0" y="133.1" font-size="14.5">Note</text><text class="ns" x="590.0" y="153.1" font-size="12.0">text, checklists, tables,</text><text class="ns" x="590.0" y="168.1" font-size="12.0">images, PDF, sound; 3 layers</text></g>
+<g class="n core"><title>Library</title>
+<rect x="485" y="244" width="210" height="72" rx="10"/><text class="nl" x="590.0" y="269.1" font-size="14.5">Library</text><text class="ns" x="590.0" y="289.1" font-size="12.0">search, closed notes, and</text><text class="ns" x="590.0" y="304.1" font-size="12.0">30 days of deleted ones</text></g>
+<g class="n warn"><title>Reminder</title>
+<rect x="485" y="342" width="210" height="62" rx="10"/><text class="nl" x="590.0" y="369.6" font-size="14.5">Reminder</text><text class="ns" x="590.0" y="389.6" font-size="12.0">when due, the note rises</text></g>
+<g class="n data"><title>Notes folder</title>
+<rect class="ibox cyl" x="785" y="92" width="180" height="104" rx="10"/>
+<path d="M 785 101 A 90.0 9 0 0 1 965 101 L 965 187 A 90.0 9 0 0 1 785 187 Z" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6"/>
+<path d="M 785 101 A 90.0 9 0 0 0 965 101" style="fill:#ecf8ef;stroke:#2f8a4a;stroke-width:1.6;fill:none"/><text class="nl" x="875.0" y="137.1" font-size="14.5">Notes folder</text><text class="ns" x="875.0" y="157.1" font-size="12.0">one text file per note,</text><text class="ns" x="875.0" y="172.1" font-size="12.0">saved within 1 second</text></g>
+<g class="n ext"><title>Other apps</title>
+<rect x="785" y="244" width="180" height="72" rx="10"/><text class="nl" x="875.0" y="269.1" font-size="14.5">Other apps</text><text class="ns" x="875.0" y="289.1" font-size="12.0">can open and read</text><text class="ns" x="875.0" y="304.1" font-size="12.0">these files</text></g><text class="note" x="785" y="352" style="text-anchor:start">No account.</text><text class="note" x="785" y="372" style="text-anchor:start">Nothing is sent anywhere.</text>
+<path class="e " d="M 80.0 180.0 L 80.0 114.0 Q 80.0 106.0 88.0 106.0 L 198.0 106.0" marker-end="url(#d01-ah)"/>
+<path class="e " d="M 145.0 212.0 L 198.0 212.0" marker-end="url(#d01-ah)"/>
+<path class="e " d="M 80.0 244.0 L 80.0 342.0 Q 80.0 350.0 88.0 350.0 L 198.0 350.0" marker-end="url(#d01-ah)"/>
+<path class="e " d="M 402.0 122.0 L 485.0 122.0" marker-end="url(#d01-ah)"/>
+<path class="e " d="M 402.0 212.0 L 424.0 212.0 Q 432.0 212.0 432.0 204.0 L 432.0 152.0 Q 432.0 144.0 440.0 144.0 L 485.0 144.0" marker-end="url(#d01-ah)"/>
+<path class="e " d="M 402.0 350.0 L 440.0 350.0 Q 448.0 350.0 448.0 342.0 L 448.0 174.0 Q 448.0 166.0 456.0 166.0 L 485.0 166.0" marker-end="url(#d01-ah)"/>
+<path class="e acc" d="M 695.0 144.0 L 785.0 144.0" marker-end="url(#d01-ahacc)"/><text class="el" x="747" y="133">saves</text>
+<path class="e " d="M 590.0 188.0 L 590.0 244.0" marker-end="url(#d01-ah)" marker-start="url(#d01-ah)"/><text class="el" x="638" y="220">close / reopen</text>
+<path class="e dash" d="M 875.0 196.0 L 875.0 244.0" marker-end="url(#d01-ah)"/>
+<path class="e dash" d="M 695.0 373.0 L 704.0 373.0 Q 712.0 373.0 712.0 365.0 L 712.0 180.0 Q 712.0 172.0 704.0 172.0 L 695.0 172.0" marker-end="url(#d01-ah)"/>
+<line class="lgsep" x1="16" y1="444" x2="984" y2="444"/>
+<g class="n user">
+<rect x="20" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="54" y="466">You</text>
+<g class="n ext">
+<rect x="107.49000000000001" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="141.49" y="466">Outside the app’s windows</text>
+<g class="n core">
+<rect x="337.9558" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="371.9558" y="466">Part of the app</text>
+<g class="n warn">
+<rect x="503.9024" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="537.9024" y="466">Reminder</text>
+<g class="n data">
+<rect x="623.652" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="657.652" y="466">Files on your Mac</text>
+<path class="e " d="M 793.2004000000001 462 L 817.2004000000001 462" marker-end="url(#d01-ah)"/><text class="lg" x="827.2004000000001" y="466">You do it</text>
+<path class="e acc" d="M 20 488 L 44 488" marker-end="url(#d01-ahacc)"/><text class="lg" x="54" y="492">Saved by itself</text>
+<path class="e dash" d="M 180.7788 488 L 204.7788 488" marker-end="url(#d01-ah)"/><text class="lg" x="214.7788" y="492">Automatic or optional</text></g><text x="16" y="602" font-size="10.5" fill="#8a857c">Source: context/02-requirements/features.md (F-01, F-13 to F-15, F-21, F-25, F-31 to F-33), non-functional.md (N-10, N-20)</text></svg>

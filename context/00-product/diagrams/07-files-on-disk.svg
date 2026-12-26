@@ -21,7 +21,7 @@
 <g class="n ext"><title>lock</title>
 <rect x="700" y="330" width="265" height="100" rx="10"/><text class="nl" x="832.5" y="369.1" font-size="14.5">lock</text><text class="ns" x="832.5" y="389.1" font-size="12.0">chỉ một bản app được mở</text><text class="ns" x="832.5" y="404.1" font-size="12.0">thư mục này cùng lúc</text></g><text class="note" x="700" y="192" style="text-anchor:start">Mất tệp .json: ghi chú vẫn hiện,</text><text class="note" x="700" y="210" style="text-anchor:start">màu và vị trí trở về mặc định.</text>
 <path class="e " d="M 260.0 90.0 L 400.0 90.0" marker-end="url(#d07-ah)"/><text class="el" x="300" y="80">chữ</text>
-<path class="e " d="M 260.0 175.0 L 292.0 175.0 Q 300.0 175.0 300.0 183.0 L 300.0 229.0 Q 300.0 237.0 308.0 237.0 L 367.0 237.0 A 5 5 0 0 1 377.0 237.0 L 400.0 237.0" marker-end="url(#d07-ah)"/><text class="el" x="283" y="228">ảnh</text>
+<path class="e " d="M 260.0 175.0 L 292.0 175.0 Q 300.0 175.0 300.0 183.0 L 300.0 229.0 Q 300.0 237.0 308.0 237.0 L 367.0 237.0 A 5 5 0 0 1 377.0 237.0 L 400.0 237.0" marker-end="url(#d07-ah)"/><text class="el" x="276" y="228">ảnh</text>
 <path class="e " d="M 140.0 60.0 L 140.0 54.0 Q 140.0 48.0 146.0 48.0 L 832.0 48.0 L 832.5 60.0" marker-end="url(#d07-ah)"/><text class="el" x="236" y="38">màu, chỗ đặt, lời nhắc</text>
 <path class="e dash" d="M 400.0 140.0 L 380.0 140.0 Q 372.0 140.0 372.0 148.0 L 372.0 372.0 Q 372.0 380.0 380.0 380.0 L 400.0 380.0" marker-end="url(#d07-ah)"/><text class="el" x="432" y="306">trước khi ghi đè</text>
 <line class="lgsep" x1="16" y1="464" x2="984" y2="464"/>

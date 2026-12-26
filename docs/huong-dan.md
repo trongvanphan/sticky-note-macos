@@ -86,7 +86,8 @@ cho phép, để vẫn được nhắc khi ứng dụng đang tắt. Hãy luôn 
 
 ## Chuyển từ Stickies của Apple
 
-Trong Stickies, chọn Tệp, Xuất tất cả vào thư mục. Rồi trong Sticky Note, chọn Tệp, Nhập, và chọn thư mục đó.
+Trên thanh menu, chọn biểu tượng Sticky Note, Thêm, Nhập…. Cửa sổ mở sẵn ở thư mục Stickies giữ ghi chú, chỉ cần nhấp
+Nhập. Ghi chú trong Stickies vẫn còn nguyên.
 
 ## Khi có trục trặc
 
