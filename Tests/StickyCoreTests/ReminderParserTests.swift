@@ -535,6 +535,46 @@ func severalWeekdays(_ phrase: String, expected: String) {
     #expect(describe(parse(phrase)) == expected, "\(phrase)")
 }
 
+/// With dashes, slashes and ranges, from Friday 2026-12-25 22:00.
+@Test(arguments: [
+    ("thứ 2-4-6 hàng tuần", "2026-12-28 09:00 | weekly-on:1/3/5"),
+    ("mỗi thứ 2/4/6", "2026-12-28 09:00 | weekly-on:1/3/5"),
+    ("t2-4-6 hàng tuần", "2026-12-28 09:00 | weekly-on:1/3/5"),
+    ("T2-T4-T6 hàng tuần", "2026-12-28 09:00 | weekly-on:1/3/5"),
+    ("thứ 3-5-7 hàng tuần 18h", "2026-12-26 18:00 | weekly-on:2/4/6"),
+    ("thu 3-5-7 hang tuan 18h", "2026-12-26 18:00 | weekly-on:2/4/6"),
+    ("mỗi thứ 3-5", "2026-12-29 09:00 | weekly-on:2/4"),
+    ("mỗi thứ 2 - 4 - 6 lúc 17h30", "2026-12-28 17:30 | weekly-on:1/3/5"),
+    ("mỗi thứ 2-4-6 5-7h chiều", "2026-12-28 17:00 | weekly-on:1/3/5"),
+    ("mỗi thứ 3-5 và CN", "2026-12-27 09:00 | weekly-on:2/4/7"),
+    ("thứ 3-5 hàng tuần lớp yoga", "2026-12-29 09:00 | weekly-on:2/4"),
+    ("every Mon/Wed/Fri", "2026-12-28 09:00 | weekly-on:1/3/5"),
+    ("every Mon-Wed-Fri", "2026-12-28 09:00 | weekly-on:1/3/5"),
+    ("every sat/sun at 8am", "2026-12-26 08:00 | weekly-on:6/7"),
+    // A range.
+    ("thứ 2-6 hàng tuần", "2026-12-28 09:00 | weekdays"),
+    ("mỗi thứ 2-7", "2026-12-26 09:00 | weekly-on:1/2/3/4/5/6"),
+    ("T2-T6 hàng tuần", "2026-12-28 09:00 | weekdays"),
+    ("thứ 2 đến thứ 6 hàng tuần 8h", "2026-12-28 08:00 | weekdays"),
+    ("thứ 3 đến thứ 5 hàng tuần", "2026-12-29 09:00 | weekly-on:2/3/4"),
+    ("every Monday through Friday", "2026-12-28 09:00 | weekdays"),
+    ("every Monday to Friday at 7am", "2026-12-28 07:00 | weekdays"),
+    ("every Mon-Wed", "2026-12-28 09:00 | weekly-on:1/2/3"),
+    ("Monday through Friday at 7am", "2026-12-28 07:00 | weekdays"),
+    ("T2-T6 và CN hàng tuần", "2026-12-27 09:00 | weekly-on:1/2/3/4/5/7"),
+    ("thứ 2 đến thứ 6 và CN hàng tuần 8h", "2026-12-27 08:00 | weekly-on:1/2/3/4/5/7"),
+    ("T2-T6 và CN 8h", "2026-12-27 08:00 | weekly-on:1/2/3/4/5/7"),
+    ("T2, T3, T5 tới T7 hàng tuần", "2026-12-26 09:00 | weekly-on:1/2/4/5/6"),
+    ("T3-T5 hàng tuần", "2026-12-29 09:00 | weekly-on:2/4"),
+    ("lớp thứ 2-4-6 hàng tuần", "2026-12-28 09:00 | weekly-on:1/3/5"),
+    // Three numbers are days, also before a word that can count.
+    ("mỗi thứ 2, 4, 6 lớp yoga", "2026-12-28 09:00 | weekly-on:1/3/5"),
+    ("mỗi thứ 2, 4 ca tối", "2026-12-28 09:00 | weekly-on:1/3"),
+])
+func weekdaysWithDashes(_ phrase: String, expected: String) {
+    #expect(describe(parse(phrase)) == expected, "\(phrase)")
+}
+
 /// What looks like several weekdays and is not, or not one that repeats.
 @Test(arguments: [
     ("thứ 2 và thứ 4", "2026-12-28 09:00"),
@@ -544,6 +584,20 @@ func severalWeekdays(_ phrase: String, expected: String) {
     ("thứ 2 và thứ 4 tuần sau", "2026-12-28 09:00"),
     ("mỗi thứ 2, 4 người trực", "2026-12-28 09:00 | weekly"),
     ("mỗi thứ 2, 4 bạn trực nhật", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 3 lớp", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 4 tiết toán", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 2 ca", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 5 suất cơm", "2026-12-28 09:00 | weekly"),
+    ("moi thu 2, 4 tiet toan", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 5-7h chiều", "2026-12-28 17:00 | weekly"),
+    ("mỗi thứ 2, 5-7 chiều", "2026-12-28 09:00 | weekly"),
+    ("T2-T6 8h30", "2026-12-28 08:30 | weekdays"),
+    ("T2-T6", "nil"),
+    ("thứ 2 đến thứ 6", "nil"),
+    ("thứ 2-4-6", "nil"),
+    ("mỗi thứ 2-3 lần", "nil"),
+    ("mỗi thứ 2-6h", "2026-12-26 14:00 | or 2026-12-26 02:00"),
+    ("mỗi thứ 2/9", "nil"),
     ("mỗi thứ 2, 4h họp", "2026-12-28 16:00 | weekly"),
     ("mỗi thứ 2, 4 giờ chiều họp", "2026-12-28 16:00 | weekly"),
     ("mỗi thứ 2 4 chiều", "2026-12-28 16:00 | weekly"),

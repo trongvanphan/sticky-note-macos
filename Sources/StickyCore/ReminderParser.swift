@@ -307,6 +307,7 @@ private enum Words {
     static let pluralWeekdays: Table<Int> = [
         "mondays": 0, "tuesdays": 1, "wednesdays": 2, "thursdays": 3, "fridays": 4, "saturdays": 5, "sundays": 6,
     ]
+    static let untilWeekday: Table<Bool> = ["đến|tới|to|until|till|through|thru": true]
     static let shortWeekdays: Table<Int> = [
         "t 2": 0, "t 3": 1, "t 4": 2, "t 5": 3, "t 6": 4, "t 7": 5, "cn": 6,
     ]
@@ -443,6 +444,7 @@ private enum Words {
     /// The same after a weekday: "mỗi thứ 2, 4 bạn trực nhật".
     static let countedAfterWeekday: Set<String> = [
         "bạn", "đứa", "khách", "cuốn", "quyển", "bài", "món", "cây", "ban", "dua", "khach", "cuon", "quyen", "bai", "mon", "cay",
+        "lớp", "tiết", "ca", "trận", "hiệp", "chuyến", "vé", "lop", "tiet", "tran", "hiep", "chuyen", "suat",
     ]
     /// "ngõ 5/1", "tỉ số 3/1"
     static let addresses: Set<String> = [
@@ -1181,9 +1183,11 @@ private struct Reader {
         guard startsClean(start), let (day, isShort, next) = list?.name ?? weekdayName(at: start), endsClean(next) else { return nil }
         if let before, before.value == nil { return Piece(from: index, to: next, isPast: true) }
         // "lần thứ 6", but "2 tuần một lần, thứ 6"
-        if Words.ordinals.contains(text(start - 1)), !["một", "1", "mot"].contains(text(start - 2)) { return nil }
+        // and "lớp thứ 2-4-6" is a class on these days.
+        if Words.ordinals.contains(text(start - 1)), !["một", "1", "mot"].contains(text(start - 2)),
+           list == nil || text(start - 1) != "lớp" { return nil }
         var piece = Piece(from: index, to: next, weekdays: list?.days ?? [])
-        if list?.isPlural ?? false {
+        if list?.repeats ?? false {
             piece.cycle = .each(1)
             // "I hate Mondays and Thursdays"
             if start > 0, text(start - 1) != "on", find(Words.each, at: start - 1) == nil { piece.strength = .withOther }
@@ -1203,7 +1207,7 @@ private struct Reader {
             if isShort && !isAlone || isBare || counts { piece.strength = .nextToOther }
             if text(start) == "thu", isMeasure(next) { return nil }
         }
-        if let (_, second) = find(Words.to, at: piece.to), let (last, _, end) = weekdayName(at: second), endsClean(end) {
+        if let (_, second) = find(Words.to, at: piece.to) ?? find(Words.untilWeekday, at: piece.to), let (last, _, end) = weekdayName(at: second), endsClean(end) {
             piece.to = end
             if day == 0, last == 4 { return Piece(from: index, to: end, strength: .withOther, cycle: .weekdays) }
         }
@@ -1211,49 +1215,86 @@ private struct Reader {
         return piece
     }
 
-    /// "thứ 2 và thứ 4", "thứ 2, 4, 6", "Mon, Wed and Fri", "Mondays and Thursdays": two days or more. `name` is the first
-    /// day, with the end of the list.
-    private func weekdayList(at start: Int) -> (name: (day: Int, isShort: Bool, next: Int), days: [Int], isPlural: Bool)? {
+    /// How a weekday follows the one before it: "và", a comma or nothing; "-" or "/"; "đến".
+    private enum Link: Equatable { case and, dash, slash, to }
+
+    /// "thứ 2 và thứ 4", "thứ 2, 4, 6", "thứ 2-4-6", "Mon, Wed and Fri", "T2-T6 và CN": two days or more. `name` is the
+    /// first day, with the end of the list. `repeats`: it needs no "every", like "Mondays and Thursdays".
+    private func weekdayList(at start: Int) -> (name: (day: Int, isShort: Bool, next: Int), days: [Int], repeats: Bool)? {
         func name(at index: Int) -> (day: Int, isShort: Bool, next: Int, isPlural: Bool)? {
             if let (day, next) = find(Words.pluralWeekdays, at: index) { return (day, false, next, true) }
             return weekdayName(at: index).map { ($0.day, $0.isShort, $0.next, false) }
         }
         guard let first = name(at: start) else { return nil }
-        var days = [first.day], next = first.next, isPlural = first.isPlural
+        var named: [(day: Int, link: Link)] = [(first.day, .and)], next = first.next, isPlural = first.isPlural
         // "thứ 2, 4", but not "chủ nhật, 4" or "Monday, 4".
         var takesNumbers = first.next == start + 2 && first.day < 6
         var isLowerShort = first.isShort && !tokens[start].isCapitalized
-        while days.count <= 7 {
-            var index = next
-            while Words.and.contains(text(index)) { index += 1 }
-            if index > next, let each = find(Words.each, at: index), each.value == 1 { index = each.next }
+        while named.count <= 7 {
+            var index = next, link = Link.and
+            if isOne(of: "-–—", at: next) {
+                (index, link) = (next + 1, .dash)
+            } else if isOne(of: "/", at: next) {
+                (index, link) = (next + 1, .slash)
+            } else if let (_, after) = find(Words.untilWeekday, at: next) {
+                (index, link) = (after, .to)
+            } else {
+                while Words.and.contains(text(index)) { index += 1 }
+                if index > next, let each = find(Words.each, at: index), each.value == 1 { index = each.next }
+            }
             if let another = name(at: index) {
-                // "T2, T4-T6" and "thứ 2, thứ 4 tuần sau" are more than a list.
-                if let (_, second) = find(Words.to, at: another.next), weekdayName(at: second) != nil { return nil }
-                guard find(Words.afterWeekday, at: another.next) == nil else { break }
+                // "thứ 2, thứ 4 tuần sau" is more than a list. "T5 tới T7" is a range, "T5 tới" the next one.
+                let isRange = find(Words.untilWeekday, at: another.next).map { name(at: $0.next) != nil } ?? false
+                guard isRange || find(Words.afterWeekday, at: another.next) == nil else { break }
                 takesNumbers = another.next == index + 2 && another.day < 6
                 isLowerShort = another.isShort && !tokens[index].isCapitalized
-                (days, next, isPlural) = (days + [another.day], another.next, isPlural || another.isPlural)
+                (next, isPlural) = (another.next, isPlural || another.isPlural)
+                named.append((another.day, link))
             } else if isLowerShort, index > next, let (day, end) = find(Words.shortEnglishWeekdays, at: index) {
                 // "every sat and sun", where "sun" alone is a word.
-                (days, next) = (days + [day], end)
-            } else if takesNumbers, let (day, end) = weekdayNumber(at: index, isApart: index > next, isSecond: days.count == 1) {
-                (days, next) = (days + [day], end)
+                next = end
+                named.append((day, link))
+            } else if takesNumbers, link != .to,
+                      let (day, end) = weekdayNumber(at: index, after: index > next ? link : nil, isSecond: named.count == 1) {
+                next = end
+                named.append((day, link))
             } else {
                 break
             }
         }
-        guard Set(days).count > 1, days.count <= 7, endsClean(next) else { return nil }
-        return ((first.day, first.isShort, next), days, isPlural)
+        let days = days(of: named)
+        guard Set(days).count > 1, named.count <= 7, endsClean(next) else { return nil }
+        // "T2-T6" repeats by itself, so what is added to it does too.
+        let isWorkingWeek = named.count > 2 && days.starts(with: [0, 1, 2, 3, 4]) && named[1].day == 4
+        return ((first.day, first.isShort, next), days, isPlural || isWorkingWeek)
     }
 
-    /// The 4 of "thứ 2, 4, 6", the "tư" of "thứ hai, tư", and nothing that counts or is an hour. `isApart`: after a comma
-    /// or "và".
-    private func weekdayNumber(at index: Int, isApart: Bool, isSecond: Bool) -> (day: Int, next: Int)? {
-        guard let (value, next) = number(at: index), (2...7).contains(value),
-              endsClean(next) || text(next) == ",",
-              hourUnit(at: next) == nil, meridiem(at: next) == nil, find(Words.andHalf, at: next) == nil, find(Words.to, at: next) == nil,
-              !isMeasure(next) && !Words.countedAfterWeekday.contains(text(next)) || find(Words.longPeriods, at: next) != nil
+    /// The days that are meant, with those inside a range. A dash between two is a range in English. In Vietnamese "thứ 3-5"
+    /// is two days, as classes are written, and only a stretch from Monday to Friday or later, or up to Sunday, a range.
+    private func days(of named: [(day: Int, link: Link)]) -> [Int] {
+        var days: [Int] = []
+        for (index, (day, link)) in named.enumerated() {
+            guard index > 0, link == .to || link == .dash else { days.append(day); continue }
+            let before = named[index - 1], isChain = before.link == .dash || index + 1 < named.count && named[index + 1].link == .dash
+            let isRange = link == .to || !isChain && (!isVietnamese || before.day == 0 && day >= 4 || day == 6)
+            days += isRange ? (1...7).map { (before.day + $0) % 7 }.prefix((day - before.day) %% 7) : [day]
+        }
+        return days
+    }
+
+    /// The 4 of "thứ 2, 4, 6" and "thứ 2-4-6", the "tư" of "thứ hai, tư", and nothing that counts or is an hour. `link` is
+    /// nil when nothing stands before it.
+    private func weekdayNumber(at index: Int, after link: Link?, isSecond: Bool) -> (day: Int, next: Int)? {
+        let isApart = link != nil
+        guard let (value, next) = number(at: index), (2...7).contains(value) else { return nil }
+        // "thứ 2-4 | -6", but not the five of "thứ 2, 5-7h" or "thứ 2, 5/3".
+        let goesOn = link == .dash && isOne(of: "-–—", at: next) || link == .slash && isOne(of: "/", at: next)
+        // Three numbers are days: "thứ 2, 4, 6 lớp yoga".
+        let isCount = isSecond && link != .dash && link != .slash && Words.countedAfterWeekday.contains(text(next))
+            && find(Words.periods, at: next + 1) == nil // "ca tối"
+        guard goesOn || endsClean(next) && find(Words.to, at: next) == nil || text(next) == ",",
+              hourUnit(at: next) == nil, meridiem(at: next) == nil, find(Words.andHalf, at: next) == nil,
+              !isMeasure(next) && !isCount || find(Words.longPeriods, at: next) != nil
                 || ["ngày", "ngay"].contains(text(next)) && token(next + 1)?.kind == .number // "thứ 2, 4, 6 ngày 2 lần"
         else { return nil }
         let after = token(next)
