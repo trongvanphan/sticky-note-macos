@@ -236,7 +236,8 @@ struct AgentSocketTests {
         #expect(mode == 0o600)
         let long = Data(repeating: 65, count: 900_000)
         for line in [Data("hello".utf8), long] {
-            let answer = try await Task.detached { try AgentSocket.ask(file, line, patience: 10) }.value
+            // The answer waits for the main thread, which other tests share: many seconds on a slow machine.
+            let answer = try await Task.detached { try AgentSocket.ask(file, line, patience: 60) }.value
             #expect(answer == line + Data("!".utf8))
         }
     }

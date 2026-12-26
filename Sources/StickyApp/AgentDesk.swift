@@ -160,7 +160,7 @@ final class AgentDesk {
         var message = "Added note \(NoteStore.code(of: id))."
         if let reading {
             set(reading, for: id)
-            message += " It reminds the user \(Self.words(for: reading.reminder))."
+            message += " It reminds the user \(words(for: reading.reminder))."
         }
         return AgentAnswer(message, notes: store[id].map { [describe($0)] })
     }
@@ -175,7 +175,7 @@ final class AgentDesk {
         }
         let reading = ReminderReading(match)
         guard !reading.isPast, reading.due > system.now() else {
-            let other = reading.alternative.map { " The next such time is \(Self.words(for: Reminder(due: $0)))." } ?? ""
+            let other = reading.alternative.map { " The next such time is \(words(for: Reminder(due: $0)))." } ?? ""
             return .failure(Problem(answer: .failure("“\(when)” has passed.\(other)")))
         }
         return .success(reading)
@@ -191,7 +191,7 @@ final class AgentDesk {
         case .failure(let problem): return problem.answer
         case .success(let reading):
             set(reading, for: id)
-            return AgentAnswer("Note \(name) reminds the user \(Self.words(for: reading.reminder)).", notes: store[id].map { [describe($0)] })
+            return AgentAnswer("Note \(name) reminds the user \(words(for: reading.reminder)).", notes: store[id].map { [describe($0)] })
         }
     }
 
@@ -208,15 +208,15 @@ final class AgentDesk {
         let body = store.body(of: note.id), progress = ListEditing.progress(in: body.string)
         return AgentNote(
             code: NoteStore.code(of: note.id), title: store.title(of: note.id), modified: note.modified, paper: note.paper.rawValue,
-            isOpen: note.isOpen, isLocked: note.isLocked, reminder: note.remindsAt.map { Self.words(for: Reminder(due: $0, recurrence: note.reminder?.recurrence)) },
+            isOpen: note.isOpen, isLocked: note.isLocked, reminder: note.remindsAt.map { words(for: Reminder(due: $0, recurrence: note.reminder?.recurrence)) },
             done: progress?.done, total: progress?.total, text: withText ? Markdown.write(body) : nil)
     }
 
     /// The same in every language and region, because programs read it: 2026-12-27 21:00, weekly.
-    private static func words(for reminder: Reminder) -> String {
+    private func words(for reminder: Reminder) -> String {
         let format = Date.VerbatimFormatStyle(
             format: "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
-            timeZone: .autoupdatingCurrent, calendar: Calendar(identifier: .gregorian))
+            timeZone: notes.reminders?.system.calendar().timeZone ?? .autoupdatingCurrent, calendar: Calendar(identifier: .gregorian))
         return ([reminder.due.formatted(format)] + (reminder.recurrence.map { [$0.rawValue] } ?? [])).joined(separator: ", ")
     }
 }
