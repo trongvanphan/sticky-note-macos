@@ -137,10 +137,7 @@ final class ReminderCenter {
         for note in notes.store.notes.reversed() {
             guard var moment = note.remindsAt else { continue }
             if moment <= now, let again = ringing[note.id]?.again, again <= now {
-                notes.store.update(note.id) {
-                    $0.reminder?.due = again
-                    $0.snoozed = nil
-                }
+                notes.store.stepReminder(of: note.id, to: again)
                 moment = again
             }
             if moment <= now { ring(note.id, moment, now) } else { times.append(moment) }

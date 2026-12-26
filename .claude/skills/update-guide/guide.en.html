@@ -13,6 +13,7 @@
   <a href="#reminders">Reminders</a>
   <a href="#library">Library, finding, printing</a>
   <a href="#data">Your files and backup</a>
+  <a href="#assistants">Assistants, command line</a>
   <span class="nav-section">For developers</span>
   <a href="#architecture">Architecture</a>
   <a href="#saving">Saving and timing</a>
@@ -28,7 +29,7 @@
 <main>
 <div class="hero">
   <h1>Sticky Note for macOS</h1>
-  <p>Notes that stick to the desktop of your Mac. Press a shortcut anywhere, write, done. Free, small, and nothing is sent over the network.</p>
+  <p>Notes that stick to the desktop of your Mac. Press a shortcut anywhere, write, done. Free and small, and the app itself sends nothing over the network.</p>
   <div class="badges">
     <span class="badge">v{{version}}</span><span class="badge">macOS 14 or later</span><span class="badge">Free, MIT licence</span>
     <span class="badge">English and Vietnamese</span><span class="badge">No account</span>
@@ -49,15 +50,17 @@
     <div class="card-sm"><h4>✍️ Your words stay yours</h4><p>Nothing corrects or rewrites what you type. Accented letters are never cut off.</p></div>
     <div class="card-sm"><h4>🛟 Hard to lose anything</h4><p>Saved as you type. Deleted notes stay for 30 days, and every note keeps earlier versions.</p></div>
     <div class="card-sm"><h4>📁 Your notes are files</h4><p>Each note is a Markdown file on your Mac that other apps can open.</p></div>
+    <div class="card-sm"><h4>🤖 An assistant can help</h4><p>If you allow it, Claude Code writes a note for you, ticks an item or sets a reminder. <a href="#assistants">How it works</a>.</p></div>
+    <div class="card-sm"><h4>🧮 It does the sum</h4><p>Write <code>12 x 3 =</code> and press Return. The note adds 36.</p></div>
   </div>
   <h3>How light is it?</h3>
   <table>
     <thead><tr><th>Measured on 26 December 2026, on an Apple Silicon Mac</th><th>Result</th><th>Our own limit</th></tr></thead>
     <tbody>
-      <tr><td>From opening the app until you can use it</td><td>356 ms</td><td>500 ms</td></tr>
-      <tr><td>A new note</td><td>35 ms</td><td>50 ms</td></tr>
-      <tr><td>Memory with 20 open notes, 5 of them with a picture</td><td>74 MB</td><td>80 MB</td></tr>
-      <tr><td>Processor while nothing happens</td><td>0.1 %</td><td>0.5 %</td></tr>
+      <tr><td>From opening the app until you can use it</td><td>361 ms</td><td>500 ms</td></tr>
+      <tr><td>A new note</td><td>23 ms</td><td>50 ms</td></tr>
+      <tr><td>Memory with 20 open notes, 5 of them with a picture</td><td>71 MB</td><td>80 MB</td></tr>
+      <tr><td>Processor while nothing happens</td><td>0 %</td><td>0.5 %</td></tr>
     </tbody>
   </table>
 </section>
@@ -115,9 +118,9 @@ scripts/install.sh</pre></div>
     <thead><tr><th>Where</th><th>Button</th><th>What it does</th></tr></thead>
     <tbody>
       <tr><td>Left</td><td>✕</td><td>Closes the note. It stays in the Library</td></tr>
-      <tr><td>Right</td><td>Palette</td><td>One of 8 papers, or a picture for the background</td></tr>
-      <tr><td>Right</td><td>Layers</td><td>Whether the note rests above or below your windows</td></tr>
-      <tr><td>Right</td><td>···</td><td>Everything else: lists, reminder, format, earlier versions, print, delete</td></tr>
+      <tr><td>Right</td><td>Palette</td><td>One of 8 papers, plain, ruled or squared, or a picture for the background</td></tr>
+      <tr><td>Right</td><td>Layers</td><td>Whether the note rests above or below your windows, and whether it shows only with one app</td></tr>
+      <tr><td>Right</td><td>···</td><td>Everything else: lists, links between notes, reminder, format, earlier versions, print, delete</td></tr>
     </tbody>
   </table>
 </section>
@@ -134,11 +137,13 @@ scripts/install.sh</pre></div>
       <tr><td>Bold, italic, underline</td><td><code>⌘B</code>, <code>⌘I</code>, <code>⌘U</code></td></tr>
       <tr><td>Strikethrough, highlight</td><td><code>⌘⇧X</code>, <code>⌘⇧H</code></td></tr>
       <tr><td>A link</td><td>Select some text and paste a web address over it</td></tr>
+      <tr><td>A link to another note</td><td><code>···</code>, Link to Note, and choose one of the 20 you edited last. For any other: right-click it in the Library, Copy Link to Note, then paste. A click opens the note, also after its title has changed</td></tr>
+      <tr><td>A sum</td><td>End a line with <code>=</code> and press Return: <code>Coffee: 4.25 x 3 =</code> gives 12.75. It knows + - x * / : ( ) and %. <code>⌘Z</code> takes the result back. If the app cannot read the whole calculation, it writes nothing</td></tr>
       <tr><td>An image</td><td>Paste it, or drag it into the note</td></tr>
       <tr><td>A table</td><td><code>···</code>, Insert Table. <code>Tab</code> goes to the next cell, Return adds a row, Return in an empty last row ends the table. A table copied from a web page stays a table</td></tr>
       <tr><td>A PDF</td><td>Drag the file into the note, or <code>···</code>, Attach PDF. Click its name to open it</td></tr>
       <tr><td>A recording</td><td><code>···</code>, Record Audio. Press Stop and the recording is in the note; click it to listen. The first time, macOS asks whether the app may use the microphone</td></tr>
-      <tr><td>To paste without formatting</td><td><code>⌘⌥⇧V</code></td></tr>
+      <tr><td>To paste without formatting</td><td><code>⌘⌥⇧V</code>. To have <code>⌘V</code> always do that with text: Settings, "Paste text without its look"</td></tr>
       <tr><td>To search in the note</td><td><code>⌘F</code></td></tr>
     </tbody>
   </table>
@@ -155,6 +160,8 @@ scripts/install.sh</pre></div>
     <div class="card-sm"><h4>🔠 Text size</h4><p><code>⌘+</code> and <code>⌘-</code>, from 11 to 28. <code>⌘0</code> goes back to normal.</p></div>
     <div class="card-sm"><h4>🫥 Translucent</h4><p><code>⌘⌥T</code> makes the paper see-through. The text stays clear.</p></div>
     <div class="card-sm"><h4>🖼️ Picture</h4><p>Palette button, Choose Picture. It is toned down just enough that the text is always easy to read. Remove Picture brings the plain paper back.</p></div>
+    <div class="card-sm"><h4>📐 Lines on the paper</h4><p>Palette button: Plain, Ruled or Squares. The text stands on the lines at every size. A note with a picture shows no lines.</p></div>
+    <div class="card-sm"><h4>🪟 Only with one app</h4><p>Layers button, Show Only With, and an app that is running. The note is there while that app is in front, and has its icon at the top. Always Show frees it.</p></div>
     <div class="card-sm"><h4>🔒 Lock</h4><p><code>⌘⌥L</code> keeps text, place and size as they are. Click the lock to unlock. This is not a password.</p></div>
     <div class="card-sm"><h4>🧹 Tidy up</h4><p>Menu bar, Tidy Up: columns, nothing on top of each other. Stack: one pile.</p></div>
     <div class="card-sm"><h4>🖥️ Several displays</h4><p>Unplug a display and its notes move to one that is left; plug it in and they go back. "Bring Notes to This Screen" gathers them all.</p></div>
@@ -179,6 +186,7 @@ scripts/install.sh</pre></div>
       <tr><td><code>⌘⌥3</code></td><td>Floating</td><td>What you have to see all the time: a number, the outline for a call. Also above full-screen apps</td></tr>
     </tbody>
   </table>
+  <div class="callout info"><strong>A note with an app is never lost</strong><p>It is still in the menu bar and in the Library, and opening it there shows it at once. Peek and a due reminder show it too. If it was on the Desktop layer, it moves to Floating, so that the app cannot cover it.</p></div>
 </section>
 
 <section id="reminders"><h2><span class="icon">⏰</span> Reminders</h2>
@@ -198,6 +206,8 @@ scripts/install.sh</pre></div>
       <tr><td>Dec 30 at 2pm</td><td>30 December, 14:00</td><td>date</td></tr>
       <tr><td>end of the month</td><td>the last day of the month, 9:00</td><td>date</td></tr>
       <tr><td>every Monday morning</td><td>every Monday, 9:00</td><td>repeats</td></tr>
+      <tr><td>every Monday and Wednesday</td><td>every Monday and every Wednesday, 9:00</td><td>repeats, several days</td></tr>
+      <tr><td>every Mon, Wed and Fri at 9</td><td>on these three days, 9:00</td><td>repeats, several days</td></tr>
       <tr><td>weekdays at 8:30</td><td>Monday to Friday, 8:30</td><td>repeats</td></tr>
       <tr><td>every other Friday</td><td>every second Friday, 9:00</td><td>repeats</td></tr>
       <tr><td>5th of every month</td><td>the 5th of each month, 9:00</td><td>repeats</td></tr>
@@ -205,7 +215,7 @@ scripts/install.sh</pre></div>
   </table>
   <p>If you name only a part of the day, the app picks the time: morning 9:00, noon 12:00, afternoon 15:00, evening and night 20:00. When a reminder is due, choose <strong>Done</strong>, or <strong>Snooze</strong> for 10 minutes, 1 hour, or until 9:00 tomorrow.</p>
   <p>A date such as 1/5 follows the region of your Mac: 5 January in the United States, 1 May in most other places. Give it at least one word, such as "on 1/5", or write "Jan 5": 1/5 with nothing else is always 1 May. Vietnamese works too, with lunar dates such as <code lang="vi">rằm</code> (the full moon) and <code lang="vi">mùng 1 Tết</code> (Lunar New Year in Vietnam).</p>
-  <div class="callout warning"><strong>Always look at the date before you set it</strong><p>Some phrases can be read in two ways, and some are still read wrong: "every Monday and Wednesday" reminds on Mondays only, "the first Monday of every month" once and next Monday, "a week from Monday" this coming Monday, and "Christmas at 10am" does not know the day. The app always shows the full date and time first.</p></div>
+  <div class="callout warning"><strong>Always look at the date before you set it</strong><p>Some phrases can be read in two ways, and some are still read wrong: "every other Monday and Wednesday" reminds on Mondays only, "the first Monday of every month" once and next Monday, "a week from Monday" this coming Monday, and "Christmas at 10am" does not know the day. The app always shows the full date and time first.</p></div>
   <div class="callout info"><strong>The first time, macOS asks about notifications</strong><p>Allow them, so that you are reminded when the app is not running. A note has one reminder; if you need two, make two notes.</p></div>
 </section>
 
@@ -219,6 +229,7 @@ scripts/install.sh</pre></div>
       <tr><td>Deleted text back</td><td><code>···</code> on the note, Earlier Versions. The current text is kept before it is replaced</td></tr>
       <tr><td>To share</td><td><code>···</code>, Share… or Share as PDF. Opens the share menu of macOS: AirDrop, Mail, Messages</td></tr>
       <tr><td>To print, or save a PDF</td><td><code>⌘P</code>, or <code>···</code>, Export as PDF. Always dark text on white</td></tr>
+      <tr><td>Several notes in one PDF</td><td>Select their cards in the Library (<code>⌘</code>-click), right-click, Export as PDF…. Each note begins on a new page, in the order you see</td></tr>
       <tr><td>To move from Apple's Stickies</td><td>Menu bar, More, Import…. The window opens in the folder where Stickies keeps its notes; click Import without selecting anything. Your notes appear in the Library, and the ones in Stickies stay as they are. If macOS asks whether Sticky Note may read data from another app, allow it</td></tr>
       <tr><td>To import other files</td><td>Also with Import. It takes text, Markdown, RTF and RTFD files; each becomes a note</td></tr>
     </tbody>
@@ -241,6 +252,80 @@ scripts/install.sh</pre></div>
   </ol>
   <div class="callout danger"><strong>Do not write passwords into notes</strong><p>The files are not encrypted. Whoever can use your account on the Mac can read them.</p></div>
   <div class="callout warning"><strong>Want to change a file with another app?</strong><p>Quit Sticky Note first. It does not watch for changes from outside while it runs. If it is about to write over a file that was changed, it keeps that text in Earlier Versions.</p></div>
+  <h3>The same notes on two Macs</h3>
+  <p>The app can keep a copy of your notes in a second folder that you choose. If iCloud Drive or Dropbox carries that folder to your other Mac, the app there picks the notes up. The app does not use the network for this: it only reads and writes files. Sync is off until you choose a folder.</p>
+  <ol class="steps">
+    <li><strong>Choose a folder on the first Mac</strong><p>In Settings, choose a folder inside iCloud Drive or Dropbox. The app makes a folder <code>Sticky Notes</code> in it.</p></li>
+    <li><strong>Choose the same folder on the second Mac</strong><p>Both need version 1.4 or later. The notes that are already there arrive closed, in the Library.</p></li>
+  </ol>
+  <table>
+    <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td>What goes across?</td><td>Text, images and files, paper and lines, translucency, picture, text size, lock, the app a note shows with, reminders, and deleting</td></tr>
+      <tr><td>What stays on each Mac?</td><td>Place, size and layer of a note, open or closed, earlier versions, and the settings of the app</td></tr>
+      <tr><td>What if I change one note on both Macs?</td><td>You get two notes. The second one says in its first line that it is the other version. Nothing is mixed, and no text is dropped</td></tr>
+      <tr><td>What if a file is missing in the folder?</td><td>Your note stays, and the file is written again. Only deleting a note in the app deletes it on the other Mac, where it goes to Recently Deleted</td></tr>
+      <tr><td>Does a reminder ring twice?</td><td>Yes, on both Macs. Your answer on one stops the other as soon as the file has arrived</td></tr>
+    </tbody>
+  </table>
+  <div class="callout danger"><strong>The copies are not encrypted by us</strong><p>They are the same plain files as in your notes folder. The service that carries them stores them, and whoever can open that folder can read them.</p></div>
+  <div class="callout warning"><strong>Not verified yet</strong><p>Nobody has tried this with two real Macs over iCloud Drive or Dropbox. Export your notes first, as described above.</p></div>
+  <div class="callout warning"><strong>Going back to version 1.3</strong><p>It opens the notes of version 1.4, and no text is lost. But it does not know lines on the paper or a note with an app, and a reminder on several weekdays no longer repeats there. When it saves such a note, these are gone. Set them again after you update.</p></div>
+</section>
+
+<section id="assistants"><h2><span class="icon">🤖</span> Assistants and the command line</h2>
+  <p>An <strong>assistant</strong> such as Claude Code can write notes for you: "put the three things we still have to do on a sticky note, and remind me tomorrow at 9". You can do the same from Terminal with the command <code>sticky</code>. There is no AI in the app itself, and all of this is <strong>off</strong> until you turn it on.</p>
+  <div class="diagram-container">{{diagram 11-assistants}}</div>
+  <h3>You decide what is allowed</h3>
+  <p>Settings, Assistants. The choice counts for every program that you run on this Mac: the app cannot tell which one is asking.</p>
+  <table>
+    <thead><tr><th>Choice</th><th>What a program can do</th></tr></thead>
+    <tbody>
+      <tr><td>Off (the default)</td><td>Nothing. There is no way in</td></tr>
+      <tr><td>Add notes only</td><td>Make a note, also with a reminder, and add lines to a note whose code it has. It gets no text of yours</td></tr>
+      <tr><td>Add, read and change notes</td><td>Also list, search and read notes, put another text in place, tick items, set reminders, bring a note to the front and delete it</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warning"><strong>What an assistant reads leaves your Mac</strong><p>Claude and most other assistants run on the computers of a company. A note they read is sent to that company. If you do not want that, choose "Add notes only".</p></div>
+  <h3>Connect Claude Code</h3>
+  <ol class="steps">
+    <li><strong>Allow it</strong><p>In Settings, next to Assistants, choose one of the two permissions. The button Set Up… appears.</p></li>
+    <li><strong>Copy the command and run it</strong><p>Set Up…, Copy Command for Claude Code. Paste it in Terminal and press Return. With the app in the Applications folder it is this one:</p><pre>claude mcp add --scope user sticky-note -- '/Applications/Sticky Note.app/Contents/Helpers/sticky' mcp</pre></li>
+    <li><strong>Ask for a note</strong><p>Start Claude Code anew and say, for example:</p><div class="prompt">Make a sticky note with a checklist for the release, and remind me tomorrow at 9</div><p>The note appears on the screen, and the keyboard stays where it is.</p></li>
+  </ol>
+  <p>For the Claude app: Set Up…, Copy Setup for Claude Desktop, and paste it into the file that Claude opens with Settings, Developer, Edit Config. If that file already lists other servers, add only the part <code>"sticky-note"</code> to them. Any other assistant that speaks <strong>MCP</strong> can start <code>sticky mcp</code>.</p>
+  <h3>The command sticky</h3>
+  <p>Set Up…, Copy Command for Terminal, and run it once. It asks for the password of your Mac, because it puts <code>sticky</code> into <code>/usr/local/bin</code>. The app has to be running.</p>
+  <pre>$ sticky add "remind me at 9pm tomorrow to call Mum"
+Added note 3f2a9c1e. It reminds the user 2026-12-27 21:00.</pre>
+  <table>
+    <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>sticky add &lt;text&gt;</code></td><td>A new note. <code>--paper mint</code> chooses the paper, <code>--remind "tomorrow at 9"</code> the reminder</td></tr>
+      <tr><td><code>sticky append &lt;note&gt; &lt;text&gt;</code></td><td>Adds lines to a note</td></tr>
+      <tr><td><code>sticky replace &lt;note&gt; &lt;text&gt;</code></td><td>Puts another text in place of the old one</td></tr>
+      <tr><td><code>sticky tick &lt;note&gt; 2</code></td><td>Ticks the second item; <code>untick</code> takes it back</td></tr>
+      <tr><td><code>sticky remind &lt;note&gt; &lt;when&gt;</code></td><td>Sets a reminder; <code>none</code> takes it away</td></tr>
+      <tr><td><code>sticky list</code>, <code>sticky search &lt;words&gt;</code></td><td>Notes with their codes, newest edit first</td></tr>
+      <tr><td><code>sticky show &lt;note&gt;</code>, <code>sticky open &lt;note&gt;</code></td><td>Prints the text; brings the note to the front</td></tr>
+      <tr><td><code>sticky delete &lt;note&gt;</code></td><td>Moves it to Recently Deleted</td></tr>
+      <tr><td><code>sticky status</code>, <code>sticky --help</code></td><td>Whether the app answers and what it allows; all commands</td></tr>
+    </tbody>
+  </table>
+  <p><code>&lt;note&gt;</code> is the code in front of a title in the list. Without a text, <code>sticky</code> takes what another command gives it, for example <code>pbpaste | sticky add</code>. <code>--json</code> gives data for scripts.</p>
+  <p><strong>In the Shortcuts app of macOS</strong> use the action "Run Shell Script" with the full path, for example <code>/usr/local/bin/sticky add "Water the plants"</code>. Shortcuts first wants you to allow scripts in its own settings.</p>
+  <h3>What an assistant can never do</h3>
+  <table>
+    <thead><tr><th>It cannot</th><th>What happens instead</th></tr></thead>
+    <tbody>
+      <tr><td>Delete a note for good</td><td>The note goes to Recently Deleted, where you can restore it for 30 days</td></tr>
+      <tr><td>Change or delete a locked note, or unlock it</td><td>It is refused. It may read the note if you allow reading, and set its reminder</td></tr>
+      <tr><td>Write over your words without a trace</td><td>Before it puts another text in place of yours, the app keeps yours in Earlier Versions</td></tr>
+      <tr><td>Change a note while you are typing in it</td><td>It is told to try again in a moment</td></tr>
+      <tr><td>Change the settings of the app</td><td>There is no command for that</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info"><strong>Not verified yet</strong><p>We know of nobody who has tried the setup for the Claude app, or <code>sticky</code> in a shortcut of macOS.</p></div>
 </section>
 
 <section id="architecture"><h2><span class="icon">🏛️</span> Architecture</h2>
@@ -251,6 +336,8 @@ scripts/install.sh</pre></div>
   <div class="skill-card"><div class="skill-title">NoteWindow, NoteTextView</div><p>One window and its text. The window takes the keyboard without bringing the app to the front, so the app you are in keeps its place.</p></div>
   <div class="skill-card green"><div class="skill-title">NoteStore</div><p>The only place that changes and saves notes. A change is in memory at once and on the disk within a second.</p></div>
   <div class="skill-card green"><div class="skill-title">Markdown, ListEditing, Placement</div><p>Pure rules: reading and writing files, editing lists, placing notes. They need no window, so they are tested directly.</p></div>
+  <div class="skill-card orange"><div class="skill-title">StickyCommand, AgentDesk</div><p>The command <code>sticky</code> is a small program in the bundle that knows no note. It sends one line over the socket <code>control</code> in the notes folder. AgentDesk in the app checks the permission, does the work and answers. ADR 0010.</p></div>
+  <div class="skill-card green"><div class="skill-title">Sync</div><p>Compares the notes with their copies in the sync folder and carries changes across, after a change here or a report of macOS, never by looking again and again. ADR 0012.</p></div>
   <div class="skill-card purple"><div class="skill-title">ReminderParser, LunarCalendar</div><p>Read reminders in English and Vietnamese, and compute the Vietnamese lunar calendar. The phrases are in <code>context/04-data/reminder-phrases.md</code>, and each row is a test.</p></div>
   <h3>Folders</h3>
   <pre>sticky-note-macos/
@@ -261,6 +348,7 @@ scripts/install.sh</pre></div>
 │   ├── StickyCore/          rules and storage, no AppKit
 │   ├── StickyApp/           windows, menus, shortcuts, Library, Settings
 │   ├── StickyNote/          main.swift of the app
+│   ├── StickyCommand/       the command sticky and the MCP server
 │   └── StickyRender/        draws sample pictures, not shipped
 ├── Tests/                   automated tests, and UI/ for the one with a real mouse
 ├── Resources/               icon, English and Vietnamese text
@@ -294,6 +382,7 @@ scripts/install.sh</pre></div>
       <tr><td><code>scripts/install.sh</code></td><td>Installs into the Applications folder</td><td>Replaces the copy that is there</td></tr>
     </tbody>
   </table>
+  <p>On GitHub, <strong>CI</strong> runs the tests and builds the app for each pull request, and again on <code>main</code> after a merge. A push to another branch without a pull request runs nothing.</p>
   <h3>Example: change code, then check it</h3>
   <pre>scripts/test.sh --filter Reminder   # quick, for the part you are changing
 scripts/check.sh                    # everything, before you push</pre>
@@ -329,6 +418,11 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td><code>.claude/skills/verify-change</code></td><td>Picks and runs the right checks for a change</td></tr>
       <tr><td><code>.claude/skills/add-string</code></td><td>Adds text to the app in both languages</td></tr>
       <tr><td><code>.claude/skills/update-guide</code></td><td>Redraws the diagrams and rebuilds this page</td></tr>
+      <tr><td><code>.claude/skills/pr</code></td><td>Opens a pull request with summary, evidence and risk</td></tr>
+      <tr><td><code>.claude/skills/wizard</code></td><td>Writes a script that leads a person through steps only they can do</td></tr>
+      <tr><td><code>.claude/skills/writing-for-agents</code></td><td>How to write documents that agents read</td></tr>
+      <tr><td><code>.claude/skills/retro</code></td><td>Looks back at a session and proposes improvements. Only you type it: <code>/retro</code></td></tr>
+      <tr><td><code>.claude/skills/improve-codebase-architecture</code></td><td>Looks for structure that gets in the way. Only you type it: <code>/improve-codebase-architecture</code></td></tr>
       <tr><td><code>.claude/memory/</code></td><td>What is known about the goal and the way of working</td></tr>
       <tr><td><code>.claude/agent-memory/</code></td><td>What each agent has learned</td></tr>
     </tbody>
@@ -378,7 +472,10 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td>Paper for new notes</td><td>Yellow</td><td>One of 8 papers</td></tr>
       <tr><td>Layer for new notes</td><td>Desktop</td><td>One of the three layers</td></tr>
       <tr><td>Text in all notes</td><td>System</td><td>System, Rounded, Serif, Monospaced</td></tr>
+      <tr><td>Paste text without its look</td><td>Off</td><td><code>⌘V</code> pastes text only. Images, files and tables are pasted as before</td></tr>
       <tr><td>Shortcuts</td><td><code>⌃⌥N</code> <code>⌃⌥S</code> <code>⌃⌥L</code></td><td>Click one and press the new keys, or clear it</td></tr>
+      <tr><td>Assistants</td><td>Off</td><td>What other programs may do with your notes. See <a href="#assistants">Assistants</a></td></tr>
+      <tr><td>Sync folder</td><td>None</td><td>A folder that carries your notes to another Mac. See <a href="#data">Your files</a></td></tr>
       <tr><td>Notes folder</td><td></td><td>"Show in Finder" opens the place where the files are</td></tr>
     </tbody>
   </table>
@@ -394,6 +491,9 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td>"Translucent" makes no difference</td><td>Reduce transparency is on in macOS</td><td>System Settings, Accessibility, Display, turn it off</td></tr>
       <tr><td>When you print, macOS asks about the "local network"</td><td>The print window of macOS looks for printers</td><td>Allow it if you use a network printer. If you do not, nothing else is affected</td></tr>
       <tr><td>"Your notes cannot be saved"</td><td>The disk is full, or the folder cannot be written to</td><td>Do not quit yet: the text is still in memory. Free some space and type another letter, or choose Save a Copy… when you quit</td></tr>
+      <tr><td><code>sticky</code> says "Sticky Note does not answer"</td><td>The app is not running, or Assistants is Off</td><td>Open the app, then choose a permission in Settings, Assistants</td></tr>
+      <tr><td>A reminder on several weekdays came only once</td><td>Version 1.3 opened the notes of version 1.4. It does not know several weekdays and drops the repetition</td><td>Update the app and set the reminder again</td></tr>
+      <tr><td>There are two notes with nearly the same text</td><td>With sync, the note was changed on both Macs</td><td>The second one says in its first line that it is the other version. Copy what you need, then delete one</td></tr>
       <tr><td>macOS says it cannot open the app</td><td>A downloaded copy is not notarized</td><td>See the note under <a href="#installation">Install</a></td></tr>
       <tr><td>The script says another app is in <code>/Applications</code></td><td>There is a different app with the same name</td><td>Move or rename that app and run the script again</td></tr>
     </tbody>
@@ -404,8 +504,8 @@ scripts/check.sh                    # everything, before you push</pre>
 <section id="faq"><h2><span class="icon">❓</span> Questions</h2>
   <div class="card-grid">
     <div class="card-sm"><h4>Does it cost anything?</h4><p>No. It is free, and open source under the MIT licence.</p></div>
-    <div class="card-sm"><h4>Are my notes sent anywhere?</h4><p>No. The app has no code that uses the network. A link in a note opens only when you click it, in your browser.</p></div>
-    <div class="card-sm"><h4>Does it sync with my iPhone?</h4><p>No. Your notes are on this Mac only.</p></div>
+    <div class="card-sm"><h4>Are my notes sent anywhere?</h4><p>Not by the app: it has no code that uses the network. Two things can take text off your Mac, and both are off until you turn them on: an <a href="#assistants">assistant</a> that you allow to read, and a sync folder that iCloud Drive or Dropbox carries.</p></div>
+    <div class="card-sm"><h4>Does it sync with my iPhone?</h4><p>No, there is no app for the iPhone. Two Macs can share notes through a <a href="#data">sync folder</a>.</p></div>
     <div class="card-sm"><h4>What if I forget to save?</h4><p>There is no Save button. The app saves within a second, and at once when you quit or the Mac goes to sleep.</p></div>
     <div class="card-sm"><h4>Does it run on an Intel Mac?</h4><p>There is a version for Intel, made with <code>scripts/build-app.sh --universal</code>, but nobody has tried it on a real one yet.</p></div>
     <div class="card-sm"><h4>How does it differ from Stickies?</h4><p>Closing a note does not delete it. There are also checklists, reminders, a Library with search, and earlier versions.</p></div>
@@ -422,17 +522,19 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td>ADR</td><td>The record of an architecture decision: what was chosen, why, and what was not</td></tr>
       <tr><td>Agent</td><td>An AI assistant with one role, for example reading code</td></tr>
       <tr><td>AppKit</td><td>Apple's toolkit for Mac apps</td></tr>
+      <tr><td>Assistant</td><td>A program such as Claude Code that writes or reads notes for you, if you allow it</td></tr>
       <tr><td>Atomic write</td><td>The file has the whole new version or the whole old one, never something in between</td></tr>
-      <tr><td>CI</td><td>A server that tests and builds after every push</td></tr>
+      <tr><td>CI</td><td>A server that tests and builds each pull request, and <code>main</code> after a merge</td></tr>
       <tr><td>Closed</td><td>Not on the screen any more, but still in the Library</td></tr>
       <tr><td>Command Line Tools</td><td>Apple's free tools for building code, smaller than Xcode</td></tr>
       <tr><td>Earlier version</td><td>An older text of a note, kept by the app</td></tr>
-      <tr><td>Factory</td><td>The automatic process from an issue to pushed code</td></tr>
+      <tr><td>Factory</td><td>The automatic process from an issue to a merged pull request</td></tr>
       <tr><td>Issue</td><td>A task or a fault written down on GitHub</td></tr>
       <tr><td>Layer</td><td>Whether a note rests above, among or below the windows</td></tr>
       <tr><td>Library</td><td>The window with all notes, and search</td></tr>
       <tr><td>Lunar date</td><td>A date in the calendar of the moon, used in Vietnam for the full moon, family days and the New Year</td></tr>
       <tr><td>Markdown</td><td>Plain text with simple signs for lists and bold words</td></tr>
+      <tr><td>MCP</td><td>Model Context Protocol: the common way in which assistants use other programs</td></tr>
       <tr><td>Memory</td><td>What Claude Code remembers about the project from one session to the next</td></tr>
       <tr><td>Menu bar</td><td>The strip at the top of the screen. The icon of the app is on the right</td></tr>
       <tr><td>Notarize</td><td>Apple checks an app and lets it open without a warning. Takes a paid account</td></tr>
@@ -442,6 +544,7 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td>Skill</td><td>Ready-made instructions for an agent for one kind of work</td></tr>
       <tr><td>Space</td><td>One of the virtual desktops of macOS</td></tr>
       <tr><td>SwiftPM</td><td>The build tool that comes with Swift</td></tr>
+      <tr><td>Sync folder</td><td>A folder you choose, through which two Macs exchange copies of the notes</td></tr>
       <tr><td>Universal</td><td>One app for both Apple chips and Intel</td></tr>
     </tbody>
   </table>

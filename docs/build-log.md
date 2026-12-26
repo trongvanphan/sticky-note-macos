@@ -5,6 +5,40 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **A Mac repairs two files in the sync folder that do not fit, if they are left over from its own texts.** By the first ADR 0012 the
+  note waited for ever. A test with random edits and a careless pretend service found it; a crash between the two files did the same.
+- **A date in a state file is rounded and not cut off.** Half of all dates lie just below their millisecond once they were read, so
+  every second save made them a millisecond earlier. Sync would have taken that for a change by a person.
+- **The sync folder is kept as a path.** A bookmark would follow the folder into the Trash, and the app would go on writing there.
+- **A text that sync brings into an open note can be undone there**, as one from `sticky` can. An earlier version is kept as well.
+- **In sync a text counts more than a deletion that did not know it, in both directions** (review). A note deleted on a Mac that was
+  offline took the text written meanwhile on the other one with it to Recently Deleted, on both.
+- **A Mac that lost an image says so in the sync folder** (review). The note waited for ever for a file that nobody had. A list in the
+  state tells "lost" from "still on its way".
+- **The next time of a repeating reminder is not a person's change** (review). It got the time of now, so a Mac that had been offline
+  brought back a reminder that was removed on the other.
+- **A lock does not stop a text from another Mac.** It guards against a slip of the hand, and that text was written where the note was
+  not locked.
+
+- **Version 1.4 is what stood under "possible later", as far as it can be done.** The owner asked for all of it. Left out: own
+  actions in the Shortcuts app (they need Xcode; "Run Shell Script" with `sticky` does the same) and a recording as text
+  (macOS has no Vietnamese model that works without the network unless the user has downloaded one).
+- **An app without a bundle id is still another app.** The first version took it for one of our own windows, so a note tied to
+  Safari would have stayed in front of it.
+- **`35.000` is thirty-five thousand in every region.** Many Vietnamese Macs are set to an English region, where `35.000 x 3 =` gave
+  105. Nobody writes three zeros as decimals. For `35.500` the line and then the region decide.
+- **"Thứ 3-5" is Tuesday and Thursday, "thứ 2-6" Monday to Friday.** That is how class and gym times are written in Vietnam. In
+  English a dash between two days is always a range.
+- **Choosing an app lifts a note from the desktop to Floating.** On the desktop it would lie under the windows of that app.
+- **A copy of the app with its own notes folder ignores the sync folder of the settings** (found by `advisor`). `scripts/measure.sh` runs the
+  bundle with the settings of the installed app, and would have put its 20 made-up notes into the owner's sync folder.
+- **A calculation that can be misread gives nothing** (review). The first version wrote 10.000 behind `35.000đ - 5.000 x 2 =`. Clock
+  times, dates, sums that begin with a percentage, and one sign with two meanings on a line are refused as well.
+- **An assistant's tick or added line is an edit of the note**, so that Undo of the person still reaches what was typed before.
+- **A note with an app stays while it records, and while its form or file window is open.** In the first version it hid itself with
+  the microphone on.
+- **The UI test may use the submenus only by resting the pointer.** A click faster than any hand closes the whole menu, also with
+  the old "Format" menu, so that is macOS and not the app.
 - **The version for the world is the same app, not a second one.** It was already in English for every Mac that is not set to
   Vietnamese. Two apps would mean two notes folders or one that both write to, and everything released twice. What was
   missing was around it: guide, pictures, web page.

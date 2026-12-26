@@ -11,8 +11,12 @@ extension NoteWindow: @preconcurrency NSSharingServicePickerDelegate {
         panel.allowedContentTypes = [.pdf]
         panel.allowsMultipleSelection = true
         NSApp.activate(ignoringOtherApps: true)
+        isAsking = true
         panel.begin { [weak self] response in
-            defer { Activation.shared.giveBack(closing: panel) }
+            defer {
+                Activation.shared.giveBack(closing: panel)
+                self?.isAsking = false
+            }
             guard response == .OK, let self else { return }
             textView.insert(files: panel.urls)
         }

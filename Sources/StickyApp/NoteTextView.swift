@@ -16,6 +16,15 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     /// A click on a PDF or a recording.
     var onOpenFile: ((String) -> Void)?
 
+    /// A click on a link to another note.
+    var onOpenNote: ((UUID) -> Void)?
+
+    /// Whether Command-V takes only the characters of a text (F-45).
+    var pastesPlain: () -> Bool = { false }
+
+    /// Its separators are those of a result on a line that shows none (F-43).
+    var locale = Locale.autoupdatingCurrent
+
     private let markers = NoteLayoutManager()
     private let paragraphs: NSTextStorage
     private var styler: NoteStyler
@@ -93,6 +102,29 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         setSelectedRange(NSRange(location: paragraphs.length, length: 0))
     }
 
+    /// Changes only what is different, as one step for undo. False, with nothing changed, when styles elsewhere differ
+    /// too: a tick and an added line never do that.
+    func absorb(_ text: RichText) -> Bool {
+        let old = string as NSString, new = RichTextBridge.attributed(text, imageURL: imageURL), words = new.string as NSString
+        let shorter = min(old.length, words.length)
+        var start = 0, end = 0
+        while start < shorter, old.character(at: start) == words.character(at: start) { start += 1 }
+        while end < shorter - start, old.character(at: old.length - 1 - end) == words.character(at: words.length - 1 - end) { end += 1 }
+        let part = NSRange(location: start, length: old.length - start - end)
+        let change = new.attributedSubstring(from: NSRange(location: start, length: words.length - start - end))
+        // Tried on a copy first: a style that changed outside of that part would be lost.
+        let result = NSMutableAttributedString(attributedString: paragraphs)
+        result.replaceCharacters(in: part, with: change)
+        guard RichTextBridge.richText(from: result) == text else { return false }
+        commitComposition()
+        breakUndoCoalescing()
+        guard shouldChangeText(in: part, replacementString: change.string) else { return false }
+        paragraphs.replaceCharacters(in: part, with: change)
+        didChangeText()
+        breakUndoCoalescing()
+        return true
+    }
+
     var look: NoteLook {
         get { styler.look }
         set {
@@ -154,6 +186,8 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     }
 
     private func finishChange() {
+        // Below the last line it is not text that changed.
+        if look.pattern != nil { needsDisplay = true }
         if !hasMarkedText(), let range = unstyled {
             unstyled = nil
             // One more character: after a new line break, the paragraph behind it is new too.
@@ -178,6 +212,42 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         guard hasMarkedText() else { return }
         inputContext?.discardMarkedText()
         unmarkText()
+    }
+
+    // MARK: - Lines on the paper (F-40)
+
+    override func draw(_ dirtyRect: NSRect) {
+        if let pattern = look.pattern, look.veil == nil, !look.isPrinted { drawPattern(pattern, in: dirtyRect) }
+        super.draw(dirtyRect)
+    }
+
+    /// Under each line of text, and on to the end of the note. Asks the layout and never changes it.
+    private func drawPattern(_ pattern: PaperPattern, in dirty: NSRect) {
+        guard let container = textContainer else { return }
+        let height = look.lineHeight, origin = textContainerOrigin
+        // Where a pen would put the letters: just under them, through the tails of g and y.
+        let foot = min(height, look.baseline + (look.fontSize * 0.2).rounded())
+        look.patternInk.setFill()
+        func rule(_ y: CGFloat) { if y > dirty.minY - 1, y < dirty.maxY + 1 { NSRect(x: 0, y: y.rounded(), width: bounds.width, height: 1).fill(using: .sourceOver) } }
+
+        let shown = dirty.offsetBy(dx: -origin.x, dy: -origin.y).insetBy(dx: 0, dy: -height)
+        let glyphs = markers.glyphRange(forBoundingRect: shown, in: container)
+        markers.enumerateLineFragments(forGlyphRange: glyphs) { line, _, _, _, _ in rule(origin.y + line.maxY - height + foot) }
+        // Below the last line, which may be an empty one. Only when that is in sight: else a long note would be laid out whole.
+        if glyphs.length == 0 || NSMaxRange(markers.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)) >= (string as NSString).length {
+            markers.ensureLayout(for: container)
+            var y = origin.y + (markers.extraLineFragmentRect.height > 0 ? markers.extraLineFragmentRect.minY : markers.usedRect(for: container).maxY)
+            while y < min(bounds.maxY, dirty.maxY + height) {
+                rule(y + foot)
+                y += height
+            }
+        }
+        guard pattern == .squares else { return }
+        var x = origin.x.truncatingRemainder(dividingBy: height)
+        while x < bounds.width {
+            NSRect(x: x.rounded(), y: dirty.minY, width: 1, height: dirty.height).fill(using: .sourceOver)
+            x += height
+        }
     }
 
     // MARK: - Lists
@@ -205,6 +275,11 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
 
     override func insertNewline(_ sender: Any?) {
         let style = typingStyle
+        let isCalculated = !hasMarkedText() && apply(Calculation.result(
+            in: string, selection: selectedRange(), grouping: locale.groupingSeparator ?? ",", decimal: locale.decimalSeparator ?? "."))
+        if isCalculated { setTypingStyle(style) }
+        // What is typed next is a step of its own, or its undo would take the result too.
+        defer { if isCalculated { breakUndoCoalescing() } }
         guard !hasMarkedText(), apply(TableEditing.newline(in: string, selection: selectedRange())
             ?? ListEditing.newline(in: string, selection: selectedRange())) else {
             return super.insertNewline(sender)
@@ -338,6 +413,10 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     }
 
     override func clicked(onLink link: Any, at index: Int) {
+        if let id = ((link as? URL)?.relativeString ?? link as? String).flatMap(Markdown.noteID) {
+            onOpenNote?(id)
+            return
+        }
         if let name = ((link as? URL)?.relativeString ?? link as? String).flatMap(Markdown.attachmentName) {
             onOpenFile?(name)
             return
@@ -431,7 +510,7 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         }
         // Our own form too, or cutting a file and pasting it elsewhere would leave only its name.
         let own = RichTextBridge.richText(from: selection)
-        if own.spans.contains(where: { $0.link.flatMap(Markdown.attachmentName) != nil }) {
+        if own.spans.contains(where: { $0.link.map { Markdown.attachmentName(ofLink: $0) != nil || Markdown.noteID(ofLink: $0) != nil } == true }) {
             pasteboard.setString(Markdown.write(own), forType: Self.ownType)
         }
         let plain = text.string.replacingOccurrences(of: "\u{FFFC}", with: "")
@@ -445,12 +524,9 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     override func readSelection(from pasteboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
         guard isEditable else { return false }
         commitComposition()
-        if selectedRange().length > 0, let words = pasteboard.string(forType: .string), let link = WebAddress.only(in: words) {
-            let selection = (string as NSString).substring(with: selectedRange())
-            if WebAddress.only(in: selection) == nil, !selection.contains("\n") {
-                changeAttributes(in: selectedWords) { paragraphs.addAttribute(.namedLink, value: link, range: $0) }
-                return true
-            }
+        if let link = linkForSelection(from: pasteboard) {
+            changeAttributes(in: selectedWords) { paragraphs.addAttribute(.namedLink, value: link, range: $0) }
+            return true
         }
         if let own = pasteboard.string(forType: Self.ownType).map(Markdown.read),
            // Written by a copy of the app with another folder, it names files that are not here.
@@ -463,13 +539,29 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         return true
     }
 
-    private static let ownType = NSPasteboard.PasteboardType("io.github.trongvanphan.sticky-note.markdown")
+    /// A web address on the pasteboard, when pasting it makes the selected words a link.
+    private func linkForSelection(from pasteboard: NSPasteboard) -> String? {
+        guard selectedRange().length > 0, let link = pasteboard.string(forType: .string).flatMap(WebAddress.only) else { return nil }
+        let selection = (string as NSString).substring(with: selectedRange())
+        return WebAddress.only(in: selection) == nil && !selection.contains("\n") ? link : nil
+    }
+
+    static let ownType = NSPasteboard.PasteboardType("io.github.trongvanphan.sticky-note.markdown")
 
     /// From the open panel.
     func insert(files: [URL]) {
         guard isEditable, let text = reader.read(files: files) else { return NSSound.beep() }
         commitComposition()
         insert(text)
+    }
+
+    /// Makes the selected words a link, or puts `title` there as one.
+    func insertLink(_ address: String, title: String) {
+        guard isEditable else { return NSSound.beep() }
+        commitComposition()
+        let words = selectedWords
+        guard words.isEmpty else { return changeAttributes(in: words) { paragraphs.addAttribute(.namedLink, value: address, range: $0) } }
+        insert(RichText(title, spans: [.init(range: NSRange(location: 0, length: (title as NSString).length), link: address)]))
     }
 
     /// Two columns, on lines of their own, with the first title selected.
@@ -486,6 +578,20 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
             + TableEditing.table([[String(format: title, 1), String(format: title, 2)], ["", ""]]) + (isLast ? "\n" : "")))
         setSelectedRange(NSRange(location: start + 2, length: (String(format: title, 1) as NSString).length))
         scrollRangeToVisible(selectedRange())
+    }
+
+    override func paste(_ sender: Any?) {
+        if !pasteWithoutLook(from: .general) { super.paste(sender) }
+    }
+
+    /// Command-V with the setting on. `false` when there is more than text, which is then pasted as always.
+    func pasteWithoutLook(from pasteboard: NSPasteboard) -> Bool {
+        guard pastesPlain(), pasteboard.string(forType: Self.ownType) == nil, PasteReader.isOnlyText(pasteboard) else { return false }
+        // Before the selection is looked at.
+        commitComposition()
+        guard linkForSelection(from: pasteboard) == nil else { return false }
+        pastePlainText(from: pasteboard)
+        return true
     }
 
     override func pasteAsPlainText(_ sender: Any?) { pastePlainText(from: .general) }

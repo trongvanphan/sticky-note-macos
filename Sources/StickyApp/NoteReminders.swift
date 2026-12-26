@@ -244,6 +244,11 @@ final class NoteReminders: NSObject {
         panel.close()
         if returnsFocus, window.isShown {
             window.controller?.focus(window)
+        } else {
+            // After this click: it may have been one on the note itself.
+            DispatchQueue.main.async { [weak window] in
+                if let window, !window.isFocused { window.controller?.keyboardLeft(window) }
+            }
         }
         window.updateLevel()
     }

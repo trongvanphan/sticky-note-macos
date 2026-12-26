@@ -8,6 +8,8 @@ struct NoteLook: Equatable {
     var isTranslucent = false
     /// How much paper lies over the picture of the note; `nil` without one (F-28).
     var veil: CGFloat?
+    /// Lines to write on. Not drawn on a picture or a printer's paper.
+    var pattern: PaperPattern?
     /// On a printer's paper instead of the note's own.
     var isPrinted = false
     var design: TextDesign = .system
@@ -17,6 +19,8 @@ struct NoteLook: Equatable {
     var ink: NSColor { NSColor(tone.ink) }
     /// The veil leaves no room for a paler ink.
     var secondaryInk: NSColor { veil == nil ? NSColor(tone.secondaryInk) : ink }
+    /// Faint enough that letters win everywhere.
+    var patternInk: NSColor { ink.withAlphaComponent(isDark ? 0.16 : 0.13) }
     var background: NSColor { NSColor(tone.background) }
     var highlight: NSColor { NSColor(tone.highlight) }
     /// Behind selected text. On a picture it is what it would be on plain paper, but opaque: the veil has no room for it.

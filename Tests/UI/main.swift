@@ -156,7 +156,7 @@ func launch() {
     child = Process()
     child.executableURL = binary
     child.environment = ProcessInfo.processInfo.environment.merging(["STICKY_NOTE_HOME": home.path]) { $1 }
-    child.arguments = ["-AppleLanguages", "(en)", "-newNoteLayer", "desktop", "-showsDockIcon", "NO"]
+    child.arguments = ["-AppleLanguages", "(en)", "-newNoteLayer", "desktop", "-showsDockIcon", "NO", "-agentAccess", "full"]
     // Not the usual shortcuts: an installed copy that runs would answer them too, in the user's own notes.
     for (action, code) in [("newNote", kVK_ANSI_N), ("peek", kVK_ANSI_S), ("library", kVK_ANSI_L)] {
         let json = Data(#"{"keyCode":\#(code),"modifiers":\#(controlKey | optionKey | shiftKey)}"#.utf8)
@@ -533,23 +533,28 @@ func elements(where matches: (AXUIElement) -> Bool) -> [AXUIElement] {
     for window in attribute(tested, kAXWindowsAttribute) as? [AXUIElement] ?? [] { visit(window, 0) }
     return found
 }
-/// Clicks the item in the menu that is open below or beside `point`. Closes the menu when the item is not there.
-func choose(_ title: String, inMenuAt point: CGPoint) -> Bool {
+/// The item of an open menu below or beside `point`, and where it is.
+func item(_ title: String, inMenuAt point: CGPoint, across: [CGFloat] = [30, -30], from top: CGFloat = 14) -> (element: AXUIElement, place: CGPoint)? {
     let tested = AXUIElementCreateApplication(child.processIdentifier)
-    for x in [point.x + 30, point.x - 30] {
-        for y in stride(from: point.y + 14, to: min(point.y + 480, screen.frame.height), by: 9) {
+    for x in across.map({ point.x + $0 }) where x > 0 && x < screen.frame.width {
+        for y in stride(from: max(30, point.y + top), to: min(point.y + 560, screen.frame.height), by: 9) {
             var hit: AXUIElement?
             AXUIElementCopyElementAtPosition(tested, Float(x), Float(y), &hit)
             if let hit, attribute(hit, kAXRoleAttribute) as? String == kAXMenuItemRole, attribute(hit, kAXTitleAttribute) as? String == title {
-                // A click would leave the menu open.
-                guard attribute(hit, kAXEnabledAttribute) as? Bool == true else { key(kVK_Escape); return false }
-                click(CGPoint(x: x, y: y)); spin(0.3)
-                return true
+                return (hit, CGPoint(x: x, y: y))
             }
         }
     }
-    key(kVK_Escape)
-    return false
+    return nil
+}
+/// Clicks the item in the menu that is open below or beside `point`. Closes the menu when the item is not there.
+func choose(_ title: String, inMenuAt point: CGPoint) -> Bool {
+    // A click on a disabled item would leave the menu open.
+    guard let found = item(title, inMenuAt: point), attribute(found.element, kAXEnabledAttribute) as? Bool == true else {
+        key(kVK_Escape); return false
+    }
+    click(found.place); spin(0.3)
+    return true
 }
 /// Brings a note that rests on the desktop above the other app, with Peek. Else a click would not reach it, and a check that
 /// nothing happens to it would say nothing.
@@ -731,6 +736,107 @@ _ = wait { windows().contains { $0.frame.width > 400 } }
 check("opened again it has all notes, still by title", wait { cards() == byTitle }, "\(cards()) expected \(byTitle)")
 check("back to the date", sortMenu("Date Edited") && wait { cards() == newest }, "\(cards())")
 key(kVK_ANSI_W, .maskCommand); spin(0.3)
+
+// MARK: - Tables, files, calculations, lines, links, apps, assistants
+
+/// Opens the submenu `title` of a menu that is open, by resting the pointer on it, and clicks an item in it.
+func choose(_ name: String, inSubmenu title: String, at point: CGPoint) -> Bool {
+    if let parent = item(title, inMenuAt: point) {
+        mouse(.mouseMoved, parent.place); spin(0.1)
+        mouse(.mouseMoved, CGPoint(x: parent.place.x + 3, y: parent.place.y)); spin(0.8)
+        if let found = item(name, inMenuAt: parent.place, across: Array(stride(from: 40, to: 700, by: 40)) + Array(stride(from: -40, to: -500, by: -40)), from: -200) {
+            // Straight across first: on the way down the pointer would leave the parent item.
+            mouse(.mouseMoved, CGPoint(x: found.place.x, y: parent.place.y)); spin(0.1)
+            click(found.place); spin(0.3)
+            return true
+        }
+    }
+    picture("19-no-submenu"); key(kVK_Escape); key(kVK_Escape)
+    return false
+}
+/// Runs the command in the bundle, as a person in the Terminal or an assistant does (F-35, F-36).
+func sticky(_ arguments: [String], input: String? = nil) -> (text: String, code: Int32) {
+    let task = Process(), output = Pipe(), entry = Pipe()
+    task.executableURL = binary.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Helpers/sticky")
+    task.environment = ProcessInfo.processInfo.environment.merging(["STICKY_NOTE_HOME": home.path]) { $1 }
+    task.arguments = arguments
+    task.standardOutput = output; task.standardError = output; task.standardInput = entry
+    do { try task.run() } catch { return ("\(error)", -1) }
+    if let input { entry.fileHandleForWriting.write(Data(input.utf8)) }
+    try? entry.fileHandleForWriting.close()
+    let data = output.fileHandleForReading.readDataToEndOfFile()
+    task.waitUntilExit()
+    return (String(decoding: data, as: UTF8.self), task.terminationStatus)
+}
+func body(_ text: String) -> String? { bodies().first { $0.contains(text) }?.trimmingCharacters(in: .newlines) }
+
+activateOtherApp()
+let earlier = Set(windows().map(\.number))
+key(kVK_ANSI_N, hyper)
+_ = wait { windows().count == earlier.count + 1 && focusedElementIsInNote() }
+if let made = windows().first(where: { !earlier.contains($0.number) })?.number {
+    // F-31, F-43
+    type("Đi chợ\n| Món | Tiền |\n| --- | --- |\n")
+    // Every row after the line of dashes makes the next one.
+    type("Rau\t15.000\tCà\t5.000\t\n")
+    type("\nCà phê: 35.000 x 3 =\nhết")
+    check("a table is typed with Tab and Return", wait { body("Đi chợ")?.contains("| Rau | 15.000 |\n| Cà | 5.000 |") == true }, "\(bodies())")
+    check("Return after = writes the result", wait { body("Đi chợ")?.hasSuffix("Cà phê: 35.000 x 3 = 105.000\nhết") == true }, "\(bodies())")
+    spin(0.3); picture("19-table")
+
+    // F-40
+    check("the paper menu has Ruled", header("Paper", of: made).map { choose("Ruled", inMenuAt: $0) } ?? false)
+    check("the lines are stored", wait { state("Đi chợ")?["pattern"] as? String == "ruled" }, "\(String(describing: state("Đi chợ")))")
+    spin(0.3); picture("20-ruled")
+
+    // F-32, with the real file window.
+    let pdf = home.appendingPathComponent("Hợp đồng.pdf")
+    try! NSTextField(labelWithString: "PDF").dataWithPDF(inside: NSRect(x: 0, y: 0, width: 200, height: 100)).write(to: pdf)
+    let known = Set(windows().map(\.number))
+    let asked = header("More", of: made).map { choose("Attach PDF…", inMenuAt: $0) } ?? false
+    if asked, wait(6, until: { windows().contains { !known.contains($0.number) && $0.frame.width > 400 } }) {
+        spin(0.8); key(kVK_ANSI_G, [.maskCommand, .maskShift]); spin(0.8)
+        post(pdf.path); spin(0.8); key(kVK_Return); spin(1); key(kVK_Return)
+        check("a PDF is chosen and put into the note", wait(5) { body("Đi chợ")?.contains("[Hợp đồng.pdf](../attachments/") == true }, "\(bodies())")
+    } else { check("Attach PDF… opens the file window", false, "\(windows())"); key(kVK_Escape) }
+
+    // F-35: on, by the arguments this copy was started with.
+    let added = sticky(["add", "Từ trợ lý\n- [ ] một\n- [ ] hai"])
+    check("sticky adds a note", added.code == 0 && wait { body("Từ trợ lý") != nil }, added.text)
+    let code = added.text.components(separatedBy: "note ").last?.prefix { $0.isLetter || $0.isNumber }.description ?? ""
+    check("the other app keeps the keyboard", wait { front() == getpid() })
+    check("sticky ticks an item", sticky(["tick", code, "2"]).code == 0 && wait { body("Từ trợ lý")?.contains("- [x] hai") == true }, "\(bodies())")
+    check("sticky shows a note", sticky(["show", code]).text.contains("- [x] hai"))
+    let hello = #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#
+    let tools = #"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#
+    let served = sticky(["mcp"], input: hello + "\n" + tools + "\n")
+    check("the MCP server lists its tools", served.code == 0 && served.text.contains(#""tools""#), served.text)
+    picture("21-assistant")
+
+    // F-39
+    reach(made)
+    if let frame = window(made)?.frame { click(CGPoint(x: frame.midX, y: frame.maxY - 20)) }
+    key(kVK_DownArrow, .maskCommand)
+    let linked = header("More", of: made).map { choose("Từ trợ lý", inSubmenu: "Link to Note", at: $0) } ?? false
+    check("Link to Note puts in the title as a link", linked && wait { body("Đi chợ")?.contains("[Từ trợ lý](") == true }, "\(bodies())")
+
+    // F-38: Finder always runs and is another app than the one of this test.
+    reach(made)
+    let tied = header("Layer", of: made).map { choose("Finder", inSubmenu: "Show Only With", at: $0) } ?? false
+    check("a note is tied to an app", tied && wait { state("Đi chợ")?["app"] as? String == "com.apple.finder" }, "\(String(describing: state("Đi chợ")))")
+    // Peek, which shows it with every app, has to end first. The note of the assistant may be in front without it.
+    if windows().filter({ $0.number != made && $0.layer >= floatingLayer }).count > 1 { key(kVK_ANSI_S, hyper); spin(0.4) }
+    check("Peek has ended", windows().filter { $0.number != made && $0.layer >= floatingLayer }.count <= 1, "\(windows())")
+    let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first
+    finder?.activate(options: [.activateIgnoringOtherApps])
+    check("it is there while Finder is in front", wait { front() == finder?.processIdentifier && window(made) != nil }, "\(windows())")
+    spin(0.3); picture("22-with-finder")
+    activateOtherApp()
+    check("and gone with another app in front", wait { window(made) == nil }, "\(windows())")
+    check("the other notes stay", !windows().isEmpty)
+} else {
+    check("the shortcut opens a note for the new features", false, "\(windows())")
+}
 
 // F-26: the print window comes and goes, and the user's app has the keyboard again. Only when asked for: the print window
 // of macOS looks for printers, and the first time macOS asks the owner whether this app may look at the local network.

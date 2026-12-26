@@ -25,6 +25,9 @@ import Testing
             #expect(preferences.textDesign == .serif)
             settings.dockBox.performClick(nil)
             #expect(preferences.showsDockIcon)
+            #expect(settings.plainPasteBox.state == .off && !preferences.pastesPlain)
+            settings.plainPasteBox.performClick(nil)
+            #expect(preferences.pastesPlain)
         }
     }
 

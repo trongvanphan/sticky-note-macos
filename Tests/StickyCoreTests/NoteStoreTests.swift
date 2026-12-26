@@ -78,7 +78,7 @@ private let png = Data([0x89, 0x50, 0x4E, 0x47])
         #expect(home.text(note.id) == "- [x] sữa")
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: home.file(note.id, "json"))) as? NSDictionary
         #expect(json == [
-            "version": 2, "id": note.id.uuidString, "created": "1970-01-01T00:00:00.000Z",
+            "version": 3, "id": note.id.uuidString, "created": "1970-01-01T00:00:00.000Z",
             "modified": "1970-01-01T00:00:00.000Z", "paper": "yellow", "layer": "desktop",
             "frame": ["x": 1, "y": 2, "width": 260, "height": 240], "isOpen": true, "isCollapsed": false,
             "isTranslucent": false, "fontSize": 14, "deleted": NSNull(),

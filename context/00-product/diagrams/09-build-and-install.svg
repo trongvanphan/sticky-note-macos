@@ -19,13 +19,13 @@
 <g class="n core"><title>install.sh</title>
 <rect x="800" y="50" width="170" height="88" rx="10"/><text class="nl" x="885.0" y="83.1" font-size="14.5">install.sh</text><text class="ns" x="885.0" y="103.2" font-size="12.0">chờ bản cũ thoát,</text><text class="ns" x="885.0" y="118.2" font-size="12.0">thay, rồi mở</text></g>
 <g class="n warn"><title>test.sh</title>
-<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">488 test</text></g>
+<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">mọi test tự động</text></g>
 <g class="n warn"><title>render.sh</title>
 <rect x="295" y="218" width="210" height="72" rx="10"/><text class="nl" x="400.0" y="250.6" font-size="14.5">render.sh</text><text class="ns" x="400.0" y="270.6" font-size="12.0">vẽ ghi chú mẫu ra ảnh</text></g>
 <g class="n warn"><title>measure.sh</title>
 <rect x="560" y="218" width="186" height="72" rx="10"/><text class="nl" x="653.0" y="243.1" font-size="14.5">measure.sh</text><text class="ns" x="653.0" y="263.1" font-size="12.0">tốc độ, bộ nhớ, CPU,</text><text class="ns" x="653.0" y="278.1" font-size="12.0">dung lượng</text></g>
 <g class="n warn"><title>ui-test.sh</title>
-<rect x="800" y="218" width="170" height="72" rx="10"/><text class="nl" x="885.0" y="243.1" font-size="14.5">ui-test.sh</text><text class="ns" x="885.0" y="263.1" font-size="12.0">chuột và bàn phím</text><text class="ns" x="885.0" y="278.1" font-size="12.0">thật, 95 mục</text></g>
+<rect x="800" y="218" width="170" height="72" rx="10"/><text class="nl" x="885.0" y="243.1" font-size="14.5">ui-test.sh</text><text class="ns" x="885.0" y="263.1" font-size="12.0">chuột và bàn phím</text><text class="ns" x="885.0" y="278.1" font-size="12.0">thật</text></g>
 <g class="n warn"><title>CI</title>
 <rect x="295" y="360" width="210" height="52" rx="10"/><text class="nl" x="400.0" y="382.6" font-size="14.5">CI</text><text class="ns" x="400.0" y="402.6" font-size="12.0">test.sh, build --universal</text></g>
 <g class="n ok"><title>Sticky-Note.zip</title>
@@ -37,7 +37,7 @@
 <path class="e " d="M 225.0 138.0 L 225.0 162.0 Q 225.0 170.0 233.0 170.0 L 392.0 170.0 Q 400.0 170.0 400.0 178.0 L 400.0 218.0" marker-end="url(#d09-ah)"/>
 <path class="e " d="M 653.0 138.0 L 653.0 218.0" marker-end="url(#d09-ah)"/>
 <path class="e " d="M 700.0 138.0 L 700.0 162.0 Q 700.0 170.0 708.0 170.0 L 877.0 170.0 Q 885.0 170.0 885.0 178.0 L 885.0 218.0" marker-end="url(#d09-ah)"/>
-<path class="e dash" d="M 65.0 94.0 L 33.0 94.0 Q 25.0 94.0 25.0 102.0 L 25.0 378.0 Q 25.0 386.0 33.0 386.0 L 295.0 386.0" marker-end="url(#d09-ah)"/><text class="el" x="180" y="377">git push</text>
+<path class="e dash" d="M 65.0 94.0 L 33.0 94.0 Q 25.0 94.0 25.0 102.0 L 25.0 378.0 Q 25.0 386.0 33.0 386.0 L 295.0 386.0" marker-end="url(#d09-ah)"/><text class="el" x="180" y="377">pull request, main</text>
 <path class="e dash" d="M 505.0 386.0 L 560.0 386.0" marker-end="url(#d09-ah)"/>
 <line class="lgsep" x1="16" y1="444" x2="984" y2="444"/>
 <g class="n ext">
@@ -50,4 +50,4 @@
 <rect x="353.09659999999997" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="387.09659999999997" y="466">Kiểm tra</text>
 <path class="e acc" d="M 467.67839999999995 462 L 491.67839999999995 462" marker-end="url(#d09-ahacc)"/><text class="lg" x="501.67839999999995" y="466">Đóng gói và cài</text>
 <path class="e " d="M 623.2893999999999 462 L 647.2893999999999 462" marker-end="url(#d09-ah)"/><text class="lg" x="657.2893999999999" y="466">Kiểm tra</text>
-<path class="e dash" d="M 737.8711999999998 462 L 761.8711999999998 462" marker-end="url(#d09-ah)"/><text class="lg" x="771.8711999999998" y="466">Mỗi lần push</text></g><text x="16" y="576" font-size="10.5" fill="#8a857c">Nguồn: scripts/, .github/workflows, ADR 0005, context/05-guidelines/verification.md</text></svg>
+<path class="e dash" d="M 737.8711999999998 462 L 761.8711999999998 462" marker-end="url(#d09-ah)"/><text class="lg" x="771.8711999999998" y="466">Mỗi pull request, và main</text></g><text x="16" y="576" font-size="10.5" fill="#8a857c">Nguồn: scripts/, .github/workflows, ADR 0005, context/05-guidelines/verification.md</text></svg>

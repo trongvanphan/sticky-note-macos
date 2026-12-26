@@ -52,6 +52,9 @@ MainActor.assumeIsolated {
     for dark in [false, true] {
         scene.save("tables-\(dark ? "dark" : "light")", size: CGSize(width: 1180, height: 330), dark: dark, Sample.tables)
     }
+    for dark in [false, true] {
+        scene.save("patterns-\(dark ? "dark" : "light")", size: CGSize(width: 1180, height: 330), dark: dark, Sample.patterns)
+    }
     Reminders.draw(in: scene)
     Backgrounds.draw(in: scene)
     for inEnglish in [false, true] {

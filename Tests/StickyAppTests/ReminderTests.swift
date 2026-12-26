@@ -1,6 +1,6 @@
 import AppKit
-import StickyCore
 import Testing
+@testable import StickyCore
 @testable import StickyApp
 
 /// A test desk with a clock that moves only when told, and a record of what the system was asked to announce.
@@ -338,6 +338,22 @@ final class ReminderDesk {
         #expect(desk.state.sounds == 2)
     }
 
+    /// Sync tells the two apart (ADR 0012).
+    @Test func onlyTheAppsOwnStepIsMarkedAsOne() throws {
+        let desk = try ReminderDesk(), store = desk.store
+        let id = desk.note(due: "2026-12-26 08:00", repeats: .daily)
+        desk.wait(until: "2026-12-26 08:00")
+        var isStep: [Bool] = []
+        store.observe(desk) { [unowned store] in
+            if case .state = $0 { isStep.append(store.steppedFrom != nil) }
+        }
+        desk.wait(until: "2026-12-27 08:00")
+        #expect(isStep.contains(true))
+        isStep = []
+        desk.center.done(id)
+        #expect(!isStep.isEmpty && !isStep.contains(true))
+    }
+
     @Test func aClockThatIsPutBackSetsTheTimerAgain() throws {
         let desk = try ReminderDesk()
         let id = desk.note(due: "2026-12-25 22:30")
@@ -643,6 +659,24 @@ final class ReminderDesk {
         try write("mỗi sáng thứ 2")
         try form.setButton?.performClick(nil)
         #expect(desk.store[id]?.reminder == Reminder(due: at("2026-12-28 09:00"), recurrence: .weekly(interval: 1)))
+    }
+
+    @Test func severalWeekdaysAreShownSetAndShownAgain() throws {
+        func line(_ text: String) throws -> NSTextField {
+            try #require(try form.subviews.compactMap { $0 as? NSTextField }.first { $0.stringValue == text })
+        }
+        window.remindMe(nil)
+        try write("mỗi thứ 2, 3, 4, 5, 6, 7")
+        let longest = try line("Every Mon, Tue, Wed, Thu, Fri and Sat")
+        #expect(longest.attributedStringValue.size().width + 4 <= longest.frame.width, "nothing is cut off")
+        try write("mỗi thứ 2, 4, 6")
+        _ = try line("Every Mon, Wed and Fri")
+        try form.setButton?.performClick(nil)
+        #expect(desk.store[id]?.reminder == Reminder(due: at("2026-12-28 09:00"), recurrence: .weeklyOn([1, 3, 5])))
+
+        window.remindMe(nil)
+        #expect(try form.field.stringValue.isEmpty)
+        _ = try line("Every Mon, Wed and Fri")
     }
 
     @Test func quickChoicesWithTheKeyboard() throws {

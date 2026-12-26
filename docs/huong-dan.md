@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng Sticky Note
 
-Ghi chú dán ngay trên màn hình máy Mac. Miễn phí, nhẹ, không cần tài khoản, không gửi gì lên mạng.
+Ghi chú dán ngay trên màn hình máy Mac. Miễn phí, nhẹ, không cần tài khoản, và app không tự gửi gì lên mạng.
 
 Bản đầy đủ có hình vẽ và phần cho lập trình viên: <https://trongvanphan.github.io/sticky-note-macos/>
 
@@ -38,7 +38,10 @@ Vẫn mở. Chỉ làm vậy với bản lấy từ nguồn bạn tin.
 - `[] ` (hai ngoặc vuông rồi dấu cách) bắt đầu danh sách việc cần làm. Nhấp vào ô để đánh dấu, hoặc nhấn `⌘↩`.
 - `- ` bắt đầu danh sách dấu đầu dòng. `Tab` thụt vào, `⇧Tab` lùi ra, Return hai lần để kết thúc.
 - `⌘B` đậm, `⌘I` nghiêng, `⌘U` gạch chân, `⌘⇧X` gạch ngang, `⌘⇧H` tô sáng.
-- Dán hoặc kéo ảnh vào ghi chú. Dán chữ không kèm định dạng: `⌘⇧⌥V`.
+- Dán hoặc kéo ảnh vào ghi chú. Dán chữ không kèm định dạng: `⌘⇧⌥V`. Muốn `⌘V` luôn dán như vậy, bật **Dán chữ, bỏ định dạng
+  gốc** trong Cài đặt.
+- Tính ngay trong ghi chú: viết `35.000 x 3 =` rồi nhấn Return, ghi chú điền `105.000`.
+- Menu `···`, **Liên kết tới ghi chú**: nối sang một ghi chú khác, nhấp vào là mở.
 - Bảng: menu `···`, **Chèn bảng**. `Tab` sang ô kế, Return thêm hàng, Return ở hàng trống cuối để thoát bảng.
 - Kéo tệp PDF vào ghi chú, hoặc menu `···`, **Đính kèm PDF…**. Nhấp vào tên tệp để mở.
 - Menu `···`, **Ghi âm**: nói xong nhấn **Dừng**. Nhấp vào bản ghi để nghe lại. Lần đầu macOS sẽ hỏi quyền dùng micrô.
@@ -59,6 +62,7 @@ Viết một dòng có chữ "nhắc" và thời gian. Ghi chú hiện giờ nó
 | 15p nữa | 15 phút nữa |
 | chiều T7 | thứ Bảy, 15:00 |
 | mỗi sáng thứ 2 | mỗi thứ Hai, 9:00 |
+| mỗi thứ 2, 4, 6 | thứ Hai, thứ Tư và thứ Sáu hàng tuần, 9:00 |
 | rằm này | ngày 15 âm lịch, 9:00 |
 | mùng 5 Tết | mùng 5 tháng Giêng âm lịch |
 
@@ -71,8 +75,11 @@ cho phép, để vẫn được nhắc khi ứng dụng đang tắt. Hãy luôn 
 - Nhấp đúp phần trên cùng để thu gọn thành một dòng (`⌘⇧M`).
 - `⌘1` đến `⌘8` đổi màu giấy. `⌘+` và `⌘-` đổi cỡ chữ.
 - Dùng ảnh của bạn làm nền: nút bảng màu, **Chọn ảnh nền…**. Ảnh tự nhạt đi vừa đủ để chữ luôn dễ đọc.
+- Giấy có dòng kẻ: nút bảng màu, **Kẻ dòng** hoặc **Kẻ ô**.
+- Ghi chú chỉ hiện khi bạn dùng một ứng dụng nào đó: nút các lớp, **Chỉ hiện cùng**. Chọn **Luôn hiện** để trở lại như thường.
 - `⌘⌥L` khóa ghi chú: không sửa, không kéo, không xóa nhầm được. Nhấp vào ổ khóa để mở. Đây không phải mật khẩu.
 - Trong Thư viện, nút lọc trên thanh công cụ sắp xếp theo ngày hoặc tiêu đề, và lọc theo màu giấy.
+- Chọn nhiều ghi chú trong Thư viện, nhấp chuột phải, **Xuất thành PDF…** để gom vào một tệp.
 - Mỗi ghi chú có một lớp: `⌘⌥1` nằm trên màn hình nền, `⌘⌥2` lẫn với các cửa sổ, `⌘⌥3` luôn nổi trên cùng.
 - Biểu tượng trên thanh menu có Sắp xếp gọn, Xếp chồng, và Đưa ghi chú về màn hình này.
 
@@ -83,6 +90,35 @@ cho phép, để vẫn được nhắc khi ứng dụng đang tắt. Hãy luôn 
 - Mỗi ghi chú giữ vài phiên bản trước: menu `···`, Các phiên bản trước.
 - Mọi thứ là tệp Markdown trong `~/Library/Application Support/StickyNote`. Để sao lưu: thanh menu, Thêm, Xuất tất cả
   ghi chú. Các tệp này không được mã hóa, nên đừng ghi mật khẩu vào đây.
+
+## Dùng chung trên hai máy Mac
+
+Trong Cài đặt, chọn một thư mục nằm trong iCloud Drive hoặc Dropbox, rồi chọn đúng thư mục đó trên máy kia. App chép ghi chú
+qua lại bằng tệp trong thư mục này. Nếu bạn sửa cùng một ghi chú trên cả hai máy, bạn sẽ có hai ghi chú, không mất bản nào.
+App không mã hóa các tệp đó.
+
+**Chưa xác minh:** chưa ai thử với hai máy Mac thật qua iCloud. Hãy xuất ghi chú ra nơi khác trước khi bật.
+
+Bản 1.3 mở được ghi chú của bản 1.4, nhưng sẽ bỏ phần lặp lại của lời nhắc vào nhiều ngày trong tuần.
+
+## Trợ lý và dòng lệnh
+
+Claude Code và các trợ lý tương tự có thể viết ghi chú giúp bạn. Tính năng này tắt sẵn. Để bật:
+
+1. Cài đặt, **Trợ lý**: chọn **Chỉ được thêm ghi chú** hoặc **Được thêm, đọc và sửa ghi chú**.
+2. **Cài cho…**, **Sao chép lệnh cho Claude Code**, dán vào Terminal rồi nhấn Return.
+3. Mở lại Claude Code và nói: "tạo một ghi chú, nhắc tôi 9h sáng mai nộp báo cáo".
+
+Muốn tự gõ lệnh, chọn **Sao chép lệnh cho Terminal** và chạy một lần:
+
+```bash
+sticky add "nhắc tôi 9h tối mai gọi cho mẹ"
+sticky list
+sticky --help
+```
+
+Trợ lý không xóa hẳn được ghi chú và không sửa được ghi chú đang khóa. Khi nó thay chữ của bạn, bản cũ nằm trong Các phiên bản
+trước. **Những gì trợ lý đọc sẽ được gửi tới công ty vận hành nó.** Không muốn vậy thì chọn Chỉ được thêm ghi chú.
 
 ## Chuyển từ Stickies của Apple
 
@@ -98,5 +134,6 @@ dữ liệu của ứng dụng khác không, hãy cho phép.
 | "Trong mờ" không thấy khác gì | macOS đang bật Giảm độ trong suốt, trong Cài đặt hệ thống, Trợ năng, Màn hình |
 | Lần đầu in, macOS hỏi về "mạng nội bộ" | Đó là cửa sổ In của macOS đi tìm máy in. Cho phép nếu bạn dùng máy in qua mạng; không thì từ chối, mọi thứ khác vẫn chạy |
 | Không có thông báo nhắc việc | Cài đặt hệ thống, Thông báo, Sticky Note, cho phép. Khi ứng dụng đang chạy, chính ghi chú nổi lên thay cho thông báo |
+| `sticky` báo "Sticky Note does not answer" | Mở app, rồi chọn mức cho phép trong Cài đặt, Trợ lý |
 
 Báo lỗi hoặc góp ý: <https://github.com/trongvanphan/sticky-note-macos/issues>. Đừng dán ghi chú riêng tư vào đó.

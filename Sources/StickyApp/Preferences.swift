@@ -16,7 +16,17 @@ enum GlobalAction: String, CaseIterable { case newNote, peek, library }
 final class Preferences {
     static let didChange = Notification.Name("PreferencesDidChange")
     private let defaults: UserDefaults
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+    /// A copy with a notes folder of its own (`STICKY_NOTE_HOME`), such as one that is measured. It has the settings of the
+    /// installed app, but must not carry its notes into the sync folder of the user.
+    private let isCopy: Bool
+    private var copySyncFolder: String?
+
+    init(defaults: UserDefaults = .standard, isCopy: Bool = ProcessInfo.processInfo.environment["STICKY_NOTE_HOME"]?.isEmpty == false) {
+        self.defaults = defaults
+        self.isCopy = isCopy
+        // Asked for on the command line, for this copy only.
+        if isCopy { copySyncFolder = defaults.volatileDomain(forName: UserDefaults.argumentDomain)["syncFolder"] as? String }
+    }
 
     var showsDockIcon: Bool {
         get { defaults.bool(forKey: "showsDockIcon") }
@@ -34,9 +44,32 @@ final class Preferences {
         get { defaults.string(forKey: "textDesign").flatMap(TextDesign.init) ?? .system }
         set { set(newValue.rawValue, "textDesign") }
     }
+    /// Command-V takes only the characters of a text (F-45).
+    var pastesPlain: Bool {
+        get { defaults.bool(forKey: "pastesPlain") }
+        set { set(newValue, "pastesPlain") }
+    }
     var libraryOrder: NoteOrder {
         get { defaults.string(forKey: "libraryOrder").flatMap(NoteOrder.init) ?? .edited }
         set { set(newValue.rawValue, "libraryOrder") }
+    }
+    /// Holds `Sticky Notes`, the copy for other Macs (F-41); `nil` while sync is off. The path and not a bookmark, which would follow
+    /// the folder into the Trash and go on writing there.
+    var syncFolder: URL? {
+        get {
+            let path = isCopy ? copySyncFolder : defaults.string(forKey: "syncFolder")
+            return path.flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
+        }
+        set {
+            guard isCopy else { return set(newValue?.path, "syncFolder") }
+            copySyncFolder = newValue?.path
+            NotificationCenter.default.post(name: Self.didChange, object: self)
+        }
+    }
+    /// What other programs may do through `sticky` (F-37).
+    var agentAccess: AgentAccess {
+        get { defaults.string(forKey: "agentAccess").flatMap(AgentAccess.init) ?? .off }
+        set { set(newValue.rawValue, "agentAccess") }
     }
     /// `nil` when the user cleared it. Defaults: Control-Option-N, S, L.
     func shortcut(for action: GlobalAction) -> Shortcut? {

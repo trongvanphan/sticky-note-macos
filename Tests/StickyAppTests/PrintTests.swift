@@ -96,6 +96,61 @@ import Testing
         #expect(NotePrinter.fileName(String(repeating: "👩‍👩‍👧‍👦", count: 80)).utf8.count <= 200)
     }
 
+    /// F-44.
+    @Test func selectedNotesOfTheLibraryBecomeOnePDFInTheOrderShown() throws {
+        let desk = try TestDesk()
+        let long = (1...80).map { "Dòng số \($0)" }.joined(separator: "\n")
+        for text in ["Cam sành", long, "Bưởi", "", "Ăn tối"] { _ = try desk.note(text) }
+        let library = LibraryWindowController(notes: desk.notes)
+        library.activate()
+        library.sort(by: .title)
+        library.window?.contentView?.layoutSubtreeIfNeeded()
+        let titles = library.ids.map(desk.store.title)
+        func index(_ title: String) throws -> Int { try #require(titles.firstIndex(of: title)) }
+
+        library.grid.selectionIndexPaths = [[0, try index("Cam sành")], [0, try index("Dòng số 1")], [0, try index("Bưởi")]]
+        #expect(library.makeCardMenu().items.contains { $0.title == "Export as PDF…" })
+        let several = library.selectionAsPDF(info(Self.a4))
+        #expect(several.title == "3 notes")
+        // Deleted while the panel is open.
+        library.remove([library.ids[try index("Bưởi")]])
+        let document = try #require(PDFDocument(data: try several.pdf()))
+        let pages = (0..<document.pageCount).map {
+            (document.page(at: $0)?.string ?? "").precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        #expect(pages.count >= 4)
+        #expect(pages.first == "Bưởi" && pages.dropFirst().first == "Cam sành")
+        #expect(pages.dropFirst(2).first?.hasPrefix("Dòng số 1\n") == true)
+        #expect(pages.last?.hasSuffix("Dòng số 80") == true)
+        for index in 0..<document.pageCount { #expect(document.page(at: index)?.bounds(for: .mediaBox).size == Self.a4) }
+
+        library.grid.selectionIndexPaths = [[0, try #require(library.ids.firstIndex { desk.store.title(of: $0) == "Cam sành" })]]
+        let one = library.selectionAsPDF(info(Self.a4))
+        #expect(one.title == "Cam sành")
+        #expect(words(try #require(PDFDocument(data: try one.pdf()))).contains("Cam sành"))
+    }
+
+    @Test func anEmptyNoteIsAnEmptyPageAndDamagedPagesAreAnError() throws {
+        let empty = try NotePrinter(note: Note(), body: RichText(""), title: "x", design: .system) { URL(fileURLWithPath: $0) }.pdf(info(Self.a4))
+        #expect(PDFDocument(data: try NotePrinter.joined([empty, empty]))?.pageCount == 2)
+        #expect(throws: (any Error).self) { try NotePrinter.joined([empty, Data("x".utf8)]) }
+    }
+
+    @Test func linksCanStillBeClickedInAJoinedPDF() throws {
+        let body = RichText("xem trang này", spans: [.init(range: NSRange(location: 4, length: 5), link: "https://example.com/á?q=1")])
+        let wide = NSSize(width: 842, height: 595)
+        let printer = NotePrinter(note: Note(), body: body, title: "x", design: .system) { URL(fileURLWithPath: $0) }
+        let one = try printer.pdf(info(wide)), document = try #require(PDFDocument(data: try NotePrinter.joined([one, one])))
+        let link = try #require(PDFDocument(data: one)?.page(at: 0)?.annotations.first)
+        for index in 0..<2 {
+            let page = try #require(document.page(at: index)), copy = try #require(page.annotations.first)
+            #expect(page.annotations.count == 1 && page.bounds(for: .mediaBox).size == wide && page.rotation == 0)
+            #expect(link.url != nil && copy.url == link.url)
+            #expect(abs(copy.bounds.minX - link.bounds.minX) < 1 && abs(copy.bounds.minY - link.bounds.minY) < 1)
+            #expect(abs(copy.bounds.width - link.bounds.width) < 1)
+        }
+    }
+
     /// The print window can change the paper after the text was laid out.
     @Test func anotherPaperLaysTheTextOutAgain() throws {
         let line = String(repeating: "chữ ", count: 60)

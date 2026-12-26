@@ -1,6 +1,6 @@
 # Features of version 1
 
-All features F-01 to F-34 are built. What is not: § Not built, at the end. What nobody has tried by hand yet:
+Features F-01 to F-34 are built; F-35 to F-45 are version 1.4, and `PROGRESS.md` says which of them are done. What is not: § Not built, at the end. What nobody has tried by hand yet:
 `PROGRESS.md` § Known gaps.
 
 Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen in the running app.
@@ -72,22 +72,34 @@ What Apple Notes has and a sticky note can have too (ADR 0009).
 | F-33 | Recording | "Record Audio" asks for the microphone the first time only. A strip shows that it records, with Stop; the recording is then in the note, and a click plays or stops it. Closing, locking or deleting the note, sleep and quitting end the recording and keep it. | T A |
 | F-34 | Share | "Share…" gives text, images and files to the share menu of macOS, "Share as PDF…" the printed page. | T A |
 
+# Features of version 1.4
+
+A way in for assistants such as Claude Code, and what the list of open ideas still had.
+
+| Id | Feature | Acceptance | Check |
+|---|---|---|---|
+| F-35 | Command `sticky` | ADR 0010. `add`, `append`, `replace`, `tick`, `untick`, `remind`, `list`, `search`, `show`, `open`, `delete`. A note added is on the screen within a second, and the keyboard stays where it is. "nhắc tôi 9h tối mai gọi khách" sets the reminder and says for when. Text also comes from standard input. `--json` gives data. Every error says what to do, with exit code 1. | T A |
+| F-36 | MCP server | ADR 0010. `sticky mcp` offers the same as tools, to clients of the 2026-07-28 protocol and of those before it. Claude Code lists the tools and adds a note. | T A |
+| F-37 | Permission | Settings: Off (default), Add notes only, Add, read and change notes. Off: no socket exists. "Add only" never gives text back. Buttons copy the setup for Claude Code, Claude Desktop and the terminal. Next to it stands where text goes that an assistant reads. | T A |
+| F-38 | Note with an app | ADR 0011. "Show Only With" and an app: the note is there while that app is in front. Opening it by any command shows it all the same. Its header and the menu bar show the app's icon, and "Always Show" frees it. | T A |
+| F-39 | Links between notes | ADR 0011. "Link to Note" lists the notes, or "Copy Link to Note" in one and paste in another. A click opens the note, also after its title changed. Export keeps the links working. | T A |
+| F-40 | Patterned paper | ADR 0011. Plain, Ruled, Squares, per note. The text stands on the lines at every size, and is as readable as before. | T A |
+| F-41 | Sync folder | ADR 0012. Two copies of the app with one chosen folder get each other's notes, edits, deletions, images and files. A file that goes missing removes nothing. Two edits of one note give two notes. | T A |
+| F-42 | Several weekdays | "thứ 2 và thứ 4 hàng tuần", "mỗi thứ 2, 4, 6", "every Monday and Wednesday" repeat on those days, and the form offers them. | T |
+| F-43 | Calculations | Return at the end of a line that ends in `=` writes the result: `35.000 x 3 =` gives `105.000`. + - x * / : ( ) and %, with the separators the line itself uses, or else those of the region. Exact decimals. Anything that is no calculation is an ordinary Return, and undo takes the result back. | T A |
+| F-44 | Several notes in one PDF | "Export as PDF…" for the selected cards of the Library: one file, each note begins on a page of its own. | T |
+| F-45 | Plain paste by default | A setting: Command-V pastes text without its look. Images, files and tables are pasted as before. | T |
+
 # Not built
 
 The only list of it. The reasons in full are in the research documents of `../00-product/` and the ADRs named here.
 
-## Possible later, only if daily use asks for it
+## Possible later
 
 | Idea | What stands in the way |
 |---|---|
-| A note that shows only with a chosen app | Three other apps have it, but a note that hides itself looks lost |
-| Links between notes | Have to survive a new title |
-| Patterned paper | Lines have to follow the text, in the drawing that F-20 depends on |
-| Sync through a folder of the user's choice | Needs file watching and an answer to conflicts first (ADR 0002); reviews of other apps often blame it for lost notes |
-| One reminder on several weekdays ("Mondays and Wednesdays") | `Recurrence` has no form for it, so the note format would grow |
-| Shortcuts actions | Need Xcode to build |
-| Calculations in a note | No request known |
-| Several notes in one PDF; plain paste as the default of Command-V | Named in the first research, never asked for |
+| Actions for Shortcuts of its own | App Intents need Xcode to build. "Run Shell Script" with `sticky` (F-35) does the same today |
+| A recording as text | Vietnamese is only in the older recognizer of macOS 26, after a download, and its quality is not measured |
 
 ## Decided against
 
@@ -96,7 +108,7 @@ The only list of it. The reasons in full are in the research documents of `../00
 | A password for notes | These files cannot carry it safely (ADR 0009). F-29 is only a guard against accidents |
 | Writing together, accounts, a server | No network code (N-20) |
 | Currency, link previews, an updater inside the app | Need the network |
-| AI | Heavy, and hard to square with "private" |
+| AI inside the app | Heavy, and hard to square with "private". An assistant the user already has can be let in (F-35 to F-37) |
 | Hiding notes from screen sharing | macOS does not keep that promise any more |
 | Opacity as a number, word count, tabs in a note, templates, drawing, text recognition, widgets | One app each has it, or a second note does the same |
 | Rating requests | Nobody asked to be asked |

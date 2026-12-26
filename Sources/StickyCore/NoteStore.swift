@@ -17,8 +17,17 @@ public final class NoteStore {
         public init(underlying: any Error) { self.underlying = underlying }
     }
 
+    enum Body: Sendable {
+        case unread(String), read(RichText)
+        /// May have to read Markdown.
+        var text: RichText {
+            switch self {
+            case .unread(let markdown): Markdown.read(markdown)
+            case .read(let text): text
+            }
+        }
+    }
     private struct Entry {
-        enum Body { case unread(String), read(RichText) }
         var note: Note
         /// Markdown until somebody asks for the text, so that launch parses only the notes that are shown.
         var body: Body
@@ -64,7 +73,11 @@ public final class NoteStore {
     /// Tells the result of the running write from one that `flush` has overtaken.
     private var writeNumber = 0
     private var saveTimer: Task<Void, Never>?
+    /// Callers of `saveNow`.
+    private var waiting: [CheckedContinuation<Void, Never>] = []
     private var isFailing = false
+    /// The note as it was, while observers hear of a `stepReminder`.
+    private(set) var steppedFrom: Note?
     /// Told apart from `isFailing`: a copy that failed must not hide that the text cannot be saved either.
     private var isCopyFailing = false
 
@@ -81,7 +94,7 @@ public final class NoteStore {
     }
 
     /// `STICKY_NOTE_HOME`, or `~/Library/Application Support/StickyNote`.
-    public static var defaultHome: URL {
+    public nonisolated static var defaultHome: URL {
         if let path = ProcessInfo.processInfo.environment["STICKY_NOTE_HOME"], !path.isEmpty {
             return URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
         }
@@ -105,6 +118,20 @@ public final class NoteStore {
     }
 
     public subscript(id: UUID) -> Note? { entries[id]?.note }
+
+    /// The text as it is held, for somebody who reads it on another thread. `nil` without a note.
+    func source(of id: UUID) -> Body? { entries[id]?.body }
+
+    /// There is a file for this note, and it could not be read when the store was opened.
+    func isUnreadable(_ id: UUID) -> Bool { unreadable.contains(id) }
+
+    /// Nobody ever wrote or put anything in it.
+    func isUnused(_ id: UUID) -> Bool {
+        body(of: id).isBlank && entries[id]?.note.picture == nil && files.revisions(of: id) { $0.isEmpty }
+    }
+
+    /// Also those in Recently Deleted, in no order.
+    var allIDs: [UUID] { Array(entries.keys) }
 
     public func body(of id: UUID) -> RichText {
         switch entries[id]?.body {
@@ -177,7 +204,7 @@ public final class NoteStore {
                 created: note.created, modified: note.modified, paper: note.paper, layer: note.layer, frame: note.frame,
                 isOpen: note.isOpen, isCollapsed: note.isCollapsed, isTranslucent: note.isTranslucent,
                 isLocked: note.isLocked, picture: note.picture,
-                fontSize: note.fontSize, deleted: note.deleted, reminder: note.reminder, snoozed: note.snoozed)
+                fontSize: note.fontSize, pattern: note.pattern, app: note.app, deleted: note.deleted, reminder: note.reminder, snoozed: note.snoozed)
         }
         entries[note.id] = Entry(note: note, body: .read(body))
         changed(note.id, [.body, .state], .created(note.id))
@@ -194,30 +221,82 @@ public final class NoteStore {
         changed(id, .state, .state(id))
     }
 
+    /// A repeating reminder that got no answer goes on to its next time. Nobody chose that, so another Mac's answer counts more.
+    public func stepReminder(of id: UUID, to due: Date) {
+        steppedFrom = entries[id]?.note
+        defer { steppedFrom = nil }
+        update(id) {
+            $0.reminder?.due = due
+            $0.snoozed = nil
+        }
+    }
+
     /// Changes the text and sets `modified`. Does nothing if nothing changed.
-    public func setBody(_ body: RichText, of id: UUID) {
+    public func setBody(_ body: RichText, of id: UUID) { setBody(body, of: id, modified: Date()) }
+
+    private func setBody(_ body: RichText, of id: UUID, modified: Date) {
         guard let note = entries[id]?.note else { return }
         let old = self.body(of: id)
         guard body != old else { return }
         keptImages.formUnion(old.attachments)
         entries[id] = Entry(note: note, body: .read(body))
-        entries[id]?.note.modified = Date()
+        entries[id]?.note.modified = modified
         changed(id, [.body, .state], .body(id))
     }
 
     /// Saves the current text as a revision first, so this can be undone the same way. Observers get `.body`.
     /// If that is not possible, `onError` is told and the text stays as it is. The text of a locked note stays too.
     public func restoreRevision(_ revision: Revision.ID, of id: UUID) {
-        guard entries[id]?.note.isLocked == false, let old = revisionBody(revision, of: id) else { return }
+        guard let old = revisionBody(revision, of: id) else { return }
+        replaceBody(old, of: id)
+    }
+
+    /// `setBody` for a text that comes from elsewhere: the current one is a revision first, whatever its age. False, with
+    /// everything as it was, if that is not possible (`onError` is told) or the note is locked.
+    @discardableResult
+    public func replaceBody(_ new: RichText, of id: UUID) -> Bool {
+        guard entries[id]?.note.isLocked == false else { return false }
+        guard new != body(of: id) else { return true }
+        guard keepCurrent(id) else { return false }
+        setBody(new, of: id)
+        return true
+    }
+
+    /// For a text that was written on another Mac at `modified` (F-41). Whoever wrote it had the present one before their eyes, so that
+    /// is copied by the rules for any edit (ADR 0007), or many small edits there would push out the versions of this Mac. With
+    /// `keepsAlways` that is not certain, and it is copied whatever the age of the last copy. A lock does not stop it: it guards
+    /// against a slip of the hand, and this text was written where the note was not locked.
+    func takeBody(_ new: RichText, modified: Date, keepsAlways: Bool, of id: UUID) -> Bool {
+        guard entries[id] != nil else { return false }
+        guard new != body(of: id) else { return true }
+        if keepsAlways {
+            guard keepCurrent(id) else { return false }
+        } else {
+            flush()
+            // What is copied is the text on the disk.
+            guard !hasUnsavedChanges else { return false }
+            do { try files.keepText(of: id, before: new, now: now()) } catch {
+                reportCopy(error)
+                return false
+            }
+        }
+        setBody(new, of: id, modified: modified)
+        return true
+    }
+
+    /// Makes the current text a revision, whatever the age of the last one. False if that is not possible; `onError` is told.
+    private func keepCurrent(_ id: UUID) -> Bool {
         let current = body(of: id)
-        guard old != current else { return }
         flush()
         do {
             if !current.isBlank {
                 try files.revisions(of: id) { [now = now()] in try $0.keep(Data(Markdown.write(current).utf8), now: now) }
             }
-        } catch { return reportCopy(error) }
-        setBody(old, of: id)
+            return true
+        } catch {
+            reportCopy(error)
+            return false
+        }
     }
 
     /// Closes the note. One without text or image goes to Recently Deleted if it has earlier versions, and is removed for
@@ -315,6 +394,17 @@ public final class NoteStore {
         }
     }
 
+    /// Saves now, and returns when that write has ended. The main thread goes on meanwhile, so there may be new changes after it.
+    func saveNow() async {
+        guard hasUnsavedChanges else { return }
+        if writing.isEmpty {
+            saveTimer?.cancel()
+            saveTimer = nil
+            save()
+        }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
     private func save() {
         // The disk is slow. One write at a time, so that its result is about what is in `writing`.
         guard writing.isEmpty else { return scheduleSave() }
@@ -358,6 +448,10 @@ public final class NoteStore {
     }
 
     private func finish(_ failures: [NoteFiles.Failure]) {
+        defer {
+            waiting.forEach { $0.resume() }
+            waiting = []
+        }
         for failure in failures where !failure.copy {
             var parts: Parts = []
             if failure.body { parts.insert(.body) }
@@ -405,6 +499,13 @@ public final class NoteStore {
         return name
     }
 
+    /// Copies an image or a file under the name that notes know it by (F-41). One that is there already stays as it is.
+    func adoptAttachment(_ source: URL, name: String) throws {
+        guard Markdown.isAttachmentName(name) else { throw CocoaError(.fileWriteInvalidFileName) }
+        try files.adoptFile(source, name: name)
+        keptImages.insert(name)
+    }
+
     public func imageURL(_ name: String) -> URL {
         // The name comes from a file anyone can edit: it must not lead out of the folder.
         files.attachments.appendingPathComponent((name as NSString).lastPathComponent)
@@ -419,8 +520,31 @@ public final class NoteStore {
         let images = folder.appendingPathComponent("attachments", isDirectory: true)
         let notes = notes + (includingDeleted ? deletedNotes : [])
         var imageError: (any Error)?
+        // All names first, because a link names the file of another note.
+        var files: [UUID: String] = [:]
+        // Nothing empty stays behind when a text cannot be written.
+        var unwritten: Set<String> = []
+        defer { for name in unwritten { try? manager.removeItem(at: folder.appendingPathComponent(name)) } }
         for note in notes {
-            let body = body(of: note.id)
+            let title = Self.fileName(ListEditing.title(of: body(of: note.id).string))
+            var name = title + ".md", number = 2
+            while manager.fileExists(atPath: folder.appendingPathComponent(name).path) {
+                name = "\(title) \(number).md"
+                number += 1
+            }
+            // Made at once, so that the disk decides which names are the same: case, accents, ß and ss.
+            try Data().write(to: folder.appendingPathComponent(name), options: .withoutOverwriting)
+            unwritten.insert(name)
+            files[note.id] = name
+        }
+        for note in notes {
+            var body = body(of: note.id)
+            body.spans = body.spans.map { span in
+                var span = span
+                // One that is not exported leaves its words.
+                if let id = span.link.flatMap(Markdown.noteID) { span.link = files[id].map(Self.address(ofFile:)) }
+                return span
+            }
             for name in body.attachments {
                 let copy = images.appendingPathComponent((name as NSString).lastPathComponent)
                 // A missing image must not keep the text from being exported.
@@ -435,18 +559,17 @@ public final class NoteStore {
                 .replacingOccurrences(of: "](../attachments/", with: "](attachments/")
                 .replacingOccurrences(of: "](<../attachments/", with: "](<attachments/")
 
-            let title = Self.fileName(ListEditing.title(of: body.string))
-            var file = folder.appendingPathComponent(title + ".md")
-            var number = 2
-            // Asking the disk also covers names that differ only in case or in how accents are encoded.
-            while manager.fileExists(atPath: file.path) {
-                file = folder.appendingPathComponent("\(title) \(number).md")
-                number += 1
-            }
+            let file = folder.appendingPathComponent(files[note.id]!)
             try Data(markdown.utf8).write(to: file, options: .atomic)
+            unwritten.remove(files[note.id]!)
         }
         if let imageError { throw imageError }
         return notes.count
+    }
+
+    /// As a link writes the name of a file: in a web address some characters have another meaning.
+    private static func address(ofFile name: String) -> String {
+        name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: ":()"))) ?? name
     }
 
     private static func fileName(_ title: String) -> String {

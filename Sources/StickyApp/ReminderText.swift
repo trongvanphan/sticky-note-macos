@@ -85,11 +85,16 @@ struct ReminderText {
         return days <= 1 ? L("tomorrow") : String(format: L("in %ld days"), days)
     }
 
-    private func weekday(_ date: Date) -> String {
-        [L("Sunday"), L("Monday"), L("Tuesday"), L("Wednesday"), L("Thursday"), L("Friday"), L("Saturday")][parts(date).weekday! - 1]
+    private func weekday(_ date: Date) -> String { weekdays[parts(date).weekday! - 1] }
+    private func shortWeekday(_ date: Date) -> String { shortWeekdays[parts(date).weekday! - 1] }
+    private var weekdays: [String] {
+        [L("Sunday"), L("Monday"), L("Tuesday"), L("Wednesday"), L("Thursday"), L("Friday"), L("Saturday")]
     }
-    private func shortWeekday(_ date: Date) -> String {
-        [L("Sun"), L("Mon"), L("Tue"), L("Wed"), L("Thu"), L("Fri"), L("Sat")][parts(date).weekday! - 1]
+    private var shortWeekdays: [String] { [L("Sun"), L("Mon"), L("Tue"), L("Wed"), L("Thu"), L("Fri"), L("Sat")] }
+    /// "Monday and Wednesday", "Mon, Wed and Fri": more than two have to be short to fit on a line. 1 is Monday.
+    private func list(ofWeekdays days: [Int]) -> String {
+        let names = days.map { (days.count > 2 ? shortWeekdays : weekdays)[$0 % 7] }
+        return String(format: L("%@ and %@"), names.dropLast().joined(separator: ", "), names.last ?? "")
     }
     private func month(_ month: Int) -> String {
         let names = [L("January"), L("February"), L("March"), L("April"), L("May"), L("June"), L("July"), L("August"),
@@ -153,6 +158,7 @@ struct ReminderText {
         case .weekly(1): String(format: L("Every %@"), weekday(due))
         case .weekly(2): String(format: L("Every other %@"), weekday(due))
         case .weekly(let weeks): String(format: L("Every %ld weeks on %@"), weeks, weekday(due))
+        case .weeklyOn(let days): String(format: L("Every %@"), list(ofWeekdays: days))
         case .monthly(31): L("Every month on the last day")
         case .monthly(let day): String(format: L("Every month on the %@"), ordinal(day))
         case .yearly(let day, let month): String(format: L("Every year on %@"), dayAndMonth(day: day, month: month))

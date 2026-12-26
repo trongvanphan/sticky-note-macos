@@ -13,10 +13,12 @@ struct Sample {
     var design = "system"
     var isCollapsed = false
     var isTranslucent = false
+    var pattern: PaperPattern?
+    var app: String?
 
     var note: Note {
         Note(paper: paper, layer: layer, frame: CGRect(origin: .zero, size: size), isCollapsed: isCollapsed,
-             isTranslucent: isTranslucent, fontSize: fontSize)
+             isTranslucent: isTranslucent, fontSize: fontSize, pattern: pattern, app: app)
     }
     var body: RichText { Markdown.read(text) }
 
@@ -160,5 +162,16 @@ extension Sample {
             | --- | --- | --- |
             | Phòng khám | 12 Lê Lợi, Huế | 0234 555 0199 |
             """), at: CGPoint(x: 892, y: 36))
+    }
+
+    /// Lines on the paper (F-40), and a note that shows with an app (F-38).
+    @MainActor static func patterns(in scene: Scene) {
+        for (index, paper) in [Paper.yellow, .mint, .sand, .graphite].enumerated() {
+            var sample = Sample.paper(paper)
+            sample.pattern = index % 2 == 0 ? .ruled : .squares
+            if index == 1 { sample.app = "com.apple.Safari" }
+            if index == 3 { sample.fontSize = 18 }
+            scene.draw(sample, at: CGPoint(x: 40 + CGFloat(index) * 284, y: 36), showsControls: index == 1)
+        }
     }
 }

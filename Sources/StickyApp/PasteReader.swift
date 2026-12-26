@@ -35,6 +35,20 @@ struct PasteReader {
         return nil
     }
 
+    /// Whether the characters are all there is: no file, image or table, which are more than the look of a text.
+    static func isOnlyText(_ pasteboard: NSPasteboard) -> Bool {
+        guard pasteboard.string(forType: .string)?.isEmpty == false,
+              pasteboard.availableType(from: [.fileURL, .png, .tiff]) == nil else { return false }
+        // Safari and others offer RTFD for every text.
+        if let data = pasteboard.data(forType: .rtfd), let text = NSAttributedString(rtfd: data, documentAttributes: nil),
+           text.containsAttachments(in: NSRange(location: 0, length: text.length)) { return false }
+        guard let html = pasteboard.string(forType: .html),
+              ["<table", "data:image/"].contains(where: { html.range(of: $0, options: .caseInsensitive) != nil }),
+              // Nothing is stored: this only looks.
+              let text = HTMLReader.read(html, addImage: { _ in "image" })?.string else { return true }
+        return !text.contains("\u{FFFC}") && TableEditing.tables(in: text).isEmpty
+    }
+
     private func visible(_ text: RichText) -> RichText? {
         text.string.contains { !$0.isWhitespace } ? text : nil
     }

@@ -10,6 +10,8 @@ extension NoteWindow {
         header.closeButton.action = #selector(closeNote(_:))
         header.lockButton.target = self
         header.lockButton.action = #selector(toggleLocked(_:))
+        header.appButton.target = self
+        header.appButton.action = #selector(showAppMenu(_:))
         for button in [header.paperButton, header.layerButton, header.moreButton] {
             button.target = self
             button.action = #selector(showMenu(_:))
@@ -30,6 +32,10 @@ extension NoteWindow {
             item.image = Self.swatch(paper)
         }
         menu.addItem(.separator())
+        for (index, title) in ([L("Plain")] + PaperPattern.allCases.map(\.title)).enumerated() {
+            add(title, #selector(choosePattern(_:)), "", to: menu).tag = index - 1
+        }
+        menu.addItem(.separator())
         add(L("Choose Picture…"), #selector(choosePicture(_:)), "", to: menu)
         add(L("Remove Picture"), #selector(removePicture(_:)), "", to: menu)
         return menu
@@ -42,6 +48,8 @@ extension NoteWindow {
             item.tag = index
             item.image = NSImage(systemSymbolName: layer.symbol, accessibilityDescription: nil)
         }
+        menu.addItem(.separator())
+        menu.add(AppMenu { [weak self] in self })
         return menu
     }
 
@@ -54,6 +62,7 @@ extension NoteWindow {
         add(L("Insert Table"), #selector(insertTable(_:)), "", to: menu)
         add(L("Attach PDF…"), #selector(attachFile(_:)), "", to: menu)
         add(L("Record Audio"), #selector(recordVoice(_:)), "", to: menu)
+        menu.add(NoteLinkMenu { [weak self] in self })
         menu.addItem(.separator())
         add(L("Remind Me…"), #selector(remindMe(_:)), "r", [.command, .shift], to: menu)
         if reminders.isDue {
@@ -84,6 +93,7 @@ extension NoteWindow {
         add(L("Collapse"), #selector(toggleCollapsed(_:)), "m", [.command, .shift], to: menu)
         menu.addItem(.separator())
         menu.add(earlierVersions())
+        add(L("Copy Link to Note"), #selector(copyNoteLink(_:)), "", to: menu)
         add(L("Share…"), #selector(shareNote(_:)), "", to: menu)
         add(L("Share as PDF…"), #selector(shareNoteAsPDF(_:)), "", to: menu)
         add(L("Export as PDF…"), #selector(exportNoteAsPDF(_:)), "", to: menu)
@@ -119,6 +129,15 @@ extension NoteWindow {
             NSColor(tone.secondaryInk).withAlphaComponent(0.55).setStroke()
             circle.stroke()
             return true
+        }
+    }
+}
+
+extension PaperPattern {
+    var title: String {
+        switch self {
+        case .ruled: L("Ruled")
+        case .squares: L("Squares")
         }
     }
 }
