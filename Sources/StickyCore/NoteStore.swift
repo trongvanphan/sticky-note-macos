@@ -106,6 +106,17 @@ public final class NoteStore {
 
     public subscript(id: UUID) -> Note? { entries[id]?.note }
 
+    /// There is a file for this note, and it could not be read when the store was opened.
+    func isUnreadable(_ id: UUID) -> Bool { unreadable.contains(id) }
+
+    /// Nobody ever wrote or put anything in it.
+    func isUnused(_ id: UUID) -> Bool {
+        body(of: id).isBlank && entries[id]?.note.picture == nil && files.revisions(of: id) { $0.isEmpty }
+    }
+
+    /// Also those in Recently Deleted, in no order.
+    var allIDs: [UUID] { Array(entries.keys) }
+
     public func body(of id: UUID) -> RichText {
         switch entries[id]?.body {
         case nil: return RichText()
@@ -195,13 +206,15 @@ public final class NoteStore {
     }
 
     /// Changes the text and sets `modified`. Does nothing if nothing changed.
-    public func setBody(_ body: RichText, of id: UUID) {
+    public func setBody(_ body: RichText, of id: UUID) { setBody(body, of: id, modified: Date()) }
+
+    private func setBody(_ body: RichText, of id: UUID, modified: Date) {
         guard let note = entries[id]?.note else { return }
         let old = self.body(of: id)
         guard body != old else { return }
         keptImages.formUnion(old.attachments)
         entries[id] = Entry(note: note, body: .read(body))
-        entries[id]?.note.modified = Date()
+        entries[id]?.note.modified = modified
         changed(id, [.body, .state], .body(id))
     }
 
@@ -217,19 +230,35 @@ public final class NoteStore {
     @discardableResult
     public func replaceBody(_ new: RichText, of id: UUID) -> Bool {
         guard entries[id]?.note.isLocked == false else { return false }
+        guard new != body(of: id) else { return true }
+        guard keepCurrent(id) else { return false }
+        setBody(new, of: id)
+        return true
+    }
+
+    /// The same for a text that was written on another Mac at `modified` (F-41). A lock does not stop it: it guards against a slip
+    /// of the hand, and this text was written where the note was not locked.
+    func takeBody(_ new: RichText, modified: Date, of id: UUID) -> Bool {
+        guard entries[id] != nil else { return false }
+        guard new != body(of: id) else { return true }
+        guard keepCurrent(id) else { return false }
+        setBody(new, of: id, modified: modified)
+        return true
+    }
+
+    /// Makes the current text a revision, whatever the age of the last one. False if that is not possible; `onError` is told.
+    private func keepCurrent(_ id: UUID) -> Bool {
         let current = body(of: id)
-        guard new != current else { return true }
         flush()
         do {
             if !current.isBlank {
                 try files.revisions(of: id) { [now = now()] in try $0.keep(Data(Markdown.write(current).utf8), now: now) }
             }
+            return true
         } catch {
             reportCopy(error)
             return false
         }
-        setBody(new, of: id)
-        return true
     }
 
     /// Closes the note. One without text or image goes to Recently Deleted if it has earlier versions, and is removed for
@@ -415,6 +444,13 @@ public final class NoteStore {
         try files.addFile(source, name: name)
         keptImages.insert(name)
         return name
+    }
+
+    /// Copies an image or a file under the name that notes know it by (F-41). One that is there already stays as it is.
+    func adoptAttachment(_ source: URL, name: String) throws {
+        guard Markdown.isAttachmentName(name) else { throw CocoaError(.fileWriteInvalidFileName) }
+        try files.adoptFile(source, name: name)
+        keptImages.insert(name)
     }
 
     public func imageURL(_ name: String) -> URL {

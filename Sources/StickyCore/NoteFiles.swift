@@ -186,6 +186,20 @@ final class NoteFiles: Sendable {
         }
     }
 
+    /// The same under a name that notes use already: it is there whole or not at all, and one that is there stays.
+    func adoptFile(_ source: URL, name: String) throws {
+        try queue.sync {
+            try createFolders()
+            let target = attachments.appendingPathComponent(name)
+            guard !FileManager.default.fileExists(atPath: target.path) else { return }
+            let half = attachments.appendingPathComponent("." + UUID().uuidString)
+            // A leftover has no name of ours and harms nobody.
+            defer { try? FileManager.default.removeItem(at: half) }
+            try FileManager.default.copyItem(at: source, to: half)
+            try FileManager.default.moveItem(at: half, to: target)
+        }
+    }
+
     /// Hands the images and files we made that neither the caller nor an earlier version uses to `trash`. Other files in the folder
     /// are not ours to remove.
     func removeImages(where isUnused: (String) -> Bool, trash: (URL) throws -> Void) {
@@ -288,16 +302,13 @@ private final class FolderLock: Sendable {
 
 /// Read field by field, so that one bad value costs only itself.
 extension Note {
-    private static let dateFormat = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-
     /// A field that is missing or makes no sense has the value of `fallback`, whose id always counts: it is the file name.
     init(stateFile data: Data, fallback: Note) {
         self = fallback
         // Not JSON: nothing to read, and the body is what matters.
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
         func date(_ key: String) -> Date? {
-            guard let text = json[key] as? String else { return nil }
-            return (try? Self.dateFormat.parse(text)) ?? (try? Date.ISO8601FormatStyle().parse(text))
+            (json[key] as? String).flatMap(Date.init(stateText:))
         }
         created = date("created") ?? created
         modified = date("modified") ?? modified
@@ -331,15 +342,15 @@ extension Note {
         // JSON has no infinity, and JSONSerialization would stop the app for one.
         let frame = frame.isUsable ? frame : CGRect(origin: .zero, size: Self.defaultSize)
         var json: [String: Any] = [
-            "version": 3, "id": id.uuidString, "created": created.formatted(Self.dateFormat),
-            "modified": modified.formatted(Self.dateFormat), "paper": paper.rawValue, "layer": layer.rawValue,
+            "version": 3, "id": id.uuidString, "created": created.stateText,
+            "modified": modified.stateText, "paper": paper.rawValue, "layer": layer.rawValue,
             "frame": [
                 "x": Double(frame.origin.x), "y": Double(frame.origin.y),
                 "width": Double(frame.size.width), "height": Double(frame.size.height),
             ],
             "isOpen": isOpen, "isCollapsed": isCollapsed, "isTranslucent": isTranslucent,
             "fontSize": fontSize.isFinite ? Double(fontSize) : Double(Self.defaultFontSize),
-            "deleted": deleted.map { $0.formatted(Self.dateFormat) } ?? NSNull(),
+            "deleted": deleted.map { $0.stateText } ?? NSNull(),
         ]
         if isLocked { json["isLocked"] = true }
         json["picture"] = picture
@@ -347,7 +358,7 @@ extension Note {
         json["app"] = app
         if let reminder {
             json["reminder"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(reminder))
-            json["snoozed"] = snoozed?.formatted(Self.dateFormat)
+            json["snoozed"] = snoozed?.stateText
         }
         return try JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys])
     }

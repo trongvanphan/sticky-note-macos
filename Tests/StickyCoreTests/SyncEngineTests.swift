@@ -1,0 +1,418 @@
+import Foundation
+import Testing
+@testable import StickyCore
+
+/// A Mac with its own notes and a chosen folder, which may be the one of another Mac.
+@MainActor
+final class TestMac {
+    let home: URL
+    let chosen: URL
+    var store: NoteStore
+    private(set) var engine: SyncEngine
+    var busy: Set<UUID> = []
+    var clock = Date(timeIntervalSince1970: 1_800_000_000)
+    private let coordinates: Bool
+    private static func temporary() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("StickySyncTests-\(UUID().uuidString)") }
+
+    init(chosen: URL? = nil, coordinates: Bool = false) throws {
+        home = Self.temporary()
+        self.chosen = chosen ?? Self.temporary()
+        self.coordinates = coordinates
+        try SyncEngine.prepare(self.chosen)
+        store = try NoteStore(home: home)
+        engine = SyncEngine(store: store, chosen: self.chosen, coordinates: coordinates)
+        connect()
+    }
+
+    private func connect() {
+        // Only `sync` starts a pass.
+        engine.delay = { try await Task.sleep(for: .seconds(600)) }
+        engine.now = { [unowned self] in clock }
+        engine.isBusy = { [unowned self] in busy.contains($0) }
+    }
+
+    /// Quits and opens the app again. The store lets go of the folder first.
+    func restart() throws {
+        store.flush()
+        engine.stop()
+        let empty = Self.temporary()
+        defer { try? FileManager.default.removeItem(at: empty) }
+        store = try NoteStore(home: empty)
+        engine = SyncEngine(store: store, chosen: chosen, coordinates: coordinates)
+        store = try NoteStore(home: home)
+        engine = SyncEngine(store: store, chosen: chosen, coordinates: coordinates)
+        connect()
+    }
+
+    /// True if the pass did something.
+    @discardableResult func sync() async -> Bool {
+        clock += 1
+        let before = engine.changes
+        await engine.pass()
+        return engine.changes != before
+    }
+
+    var folder: URL { chosen.appendingPathComponent("Sticky Notes") }
+    func file(_ id: UUID, _ type: String = "md") -> URL { folder.appendingPathComponent("notes/\(id.uuidString).\(type)") }
+    func write(_ text: String, _ id: UUID) { store.setBody(RichText(text), of: id) }
+    func text(_ id: UUID) -> String? { store[id] == nil ? nil : store.body(of: id).string }
+    var texts: Set<String> { Set(store.allIDs.map { store.body(of: $0).string }) }
+    func earlier(_ id: UUID) -> Set<String> { Set(store.revisions(of: id).compactMap { store.revisionBody($0.id, of: id)?.string }) }
+    func add(_ text: String) -> UUID { store.create(Note(created: clock), body: RichText(text)).id }
+
+    deinit {
+        try? FileManager.default.removeItem(at: home)
+        try? FileManager.default.removeItem(at: chosen)
+    }
+}
+
+@MainActor @Suite struct SyncEngineTests {
+    private let a: TestMac
+    private let b: TestMac
+
+    init() throws {
+        a = try TestMac(coordinates: true)
+        b = try TestMac(chosen: a.chosen, coordinates: true)
+    }
+
+    private func json(_ id: UUID) throws -> [String: Any] {
+        try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: a.file(id, "json"))) as? [String: Any])
+    }
+
+    @Test func notesEditsAndFieldsReachTheOtherMac() async throws {
+        await b.sync()
+        a.clock += 60
+        let id = a.add("Đi chợ 🧺\n☐ sữa")
+        await a.sync()
+        await b.sync()
+        #expect(b.text(id) == "Đi chợ 🧺\n☐ sữa" && b.store[id]?.isOpen == true)
+
+        b.write("Đi chợ\n☑ sữa", id)
+        b.store.update(id) { $0.reminder = Reminder(due: Date(timeIntervalSince1970: 1_900_000_000), recurrence: .daily) }
+        await b.sync()
+        a.store.update(id) { $0.paper = .mint; $0.layer = .floating }
+        await a.sync()
+        await b.sync()
+        #expect(a.text(id) == "Đi chợ\n☑ sữa" && a.earlier(id) == ["Đi chợ 🧺\n☐ sữa"])
+        #expect(a.store[id]?.modified.milliseconds == b.store[id]?.modified.milliseconds)
+        #expect(a.store[id]?.reminder == b.store[id]?.reminder && a.store[id]?.reminder?.recurrence == .daily)
+        #expect(b.store[id]?.paper == .mint && b.store[id]?.layer == .desktop)
+    }
+
+    @Test func theStateThereHasOnlyWhatBelongsToTheNote() async throws {
+        let id = a.add("chào")
+        await a.sync()
+        let json = try json(id)
+        #expect(json["text"] as? String == "63212601c9d62167abf48fb83d3a8f7700ceb25493b5fa06fc4d83bf05d3d841")
+        #expect(["frame", "layer", "isOpen", "isCollapsed", "removed"].allSatisfy { json[$0] == nil })
+        #expect(json["paper"] as? String == "yellow" && (json["stamps"] as? [String: String])?["paper"] != nil)
+        #expect(FileManager.default.fileExists(atPath: a.home.appendingPathComponent("sync.json").path))
+    }
+
+    @Test func aPassThatFindsNothingNewWritesNothing() async throws {
+        let id = a.add("một")
+        await a.sync()
+        await b.sync()
+        let before = try Data(contentsOf: a.file(id, "json"))
+        for mac in [a, b, a, b] { #expect(await mac.sync() == false) }
+        #expect(try Data(contentsOf: a.file(id, "json")) == before)
+        // Nor after both apps were started again, when every date was read from a file.
+        try a.restart()
+        try b.restart()
+        for mac in [a, b] { #expect(await mac.sync() == false) }
+    }
+
+    @Test func twoEditsGiveTwoNotesOnBothMacs() async throws {
+        let id = a.add("gốc")
+        await a.sync()
+        await b.sync()
+        a.write("bản A", id)
+        b.write("bản B", id)
+        for mac in [a, b, a, b] { await mac.sync() }
+        // B found the conflict, so B's text stays and A's is beside it.
+        #expect(a.texts == ["bản B", "Other version\nbản A"] && b.texts == a.texts)
+        #expect(a.text(id) == "bản B" && b.text(id) == "bản B" && a.earlier(id).contains("bản A"))
+        #expect(await a.sync() == false)
+    }
+
+    @Test func theServicePicksOneOfTwoEdits() async throws {
+        // Each Mac has its own copy of the folder, and the service puts B's files over A's.
+        let c = try TestMac()
+        let id = a.add("gốc")
+        await a.sync()
+        func carry(_ from: TestMac, _ to: TestMac) throws {
+            for type in ["md", "json"] {
+                try FileManager.default.createDirectory(at: to.file(id).deletingLastPathComponent(), withIntermediateDirectories: true)
+                try Data(contentsOf: from.file(id, type)).write(to: to.file(id, type))
+            }
+        }
+        try carry(a, c)
+        await c.sync()
+        a.write("bản A", id)
+        c.write("bản C", id)
+        await a.sync()
+        await c.sync()
+        try carry(c, a)
+        await a.sync()
+        #expect(a.texts == ["bản A", "Other version\nbản C"])
+        try carry(a, c)
+        await c.sync()
+        #expect(c.text(id) == "bản A" && c.earlier(id).contains("bản C"))
+    }
+
+    @Test func aMissingFileRemovesNothing() async throws {
+        let id = a.add("giữ lại")
+        await a.sync()
+        await b.sync()
+        try FileManager.default.removeItem(at: a.file(id))
+        try FileManager.default.removeItem(at: a.file(id, "json"))
+        await b.sync()
+        #expect(b.text(id) == "giữ lại" && b.store[id]?.deleted == nil)
+        #expect(try String(contentsOf: a.file(id), encoding: .utf8) == "giữ lại")
+    }
+
+    @Test func aMissingFolderIsSaidAndNothingHappens() async throws {
+        let id = a.add("giữ lại")
+        await a.sync()
+        let away = a.chosen.appendingPathComponent("away")
+        try FileManager.default.moveItem(at: a.folder, to: away)
+        let other = a.add("mới")
+        a.store.remove(id)
+        await a.sync()
+        #expect(a.engine.state == .folderMissing && !FileManager.default.fileExists(atPath: a.folder.path))
+        // The removal is remembered over a restart.
+        try a.restart()
+        try FileManager.default.moveItem(at: away, to: a.folder)
+        await a.sync()
+        #expect(a.engine.state == .upToDate && a.text(id) == nil && a.text(other) == "mới")
+        #expect(try json(id)["removed"] as? Bool == true && !FileManager.default.fileExists(atPath: a.file(id).path))
+    }
+
+    @Test func deletingRemovingAndRestoring() async throws {
+        let id = a.add("tạm")
+        await a.sync()
+        await b.sync()
+        a.store.delete(id)
+        await a.sync()
+        await b.sync()
+        #expect(b.store[id]?.deleted != nil && b.store[id]?.isOpen == false)
+        a.store.remove(id)
+        await a.sync()
+        await b.sync()
+        #expect(a.text(id) == nil && b.store[id]?.deleted != nil && b.text(id) == "tạm")
+        #expect(!FileManager.default.fileExists(atPath: a.file(id).path))
+        #expect(await b.sync() == false)
+        b.store.restore(id)
+        await b.sync()
+        await a.sync()
+        #expect(a.text(id) == "tạm" && a.store[id]?.deleted == nil && b.store[id]?.deleted == nil)
+        #expect(await b.sync() == false && b.store[id]?.deleted == nil)
+    }
+
+    @Test func aRemovalDoesNotReachATextThatWasChanged() async throws {
+        let id = a.add("tạm")
+        await a.sync()
+        await b.sync()
+        a.store.remove(id)
+        await a.sync()
+        b.write("tạm, và thêm", id)
+        await b.sync()
+        await a.sync()
+        #expect(b.store[id]?.deleted == nil && a.text(id) == "tạm, và thêm")
+    }
+
+    @Test func aRemovedNoteWhoseOldFilesComeBackIsMarkedAgain() async throws {
+        let id = a.add("tạm")
+        await a.sync()
+        let old = try ["md", "json"].map { try Data(contentsOf: a.file(id, $0)) }
+        a.store.remove(id)
+        await a.sync()
+        for (data, type) in zip(old, ["md", "json"]) { try data.write(to: a.file(id, type)) }
+        await a.sync()
+        #expect(a.text(id) == nil && !FileManager.default.fileExists(atPath: a.file(id).path))
+        #expect(try json(id)["removed"] as? Bool == true)
+    }
+
+    // MARK: Caution
+
+    @Test func aNoteWithTheKeyboardWaits() async throws {
+        let id = a.add("một")
+        await a.sync()
+        await b.sync()
+        a.write("hai", id)
+        await a.sync()
+        b.busy = [id]
+        await b.sync()
+        #expect(b.text(id) == "một")
+        b.busy = []
+        await b.sync()
+        #expect(b.text(id) == "hai")
+    }
+
+    @Test func aTextWithoutItsStateWaitsAndSettingsCanSayIt() async throws {
+        let id = a.add("một")
+        await a.sync()
+        try FileManager.default.moveItem(at: a.file(id, "json"), to: a.chosen.appendingPathComponent("late"))
+        await b.sync()
+        #expect(b.text(id) == nil && b.engine.state == .waiting(1))
+        try FileManager.default.moveItem(at: a.chosen.appendingPathComponent("late"), to: a.file(id, "json"))
+        await b.sync()
+        #expect(b.text(id) == "một" && b.engine.state == .upToDate)
+    }
+
+    @Test func aNoteWaitsForItsImagesAndFiles() async throws {
+        let name = try a.store.addImage(Data([0x89, 0x50, 0x4E, 0x47]))
+        let picture = try a.store.addImage(Data([1, 2, 3]))
+        let id = a.store.create(Note(picture: picture), body: RichText("\u{FFFC}", spans: [.init(range: NSRange(location: 0, length: 1), image: name)])).id
+        await a.sync()
+        let image = a.folder.appendingPathComponent("attachments/" + name)
+        let late = a.chosen.appendingPathComponent("late.png")
+        try FileManager.default.moveItem(at: image, to: late)
+        await b.sync()
+        #expect(b.text(id) == nil && b.engine.state == .waiting(1))
+        try FileManager.default.moveItem(at: late, to: image)
+        await b.sync()
+        #expect(b.store.body(of: id).attachments == [name] && b.store[id]?.picture == picture)
+        #expect(try Data(contentsOf: b.store.imageURL(name)) == Data([0x89, 0x50, 0x4E, 0x47]))
+    }
+
+    @Test func whatCannotBeReadIsLeftAloneOnBothSides() async throws {
+        let id = a.add("một"), other = a.add("hai")
+        await a.sync()
+        // There: no text.
+        let damaged = Data([0xFF, 0x00, 0xFF])
+        try damaged.write(to: a.file(id))
+        // On B: a file that is no text either.
+        try damaged.write(to: b.home.appendingPathComponent("notes/\(other.uuidString).md"))
+        try b.restart()
+        a.write("một, khác", id)
+        await a.sync()
+        await b.sync()
+        #expect(try Data(contentsOf: a.file(id)) == damaged)
+        #expect(b.store.allIDs.isEmpty && b.engine.state == .waiting(2))
+        #expect(try String(contentsOf: a.file(other), encoding: .utf8) == "hai")
+    }
+
+    @Test func anEmptyNoteIsNotCopied() async throws {
+        let id = a.add("")
+        await a.sync()
+        #expect(!FileManager.default.fileExists(atPath: a.file(id, "json").path))
+        a.write("có chữ", id)
+        await a.sync()
+        a.write("", id)
+        await a.sync()
+        await b.sync()
+        #expect(b.text(id) == "")
+    }
+
+    @Test func notesThatAreThereWhenAMacJoinsArriveClosed() async throws {
+        let old = a.add("cũ")
+        await a.sync()
+        await b.sync()
+        #expect(b.store[old]?.isOpen == false)
+        a.clock += 60
+        let new = a.add("mới")
+        await a.sync()
+        await b.sync()
+        #expect(b.store[new]?.isOpen == true)
+    }
+
+    @Test func namesThatAServiceMadeAreIgnored() async throws {
+        let id = a.add("một")
+        await a.sync()
+        try Data("x".utf8).write(to: a.folder.appendingPathComponent("notes/\(id.uuidString) (conflicted copy).md"))
+        await b.sync()
+        #expect(b.texts == ["một"] && b.engine.state == .upToDate)
+    }
+
+    @Test func fieldsOfALaterVersionAreKept() async throws {
+        let id = a.add("một")
+        await a.sync()
+        var state = try json(id)
+        state["shape"] = "round"
+        state["version"] = 9
+        var stamps = try #require(state["stamps"] as? [String: String])
+        stamps["shape"] = "2026-12-26T10:00:00.000Z"
+        state["stamps"] = stamps
+        try JSONSerialization.data(withJSONObject: state).write(to: a.file(id, "json"))
+        await b.sync()
+        b.write("hai", id)
+        await b.sync()
+        let after = try json(id)
+        #expect(after["shape"] as? String == "round" && after["version"] as? Int == 9)
+        #expect((after["stamps"] as? [String: String])?["shape"] == "2026-12-26T10:00:00.000Z")
+    }
+
+    @Test func aTextThatCannotBeKeptIsNotReplaced() async throws {
+        let id = a.add("một")
+        await a.sync()
+        await b.sync()
+        a.write("hai", id)
+        await a.sync()
+        // A file where the folder of the earlier versions should be.
+        let revisions = b.home.appendingPathComponent("revisions")
+        try Data().write(to: revisions)
+        await b.sync()
+        #expect(b.text(id) == "một")
+        try FileManager.default.removeItem(at: revisions)
+        await b.sync()
+        #expect(b.text(id) == "hai" && b.earlier(id) == ["một"])
+    }
+
+    @Test func filesThatChangeWhileANoteIsJudgedAreJudgedAgain() async throws {
+        let id = a.add("một")
+        await a.sync()
+        await b.sync()
+        let folder = SyncFolder(chosen: a.chosen)
+        let seen = try #require(try await folder.scan().notes[id])
+        b.write("hai", id)
+        await b.sync()
+        let newer = try await folder.write(id, state: Data("{}".utf8), text: Data("ba".utf8), removesText: false, judged: seen.seal)
+        #expect(newer?.seal.text == sha256("hai") && b.text(id) == "hai")
+        #expect(try String(contentsOf: a.file(id), encoding: .utf8) == "hai")
+    }
+
+    @Test func turningItOffLeavesBothFoldersAndForgets() async throws {
+        let id = a.add("một")
+        await a.sync()
+        try await a.engine.forget()
+        a.write("hai", id)
+        await a.engine.pass()
+        #expect(!FileManager.default.fileExists(atPath: a.home.appendingPathComponent("sync.json").path))
+        #expect(try String(contentsOf: a.file(id), encoding: .utf8) == "một")
+    }
+
+    @Test func aChangeStartsAPassAfterTheDelay() async throws {
+        let (delays, release) = AsyncStream<Void>.makeStream()
+        a.engine.delay = { for await _ in delays { return } }
+        let id = a.add("một")
+        a.write("hai", id)
+        release.yield()
+        // The pass has begun once the timer is done; asking for one more waits for it.
+        while !FileManager.default.fileExists(atPath: a.file(id, "json").path) { await Task.yield() }
+        #expect(try String(contentsOf: a.file(id), encoding: .utf8) == "hai")
+    }
+
+    @Test func aChangeInTheFolderIsNoticed() async throws {
+        // Another process has to write: a Mac does not answer its own files.
+        var watch: FolderWatch?
+        try await confirmation(expectedCount: 1...) { confirm in
+            let (events, heard) = AsyncStream<Void>.makeStream()
+            watch = FolderWatch(a.folder) { heard.yield(); confirm() }
+            #expect(watch != nil)
+            let touch = Process()
+            touch.executableURL = URL(fileURLWithPath: "/bin/sh")
+            touch.arguments = ["-c", "sleep 0.3; echo x > \"$0\"", a.folder.appendingPathComponent("x").path]
+            try touch.run()
+            for await _ in events { break }
+        }
+        withExtendedLifetime(watch) {}
+    }
+
+    /// Half of all dates lie just below their millisecond when they were read from a file.
+    @Test func datesStayWhatTheyAreHoweverOftenTheyAreSaved() throws {
+        var note = Note(created: Date(timeIntervalSince1970: 1_800_000_000.123))
+        for _ in 0..<50 { note = Note(stateFile: try note.stateFile(), fallback: Note(id: note.id)) }
+        #expect(note.created.milliseconds == 1_800_000_000_123)
+    }
+}
