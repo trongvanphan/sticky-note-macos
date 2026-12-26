@@ -11,6 +11,14 @@ struct Localization: Sendable {
     @TaskLocal static var current = Localization(bundle: .main, isVietnamese: Bundle.main.preferredLocalizations.first == "vi")
 }
 
+extension Localization {
+    /// For pictures: `strings` is the `vi.lproj` folder, or nil for English.
+    init(strings: URL?) {
+        let bundle = strings.flatMap(Bundle.init(url:))
+        self.init(bundle: bundle ?? .main, isVietnamese: bundle != nil)
+    }
+}
+
 /// The numbers of context/03-design/design-system.md.
 enum Metrics {
     static let headerHeight: CGFloat = 28
@@ -19,6 +27,11 @@ enum Metrics {
     static let listIndent: CGFloat = 20
     static let minimumSize = NSSize(width: 160, height: 90)
     static let animation: TimeInterval = 0.15
+    /// What nobody uses any more goes slowly: a translucent paper that steps back, the strip of a deleted note.
+    static let stepBack: TimeInterval = 0.4
+    /// A strip with one row and its buttons, 5 from the edge: a corner of 12 around one of 7.
+    static let strip: CGFloat = 34
+    static let stripButton: CGFloat = 24
 }
 
 extension NSColor {

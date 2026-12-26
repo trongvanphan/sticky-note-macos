@@ -15,7 +15,9 @@ new_notes=3
 fail() { echo "error: $*" >&2; exit 2; }
 [[ -x "$binary" ]] || fail "$app is missing. Build it with scripts/build-app.sh."
 
-home="$(mktemp -d "${TMPDIR:-/tmp}/sticky-measure.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/sticky-measure.XXXXXX")"
+# Inside: the daily copies lie beside the notes folder.
+home="$work/home"
 pid=""
 stop() {
   [[ -n "$pid" ]] || return 0
@@ -25,7 +27,7 @@ stop() {
   wait "$pid" 2>/dev/null || true
   pid=""
 }
-trap 'stop; rm -rf "$home"' EXIT
+trap 'stop; rm -rf "$work"' EXIT
 trap 'exit 2' INT TERM
 
 papers=(yellow peach pink lilac sky mint sand graphite)

@@ -29,15 +29,47 @@ public enum Pictures {
         return picture(of: window, dark: dark)
     }
 
-    /// `shortcutMessage` shows the form with a complaint about a shortcut in it.
-    public static func settings(dark: Bool, needsApproval: Bool = false, shortcutMessage: String? = nil) -> NSBitmapImageRep? {
-        let preferences = samplePreferences()
-        let settings = SettingsWindowController(
-            preferences: preferences, hotKeys: HotKeyCenter(preferences: preferences) { _ in },
-            home: FileManager.default.temporaryDirectory,
-            loginItem: LoginItem(status: { needsApproval ? .requiresApproval : .enabled }, setEnabled: { _ in }))
-        if let shortcutMessage { settings.recorders[.peek]?.onMessage(shortcutMessage) }
-        return settings.window.flatMap { picture(of: $0, dark: dark) }
+    public enum SettingsState {
+        /// After a day of use, with nothing switched on.
+        case usual
+        /// Every line has something to say, the longest it can: as tall as the window gets.
+        case troubled
+    }
+
+    /// `strings` is the `vi.lproj` folder, or nil for English.
+    public static func settings(_ state: SettingsState = .usual, dark: Bool, strings: URL? = nil) -> NSBitmapImageRep? {
+        Localization.$current.withValue(Localization(strings: strings)) {
+            let preferences = samplePreferences()
+            let settings = SettingsWindowController(
+                preferences: preferences, hotKeys: HotKeyCenter(preferences: preferences) { _ in },
+                home: FileManager.default.temporaryDirectory,
+                loginItem: LoginItem(status: { state == .usual ? .enabled : .requiresApproval }, setEnabled: { _ in }))
+            // No store, no copies and no folders behind a picture: what they would say is written here.
+            settings.copiesMessage.stringValue = String(format: L("Last copy: %@. The last 14 are kept."), strings == nil ? "Today" : "Hôm nay")
+            settings.copiesShowButton.isEnabled = true
+            settings.copiesFolderMessage.stringValue = L("Puts them on another disk or in iCloud Drive too.")
+            if state == .troubled {
+                let folder = strings == nil ? "Backup" : "Ổ sao lưu"
+                settings.recorders[.peek]?.onMessage(String(format: L("%@ is already used for “%@”."), "⌃⌥S", L("Strikethrough")))
+                settings.agentMenu.selectItem(at: AgentAccess.allCases.firstIndex(of: .full)!)
+                settings.agentMessage.stringValue = AgentSetup.claudeDesktop.hint
+                settings.agentSetup.isHidden = false
+                settings.copiesFolderMessage.stringValue = String(
+                    format: L("“%@” is not there. Copies go only beside the notes until it is back."), folder)
+                settings.syncMessage.stringValue = "iCloud Drive: " + L("The folder is not there. Nothing is copied until it is back.")
+                settings.showSyncMessage(true)
+                for button in [settings.copiesOffButton, settings.syncShowButton, settings.syncOffButton] { button.isEnabled = true }
+            }
+            settings.fit()
+            return settings.window.flatMap { picture(of: $0, dark: dark) }
+        }
+    }
+
+    /// What a deleted note leaves behind for some seconds, at 2x and without shadow.
+    public static func deletedStrip(_ paper: Paper, width: CGFloat, dark: Bool, strings: URL? = nil) -> NSBitmapImageRep? {
+        Localization.$current.withValue(Localization(strings: strings)) {
+            NotePictures.bitmap(of: DeletedStripView(look: NoteLook(paper: paper, isDark: dark), noteWidth: width))
+        }
     }
 
     static func noteShortcuts(dark: Bool) -> NSBitmapImageRep? {

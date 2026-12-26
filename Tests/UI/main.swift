@@ -889,6 +889,45 @@ if ProcessInfo.processInfo.environment["UI_TEST_PRINT"] == "1" {
     }
 }
 
+// F-49: a translucent note steps back when it is left. F-50: a strip brings back a deleted one, without the keyboard.
+activateOtherApp()
+let beforeStrip = Set(windows().map(\.number))
+key(kVK_ANSI_N, hyper)
+_ = wait { focusedElementIsInNote() }
+type("đừng làm mất")
+key(kVK_ANSI_T, [.maskCommand, .maskAlternate])
+if let note = windows().first(where: { !beforeStrip.contains($0.number) }) {
+    // Beside the letters, in the lower half.
+    let spot = CGPoint(x: 0.5, y: 0.7)
+    mouse(.mouseMoved, CGPoint(x: note.frame.midX, y: note.frame.midY)); spin(0.8)
+    let used = colours(note.number, [spot]).first
+    picture("14-translucent-used")
+    // A click in the other window: only that takes the keyboard from a note.
+    click(CGPoint(x: note.frame.midX, y: note.frame.maxY + 60))
+    check("after a click elsewhere the note rests on the desktop", wait { window(note.number)?.layer == desktopLayer }, "\(windows())")
+    spin(1.2)
+    let rests = colours(note.number, [spot]).first
+    picture("15-translucent-rests")
+    if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
+        print("      Reduce transparency is on in macOS, so no note is translucent: not checked")
+    } else {
+        check("a translucent note looks different when it rests", used != nil && rests != nil && used != rests, "\(String(describing: used)) \(String(describing: rests))")
+    }
+    reach(note.number)
+    let place = window(note.number)?.frame ?? note.frame
+    click(CGPoint(x: place.midX, y: place.midY))
+    _ = wait { focusedElementIsInNote() }
+    key(kVK_UpArrow, .maskCommand); key(kVK_Delete, .maskCommand)
+    check("Command-Delete at the start deletes the note", wait { window(note.number) == nil })
+    let strip = windows().first { !beforeStrip.contains($0.number) && $0.frame.height < 60 }
+    check("a strip is where the note was", strip.map { place.insetBy(dx: -40, dy: -10).contains($0.frame) } ?? false, "\(windows())")
+    spin(0.4); picture("16-deleted-strip")
+    check("the other app has the keyboard while the strip is there", front() == getpid() && !focusedElementIsInNote())
+    if let strip { click(CGPoint(x: strip.frame.maxX - 30, y: strip.frame.midY)) }
+    check("Undo brings the note back where it was, in front", wait { windows().contains { $0.frame == place && $0.layer == floatingLayer } }, "\(windows())")
+    check("the strip is gone", !windows().contains { $0.number == strip?.number })
+} else { check("the shortcut opens a note to delete", false, "\(windows())") }
+
 // F-21: a line that asks, Command-Shift-R, Return.
 activateOtherApp()
 key(kVK_ANSI_N, hyper)
@@ -934,6 +973,12 @@ if let target = remindedWindow()?.frame {
 check("Done clears the reminder in the file", wait { state("Tưới cây").map { $0["reminder"] == nil } ?? false }, "\(String(describing: state("Tưới cây")))")
 check("the note goes back to the desktop", wait { remindedWindow()?.layer == desktopLayer }, "\(windows())")
 check("the other app still has the keyboard", cover.isKeyWindow)
+
+// F-47: an earlier launch of today found notes, and its first change copied them.
+let copies = home.deletingLastPathComponent().appendingPathComponent(home.lastPathComponent + " Copies")
+check("the day has its copy", wait {
+    ((try? FileManager.default.subpathsOfDirectory(atPath: copies.path)) ?? []).contains { $0.hasSuffix(".md") }
+})
 
 quit()
 finish()

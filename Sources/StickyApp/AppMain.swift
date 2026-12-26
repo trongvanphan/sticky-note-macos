@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
     private var settings: SettingsWindowController?
     private var service: SelectionService?
     private var sync: SyncDesk?
+    private var copies: CopiesDesk?
     private var agentDesk: AgentDesk?
     private var showsDockIcon = false
 
@@ -40,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         let home = NoteStore.defaultHome
         // Asked before the store makes the folder. Its presence also says that the welcome note was shown once.
         let isFirstLaunch = Self.isFirstLaunch(home: home)
+        let offered = try? String(contentsOf: CopiesDesk.offerMark(in: home), encoding: .utf8) // Nearly never there.
         let store: NoteStore
         do {
             store = try NoteStore(home: home)
@@ -59,6 +61,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
             }
         }
 
+        // First of all that watches the store, so that a copy is what was there before the day began.
+        let copies = CopiesDesk(store: store, preferences: preferences)
+        self.copies = copies
         Activation.shared.start()
         let notes = NotesController(store: store, preferences: preferences)
         self.notes = notes
@@ -89,7 +94,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         workspace.addObserver(self, selector: #selector(save), name: NSWorkspace.willSleepNotification, object: nil)
         // Log out and shut down ask `applicationShouldTerminate`, which saves too and can say what is wrong.
 
-        if isFirstLaunch, store.notes.isEmpty { notes.newNote(body: welcomeText(preferences), takesFocus: false) }
+        if offered != nil || isFirstLaunch && store.notes.isEmpty {
+            let welcome: @MainActor () -> Void = { [preferences] in
+                // Sync may have brought some while the question was up.
+                if store.notes.isEmpty { notes.newNote(body: welcomeText(preferences), takesFocus: false) }
+            }
+            let days = DailyCopies.days(in: copies.copies.root)
+            if let day = days.first(where: { $0.name == offered }) ?? days.first {
+                Task { await copies.offerNewest(day, otherwise: welcome) }
+            } else if isFirstLaunch { welcome() }
+        }
         sync = SyncDesk(notes: notes)
         store.removeExpired()
         if !store.unreadableFiles.isEmpty {
@@ -190,7 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
 
     func showSettings(_ sender: Any?) {
         guard let notes, let hotKeys else { return }
-        let settings = settings ?? SettingsWindowController(preferences: preferences, hotKeys: hotKeys, home: notes.store.home, sync: sync)
+        let settings = settings ?? SettingsWindowController(preferences: preferences, hotKeys: hotKeys, home: notes.store.home, sync: sync, copies: copies)
         settings.agentProblem = { [weak self] in self?.agentDesk?.problem }
         self.settings = settings
         settings.show()
@@ -204,6 +218,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         guard let notes else { return }
         Importer(store: notes.store, preferences: preferences).askAndExport()
     }
+
+    func bringBackNotes(_ sender: Any?) {
+        Task { [weak self] in await self?.copies?.askAndBringBack { self?.showLibrary(nil) } }
+    }
+    func undoDelete(_ sender: Any?) { notes?.undoDelete(lifts: library?.window?.isKeyWindow != true) }
 
     func showAbout(_ sender: Any?) {
         NSApp.activate(ignoringOtherApps: true)
@@ -222,6 +241,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
             item.state = notes?.isPeeking == true ? .on : .off
             return hasOpenNotes
         case #selector(tidyUp), #selector(stack), #selector(gatherNotes): return hasOpenNotes
+        case #selector(undoDelete): return notes?.canUndoDelete == true
         case #selector(exportNotes): return notes?.store.notes.isEmpty == false
         case #selector(closeNote): return NSApp.keyWindow?.styleMask.contains(.closable) == true
         default: return true

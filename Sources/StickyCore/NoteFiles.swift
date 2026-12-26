@@ -96,6 +96,31 @@ final class NoteFiles: Sendable {
         return loaded
     }
 
+    /// Texts and states by file name, and the names of those that could not be read.
+    struct Bytes: Sendable { var files: [String: Data] = [:], unreadable: [String] = [] }
+
+    /// What is on the disk after all jobs that were asked for before; nothing if `folder` is there. Does not wait.
+    func readAllBytes(unless folder: URL? = nil, _ done: @escaping @Sendable (Result<Bytes, any Error>) -> Void) {
+        queue.async { [notes] in
+            done(Result {
+                var bytes = Bytes()
+                if let folder, FileManager.default.fileExists(atPath: folder.path) { return bytes }
+                for name in try FileManager.default.contentsOfDirectory(atPath: notes.path)
+                where !name.hasPrefix(".") && (name.hasSuffix(".md") || name.hasSuffix(".json")) {
+                    // One that cannot be read does not keep the others from being copied.
+                    do { bytes.files[name] = try Data(contentsOf: notes.appendingPathComponent(name)) } catch {
+                        // A folder with such a name is nobody's note, and one that went meanwhile is no loss.
+                        var isFolder: ObjCBool = false
+                        if FileManager.default.fileExists(atPath: notes.appendingPathComponent(name).path, isDirectory: &isFolder), !isFolder.boolValue {
+                            bytes.unreadable.append(name)
+                        }
+                    }
+                }
+                return bytes
+            })
+        }
+    }
+
     static func text(of file: URL) throws -> String {
         guard let text = text(in: try Data(contentsOf: file)) else {
             throw CocoaError(.fileReadInapplicableStringEncoding, userInfo: [NSURLErrorKey: file])

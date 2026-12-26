@@ -65,7 +65,7 @@
 "Delete Now" = "Xóa ngay";
 "Delete this note now?" = "Xóa ghi chú này ngay?";
 "Delete %d notes now?" = "Xóa %d ghi chú ngay?";
-"You cannot get the text back." = "Bạn sẽ không lấy lại được nội dung.";
+"Only a daily copy may still have the text." = "Chỉ bản sao hằng ngày có thể còn nội dung này.";
 "Cancel" = "Hủy";
 "There is no text to make a note from." = "Không có văn bản để tạo ghi chú.";
 
@@ -80,6 +80,7 @@
 "Import…" = "Nhập…";
 "Import" = "Nhập";
 "Export All Notes…" = "Xuất tất cả ghi chú…";
+"Bring Back Notes…" = "Lấy lại ghi chú…";
 "Export" = "Xuất";
 "Choose text, Markdown or RTF files, or a folder of them. Each file becomes a note." = "Chọn các tệp văn bản, Markdown hoặc RTF, hoặc thư mục chứa chúng. Mỗi tệp trở thành một ghi chú.";
 "There was nothing to import" = "Không có gì để nhập";
@@ -97,6 +98,9 @@
 "Edit" = "Sửa";
 "Undo" = "Hoàn tác";
 "Redo" = "Làm lại";
+"Undo Delete" = "Hoàn tác xóa";
+"Note deleted" = "Đã xóa ghi chú";
+"Deleted" = "Đã xóa";
 "Cut" = "Cắt";
 "Copy" = "Sao chép";
 "Paste" = "Dán";
@@ -167,11 +171,12 @@
 /* Settings */
 "General:" = "Chung:";
 "Open at login" = "Mở khi đăng nhập";
-"Allow Sticky Note in System Settings to finish this." = "Hãy cho phép Sticky Note trong Cài đặt hệ thống để hoàn tất.";
+"Allow it in System Settings to finish this." = "Hãy cho phép trong Cài đặt hệ thống.";
 "Open Login Items…" = "Mở Mục đăng nhập…";
 "Show icon in the Dock" = "Hiện biểu tượng trên Dock";
 "Paper for new notes:" = "Giấy cho ghi chú mới:";
 "Layer for new notes:" = "Lớp cho ghi chú mới:";
+"Text size for new notes:" = "Cỡ chữ cho ghi chú mới:";
 "Text in all notes:" = "Kiểu chữ của mọi ghi chú:";
 "Paste text without its look" = "Dán chữ, bỏ định dạng gốc";
 "System" = "Hệ thống";
@@ -181,6 +186,36 @@
 "Notes folder:" = "Thư mục ghi chú:";
 "Show in Finder" = "Hiện trong Finder";
 "Show the notes folder in Finder" = "Hiện thư mục ghi chú trong Finder";
+"Daily copies:" = "Bản sao hằng ngày:";
+"Bring Back…" = "Lấy lại…";
+"Bring back notes from a daily copy" = "Lấy lại ghi chú từ bản sao hằng ngày";
+"Show the daily copies in Finder" = "Hiện các bản sao hằng ngày trong Finder";
+"Second folder:" = "Thư mục thứ hai:";
+"Choose a second folder for the daily copies" = "Chọn thư mục thứ hai cho bản sao hằng ngày";
+"Turn off the second folder for the daily copies" = "Tắt thư mục thứ hai của bản sao hằng ngày";
+"The first copy is made when a note changes." = "Bản sao đầu tiên được tạo khi có ghi chú thay đổi.";
+"Last copy: %@. The last 14 are kept." = "Mới nhất: %@. Giữ 14 bản gần nhất.";
+"Puts them on another disk or in iCloud Drive too." = "Để có thêm bản sao ở ổ khác hoặc iCloud Drive.";
+"Choose a folder outside the notes folder." = "Hãy chọn thư mục nằm ngoài thư mục ghi chú.";
+"Also in “%@”." = "Có thêm trong “%@”.";
+"“%@” is not there. Copies go only beside the notes until it is back." = "Không thấy “%@”. Bản sao chỉ nằm cạnh ghi chú cho đến khi có lại thư mục này.";
+"The second folder does not answer, so its copies are missing here." = "Thư mục thứ hai không phản hồi nên thiếu các bản sao ở đó.";
+"There is no copy yet" = "Chưa có bản sao nào";
+"Bring back notes from which day?" = "Lấy lại ghi chú của ngày nào?";
+"Notes that are gone come back into the Library. Notes you still have, also in Recently Deleted, stay as they are." = "Ghi chú đã mất sẽ trở lại Thư viện. Ghi chú vẫn còn, kể cả trong Đã xóa gần đây, được giữ nguyên.";
+"Day" = "Ngày";
+"Bring Back" = "Lấy lại";
+"No note is missing" = "Không thiếu ghi chú nào";
+"Every note in this copy is still here, or in Recently Deleted." = "Mọi ghi chú trong bản sao này vẫn còn ở đây hoặc trong Đã xóa gần đây.";
+"1 note is back" = "Đã lấy lại 1 ghi chú";
+"%ld notes are back" = "Đã lấy lại %ld ghi chú";
+"You find them in the Library." = "Xem trong Thư viện.";
+"The notes could not be brought back" = "Không lấy lại được ghi chú";
+"Your notes are gone, but there is a copy" = "Ghi chú đã mất, nhưng còn bản sao";
+"The notes folder is missing. The newest copy is from %@." = "Không thấy thư mục ghi chú. Bản sao mới nhất: %@.";
+"Notes that could not be read: %ld. They stay in the copy, and you can try again or choose another day." = "Số ghi chú không đọc được: %ld. Chúng vẫn còn trong bản sao; hãy thử lại hoặc chọn ngày khác.";
+"Files that could not be read and are not in the last copy: %ld. No old copy is removed." = "Số tệp không đọc được nên chưa có trong bản mới nhất: %ld. Các bản cũ được giữ lại.";
+"Start Without Them" = "Bắt đầu lại từ đầu";
 "Sync folder:" = "Thư mục đồng bộ:";
 "Choose…" = "Chọn…";
 "Turn Off" = "Tắt";

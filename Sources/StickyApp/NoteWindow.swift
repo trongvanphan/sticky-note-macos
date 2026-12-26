@@ -323,7 +323,7 @@ extension NoteWindow: NoteActions {
     func toggleDone(_ sender: Any?) { textView.toggleDone() }
     func makeTextBigger(_ sender: Any?) { setFontSize { $0 + 1 } }
     func makeTextSmaller(_ sender: Any?) { setFontSize { $0 - 1 } }
-    func resetTextSize(_ sender: Any?) { setFontSize { _ in Note.defaultFontSize } }
+    func resetTextSize(_ sender: Any?) { setFontSize { [size = controller?.preferences.newNoteFontSize] _ in size ?? Note.defaultFontSize } }
 
     private func setFontSize(_ change: (CGFloat) -> CGFloat) {
         guard let note else { return }
@@ -370,12 +370,16 @@ extension NoteWindow: NoteActions {
         reminders.finish()
         store.close(id)
     }
+    /// Before the note goes: a recording and what an input method still has belong to the text.
+    func finishText() {
+        if controller?.voice.activity(in: id) != nil { controller?.voice.stop() }
+        textView.commitComposition()
+    }
     func deleteNote(_ sender: Any?) {
         // Command-Delete comes here without asking the menu.
         guard note?.isLocked == false else { return NSSound.beep() }
-        if controller?.voice.activity(in: id) != nil { controller?.voice.stop() }
-        textView.commitComposition()
-        store.delete(id)
+        finishText()
+        if let controller { controller.delete([id], from: self) } else { store.delete(id) }
     }
 
     func printNote(_ sender: Any?) {

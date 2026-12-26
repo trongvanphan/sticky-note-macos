@@ -5,6 +5,15 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **This is version 1.6 although it was asked for as 1.5.** 1.5.0 had been given to the shortcuts (F-46) and was installed.
+- **Translucent now means "steps back while nobody uses the note"** (F-49). A second setting for each note would have needed a new field
+  in the format, for two looks that nobody would want to tell apart: the blur makes what is behind the paper unreadable anyway.
+- **Command-Z does not bring back a note right after it was deleted from the desktop** (F-50). The keyboard has gone back to the other
+  app, and a strip that kept it would lose the next letter typed there. A click on the strip does it, and Command-Z in the Library.
+- **The strip is no undo of the text view.** What is undone is a deletion in the store, by the date it got. A note that was restored
+  and deleted again since is another deletion.
+- **The line being read stays in place when size, design, paper or width change.** It always did; now a test says so, because it is one
+  of the things people complain about elsewhere.
 - **The main menu is the list of the shortcuts that can be changed** (F-46). A table beside it would have to be kept in step. A new
   command of a note appears in Settings by itself. The name of its action is what is stored, so an action keeps its name.
 - **Keys in use are refused, not taken over.** Taking them over would leave the other command without keys, unseen in a long list.

@@ -1,6 +1,6 @@
 # Progress
 
-All 46 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
+All 50 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
 What the milestones mean: `GOAL.md` § Build order. Update this file in the change that makes a line untrue.
 
 | Milestone | Status | Notes |
@@ -15,9 +15,14 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 | M7 Version 1.3 (F-31 to F-34) | Built, not all seen | Tables, PDFs, recordings, sharing. The UI test types a table and attaches a PDF through the file window |
 | M8 Version 1.4 (F-35 to F-45) | Built, not all seen | Command and MCP server, notes with an app, links, lines on the paper, sync folder, several weekdays, calculations, several notes in one PDF, plain paste. The UI test uses the command, the lines, a link, an app and a calculation |
 | M9 Version 1.5 (F-46) | Built | The shortcuts in a note can be changed. The UI test records some in Settings and uses them in a note |
+| M10 Version 1.6 (F-47 to F-50) | Built, not all seen | Daily copies, text size for new notes, notes that step back, undo of a deletion. The UI test deletes a note, takes it back with the strip, and finds the copy of the day |
 
 ## Known gaps
 
+- Daily copies (F-47): nobody has lost a real notes folder and taken the offer at launch, or used a second folder on a disk that is slow or
+  was pulled out. The tests do both with made-up folders.
+- "Bring Back Notes…" leaves out a note whose file here cannot be read, without a word. Its text is safe in the copy.
+- Nobody has watched a translucent note step back (F-49): Reduce transparency was on in macOS on the Mac where the UI test ran.
 - **Not notarized** (ADR 0005). A downloaded copy is stopped by Gatekeeper until the user allows it. Needs a paid Apple
   developer account, and should be solved before the app is offered to many people.
 - Nobody has seen a system notification of a reminder, its click, the permission question or the System Settings link in

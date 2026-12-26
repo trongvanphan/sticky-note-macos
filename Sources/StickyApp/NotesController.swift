@@ -29,6 +29,11 @@ final class NotesController {
     var isSyncing: () -> Bool = { false }
     /// The same for a note of the normal layer that a reminder brought forward.
     private var coveredBeforeCall: [UUID: [Int]] = [:]
+    /// What the user deleted since the launch, the last at the end (F-50).
+    private var deletions: [[Deletion]] = []
+    private struct Deletion { let id: UUID, date: Date, wasOpen: Bool }
+    private(set) var strip: DeletedStrip?
+    private var stripEnd: Timer?
 
     init(store: NoteStore, preferences: Preferences, desktop: Desktop = Desktop()) {
         self.store = store
@@ -76,7 +81,7 @@ final class NotesController {
     func newNote(body: RichText = RichText(), takesFocus: Bool = true) -> UUID {
         let frame = frameForNewNote()
         let note = store.create(
-            Note(paper: preferences.newNotePaper, layer: preferences.newNoteLayer, frame: frame), body: body)
+            Note(paper: preferences.newNotePaper, layer: preferences.newNoteLayer, frame: frame, fontSize: preferences.newNoteFontSize), body: body)
         isHidden = false
         updateWindows()
         if takesFocus { windows[note.id].map(focus) }
@@ -129,6 +134,71 @@ final class NotesController {
         updateWindows()
     }
 
+    // MARK: Deleting, and back
+
+    /// `window` is the note in which the user asked for it.
+    func delete(_ ids: [UUID], from window: NoteWindow? = nil) {
+        dismissStrip()
+        let strip = window.map { window in
+            DeletedStrip(id: window.id, look: window.textView.look, over: window) { [weak self] in self?.undoDelete() }
+        }
+        let open = Set(ids.filter { store[$0]?.isOpen == true })
+        ids.forEach { store.delete($0) }
+        // An empty note is gone at once and nothing to miss.
+        let deleted = ids.compactMap { id in store[id]?.deleted.map { Deletion(id: id, date: $0, wasOpen: open.contains(id)) } }
+        guard !deleted.isEmpty else { return }
+        deletions.append(deleted)
+        if let strip { show(strip) }
+    }
+
+    /// One that was restored or removed meanwhile is no longer what the user deleted then.
+    private func isUndoable(_ deletion: Deletion) -> Bool { store[deletion.id]?.deleted == deletion.date }
+    var canUndoDelete: Bool { deletions.contains { $0.contains(where: isUndoable) } }
+
+    /// The notes of the last deletion are where they were. The keyboard stays where it is.
+    /// `lifts` them above the window the user is in, where the strip was; not from the Library, which is what they look at.
+    func undoDelete(lifts: Bool = true) {
+        dismissStrip()
+        while let last = deletions.popLast() {
+            let back = last.filter(isUndoable)
+            guard !back.isEmpty else { continue }
+            if back.contains(where: \.wasOpen) { isHidden = false }
+            for deletion in back { store.restore(deletion.id, isOpen: deletion.wasOpen) }
+            // Also one that belongs to an app which is not in front.
+            for deletion in back {
+                windows[deletion.id]?.isVisited = true
+                windows[deletion.id]?.isPresented = lifts
+            }
+            updateWindows()
+            for deletion in back.reversed() { windows[deletion.id].map(desktop.show) }
+            return
+        }
+    }
+
+    private func show(_ strip: DeletedStrip) {
+        self.strip = strip
+        desktop.show(strip)
+        NSAccessibility.post(element: NSApplication.shared, notification: .announcementRequested, userInfo: [
+            .announcement: L("Note deleted"), .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+        ])
+        let timer = Timer(timeInterval: DeletedStrip.duration, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.dismissStrip(fades: true) }
+        }
+        timer.tolerance = 0.5
+        RunLoop.main.add(timer, forMode: .common)
+        stripEnd = timer
+    }
+
+    /// It goes at once when something else takes its place, and `fades` when its time is up.
+    func dismissStrip(fades: Bool = false) {
+        stripEnd?.invalidate()
+        stripEnd = nil
+        guard let strip else { return }
+        self.strip = nil
+        guard fades, desktop.animates() else { return desktop.hide(strip) }
+        strip.fadeOut { [desktop] in desktop.hide(strip) }
+    }
+
     func togglePeek() { isPeeking ? endPeek() : beginPeek() }
 
     private func beginPeek() {
@@ -146,6 +216,7 @@ final class NotesController {
     func endPeek() {
         guard isPeeking else { return }
         isPeeking = false
+        dismissStrip()
         windows.values.forEach { $0.isPresented = false }
         // The keyboard goes back to where it was before Peek: a note, or another app.
         closeForms(returnsFocus: !peekTookFocus)
@@ -194,6 +265,7 @@ final class NotesController {
     }
 
     func hideAll() {
+        dismissStrip()
         closeForms(returnsFocus: false)
         isPeeking = false
         peekTookFocus = false
@@ -277,6 +349,8 @@ final class NotesController {
     // MARK: - Windows
 
     private func storeChanged(_ change: NoteStore.Change) {
+        // Restored in the Library, for example.
+        if let strip, store[strip.id]?.deleted == nil { dismissStrip() }
         switch change {
         case .created(let id), .state(let id):
             guard let note = store[id], note.isOpen, note.deleted == nil else { return closeWindow(id) }
@@ -311,6 +385,8 @@ final class NotesController {
         desktop.hide(window)
         isHiding = false
         window.isShown = false
+        // The pointer may be elsewhere when the note comes back, and nothing would tell it.
+        window.noteView.pointerLeft()
         if hadKeyboard { desktop.giveBack() }
     }
 

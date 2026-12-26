@@ -157,8 +157,8 @@ scripts/install.sh</pre></div>
   <div class="card-grid">
     <div class="card-sm"><h4>↔️ Move and resize</h4><p>Drag a note by its top. Edges snap to other notes and to the screen. Hold <code>⌘</code> to turn that off.</p></div>
     <div class="card-sm"><h4>➖ Collapse</h4><p>Double-click the top, or <code>⌘⇧M</code>. Only the title is left.</p></div>
-    <div class="card-sm"><h4>🔠 Text size</h4><p><code>⌘+</code> and <code>⌘-</code>, from 11 to 28. <code>⌘0</code> goes back to normal.</p></div>
-    <div class="card-sm"><h4>🫥 Translucent</h4><p><code>⌘⌥T</code> makes the paper see-through. The text stays clear.</p></div>
+    <div class="card-sm"><h4>🔠 Text size</h4><p><code>⌘+</code> and <code>⌘-</code>, from 11 to 28. <code>⌘0</code> goes back to the size for new notes in Settings.</p></div>
+    <div class="card-sm"><h4>🫥 Translucent</h4><p><code>⌘⌥T</code> makes the paper see-through while you do not use the note. The text stays clear. Point at it or start to write, and the paper is solid again.</p></div>
     <div class="card-sm"><h4>🖼️ Picture</h4><p>Palette button, Choose Picture. It is toned down just enough that the text is always easy to read. Remove Picture brings the plain paper back.</p></div>
     <div class="card-sm"><h4>📐 Lines on the paper</h4><p>Palette button: Plain, Ruled or Squares. The text stands on the lines at every size. A note with a picture shows no lines.</p></div>
     <div class="card-sm"><h4>🪟 Only with one app</h4><p>Layers button, Show Only With, and an app that is running. The note is there while that app is in front, and has its icon at the top. Always Show frees it.</p></div>
@@ -226,6 +226,7 @@ scripts/install.sh</pre></div>
     <tbody>
       <tr><td>To find a note</td><td>Type in the search field. Capitals and accents do not matter: <code>cafe</code> finds "Café"</td></tr>
       <tr><td>A deleted note back</td><td>Choose "Recently Deleted", right-click the note, Restore. The note says how many days are left</td></tr>
+      <tr><td>To undo a deletion right away</td><td>Click Undo on the small strip that appears where the note was, within 6 seconds. Later: <code>⌘Z</code> in the Library, or Undo Delete in the menu bar, until you quit the app</td></tr>
       <tr><td>Deleted text back</td><td><code>···</code> on the note, Earlier Versions. The current text is kept before it is replaced</td></tr>
       <tr><td>To share</td><td><code>···</code>, Share… or Share as PDF. Opens the share menu of macOS: AirDrop, Mail, Messages</td></tr>
       <tr><td>To print, or save a PDF</td><td><code>⌘P</code>, or <code>···</code>, Export as PDF. Always dark text on white</td></tr>
@@ -245,7 +246,14 @@ scripts/install.sh</pre></div>
 - [ ] Spinach
 **Bring** a bag, check the ==price== first</pre>
   <p>This is <strong>Markdown</strong>: plain text with a few signs for lists and bold words.</p>
-  <h3>Backup</h3>
+  <h3>Daily copies</h3>
+  <p>With the first change of a day the app copies all notes into the folder <code>StickyNote Copies</code>, beside the notes folder, and keeps the last 14 copies. There is nothing to turn on.</p>
+  <ol class="steps">
+    <li><strong>Bring back notes that are gone</strong><p>Menu bar, More, Bring Back Notes…, then choose a day. Only notes you no longer have come back, into the Library. The notes you have are not changed.</p></li>
+    <li><strong>Have the copies in another place too</strong><p>Settings, Second folder, Choose…. Take another disk or a folder in iCloud Drive: copies on the same disk as the notes do not help when that disk breaks.</p></li>
+  </ol>
+  <div class="callout info"><strong>Delete Now does not remove every trace</strong><p>The daily copies may still have the text, until the last copy with it is replaced. To remove it at once, delete it in the folder of the copies as well.</p></div>
+  <h3>Your own backup</h3>
   <ol class="steps">
     <li><strong>Export to a folder you choose</strong><p>Menu bar, More, Export All Notes. Each note becomes a file named after its first line, and images, PDFs and recordings go into the folder <code>attachments</code>. Files that are there already are never overwritten.</p></li>
     <li><strong>Or back up the whole notes folder</strong><p>Settings, "Show in Finder". Quit the app before you copy it, to have the newest text.</p></li>
@@ -472,11 +480,14 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td>Show icon in the Dock</td><td>Off</td><td>Turn it on if you also want the full menus of the app</td></tr>
       <tr><td>Paper for new notes</td><td>Yellow</td><td>One of 8 papers</td></tr>
       <tr><td>Layer for new notes</td><td>Desktop</td><td>One of the three layers</td></tr>
+      <tr><td>Text size for new notes</td><td>14</td><td>From 11 to 28. Notes that are there keep their size</td></tr>
       <tr><td>Text in all notes</td><td>System</td><td>System, Rounded, Serif, Monospaced</td></tr>
       <tr><td>Paste text without its look</td><td>Off</td><td><code>⌘V</code> pastes text only. Images, files and tables are pasted as before</td></tr>
       <tr><td>Shortcuts</td><td><code>⌃⌥N</code> <code>⌃⌥S</code> <code>⌃⌥L</code></td><td>Click one and press the new keys, or clear it</td></tr>
       <tr><td>Note Shortcuts…</td><td>As in <a href="#shortcuts">All shortcuts</a></td><td>The keys that work while you are in a note. Keys in use are refused. "Restore Defaults" brings all back</td></tr>
       <tr><td>Assistants</td><td>Off</td><td>What other programs may do with your notes. See <a href="#assistants">Assistants</a></td></tr>
+      <tr><td>Daily copies</td><td>Always on</td><td>Brings back notes that are gone, or opens the folder of the copies</td></tr>
+      <tr><td>Second folder</td><td>None</td><td>Another place that gets the daily copies. See <a href="#data">Your files</a></td></tr>
       <tr><td>Sync folder</td><td>None</td><td>A folder that carries your notes to another Mac. See <a href="#data">Your files</a></td></tr>
       <tr><td>Notes folder</td><td></td><td>"Show in Finder" opens the place where the files are</td></tr>
     </tbody>

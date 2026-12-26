@@ -122,6 +122,10 @@ public final class NoteStore {
     /// The text as it is held, for somebody who reads it on another thread. `nil` without a note.
     func source(of id: UUID) -> Body? { entries[id]?.body }
 
+    /// For the daily copies: what is on the disk before anything that changes from now on is saved.
+    func readFiles(unless folder: URL?, _ done: @escaping @Sendable (Result<NoteFiles.Bytes, any Error>) -> Void) { files.readAllBytes(unless: folder, done) }
+    var attachmentsFolder: URL { files.attachments }
+
     /// There is a file for this note, and it could not be read when the store was opened.
     func isUnreadable(_ id: UUID) -> Bool { unreadable.contains(id) }
 
@@ -319,12 +323,12 @@ public final class NoteStore {
         }
     }
 
-    /// Back from Recently Deleted, open.
-    public func restore(_ id: UUID) {
+    /// Back from Recently Deleted, open unless it was closed when it was deleted by mistake.
+    public func restore(_ id: UUID, isOpen: Bool = true) {
         guard entries[id]?.note.deleted != nil else { return }
         update(id) {
             $0.deleted = nil
-            $0.isOpen = true
+            $0.isOpen = isOpen
         }
     }
 

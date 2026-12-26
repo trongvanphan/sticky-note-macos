@@ -11,8 +11,11 @@ if [[ Tests/UI/main.swift -nt .build/ui-test/ui-test ]]; then
   xcrun swiftc -swift-version 5 -suppress-warnings -o .build/ui-test/ui-test Tests/UI/main.swift
 fi
 id=local.sticky-note-ui-test
-home="$(mktemp -d)"
-trap 'rm -rf "$home"; defaults delete "$id" > /dev/null 2>&1 || true' EXIT
+work="$(mktemp -d)"
+# Inside: the daily copies lie beside the notes folder.
+home="$work/home"
+mkdir "$home"
+trap 'rm -rf "$work"; defaults delete "$id" > /dev/null 2>&1 || true' EXIT
 defaults delete "$id" > /dev/null 2>&1 || true
 app="$PWD/.build/ui-test/Sticky Note.app"
 rm -rf "$app"
