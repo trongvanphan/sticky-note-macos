@@ -17,8 +17,8 @@ named here is offered beside it. Dates are 2026 for December and 2027 otherwise.
 10. Minutes in words count when a part of the day, a day or the end of the phrase follows, or from fifteen on. Not when they count something: "9 giờ ba người họp" is nine o'clock.
 11. Without accents "toi nay" is "tối nay" and "thang sau" is next month, never June. "Mốt" and "rằm" alone need their accents: "mot" is one, and "ram" is memory.
 12. In English a bare number before a day with a part of the day is an hour from 5 to 11 only: "9 tonight". Not after a word that counts or names something: "take 5 tonight", "Game 7 tonight", "pages 5-7 tonight". After any other word it is the hour, with the default time as the alternative. A time that is already known stays, and the day after such a number still counts: "at 9 or 10 tomorrow morning" is nine.
-13. Several weekdays count when the phrase repeats: "mỗi", "hàng tuần", "every", "every week", or English plurals ("Mondays and Thursdays"). They stand side by side, with a comma, "và", "and", "&" or nothing between them; after a Vietnamese weekday the number alone is enough ("thứ 2, 4, 6"). A number that counts or is an hour is no day: "mỗi thứ 2, 4 người trực", "mỗi thứ 2, 3 lớp", "mỗi thứ 2, 4h". Without repetition the first day counts, as before.
-14. Weekdays are also joined by "-" and "/": "thứ 2-4-6", "Mon/Wed/Fri". "Đến", "to" and "through" make a range. So does a dash between two days in English, and in Vietnamese when it goes from Monday to Friday or later, or ends on Sunday: "thứ 2-6", "T2-T7". Otherwise a Vietnamese dash lists the days, as classes are written: "thứ 3-5" is Tuesday and Thursday. Monday to Friday repeats without another word when a time stands beside it ("T2-T6 8h30"), and so does what is added to it ("T2-T6 và CN 8h").
+13. Several weekdays count when the phrase repeats: "mỗi", "hàng tuần", "every", "every week", or English plurals ("Mondays and Thursdays"). They stand side by side, with a comma, "và", "and", "&" or nothing between them; after a Vietnamese weekday the number alone is enough ("thứ 2, 4, 6"). A number that counts or is an hour is no day: "mỗi thứ 2, 4 người trực", "mỗi thứ 2, 3 lớp", "mỗi thứ 2, 4h". So one number alone after a named day is a day only at the end of the phrase or before a time, "hàng tuần", "buổi sáng" or "ca tối"; before a part of the day or a word we do not know it is none: "thứ 2, 7 tối", "mỗi thứ 2, 5 nhân viên", "mỗi thứ 2 và 4 đi bơi". Two numbers and more are days: "mỗi thứ 2, 4, 6 đi bơi". Without repetition the first day counts, as before.
+14. Weekdays are also joined by "-" and "/": "thứ 2-4-6", "Mon/Wed/Fri". "Đến", "to" and "through" make a range. So does a dash between two days in English, and in Vietnamese when it goes from Monday to Friday or later, or ends on Sunday: "thứ 2-6", "T2-T7". Otherwise a Vietnamese dash lists the days, as classes are written: "thứ 3-5" is Tuesday and Thursday, whatever follows; with spaces around the dash rule 13 holds for the number. Monday to Friday repeats without another word when a time stands beside it ("T2-T6 8h30"), and so does what is added to it ("T2-T6 và CN 8h").
 
 ## Vietnamese phrases (from Friday 2026-12-25 22:00)
 ⚠ marks an ambiguous phrase. Dates are 2026 for December, 2027 otherwise.
@@ -170,6 +170,10 @@ The first time is the first of the days to come. Monday to Friday together is `w
 | mỗi thứ 2, 4, 6 lớp yoga | Mon, Wed, Fri 09:00, from 28/12 |
 | mỗi thứ 2, 4 người trực | Mon 09:00; four people |
 | mỗi thứ 2, 3 lớp | Mon 09:00; three classes |
+| mỗi thứ 2, 5 nhân viên | Mon 09:00; five people |
+| thứ 2, 7 tối hàng tuần | Mon 20:00, not Saturday |
+| mỗi thứ 2, 4 19h | Mon, Wed 19:00, from 28/12 |
+| mỗi T2-T6 7 tối | Mon–Fri 19:00, from 28/12 |
 | mỗi thứ 2, 4h họp | Mon 16:00 |
 | mỗi thứ 2 4 chiều | Mon 16:00 |
 | thứ 2 và thứ 4 | Once, Mon 28/12 09:00 |
@@ -182,7 +186,8 @@ Still read wrongly:
 | every other Monday and Wednesday; 2 tuần một lần thứ 2 và thứ 4 | Every other Monday |
 | every Monday or Wednesday; thứ 2 hàng tuần và thứ 4 hàng tuần | Every Monday |
 | mỗi thứ 2 8h và thứ 4 9h | Every Monday 08:00; a note has one reminder |
-| mỗi thứ 2, 4 lớp yoga | Every Monday, as if four classes |
+| mỗi thứ 2, 4 lớp yoga; mỗi thứ 2 và 4 đi bơi | Every Monday, as if the 4 counted something |
+| mỗi thứ 2, 5 chiều; thứ 2, 7 tối hàng tuần | Every Monday, at 09:00 and 20:00: the hour after the comma is not read |
 | mỗi thứ 2, 4-6 | Every Monday |
 | cả thứ 2 lẫn thứ 4 hàng tuần | Once, on Monday |
 | T2-T7 8h30, without "hàng tuần" | Once, on Monday |

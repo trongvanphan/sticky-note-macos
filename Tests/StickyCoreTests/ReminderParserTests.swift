@@ -615,6 +615,49 @@ func notSeveralWeekdays(_ phrase: String, expected: String) {
     #expect(describe(parse(phrase)) == expected, "\(phrase)")
 }
 
+/// One number after a weekday, before a part of the day or a word we do not know, is an hour or a count: Mondays, as in 1.3.
+@Test(arguments: [
+    ("thứ 2, 7 tối hàng tuần", "2026-12-28 20:00 | weekly"),
+    ("thu 2, 7 toi hang tuan", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 5 chiều", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2 và 5 chiều", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 3 báo cáo", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 5 nhân viên", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 5 học sinh", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 2 xe", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 3 phòng", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2 và 3 đơn", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 4 thùng", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2, 5 email", "2026-12-28 09:00 | weekly"),
+    ("moi thu 2, 5 nhan vien", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2 và 4 đi bơi", "2026-12-28 09:00 | weekly"),
+    ("mỗi thứ 2 - 5 nhân viên", "2026-12-28 09:00 | weekly"),
+    ("moi thu hai - 5 thang 3", "2027-03-05 09:00 | yearly:5/3"),
+    // The same behind several days.
+    ("mỗi thứ 2 và thứ 4 7 tối", "2026-12-28 19:00 | weekly-on:1/3"),
+    ("mỗi thứ 2, thứ 4, 7 tối", "2026-12-28 09:00 | weekly-on:1/3"),
+    ("mỗi thứ 2, 4, 6 7 tối", "2026-12-28 19:00 | weekly-on:1/3/5"),
+    ("thứ 2-4-6 7 tối hàng tuần", "2026-12-28 19:00 | weekly-on:1/3/5"),
+    ("mỗi T2-T6 7 tối", "2026-12-28 19:00 | weekdays"),
+    ("mỗi thứ 2, 4, 6 5 nhân viên", "2026-12-28 09:00 | weekly-on:1/3/5"),
+    // Still days: at the end, before a time, "hàng tuần" or "buổi sáng", and three of them.
+    ("mỗi thứ 2, 4", "2026-12-28 09:00 | weekly-on:1/3"),
+    ("mỗi thứ 2 và 4, họp", "2026-12-28 09:00 | weekly-on:1/3"),
+    ("mỗi thứ 2, 4 lúc 19h", "2026-12-28 19:00 | weekly-on:1/3"),
+    ("mỗi thứ 2, 4 19h", "2026-12-28 19:00 | weekly-on:1/3"),
+    ("mỗi thứ 2, 4 đúng 19h", "2026-12-28 19:00 | weekly-on:1/3"),
+    ("mỗi thứ 2, 4 bảy giờ tối", "2026-12-28 19:00 | weekly-on:1/3"),
+    ("thứ 2, 4 hàng tuần", "2026-12-28 09:00 | weekly-on:1/3"),
+    ("thu 2, 4 hang tuan", "2026-12-28 09:00 | weekly-on:1/3"),
+    ("thứ 2 4 6 chiều hàng tuần", "2026-12-28 15:00 | weekly-on:1/3/5"),
+    ("mỗi thứ 2, 4, 6 tối", "2026-12-28 20:00 | weekly-on:1/3/5"),
+    ("mỗi thứ 2, 4, 6 học sinh trực", "2026-12-28 09:00 | weekly-on:1/3/5"),
+    ("mỗi thứ 2-4 đi bơi", "2026-12-28 09:00 | weekly-on:1/3"),
+])
+func oneNumberAfterAWeekday(_ phrase: String, expected: String) {
+    #expect(describe(parse(phrase)) == expected, "\(phrase)")
+}
+
 @Test func theWordsOfSeveralWeekdays() {
     #expect(understood("🍊 bơi mỗi thứ 2, 4, 6 nhé") == "mỗi thứ 2, 4, 6")
     #expect(understood("Gym every Mon, Wed and Fri at 9, please") == "every Mon, Wed and Fri at 9")

@@ -39,7 +39,7 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday),
   "every other Monday and Wednesday", "every Monday or Wednesday", "thứ 2 hàng tuần và thứ 4 hàng tuần" and "mỗi thứ 2 8h và
   thứ 4 9h" (Mondays only), "cả thứ 2 lẫn thứ 4 hàng tuần" (once, on Monday), "T2-T6 8h, CN 9h" (Monday to Friday, but from
-  Sunday), "mỗi thứ 2, 4 lớp yoga" (Mondays, as if four classes), "Mondays at 9" (once, the next 9:00), "the first Monday of every month" (once, next Monday), "a week from Monday"
+  Sunday), "mỗi thứ 2 và 4 đi bơi" (Mondays, as if the 4 counted something), "Mondays at 9" (once, the next 9:00), "the first Monday of every month" (once, next Monday), "a week from Monday"
   (this coming Monday), "Christmas at 10am" (the next 10:00), "tomorrow at 14.30" (9:00), "half 7 tonight" (19:00). The date is
   always shown before a reminder is set.
 - Nobody has typed Chinese, Japanese or Korean with an input method, or used the app on a Mac set to another language than
