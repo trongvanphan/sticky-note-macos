@@ -35,6 +35,8 @@ public final class SyncEngine {
     /// Between a change and the pass it causes. Tests set it, so that none of them has to wait.
     var delay: @Sendable () async throws -> Void = { try await Task.sleep(for: .seconds(2), tolerance: .milliseconds(500)) }
     var now: () -> Date = { Date() }
+    /// Runs before a note is written there, when a pass begins to wait. Tests change the note at this moment.
+    var beforeWriting: ((UUID) -> Void)?
     /// What a pass did here or there, for tests: a quiet pass does not count.
     private(set) var changes = 0
 
@@ -43,6 +45,8 @@ public final class SyncEngine {
     private var saved: SyncMemory?
     /// Removed while `memory` did not know the note.
     private var removals: [UUID: Int] = [:]
+    /// Steps of repeating reminders that the app itself made in this pass, as values of the field.
+    private var steps: [(id: UUID, from: String, to: String)] = []
     /// SHA-256 of the text and the files it uses, until the text changes.
     private var texts: [UUID: Summary] = [:]
     /// Counts the changes of each text, so that a summary made on another thread is not taken for that of a newer text.
@@ -97,11 +101,11 @@ public final class SyncEngine {
         guard !isStopped else { return }
         end()
         folder.wait(atMost: 2)
-        if memory == nil, !removals.isEmpty {
+        if memory == nil, !removals.isEmpty || !steps.isEmpty {
             saved = SyncFolder.load(file)
             memory = saved
         }
-        for (id, time) in removals { markGone(id, time) }
+        catchUp()
         guard let memory, memory != saved else { return }
         store.flush()
         guard !store.hasUnsavedChanges else { return }
@@ -124,10 +128,15 @@ public final class SyncEngine {
     private func storeChanged(_ change: NoteStore.Change) {
         switch change {
         case .created(let id), .body(let id): forgetSummary(id)
-        case .state: break
+        case .state(let id):
+            if let old = store.steppedFrom, let from = old.syncFields[.reminder], let to = store[id]?.syncFields[.reminder] {
+                steps.append((id, from, to))
+                catchUp()
+            }
         case .removed(let id):
             forgetSummary(id)
-            if memory?.notes[id] == nil { removals[id] = now().milliseconds } else { markGone(id, now().milliseconds) }
+            removals[id] = now().milliseconds
+            catchUp()
         }
         if !isApplying { schedule() }
     }
@@ -135,6 +144,19 @@ public final class SyncEngine {
     private func forgetSummary(_ id: UUID) {
         texts[id] = nil
         textNumbers[id, default: 0] += 1
+    }
+
+    /// Brings `memory` up to what the store reported. Also after every `await` that ends with a new entry: the entry was made before it,
+    /// and the store may have gone on.
+    private func catchUp() {
+        for (id, time) in removals where store[id] == nil { markGone(id, time) }
+        // Known to be the app's own, the new time keeps the stamp of the old one. For equal stamps the later time is the greater text.
+        for step in steps {
+            guard var entry = memory?.notes[step.id], entry.fieldsHere[.reminder] == step.from, let known = entry.fields[.reminder] else { continue }
+            entry.fieldsHere[.reminder] = step.to
+            entry.fields[.reminder] = SyncValue(json: step.to, stamp: known.stamp)
+            memory?.notes[step.id] = entry
+        }
     }
 
     private func markGone(_ id: UUID, _ time: Int) {
@@ -184,7 +206,7 @@ public final class SyncEngine {
         if memory == nil {
             saved = await folder.load(file)
             memory = saved
-            for (id, time) in removals { markGone(id, time) }
+            catchUp()
         }
         var contents: SyncFolder.Contents
         do { contents = try await folder.scan() } catch {
@@ -205,7 +227,7 @@ public final class SyncEngine {
             // A Mac that joins gets hundreds of notes, and somebody may be typing.
             await Task.yield()
         }
-        removals = [:]
+        (removals, steps) = ([:], [])
         await save()
         state = problem.map(Self.state) ?? (waiting == 0 ? .upToDate : .waiting(waiting))
     }
@@ -258,7 +280,7 @@ public final class SyncEngine {
             Look(id: id, note: store[id], body: texts[id] == nil ? store.source(of: id) : nil, summary: texts[id],
                  found: contents.notes[id] ?? .init(), memory: known[id])
         }
-        let numbers = textNumbers, time = now().milliseconds, attachments = contents.attachments
+        let numbers = textNumbers, filesHere = store.imageURL("x").deletingLastPathComponent(), time = now().milliseconds, attachments = contents.attachments
         let (summaries, rest) = await Task.detached(priority: .utility) {
             var summaries: [UUID: Summary] = [:], rest: [UUID] = []
             for var look in looks {
@@ -266,7 +288,7 @@ public final class SyncEngine {
                     look.summary = Summary(body)
                     summaries[look.id] = look.summary
                 }
-                if !Self.isSettled(look, attachments, now: time) { rest.append(look.id) }
+                if !Self.isSettled(look, attachments, filesHere, now: time) { rest.append(look.id) }
             }
             return (summaries, rest.sorted { $0.uuidString < $1.uuidString })
         }.value
@@ -274,7 +296,7 @@ public final class SyncEngine {
         return rest
     }
 
-    private nonisolated static func isSettled(_ look: Look, _ attachments: Set<String>, now: Int) -> Bool {
+    private nonisolated static func isSettled(_ look: Look, _ attachments: Set<String>, _ filesHere: URL, now: Int) -> Bool {
         let here = look.note.flatMap { note in look.summary.map { Self.here(note, $0) } }
         switch SyncJudge.judge(here: here, there: look.found.there, memory: look.memory, now: now) {
         // A note here always has something to say, if only that it is the same.
@@ -284,7 +306,11 @@ public final class SyncEngine {
             guard let here, let note = look.note, plan.action == .keep, plan.applies.isEmpty, !plan.writesText, !plan.writesState else { return false }
             return SyncMemory.Entry(plan.record, here: here.text, fieldsHere: here.fields) == look.memory
                 && plan.record.created == here.created && plan.record.modified == here.modified
-                && ((look.summary?.attachments ?? []) + (note.picture.map { [$0] } ?? [])).allSatisfy(attachments.contains)
+                && ((look.summary?.attachments ?? []) + (note.picture.map { [$0] } ?? [])).allSatisfy { name in
+                    let isHere = FileManager.default.fileExists(atPath: filesHere.appendingPathComponent(name).path)
+                    // On both sides, or known to be on none.
+                    return attachments.contains(name) ? isHere : !isHere && plan.record.absent.contains(name)
+                }
         }
     }
 
@@ -300,15 +326,17 @@ public final class SyncEngine {
             guard !isStopped else { return true }
             guard !store.isUnreadable(id) else { return false }
             guard !isBusy(id) else { return true }
-            let known = memory?.notes[id]
             let here = here(id)
+            let known = memory?.notes[id]
             if here != nil, known == nil, found.there == .missing, store.isUnused(id) { return true }
-            let plan: SyncJudge.Plan
+            var plan: SyncJudge.Plan
             switch SyncJudge.judge(here: here, there: found.there, memory: known, now: now().milliseconds) {
             case .nothing: return true
             case .wait: return false
             case .act(let verdict): plan = verdict
             }
+            // From now on the note may be removed while files are on their way, and only what is in the memory can be marked as removed.
+            if known == nil, let here { memory?.notes[id] = Self.baseline(here) }
             var theirs: SyncJudge.Text?
             if case .files(let text, _) = found.there { theirs = text }
 
@@ -317,14 +345,24 @@ public final class SyncEngine {
             var incoming: [String] = []
             if [.take, .split, .arrive].contains(plan.action) { incoming += theirs?.attachments ?? [] }
             if plan.applies[.picture] != nil, let picture { incoming.append(picture) }
-            incoming = incoming.filter { !FileManager.default.fileExists(atPath: store.imageURL($0).path) }
+            func isHere(_ name: String) -> Bool { FileManager.default.fileExists(atPath: store.imageURL(name).path) }
+            // One that is not there is on its way, unless the Mac that wrote this note looked for it in vain too.
+            var listed: Set<String> = []
+            if case .files(_, let state?) = found.there { listed = Set(state.absent) }
+            incoming = incoming.filter { !isHere($0) && !(listed.contains($0) && !attachments.contains($0)) }
             guard incoming.allSatisfy(attachments.contains) else { return false }
             var outgoing: [String] = []
             if [.keep, .split].contains(plan.action), !plan.record.isRemoved {
-                outgoing = ((texts[id]?.attachments ?? []) + (picture.map { [$0] } ?? [])).filter { !attachments.contains($0) && !incoming.contains($0) }
-                let missing = outgoing.filter { !FileManager.default.fileExists(atPath: store.imageURL($0).path) }
-                if !missing.isEmpty, plan.writesText || plan.writesState { return false }
-                outgoing.removeAll(where: missing.contains)
+                let used = Set((texts[id]?.attachments ?? []) + (picture.map { [$0] } ?? [])).subtracting(incoming)
+                outgoing = used.filter { !attachments.contains($0) && isHere($0) }
+                // Lost here and still there.
+                incoming += used.filter { attachments.contains($0) && !isHere($0) }
+                let missing = used.filter { !attachments.contains($0) && !isHere($0) }
+                // The list only grows while the text stays, or two Macs that see different files would correct each other for ever.
+                if plan.writesText { plan.record.absent = missing.sorted() } else if !missing.isSubset(of: listed) {
+                    plan.record.absent = missing.union(listed).sorted()
+                    plan.writesState = true
+                }
             }
             if !incoming.isEmpty || !outgoing.isEmpty {
                 for name in Set(incoming) {
@@ -344,15 +382,16 @@ public final class SyncEngine {
             guard let after = applyHere(plan, to: id, here: here, theirs: theirs, isJoining: isJoining) else { return false }
             if plan.writesState || plan.writesText {
                 changes += 1
+                let text = plan.writesText ? store.source(of: id) : nil
+                beforeWriting?(id)
                 if let newer = try await folder.write(
-                    id, state: plan.record, text: plan.writesText ? store.source(of: id) : nil, removesText: plan.record.isRemoved, judged: found.seal) {
+                    id, state: plan.record, text: text, removesText: plan.record.isRemoved, judged: found.seal) {
                     found = newer
                     continue
                 }
             }
             if memory?.notes[id] != after { memory?.notes[id] = after }
-            // Removed while its files were written.
-            if store[id] == nil, let time = removals[id] { markGone(id, time) }
+            catchUp()
             return true
         }
         schedule()
@@ -394,7 +433,7 @@ public final class SyncEngine {
             changes += 1
             return entry
         case .take:
-            guard let theirs, store.takeBody(theirs.body, modified: modified, of: id) else { return nil }
+            guard let theirs, store.takeBody(theirs.body, modified: modified, keepsAlways: plan.keepsAlways, of: id) else { return nil }
             entry.here = theirs.asHere
             changes += 1
         case .split:
@@ -418,9 +457,7 @@ public final class SyncEngine {
         entry.fieldsHere = store[id]?.syncFields ?? [:]
 
         // Writing there may fail. What has happened here is true all the same, and must not look like a person's change.
-        var interim = old ?? SyncMemory.Entry(
-            here: here?.text ?? "", there: here?.text ?? "", history: [], created: record.created, modified: record.modified,
-            fields: (here?.fields ?? [:]).mapValues { SyncValue(json: $0, stamp: here?.created ?? 0) }, fieldsHere: here?.fields ?? [:])
+        guard var interim = old else { return entry }
         for field in plan.applies.keys {
             interim.fields[field] = record.fields[field]
             if field != .removed { interim.fieldsHere[field] = entry.fieldsHere[field] }
@@ -434,8 +471,16 @@ public final class SyncEngine {
         return entry
     }
 
-    /// False unless the disk of this Mac has it.
+    /// For a note that sync does not remember. `SyncJudge` takes it for the same as nothing.
+    private static func baseline(_ here: SyncJudge.Here) -> SyncMemory.Entry {
+        .init(here: here.text, there: here.text, history: [], created: here.created, modified: here.modified,
+              fields: here.fields.mapValues { SyncValue(json: $0, stamp: here.created) }, fieldsHere: here.fields)
+    }
+
+    /// False unless the disk of this Mac has it. Then there is no new note either, or each pass would make one more.
     private func keepOther(_ body: RichText, beside note: Note) -> Bool {
+        store.flush()
+        guard !store.hasUnsavedChanges else { return false }
         let line = otherVersion + "\n"
         let shift = line.utf16.count
         let text = RichText(line + body.string, spans: body.spans.map { span in
@@ -444,10 +489,12 @@ public final class SyncEngine {
             return span
         })
         let (frame, layer) = place(.beside(note))
-        store.create(Note(created: now(), paper: note.paper, layer: layer, frame: frame, isOpen: note.deleted == nil,
+        let other = store.create(Note(created: now(), paper: note.paper, layer: layer, frame: frame, isOpen: note.deleted == nil,
                           fontSize: note.fontSize, pattern: note.pattern), body: text)
         store.flush()
-        return !store.hasUnsavedChanges
+        guard store.hasUnsavedChanges else { return true }
+        store.remove(other.id)
+        return false
     }
 
     private static func string(_ json: String) -> String? {

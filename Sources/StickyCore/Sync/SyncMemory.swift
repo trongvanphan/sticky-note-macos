@@ -38,7 +38,12 @@ extension SyncMemory.Entry: Codable {
         for field in SyncField.allCases {
             if let json = values[field.rawValue], let stamp = stamps[field.rawValue] { fields[field] = SyncValue(json: json, stamp: stamp) }
         }
-        let valuesHere = try box.decode([String: String].self, forKey: .valuesHere)
+        var valuesHere = try box.decode([String: String].self, forKey: .valuesHere)
+        // Until the two became one value.
+        if let reminder = fields[.reminder], let snoozed = values["snoozed"] {
+            fields[.reminder] = SyncValue(json: joinedReminder(reminder.json, snoozed: snoozed), stamp: max(reminder.stamp, stamps["snoozed"] ?? .min))
+        }
+        if let reminder = valuesHere["reminder"] { valuesHere["reminder"] = joinedReminder(reminder, snoozed: valuesHere["snoozed"]) }
         self.init(
             here: try box.decode(String.self, forKey: .here), there: try box.decode(String.self, forKey: .there),
             history: try box.decode([String].self, forKey: .history), created: try box.decode(Int.self, forKey: .created),

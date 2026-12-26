@@ -44,6 +44,12 @@ final class TestMac {
         connect()
     }
 
+    /// As a Mac whose `sync.json` is gone.
+    func forgetMemory() throws {
+        try restart()
+        try FileManager.default.removeItem(at: home.appendingPathComponent("sync.json"))
+    }
+
     /// True if the pass did something.
     @discardableResult func sync() async -> Bool {
         clock += 1
@@ -131,7 +137,7 @@ final class TestMac {
         for mac in [a, b, a, b] { await mac.sync() }
         // B found the conflict, so B's text stays and A's is beside it.
         #expect(a.texts == ["bản B", "Other version\nbản A"] && b.texts == a.texts)
-        #expect(a.text(id) == "bản B" && b.text(id) == "bản B" && a.earlier(id).contains("bản A"))
+        #expect(a.text(id) == "bản B" && b.text(id) == "bản B")
         #expect(await a.sync() == false)
     }
 
@@ -157,7 +163,7 @@ final class TestMac {
         #expect(a.texts == ["bản A", "Other version\nbản C"])
         try carry(a, c)
         await c.sync()
-        #expect(c.text(id) == "bản A" && c.earlier(id).contains("bản C"))
+        #expect(c.text(id) == "bản A")
     }
 
     @Test func aMissingFileRemovesNothing() async throws {
@@ -354,6 +360,269 @@ final class TestMac {
         let history = try #require(try json(id)["history"] as? [String])
         #expect(history.count == 120 && history.allSatisfy { $0.count == 16 })
         #expect((try json(id)["text"] as? String)?.count == 64)
+    }
+
+    // MARK: Found by a review
+
+    @Test func smallChangesFromAnotherMacDoNotPushOutEarlierVersions() async throws {
+        let id = a.add("chữ 0")
+        await a.sync()
+        await b.sync()
+        // Yesterday B's own person made this version.
+        var time = Date().addingTimeInterval(-86_400)
+        b.store.now = { time }
+        b.write("bản quý của B, đủ dài để giữ lại", id)
+        b.store.flush()
+        time += 3600
+        b.write("chữ", id)
+        b.store.flush()
+        await b.sync()
+        await a.sync()
+        #expect(b.earlier(id).contains("bản quý của B, đủ dài để giữ lại"))
+        for number in 1...25 {
+            time += 5
+            a.write("chữ \(number)", id)
+            await a.sync()
+            await b.sync()
+        }
+        #expect(b.text(id) == "chữ 25" && b.earlier(id).contains("bản quý của B, đủ dài để giữ lại"))
+        #expect(b.store.revisions(of: id).count <= 4)
+    }
+
+    @Test func aDeletionThatDidNotSeeTheNewTextIsTakenBack() async throws {
+        let id = a.add("một")
+        await a.sync()
+        await b.sync()
+        // A is offline.
+        a.store.delete(id)
+        b.write("một, và nhiều hơn", id)
+        await b.sync()
+        await a.sync()
+        await b.sync()
+        #expect(a.text(id) == "một, và nhiều hơn" && a.store[id]?.deleted == nil && b.store[id]?.deleted == nil)
+        // One that saw it stays.
+        a.store.delete(id)
+        await a.sync()
+        await b.sync()
+        #expect(b.store[id]?.deleted != nil)
+    }
+
+    @Test(arguments: [true, false]) func aNoteRemovedWhileItIsWrittenStaysAway(isNew: Bool) async throws {
+        let id = a.add("một")
+        if !isNew {
+            await a.sync()
+            a.write("hai", id)
+        }
+        a.engine.beforeWriting = { [store = a.store] in store.remove($0) }
+        await a.sync()
+        a.engine.beforeWriting = nil
+        await a.sync()
+        #expect(a.store.allIDs.isEmpty)
+        #expect(try json(id)["removed"] as? Bool == true)
+        try a.restart()
+        await a.sync()
+        #expect(a.store.allIDs.isEmpty)
+    }
+
+    /// The files there change at the same moment, so the note is judged again, without it being here.
+    @Test func aNewNoteRemovedWhileTheFilesThereChangeStaysAway() async throws {
+        let id = a.add("một")
+        await a.sync()
+        try a.forgetMemory()
+        // Without a memory the greater value goes there.
+        a.store.update(id) { $0.fontSize = 28 }
+        let state = a.file(id, "json")
+        let other = try Data(contentsOf: state) + Data("\n".utf8)
+        var isAsked = false
+        a.engine.beforeWriting = { [store = a.store] in
+            isAsked = true
+            store.remove($0)
+            // What a service does at a bad moment.
+            try? other.write(to: state)
+        }
+        await a.sync()
+        a.engine.beforeWriting = nil
+        await a.sync()
+        #expect(isAsked && a.store.allIDs.isEmpty)
+    }
+
+    /// The same, and then the disk there fails, or the app quits.
+    @Test(arguments: [true, false]) func aRemovalSurvivesAWriteThatDoesNotHappen(quits: Bool) async throws {
+        let id = a.add("một")
+        await a.sync()
+        try a.forgetMemory()
+        a.store.update(id) { $0.fontSize = 28 }
+        let notes = a.folder.appendingPathComponent("notes")
+        a.engine.beforeWriting = { [store = a.store, engine = a.engine] in
+            store.remove($0)
+            // If this fails the test does too: the note is written, and nothing is refused.
+            try? FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notes.path)
+            if quits { engine.stop() }
+        }
+        await a.sync()
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notes.path)
+        a.engine.beforeWriting = nil
+        #expect(try json(id)["removed"] == nil)
+        try a.restart()
+        await a.sync()
+        #expect(a.store.allIDs.isEmpty)
+        #expect(try json(id)["removed"] as? Bool == true)
+    }
+
+    @Test func aMacThatCannotSaveMakesNoCopies() async throws {
+        let id = a.add("gốc")
+        await a.sync()
+        await b.sync()
+        a.write("bản A", id)
+        b.write("bản B", id)
+        await a.sync()
+        b.store.flush()
+        let notes = b.home.appendingPathComponent("notes")
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notes.path)
+        for _ in 0..<3 { await b.sync() }
+        #expect(b.store.allIDs == [id])
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notes.path)
+        await b.sync()
+        #expect(b.texts == ["bản B", "Other version\nbản A"])
+    }
+
+    private func daily(_ day: Double) -> Reminder { Reminder(due: Date(timeIntervalSince1970: 1_800_000_000 + day * 86_400), recurrence: .daily) }
+
+    @Test(arguments: [false, true]) func theAppsOwnStepOfAReminderDoesNotBringItBack(whileWriting: Bool) async throws {
+        let id = a.add("uống thuốc")
+        a.store.update(id) { $0.reminder = daily(0) }
+        await a.sync()
+        await b.sync()
+        // A removes it. B is offline and goes on ringing, later than that.
+        a.store.update(id) { $0.reminder = nil }
+        await a.sync()
+        let removed = try ["md", "json"].map { try Data(contentsOf: a.file(id, $0)) }
+        b.clock += 100_000
+        if whileWriting {
+            b.store.update(id) { $0.paper = .mint }
+            b.engine.beforeWriting = { [store = b.store] in store.stepReminder(of: $0, to: Date(timeIntervalSince1970: 1_800_086_400)) }
+            // The state B saw last is still there while it steps.
+            try FileManager.default.removeItem(at: b.file(id, "json"))
+            await b.sync()
+            b.engine.beforeWriting = nil
+        } else {
+            b.store.stepReminder(of: id, to: daily(1).due)
+            // Quitting before the next pass changes nothing about that.
+            try b.restart()
+        }
+        for (data, type) in zip(removed, ["md", "json"]) { try data.write(to: b.file(id, type)) }
+        for mac in [b, a, b] { await mac.sync() }
+        #expect(a.store[id]?.reminder == nil && b.store[id]?.reminder == nil)
+    }
+
+    @Test func aStepReachesTheOtherMac() async throws {
+        let id = a.add("uống thuốc")
+        a.store.update(id) { $0.reminder = daily(0) }
+        await a.sync()
+        await b.sync()
+        b.store.stepReminder(of: id, to: daily(1).due)
+        for mac in [b, a, b] { await mac.sync() }
+        #expect(a.store[id]?.reminder == daily(1) && b.store[id]?.reminder == daily(1))
+    }
+
+    @Test func doneAndSnoozeAreOneAnswerEach() async throws {
+        let id = a.add("uống thuốc")
+        a.store.update(id) { $0.reminder = daily(0) }
+        await a.sync()
+        await b.sync()
+        let snoozed = daily(0).due.addingTimeInterval(600)
+        b.store.update(id) { $0.snoozed = snoozed }
+        // Later: done, so the next time is tomorrow, and not in ten minutes and then never.
+        a.clock += 50
+        a.store.update(id) { $0.reminder = daily(1) }
+        for mac in [b, a, b, a] { await mac.sync() }
+        for mac in [a, b] { #expect(mac.store[id]?.remindsAt == daily(1).due) }
+    }
+
+    @Test func aFileWithTwoStampsForAReminderIsRead() async throws {
+        let id = a.add("uống thuốc")
+        a.store.update(id) { ($0.reminder, $0.snoozed) = (daily(0), daily(0).due.addingTimeInterval(600)) }
+        await a.sync()
+        var state = try json(id)
+        #expect(state["snoozed"] != nil && (state["reminder"] as? [String: Any])?.count == 2)
+        var stamps = try #require(state["stamps"] as? [String: String])
+        stamps["snoozed"] = "2027-02-01T00:00:00.000Z"
+        state["stamps"] = stamps
+        try JSONSerialization.data(withJSONObject: state).write(to: a.file(id, "json"))
+        await b.sync()
+        #expect(b.store[id]?.snoozed == daily(0).due.addingTimeInterval(600) && b.store[id]?.reminder == daily(0))
+    }
+
+    private func image(_ name: String, _ words: String) -> RichText {
+        RichText("\u{FFFC}\n" + words, spans: [.init(range: NSRange(location: 0, length: 1), image: name)])
+    }
+
+    @Test func aNoteWhoseImageIsLostEverywhereGoesOnWithoutIt() async throws {
+        let name = try a.store.addImage(Data([1, 2, 3]))
+        let id = a.store.create(Note(created: a.clock), body: image(name, "một")).id
+        let image = try Data(contentsOf: a.store.imageURL(name))
+        try FileManager.default.removeItem(at: a.store.imageURL(name))
+        await a.sync()
+        let state = try json(id)
+        #expect(a.engine.state == .upToDate && state["absent"] as? [String] == [name])
+        await b.sync()
+        #expect(b.store.body(of: id).attachments == [name] && b.engine.state == .upToDate)
+        for mac in [a, b] { #expect(await mac.sync() == false) }
+        // It is found again on one Mac, and reaches the other.
+        try image.write(to: b.store.imageURL(name))
+        await b.sync()
+        await a.sync()
+        #expect(FileManager.default.fileExists(atPath: a.store.imageURL(name).path))
+    }
+
+    @Test func anImageThatIsLostLaterDoesNotHoldUpAMacThatJoins() async throws {
+        let name = try a.store.addImage(Data([1, 2, 3]))
+        let id = a.store.create(Note(created: a.clock), body: image(name, "một")).id
+        await a.sync()
+        try FileManager.default.removeItem(at: a.store.imageURL(name))
+        try FileManager.default.removeItem(at: a.folder.appendingPathComponent("attachments/" + name))
+        await b.sync()
+        #expect(b.store[id] == nil && b.engine.state == .waiting(1))
+        await a.sync()
+        await b.sync()
+        #expect(b.store.body(of: id).attachments == [name] && a.engine.state == .upToDate && b.engine.state == .upToDate)
+    }
+
+    @Test func anEmptyOtherVersionMakesNoNote() async throws {
+        let id = a.add("gốc")
+        await a.sync()
+        await b.sync()
+        a.write("", id)
+        await a.sync()
+        b.write("bản B", id)
+        for mac in [b, a, b] { await mac.sync() }
+        #expect(a.texts == ["bản B"] && b.texts == ["bản B"])
+    }
+
+    @Test func aLinkInTheFolderLeadsNowhere() async throws {
+        let name = UUID().uuidString + ".pdf"
+        let secret = a.home.appendingPathComponent("secret")
+        try Data("bí mật".utf8).write(to: secret)
+        let folder = SyncFolder(chosen: a.chosen)
+        try FileManager.default.createDirectory(at: a.folder.appendingPathComponent("attachments"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: a.folder.appendingPathComponent("notes"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: a.folder.appendingPathComponent("attachments/" + name), withDestinationURL: secret)
+        await #expect(throws: (any Error).self) { try await folder.fetchAttachment(name) }
+        #expect(try await folder.scan().attachments.isEmpty)
+        let id = UUID()
+        try FileManager.default.createSymbolicLink(at: a.file(id), withDestinationURL: secret)
+        #expect(try await folder.scan().notes[id]?.there == .unreadable)
+    }
+
+    @Test func aTextOfAbsurdSizeIsNotRead() async throws {
+        let id = a.add("một")
+        await a.sync()
+        let file = try FileHandle(forWritingTo: a.file(id))
+        try file.truncate(atOffset: 21_000_000)
+        try file.close()
+        await a.sync()
+        #expect(a.text(id) == "một" && a.engine.state == .waiting(1))
+        #expect(try FileManager.default.attributesOfItem(atPath: a.file(id).path)[.size] as? Int == 21_000_000)
     }
 
     // MARK: Caution

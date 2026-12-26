@@ -51,6 +51,8 @@ enum SyncJudge {
         var record: SyncRecord
         /// Fields that change here.
         var applies: [SyncField: String] = [:]
+        /// Nobody has seen the text that `take` replaces: it needs a copy whatever the age of the last one.
+        var keepsAlways = false
         var writesText = false
         var writesState = false
     }
@@ -158,6 +160,9 @@ enum SyncJudge {
             plan.record.history = SyncRecord.merged(history, theirs.history)
         } else if let theirs, text != nil, isNewer, !isChanged {
             plan.action = .take
+            // Their history may mean an older time when we had this text, which was changed and changed back. Without a history of our own
+            // we cannot tell.
+            plan.keepsAlways = history.isEmpty || weKnowTheirs || history.contains(SyncRecord.short(last))
             plan.record.text = theirs.text
             plan.record.history = SyncRecord.merged(history, theirs.history)
         } else {
@@ -167,8 +172,9 @@ enum SyncJudge {
             if last != here.text, isSame || !plan.record.history.contains(SyncRecord.short(last)) {
                 plan.record.history.append(SyncRecord.short(last))
             }
-            if let theirs, text != nil, !isSame, !isOld {
-                plan.action = .split
+            if let theirs, let text, !isSame, !isOld {
+                // An empty one has nothing to keep.
+                if !text.body.isBlank { plan.action = .split }
                 plan.record.history.append(SyncRecord.short(theirs.text))
             }
             plan.record.history = Array(plan.record.history.suffix(SyncRecord.historyLimit))
@@ -176,6 +182,7 @@ enum SyncJudge {
 
         // The fields, each on its own.
         plan.record.others = state?.others ?? [:]
+        plan.record.absent = state?.absent ?? []
         plan.record.version = state?.version ?? 3
         plan.record.created = min(here.created, state?.created ?? here.created)
         plan.record.modified = max(here.modified, state?.modified ?? here.modified)
@@ -184,6 +191,10 @@ enum SyncJudge {
             var winner = state?.fields[field].map { SyncValue.later(mine, $0) } ?? mine
             if field == .deleted, winner != mine, winner.json != SyncValue.null, value == SyncValue.null, !mayGo {
                 winner = SyncValue(json: SyncValue.null, stamp: after(winner.stamp))
+            }
+            // Whoever wrote the text that we take did not know that the note is deleted here.
+            if field == .deleted, plan.action == .take, winner == mine, mine.json != SyncValue.null, state?.fields[field] != mine {
+                winner = SyncValue(json: SyncValue.null, stamp: after(mine.stamp))
             }
             if winner.json != mine.json { plan.applies[field] = winner.json }
             plan.record.fields[field] = winner

@@ -11,6 +11,12 @@ an ADR instead.
   every second save made them a millisecond earlier. Sync would have taken that for a change by a person.
 - **The sync folder is kept as a path.** A bookmark would follow the folder into the Trash, and the app would go on writing there.
 - **A text that sync brings into an open note can be undone there**, as one from `sticky` can. An earlier version is kept as well.
+- **In sync a text counts more than a deletion that did not know it, in both directions** (review). A note deleted on a Mac that was
+  offline took the text written meanwhile on the other one with it to Recently Deleted, on both.
+- **A Mac that lost an image says so in the sync folder** (review). The note waited for ever for a file that nobody had. A list in the
+  state tells "lost" from "still on its way".
+- **The next time of a repeating reminder is not a person's change** (review). It got the time of now, so a Mac that had been offline
+  brought back a reminder that was removed on the other.
 - **A lock does not stop a text from another Mac.** It guards against a slip of the hand, and that text was written where the note was
   not locked.
 

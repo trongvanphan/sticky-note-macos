@@ -3,7 +3,9 @@ import Foundation
 
 /// What Macs share about a note besides its text (ADR 0012). Each has a stamp of its own.
 enum SyncField: String, CaseIterable, Sendable {
-    case paper, pattern, app, fontSize, isTranslucent, isLocked, picture, deleted, reminder, snoozed
+    case paper, pattern, app, fontSize, isTranslucent, isLocked, picture, deleted
+    /// With `snoozed` in it: "Done" and "Snooze" answer the same ring, and half of each would skip one.
+    case reminder
     /// Removed for good on some Mac. No part of `Note`.
     case removed
 }
@@ -28,6 +30,8 @@ struct SyncRecord: Equatable, Sendable {
     var created: Int
     var modified: Int
     var fields: [SyncField: SyncValue] = [:]
+    /// Images and files of this note that the Mac which wrote this did not have, and found nowhere there either. Nobody waits for them.
+    var absent: [String] = []
     /// Fields of a later version, as JSON text.
     var others: [String: String] = [:]
     var version = 3
@@ -74,6 +78,12 @@ private func jsonText(_ value: Any) -> String? {
     else { return nil }
     return String(decoding: data, as: UTF8.self)
 }
+/// A reminder and its snooze as one value.
+func joinedReminder(_ reminder: String, snoozed: String?) -> String {
+    guard var fields = jsonValue(reminder) as? [String: Any], let time = snoozed.flatMap(jsonValue) as? String else { return reminder }
+    fields["snoozed"] = time
+    return jsonText(fields) ?? reminder
+}
 private func jsonValue(_ text: String) -> Any? { try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed) }
 
 extension SyncRecord {
@@ -84,15 +94,22 @@ extension SyncRecord {
         func date(_ key: String) -> Int? { (json.removeValue(forKey: key) as? String).flatMap(Date.init(stateText:))?.milliseconds }
         let modified = date("modified"), created = date("created")
         guard let modified = modified ?? created else { return nil }
-        self.init(text: text, history: json.removeValue(forKey: "history") as? [String] ?? [], created: created ?? modified, modified: modified)
+        self.init(text: text, history: Array((json.removeValue(forKey: "history") as? [String] ?? []).suffix(Self.historyLimit)), created: created ?? modified, modified: modified)
         version = json.removeValue(forKey: "version") as? Int ?? version
         json["id"] = nil
+        absent = (json.removeValue(forKey: "absent") as? [String] ?? []).filter(Markdown.isAttachmentName)
+        let snoozed = json.removeValue(forKey: "snoozed").flatMap(jsonText)
         var stamps = json.removeValue(forKey: "stamps") as? [String: String] ?? [:]
         for field in SyncField.allCases {
             let value = json.removeValue(forKey: field.rawValue).flatMap(jsonText)
             // Without a stamp nobody can say who is right, so any other value is.
             guard let stamp = stamps.removeValue(forKey: field.rawValue).flatMap(Date.init(stateText:)) else { continue }
             fields[field] = SyncValue(json: value ?? (field == .removed ? SyncValue.no : SyncValue.null), stamp: stamp.milliseconds)
+        }
+        // The first files had a stamp of its own for the snooze.
+        let snoozeStamp = stamps.removeValue(forKey: "snoozed").flatMap(Date.init(stateText:))?.milliseconds
+        if let reminder = fields[.reminder] {
+            fields[.reminder] = SyncValue(json: joinedReminder(reminder.json, snoozed: snoozed), stamp: max(reminder.stamp, snoozeStamp ?? .min))
         }
         others = json.compactMapValues(jsonText)
         // Of fields that only a later version has.
@@ -113,6 +130,10 @@ extension SyncRecord {
             if field == .removed, value.json != SyncValue.yes { continue }
             json[field.rawValue] = jsonValue(value.json)
         }
+        if var reminder = json["reminder"] as? [String: Any], let snoozed = reminder.removeValue(forKey: "snoozed") {
+            (json["reminder"], json["snoozed"]) = (reminder, snoozed)
+        }
+        if !absent.isEmpty { json["absent"] = absent }
         json["stamps"] = stamps
         return try JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys])
     }
@@ -129,9 +150,9 @@ extension Note {
             .fontSize: text(fontSize.isFinite ? Double(fontSize) : Double(Self.defaultFontSize)),
             .isTranslucent: text(isTranslucent), .isLocked: text(isLocked), .picture: text(picture),
             .deleted: text(deleted?.stateText),
-            .reminder: text(reminder.flatMap { try? JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }),
-            // As in the state file: without a reminder it means nothing.
-            .snoozed: text(reminder == nil ? nil : snoozed?.stateText),
+            // As in the state file, a snooze without a reminder means nothing.
+            .reminder: joinedReminder(
+                text(reminder.flatMap { try? JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }), snoozed: snoozed.map { text($0.stateText) }),
         ]
     }
 
@@ -139,14 +160,14 @@ extension Note {
     mutating func apply(_ values: [SyncField: String]) {
         var json = Dictionary(uniqueKeysWithValues: syncFields.map { ($0.key.rawValue, $0.value) })
         for (field, value) in values where field != .removed { json[field.rawValue] = value }
-        let state = json.compactMapValues(jsonValue).filter { !($0.value is NSNull) }
+        var state = json.compactMapValues(jsonValue).filter { !($0.value is NSNull) }
+        state["snoozed"] = (state["reminder"] as? [String: Any])?["snoozed"]
         guard let data = try? JSONSerialization.data(withJSONObject: state) else { return }
         var plain = Note(stateFile: data, fallback: Note(
             id: id, created: created, modified: modified, layer: layer, frame: frame, isOpen: isOpen, isCollapsed: isCollapsed))
         // Dates and the reminder that did not change keep what the file cannot hold.
         if values[.deleted] == nil { plain.deleted = deleted }
-        if values[.reminder] == nil { plain.reminder = reminder }
-        if values[.snoozed] == nil { plain.snoozed = plain.reminder == nil ? nil : snoozed }
+        if values[.reminder] == nil { (plain.reminder, plain.snoozed) = (reminder, snoozed) }
         self = plain
     }
 }
