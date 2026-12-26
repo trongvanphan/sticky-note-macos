@@ -10,6 +10,12 @@
 3. Type `[] ` and a checklist starts. Tick items off; the header counts 2/5.
 4. Unplug the display. Notes from it move onto the laptop. Plug it in and they return to where they were.
 5. Close a note: it leaves the desktop and waits in the Library, found by any word in it.
+6. Tell Claude Code "note down what is left to do here". The note is on the desktop, with checkboxes, and the cursor never left the
+   terminal.
+
+## Who else writes
+An assistant is a second pair of hands for the same job: getting something out of a head and keeping it in sight. It is a guest.
+The user opens the door, says how far, and can see and undo everything it did. The app itself has no AI and sends nothing anywhere.
 
 ## Success
 - The owner uses it instead of Stickies after a week.
@@ -19,4 +25,5 @@
 ## It would be a failure if
 - it lost text once,
 - it needed a manual,
+- an assistant could lose or read something the user had not allowed,
 - it took focus, asked a question or showed a badge that nobody requested.

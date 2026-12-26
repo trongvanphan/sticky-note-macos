@@ -27,7 +27,7 @@ Ideas only. No code, artwork or text is copied from any of them. Tables, PDFs, r
    `scripts/measure.sh` checks them.
 3. **Beautiful by restraint.** Paper, ink and a soft shadow. Controls appear when the pointer does.
 4. **Your files.** Each note is a Markdown file that any editor can open.
-5. **Private.** No network code at all.
+5. **Private.** No network code at all. Another program gets in only through a door the user opened (ADR 0010).
 
 ## Build order
 
@@ -41,9 +41,10 @@ Ideas only. No code, artwork or text is copied from any of them. Tables, PDFs, r
 | M5 | Version 1.1: Vietnamese typing, reminders, lunar dates, earlier versions, print, services | F-20 to F-27 hold |
 | M6 | Version 1.2: picture on the paper, lock, order in the Library | F-28 to F-30 hold |
 | M7 | Version 1.3: tables, PDFs, recordings, sharing | F-31 to F-34 hold |
+| M8 | Version 1.4: command and MCP server, notes with an app, links, patterns, sync folder, calculations | F-35 to F-45 hold |
 
 What may come later and what was decided against: `context/02-requirements/features.md` § Not built.
 
 ## Non-goals
 
-An account, a server, telemetry, plugins, AI features, collaboration, a password for notes (ADR 0009), an iOS app, a general notes app with folders.
+An account, a server, telemetry, plugins, AI inside the app, collaboration, a password for notes (ADR 0009), an iOS app, a general notes app with folders.

@@ -7,6 +7,8 @@
 ├── notes/<uuid>.json      state
 ├── revisions/<uuid>/<time>.md  earlier versions (ADR 0007), <time> in UTC: 2026-12-25T120000.000Z
 ├── attachments/<uuid>.png images; also .pdf and .m4a (ADR 0009)
+├── sync.json              what was last the same in the sync folder (ADR 0012); only with sync
+├── control                socket of the command `sticky`, only while Settings allows it (ADR 0010)
 └── lock                   held by the running app
 ```
 
@@ -25,6 +27,7 @@ Editor text on the left, file on the right.
 | strikethrough, highlight, underline | `~~s~~`, `==h==`, `<u>u</u>` |
 | link | `[text](url)`, or `[text](<url>)` when the address has spaces or unbalanced parentheses |
 | PDF or recording | `[title](../attachments/<uuid>.pdf)` or `.m4a`: a link like any other |
+| link to a note | `[title](<uuid>.md)`: the file name of that note (ADR 0011) |
 | table | its rows as they are: `\| a \| b \|`, with `\| --- \| --- \|` as the second one |
 | image | `![](../attachments/<uuid>.png)`. A description is read as text after the image; an image from elsewhere stays text |
 
@@ -47,11 +50,11 @@ note or its state could not be read, or when there was no note at all, because t
 
 ## State
 ```json
-{ "version": 2, "id": "…", "created": "…", "modified": "…", "paper": "yellow", "layer": "desktop",
+{ "version": 3, "id": "…", "created": "…", "modified": "…", "paper": "yellow", "layer": "desktop",
   "frame": {"x":0,"y":0,"width":260,"height":240}, "isOpen": true, "isCollapsed": false,
   "isTranslucent": false, "fontSize": 14, "deleted": null,
   "reminder": {"due": "…", "repeat": "weekly"}, "snoozed": "…",
-  "isLocked": true, "picture": "<uuid>.png" }
+  "isLocked": true, "picture": "<uuid>.png", "app": "com.apple.Safari", "pattern": "ruled" }
 ```
 - Dates are ISO 8601. `frame` is the home frame when expanded, in AppKit screen coordinates.
 - Every field may be missing and then has its default. The file name decides the id; without state, the dates come from the
@@ -59,11 +62,15 @@ note or its state could not be read, or when there was no note at all, because t
 - A `.md` file whose name is not an id is a note someone dropped in. It is renamed to `<new id>.md` at the next launch, with
   its text untouched. An unknown paper or layer reads as the default.
 - `reminder.repeat` is absent or one of `daily`, `weekdays`, `weekly`, `weekly:2` (every two weeks), `monthly:5`,
-  `yearly:20/12`, `lunar-monthly:15`, `lunar-yearly:10/3`. An unknown value reads as no repetition.
+  `weekly-on:1/3` (Mondays and Wednesdays; 1 is Monday, version 3), `yearly:20/12`, `lunar-monthly:15`, `lunar-yearly:10/3`. An unknown value reads as no repetition.
 - `reminder` and `snoozed` are absent when there is none. `snoozed` is when to remind again after "Snooze"; `due` stays as
   it was, because a repetition takes its clock time from it. Without a `reminder`, `snoozed` means nothing.
 - `isLocked` and `picture` are absent when the note is not locked or has no picture (version 2, ADR 0008). `picture` is a
   file name in `attachments/`; one that leads elsewhere reads as none.
+- `app` is the bundle id of the app the note shows with, `pattern` is `ruled` or `squares`. Both are absent when there is none (version 3,
+  ADR 0011).
+- The state in a sync folder has no `frame`, `layer`, `isOpen` and `isCollapsed`. `"removed": true` marks a note that was removed for
+  good (ADR 0012).
 - Unknown fields are dropped on the next save. A change of this format raises `version` and gets an ADR. The number is for
   people and later versions: reading does not depend on it. Reminders came in version 1.1 without raising it,
   files and tables in 1.3 (ADR 0009): the state did not change, and the text has no new syntax.

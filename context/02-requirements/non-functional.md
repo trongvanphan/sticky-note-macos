@@ -22,6 +22,9 @@ picture. `scripts/measure.sh` measures the first five.
 
 ## Privacy
 - N-20 No network code, no analytics. Links open in the default browser only when clicked.
+- N-21 The command and the MCP server reach the app over a socket in the notes folder that only this user can open. It exists only while
+  the user allows it (F-37). What an assistant reads goes wherever that assistant runs, and Settings says so.
+- N-22 Sync writes to a folder the user chose. The app does not know which service carries it on (ADR 0012).
 
 ## Accessibility
 - N-30 Every control has a label. Every action is in a menu, so all of them work from the keyboard.
