@@ -16,6 +16,7 @@ named here is offered beside it. Dates are 2026 for December and 2027 otherwise.
 9. In a range the start counts. The parts of the day and the day itself may stand at its end only: "7h tối đến 9h tối mai" starts tomorrow, "22h đến 6h sáng mai" starts tonight.
 10. Minutes in words count when a part of the day, a day or the end of the phrase follows, or from fifteen on. Not when they count something: "9 giờ ba người họp" is nine o'clock.
 11. Without accents "toi nay" is "tối nay" and "thang sau" is next month, never June. "Mốt" and "rằm" alone need their accents: "mot" is one, and "ram" is memory.
+12. In English a bare number before a day with a part of the day is an hour from 5 to 11 only: "9 tonight". Not after a word that counts or names something: "take 5 tonight", "Game 7 tonight", "pages 5-7 tonight". After any other word it is the hour, with the default time as the alternative. A time that is already known stays, and the day after such a number still counts: "at 9 or 10 tomorrow morning" is nine.
 
 ## Vietnamese phrases (from Friday 2026-12-25 22:00)
 ⚠ marks an ambiguous phrase. Dates are 2026 for December, 2027 otherwise.
@@ -162,7 +163,12 @@ Two traps for the tests:
 | 9 tonight | Wed 23/12 21:00 |
 | 9 tomorrow night | Thu 24/12 21:00 |
 | dinner for 8 tonight | Wed 23/12 20:00; 8 people |
-| take 2 tonight | Wed 23/12 20:00; in English a bare number is an hour only from 5 to 11 |
+| take 2 tonight | Wed 23/12 20:00; rule 12 |
+| call mum 9 tonight ⚠ | Wed 23/12 21:00; alternative 20:00 |
+| remind me to take 5 tonight | Wed 23/12 20:00 |
+| remind me at 9 or 10 tomorrow morning | Thu 24/12 09:00 |
+| remind me at 7pm about Game 7 tomorrow night | Thu 24/12 19:00 |
+| nhắc tôi bắt bus 7 sáng mai | Thu 24/12 07:00 |
 | 7h tối đến 9h tối mai | Thu 24/12 19:00 |
 | 10h tối đến 6h sáng mai | Wed 23/12 22:00 |
 | mỗi ngày trừ chủ nhật 7h sáng | Nothing |
