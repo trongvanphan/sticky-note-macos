@@ -30,7 +30,7 @@ Find the cause before running it again. These are not the code:
 - `measure.sh` exits with 2: it measured nothing, and the message says why. It needs a session with a screen.
 - One budget missed on a busy Mac: run it again when the Mac is quiet. Missed twice, it is the code.
 
-`scripts/install.sh` is not a check. It replaces the owner's app, and comes after the checks passed and the push (AGENTS.md).
+`scripts/install.sh` is not a check. It replaces the owner's app, and comes after the checks passed and the merge (AGENTS.md).
 
 ## Report
 

@@ -41,5 +41,5 @@ Agents do not start agents; the main session does. A skill that brings its own a
 
 ## Factory
 
-`/factory-lite <issue>` and `/factory-full <issue>` take a GitHub issue to a pushed `main` without anyone watching. The
-owner types them; do not start one yourself. The process, its limits and its records: `docs/factory/README.md`.
+`/factory-lite <issue>` and `/factory-full <issue>` take a GitHub issue to a merged pull request without anyone watching.
+The owner types them; do not start one yourself. The process, its limits and its records: `docs/factory/README.md`.
