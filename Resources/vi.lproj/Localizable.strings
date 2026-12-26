@@ -201,6 +201,13 @@
 "These work in every app." = "Dùng được trong mọi ứng dụng.";
 "Type Shortcut" = "Nhấn phím tắt";
 "None" = "Không có";
+"Note Shortcuts…" = "Phím tắt trong ghi chú…";
+"Note Shortcuts" = "Phím tắt trong ghi chú";
+"These work while you are in a note. Click one and press the new keys." = "Dùng được khi đang ở trong ghi chú. Nhấp vào một ô rồi nhấn phím mới.";
+"Restore Defaults" = "Khôi phục mặc định";
+"Add Control or Command to the key." = "Hãy nhấn kèm Control hoặc Command.";
+"%@ is already used for “%@”." = "%@ đã được dùng cho “%@”.";
+"%@ cannot be used." = "Không dùng được %@.";
 "Press to record a shortcut" = "Nhấn để ghi phím tắt";
 "Clear Shortcut" = "Xóa phím tắt";
 "Add Control, Option or Command to the key." = "Hãy nhấn kèm Control, Option hoặc Command.";

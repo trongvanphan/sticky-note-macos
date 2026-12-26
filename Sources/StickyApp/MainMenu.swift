@@ -25,7 +25,8 @@ import StickyCore
 /// and with a Dock icon every action can be found in it (N-30).
 @MainActor
 enum MainMenu {
-    static func make(target: AppActions) -> NSMenu {
+    /// Without a target it is only a list of the commands (`NoteShortcuts`).
+    static func make(target: AppActions?) -> NSMenu {
         let menu = NSMenu()
         for submenu in [app(target), file(target), edit(), format(), note(), view(target), window(target)] {
             let item = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
@@ -35,7 +36,7 @@ enum MainMenu {
         return menu
     }
 
-    private static func app(_ target: AppActions) -> NSMenu {
+    private static func app(_ target: AppActions?) -> NSMenu {
         let menu = NSMenu(title: L("Sticky Note"))
         menu.add(L("About Sticky Note"), #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
         menu.addItem(.separator())
@@ -43,7 +44,7 @@ enum MainMenu {
         menu.addItem(.separator())
         let services = NSMenu(title: L("Services"))
         menu.add(services)
-        NSApplication.shared.servicesMenu = services
+        if target != nil { NSApplication.shared.servicesMenu = services }
         menu.addItem(.separator())
         // For the Library and Settings. Notes stay: they have Hide All.
         menu.add(L("Hide Sticky Note"), #selector(NSApplication.hide(_:)), "h")
@@ -54,7 +55,7 @@ enum MainMenu {
         return menu
     }
 
-    private static func file(_ target: AppActions) -> NSMenu {
+    private static func file(_ target: AppActions?) -> NSMenu {
         let menu = NSMenu(title: L("File"))
         menu.add(L("New Note"), #selector(AppActions.newNote), "n", target: target)
         menu.addItem(.separator())
@@ -179,7 +180,7 @@ enum MainMenu {
         return menu
     }
 
-    private static func view(_ target: AppActions) -> NSMenu {
+    private static func view(_ target: AppActions?) -> NSMenu {
         let menu = NSMenu(title: L("View"))
         menu.add(L("Peek"), #selector(AppActions.togglePeek), target: target)
         menu.add(L("Hide All Notes"), #selector(AppActions.toggleHidden), target: target)
@@ -189,7 +190,7 @@ enum MainMenu {
         return menu
     }
 
-    private static func window(_ target: AppActions) -> NSMenu {
+    private static func window(_ target: AppActions?) -> NSMenu {
         let menu = NSMenu(title: L("Window"))
         menu.add(L("Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m")
         menu.add(L("Zoom"), #selector(NSWindow.performZoom(_:)))

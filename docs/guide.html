@@ -234,7 +234,7 @@
 <div class="layout">
 
 <nav>
-  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">User guide · v1.4.0</div></div>
+  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">User guide · v1.5.0</div></div>
   <a href="https://trongvanphan.github.io/sticky-note-macos/" lang="vi" hreflang="vi">🌐 Tiếng Việt</a>
   <span class="nav-section">Overview</span>
   <a href="#overview">What Sticky Note is</a>
@@ -266,7 +266,7 @@
   <h1>Sticky Note for macOS</h1>
   <p>Notes that stick to the desktop of your Mac. Press a shortcut anywhere, write, done. Free and small, and the app itself sends nothing over the network.</p>
   <div class="badges">
-    <span class="badge">v1.4.0</span><span class="badge">macOS 14 or later</span><span class="badge">Free, MIT licence</span>
+    <span class="badge">v1.5.0</span><span class="badge">macOS 14 or later</span><span class="badge">Free, MIT licence</span>
     <span class="badge">English and Vietnamese</span><span class="badge">No account</span>
   </div>
 </div>
@@ -452,8 +452,8 @@
     <li><strong>Open Terminal and install Apple's tools</strong><p>Only once. Click Install in the window that appears, and wait until it has finished. If your Mac has them already, the command says so.</p><pre>xcode-select --install</pre></li>
     <li><strong>Get the source code and install the app</strong><p>The script builds the app, copies it into the Applications folder and opens it.</p><pre>git clone https://github.com/trongvanphan/sticky-note-macos.git
 cd sticky-note-macos
-scripts/install.sh</pre><p>When it is done, the last two lines are:</p><div class="prompt">Built dist/Sticky Note.app, version 1.4.0, arm64
-Installed /Applications/Sticky Note.app, version 1.4.0</div></li>
+scripts/install.sh</pre><p>When it is done, the last two lines are:</p><div class="prompt">Built dist/Sticky Note.app, version 1.5.0, arm64
+Installed /Applications/Sticky Note.app, version 1.5.0</div></li>
     <li><strong>Look at the menu bar</strong><p>A paper icon there means that the app is running. The first time, a welcome note helps you get started.</p></li>
     <li><strong>The language follows your Mac</strong><p>Vietnamese on a Mac set to Vietnamese, otherwise English. To choose it for this app alone: System Settings, General, Language &amp; Region, Applications, add Sticky Note, then open the app again.</p></li>
   </ol>
@@ -1273,7 +1273,8 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td><code>⌃⌥L</code></td><td>Open the Library</td></tr>
     </tbody>
   </table>
-  <h3>In a note</h3>
+  <h3>In a note (can be changed in Settings)</h3>
+  <p>Settings, Note Shortcuts… lists every command of a note. Click a field and press the new keys, with Control or Command, or clear it. Commands without keys can get some there too. Copy, paste, undo, find, Settings and quit stay as they are in every app.</p>
   <table>
     <thead><tr><th>Keys</th><th>What they do</th><th>Keys</th><th>What they do</th></tr></thead>
     <tbody>
@@ -1304,6 +1305,7 @@ scripts/check.sh                    # everything, before you push</pre>
       <tr><td>Text in all notes</td><td>System</td><td>System, Rounded, Serif, Monospaced</td></tr>
       <tr><td>Paste text without its look</td><td>Off</td><td><code>⌘V</code> pastes text only. Images, files and tables are pasted as before</td></tr>
       <tr><td>Shortcuts</td><td><code>⌃⌥N</code> <code>⌃⌥S</code> <code>⌃⌥L</code></td><td>Click one and press the new keys, or clear it</td></tr>
+      <tr><td>Note Shortcuts…</td><td>As in <a href="#shortcuts">All shortcuts</a></td><td>The keys that work while you are in a note. Keys in use are refused. "Restore Defaults" brings all back</td></tr>
       <tr><td>Assistants</td><td>Off</td><td>What other programs may do with your notes. See <a href="#assistants">Assistants</a></td></tr>
       <tr><td>Sync folder</td><td>None</td><td>A folder that carries your notes to another Mac. See <a href="#data">Your files</a></td></tr>
       <tr><td>Notes folder</td><td></td><td>"Show in Finder" opens the place where the files are</td></tr>
