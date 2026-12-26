@@ -1,6 +1,6 @@
 # Progress
 
-All 34 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
+All 45 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
 What the milestones mean: `GOAL.md` § Build order. Update this file in the change that makes a line untrue.
 
 | Milestone | Status | Notes |
@@ -12,7 +12,8 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 | M4 Bundle, icon, CI, measurements | Done | Every budget is met on the real bundle, and 1.3.0 is installed. Numbers: `README.md` § Fast and light |
 | M5 Version 1.1 (F-20 to F-27) | Done | Reminders, lunar dates, earlier versions, printing, Services |
 | M6 Version 1.2 (F-28 to F-30) | Done | Picture on the paper, lock, order in the Library. The UI test uses all three with real mouse and keyboard |
-| M7 Version 1.3 (F-31 to F-34) | Built, not all seen | Tables, PDFs, recordings, sharing. Tables, files and the strip seen in rendered pictures, a table and a file also in the release bundle |
+| M7 Version 1.3 (F-31 to F-34) | Built, not all seen | Tables, PDFs, recordings, sharing. The UI test types a table and attaches a PDF through the file window |
+| M8 Version 1.4 (F-35 to F-45) | Built, not all seen | Command and MCP server, notes with an app, links, lines on the paper, sync folder, several weekdays, calculations, several notes in one PDF, plain paste. The UI test uses the command, the lines, a link, an app and a calculation |
 
 ## Known gaps
 
@@ -25,8 +26,11 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - The Intel half of the universal copy is built, but has not been run on an Intel Mac.
 - Not tried by hand: VoiceOver, unplugging a second display, log out and log in, "New Sticky Note" in the Services menu of
   another app.
-- Nobody has recorded with a real microphone, answered its permission question, opened the share menu or used the file panel
-  of "Attach PDF…". The tests use a pretend microphone, and the UI test has no steps for F-31 to F-34 yet.
+- Nobody has recorded with a real microphone, answered its permission question or opened the share menu. The tests use a
+  pretend microphone.
+- The sync folder was tried with two copies of the app on one Mac, not with two Macs and iCloud Drive or Dropbox between them.
+- `sticky` was tried from a terminal and by Claude Code, not from the Shortcuts app or Claude Desktop.
+- Nobody has saved a PDF of several notes through the save window, or pressed Command-V with "Paste text without its look" on.
 - Nobody has imported real notes of Apple Stickies. Until 26 December 2026 the panel refused them; since then the same panel was
   tried with a made-up folder. macOS may ask whether the app may read data of another app.
 - In the reminder window, a date without any word (1/5) is day/month also where the region writes the month first, and 12/30

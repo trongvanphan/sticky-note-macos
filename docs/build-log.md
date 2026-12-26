@@ -5,6 +5,18 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **Version 1.4 is what stood under "possible later", as far as it can be done.** The owner asked for all of it. Left out: own
+  actions in the Shortcuts app (they need Xcode; "Run Shell Script" with `sticky` does the same) and a recording as text
+  (macOS has no Vietnamese model that works without the network unless the user has downloaded one).
+- **An app without a bundle id is still another app.** The first version took it for one of our own windows, so a note tied to
+  Safari would have stayed in front of it.
+- **`35.000` is thirty-five thousand in every region.** Many Vietnamese Macs are set to an English region, where `35.000 x 3 =` gave
+  105. Nobody writes three zeros as decimals. For `35.500` the line and then the region decide.
+- **"Thứ 3-5" is Tuesday and Thursday, "thứ 2-6" Monday to Friday.** That is how class and gym times are written in Vietnam. In
+  English a dash between two days is always a range.
+- **Choosing an app lifts a note from the desktop to Floating.** On the desktop it would lie under the windows of that app.
+- **The UI test may use the submenus only by resting the pointer.** A click faster than any hand closes the whole menu, also with
+  the old "Format" menu, so that is macOS and not the app.
 - **The version for the world is the same app, not a second one.** It was already in English for every Mac that is not set to
   Vietnamese. Two apps would mean two notes folders or one that both write to, and everything released twice. What was
   missing was around it: guide, pictures, web page.
