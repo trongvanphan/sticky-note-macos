@@ -42,6 +42,8 @@ Ideas only. No code, artwork or text is copied from any of them. Tables, PDFs, r
 | M6 | Version 1.2: picture on the paper, lock, order in the Library | F-28 to F-30 hold |
 | M7 | Version 1.3: tables, PDFs, recordings, sharing | F-31 to F-34 hold |
 | M8 | Version 1.4: command and MCP server, notes with an app, links, patterns, sync folder, calculations | F-35 to F-45 hold |
+| M9 | Version 1.5: shortcuts in a note can be changed | F-46 holds |
+| M10 | Version 1.6: daily copies, text size for new notes, notes that step back, undo of a deletion | F-47 to F-50 hold |
 
 What may come later and what was decided against: `context/02-requirements/features.md` § Not built.
 

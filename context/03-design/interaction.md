@@ -22,13 +22,21 @@
 | Command-G, Command-Shift-G, Command-E, Command-J | Find next, previous, use the selection, jump to it | note |
 | Command-, and Command-Q | Settings, quit | note, Library, Settings |
 
+The keys of the commands of a note can be changed in Settings (F-46). Fixed are the usual ones of macOS: copy, paste, undo, find,
+Settings, quit.
+
 ## Rules
+- Keys for a note command need Control or Command, because Option alone types a character. Refused are keys of another command, of a
+  global shortcut or of macOS, and Command-Shift-/, which AppKit keeps for the Help menu. A global shortcut cannot take the keys of a
+  note command either. While the command is disabled its new keys do nothing, also where macOS has an editing command on them.
+- When Delete has other keys or none, Command-Delete at the start of a note no longer deletes it. Elsewhere in the text it goes on
+  deleting to the start of the line, unless another command has these keys.
 - Escape during Peek ends it. So does the Peek shortcut. Notes on the Normal layer go back behind the windows that covered
   them.
 - Opening the app again (Finder, Spotlight) starts Peek when notes are open, also after Hide All. Without open notes it
   shows the Library.
 - The app has no menu bar unless its Dock icon is on, so every command is in the status menu, in a menu of the note, or on
-  a shortcut. Import, Export and About are under More in the status menu.
+  a shortcut. Import, Export, Bring Back Notes and About are under More in the status menu.
 - Only a click with the primary button, a command, or VoiceOver focusing or pressing the text gives a note the keyboard.
   A right click opens the menu and leaves the keyboard where it is. Buttons and checkboxes of a resting note act on the
   first click.
@@ -43,7 +51,7 @@
 - With "Paste text without its look" in Settings (off at first, F-45), Command-V on text does what Command-Shift-Option-V does.
   Files, images, tables and what was cut from a note with a file in it are pasted as always, and a web address over a
   selection still makes a link. Dropping text keeps its look.
-- Insert Table, Attach PDF, Record Audio, Share and Export as PDF have no shortcut. They are in the note's more menu, and in
+- Insert Table, Attach PDF, Record Audio, Share and Export as PDF have no shortcut at first. They are in the note's more menu, and in
   the Format and File menus.
 - "Bring Notes to This Screen" (menu bar, Window menu) moves every open note to the screen with the pointer, also from other
   spaces, tidied. That is where they live from then on.
@@ -81,6 +89,14 @@
   for Restore, for one that is gone the Mac beeps.
 - Plain, Ruled and Squares are in the paper menu, and rest while the note has a picture.
 - Deleting never asks. Restore is in the Library.
+- After a note was deleted from the note itself, a strip lies where its header was: "Note deleted", and Undo (F-50). It goes after six
+  seconds, with Hide All, at the end of Peek, or when the note is back. After Undo there or in a menu
+  the note is lifted until the user has been in it. The keyboard is with the app of the user again, so Command-Z works there and not
+  for the note. A strip that held the keyboard would swallow what they type next.
+- "Undo Delete" (Edit menu, and the status menu when there is something) and Command-Z in the Library, unless its search field is in
+  use, bring back what was deleted last: all notes of one deletion, open if they were open. Deletions by sync or `sticky` do not count.
+- "Bring Back Notes…" (File menu, More in the status menu, Settings) asks for a day and adds what is gone (F-47, ADR 0013).
+- A translucent note is solid while it is used, and steps back when the pointer and the keyboard leave it (F-49).
 - A locked note refuses every change of its text, place and size, "Delete" and "Earlier Versions". Undo waits until it is
   unlocked. The Library can still delete it: there the note was chosen on purpose, and it comes back for 30 days.
 - "Choose Picture…" and "Remove Picture" are in the paper menu. With a picture, Translucent cannot be chosen.

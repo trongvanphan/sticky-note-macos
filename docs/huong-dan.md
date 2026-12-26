@@ -86,7 +86,10 @@ cho phép, để vẫn được nhắc khi ứng dụng đang tắt. Hãy luôn 
 ## Không sợ mất
 
 - Ghi chú tự lưu khi bạn gõ. `⌘W` chỉ đóng: ghi chú vẫn ở trong Thư viện.
+- Vừa lỡ xóa? Nhấp Hoàn tác trên dải nhỏ ở chỗ ghi chú đó, hoặc nhấn `⌘Z` trong Thư viện.
 - Ghi chú đã xóa được giữ 30 ngày trong Đã xóa gần đây.
+- Mỗi ngày app tự chép mọi ghi chú sang thư mục bên cạnh và giữ 14 bản gần nhất. Lấy lại ghi chú đã mất: thanh menu, Thêm,
+  Lấy lại ghi chú…. Nên chọn thêm một thư mục thứ hai ở ổ đĩa khác trong Cài đặt.
 - Mỗi ghi chú giữ vài phiên bản trước: menu `···`, Các phiên bản trước.
 - Mọi thứ là tệp Markdown trong `~/Library/Application Support/StickyNote`. Để sao lưu: thanh menu, Thêm, Xuất tất cả
   ghi chú. Các tệp này không được mã hóa, nên đừng ghi mật khẩu vào đây.
@@ -130,7 +133,7 @@ dữ liệu của ứng dụng khác không, hãy cho phép.
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| Phím tắt không chạy | Có thể ứng dụng khác đang dùng phím đó. Đổi trong Cài đặt |
+| Phím tắt không chạy | Có thể ứng dụng khác đang dùng phím đó. Đổi trong Cài đặt. Phím dùng trong ghi chú cũng đổi ở đó: "Phím tắt trong ghi chú…" |
 | "Trong mờ" không thấy khác gì | macOS đang bật Giảm độ trong suốt, trong Cài đặt hệ thống, Trợ năng, Màn hình |
 | Lần đầu in, macOS hỏi về "mạng nội bộ" | Đó là cửa sổ In của macOS đi tìm máy in. Cho phép nếu bạn dùng máy in qua mạng; không thì từ chối, mọi thứ khác vẫn chạy |
 | Không có thông báo nhắc việc | Cài đặt hệ thống, Thông báo, Sticky Note, cho phép. Khi ứng dụng đang chạy, chính ghi chú nổi lên thay cho thông báo |

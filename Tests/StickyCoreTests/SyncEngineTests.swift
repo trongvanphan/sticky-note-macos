@@ -115,6 +115,28 @@ final class TestMac {
         #expect(FileManager.default.fileExists(atPath: a.home.appendingPathComponent("sync.json").path))
     }
 
+    /// From a daily copy (F-47), with the id it had. `text` may be older than the last one that both Macs knew.
+    @Test(arguments: ["Giỗ ông ngoại", "Giỗ ông"], [true, false])
+    func aNoteThatWasRemovedForGoodComesBackOnBothMacs(_ text: String, _ otherHeard: Bool) async throws {
+        let id = a.add("Giỗ ông")
+        await a.sync()
+        a.write("Giỗ ông ngoại", id)
+        await a.sync()
+        await b.sync()
+        a.store.remove(id)
+        await a.sync()
+        if otherHeard {
+            await b.sync()
+            #expect(b.store[id]?.deleted != nil)
+        }
+        a.clock += 60
+        a.store.create(Note(id: id, created: a.clock), body: RichText(text))
+        for mac in [a, b, a, b] { await mac.sync() }
+        #expect(a.text(id) == text && a.store[id]?.deleted == nil)
+        #expect(b.store[id]?.deleted == nil)
+        #expect(b.texts.contains(text) && a.texts == b.texts)
+    }
+
     @Test func aPassThatFindsNothingNewWritesNothing() async throws {
         let id = a.add("một")
         await a.sync()

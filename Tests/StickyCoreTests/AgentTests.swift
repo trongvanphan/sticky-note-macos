@@ -258,7 +258,12 @@ struct AgentSocketTests {
         try FileManager.default.moveItem(atPath: file.path, toPath: file.path + "x")
         first.stop()
         try FileManager.default.moveItem(atPath: file.path + "x", toPath: file.path)
-        #expect(throws: AgentSocket.Failure(code: ECONNREFUSED)) { try AgentSocket.ask(file, Data("x".utf8), patience: 1) }
+        // It is closed on another thread, a while later on a slow machine. Until then a question gets no answer.
+        var failure: AgentSocket.Failure?
+        for _ in 0..<60 where failure?.code != ECONNREFUSED {
+            failure = #expect(throws: AgentSocket.Failure.self) { try AgentSocket.ask(file, Data("x".utf8), patience: 1) }
+        }
+        #expect(failure?.code == ECONNREFUSED)
         try AgentListener(file) { $0 }.stop()
 
         try Data("mine".utf8).write(to: file)

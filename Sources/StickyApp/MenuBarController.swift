@@ -37,6 +37,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.add(L("Stack"), #selector(AppActions.stack), target: target)
         menu.add(L("Bring Notes to This Screen"), #selector(AppActions.gatherNotes), target: target)
 
+        if notes.canUndoDelete { menu.add(L("Undo Delete"), #selector(AppActions.undoDelete), target: target) }
+
         let open = notes.store.notes.filter(\.isOpen).prefix(Self.maximumNotes)
         if !open.isEmpty {
             menu.addItem(.separator())
@@ -57,6 +59,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let more = NSMenu(title: L("More"))
         more.add(L("Import…"), #selector(AppActions.importNotes), target: target)
         more.add(L("Export All Notes…"), #selector(AppActions.exportNotes), target: target)
+        more.add(L("Bring Back Notes…"), #selector(AppActions.bringBackNotes), target: target)
         more.addItem(.separator())
         more.add(L("About Sticky Note"), #selector(AppActions.showAbout), target: target)
         menu.add(more)

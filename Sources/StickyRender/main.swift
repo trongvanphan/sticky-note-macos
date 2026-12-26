@@ -22,7 +22,7 @@ MainActor.assumeIsolated {
         }
     }
     for dark in [false, true] {
-        scene.save("states-\(dark ? "dark" : "light")", size: CGSize(width: 960, height: 330), dark: dark) { scene in
+        scene.save("states-\(dark ? "dark" : "light")", size: CGSize(width: 1244, height: 330), dark: dark) { scene in
             var hovered = Sample.paper(.sky)
             hovered.layer = .floating
             scene.draw(hovered, at: CGPoint(x: 40, y: 36), showsControls: true)
@@ -37,6 +37,7 @@ MainActor.assumeIsolated {
             var glass = Sample.paper(.yellow)
             glass.isTranslucent = true
             scene.draw(glass, at: CGPoint(x: 650, y: 36))
+            scene.draw(glass, at: CGPoint(x: 934, y: 36), showsControls: true)
         }
         scene.save("type-\(dark ? "dark" : "light")", size: CGSize(width: 1200, height: 380), dark: dark) { scene in
             for (index, design) in ["rounded", "serif", "monospaced"].enumerated() {
@@ -57,6 +58,7 @@ MainActor.assumeIsolated {
     }
     Reminders.draw(in: scene)
     Backgrounds.draw(in: scene)
+    Windows.draw(in: scene)
     for inEnglish in [false, true] {
         scene.save(inEnglish ? "hero-en" : "hero", size: CGSize(width: 1120, height: 660), dark: false) { Hero.draw($0, inEnglish: inEnglish) }
     }

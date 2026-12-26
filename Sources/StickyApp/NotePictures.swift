@@ -39,7 +39,8 @@ public enum NotePictures {
         view.textView.load(body)
         view.isCollapsed = note.isCollapsed
         view.updateSummary()
-        view.header.setControls(visible: showsControls, animated: false)
+        // Controls show while the note is used, and then its paper is solid (F-49).
+        view.isFocused = showsControls
         view.frame.size = NSSize(width: note.frame.width, height: note.isCollapsed ? Metrics.headerHeight : note.frame.height)
         view.scrollView.isHidden = note.isCollapsed
         prepare(view)

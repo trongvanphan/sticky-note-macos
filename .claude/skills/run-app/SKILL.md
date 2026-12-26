@@ -52,5 +52,5 @@ not checked.
 kill "$(cat dist/run/pid)" && rm dist/run/pid
 ```
 
-Wait a second after the last change so that it is saved. To start over, delete `dist/run/home` and nothing else. Stop
+Wait a second after the last change so that it is saved. To start over, delete `dist/run/home` and `dist/run/home Copies`, and nothing else. Stop
 the copy before you finish, also when something failed.

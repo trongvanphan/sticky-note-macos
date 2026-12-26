@@ -16,6 +16,10 @@ import StickyCore
     func showSettings(_ sender: Any?)
     func importNotes(_ sender: Any?)
     func exportNotes(_ sender: Any?)
+    /// Notes that are gone, from a daily copy.
+    func bringBackNotes(_ sender: Any?)
+    /// Brings back what was deleted last.
+    func undoDelete(_ sender: Any?)
     func showAbout(_ sender: Any?)
     /// `representedObject` is the note's `UUID`.
     func openNote(_ sender: NSMenuItem)
@@ -25,9 +29,10 @@ import StickyCore
 /// and with a Dock icon every action can be found in it (N-30).
 @MainActor
 enum MainMenu {
-    static func make(target: AppActions) -> NSMenu {
+    /// Without a target it is only a list of the commands (`NoteShortcuts`).
+    static func make(target: AppActions?) -> NSMenu {
         let menu = NSMenu()
-        for submenu in [app(target), file(target), edit(), format(), note(), view(target), window(target)] {
+        for submenu in [app(target), file(target), edit(target), format(), note(), view(target), window(target)] {
             let item = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
             item.submenu = submenu
             menu.addItem(item)
@@ -35,7 +40,7 @@ enum MainMenu {
         return menu
     }
 
-    private static func app(_ target: AppActions) -> NSMenu {
+    private static func app(_ target: AppActions?) -> NSMenu {
         let menu = NSMenu(title: L("Sticky Note"))
         menu.add(L("About Sticky Note"), #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
         menu.addItem(.separator())
@@ -43,7 +48,7 @@ enum MainMenu {
         menu.addItem(.separator())
         let services = NSMenu(title: L("Services"))
         menu.add(services)
-        NSApplication.shared.servicesMenu = services
+        if target != nil { NSApplication.shared.servicesMenu = services }
         menu.addItem(.separator())
         // For the Library and Settings. Notes stay: they have Hide All.
         menu.add(L("Hide Sticky Note"), #selector(NSApplication.hide(_:)), "h")
@@ -54,7 +59,7 @@ enum MainMenu {
         return menu
     }
 
-    private static func file(_ target: AppActions) -> NSMenu {
+    private static func file(_ target: AppActions?) -> NSMenu {
         let menu = NSMenu(title: L("File"))
         menu.add(L("New Note"), #selector(AppActions.newNote), "n", target: target)
         menu.addItem(.separator())
@@ -69,13 +74,16 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.add(L("Import…"), #selector(AppActions.importNotes), target: target)
         menu.add(L("Export All Notes…"), #selector(AppActions.exportNotes), target: target)
+        menu.add(L("Bring Back Notes…"), #selector(AppActions.bringBackNotes), target: target)
         return menu
     }
 
-    private static func edit() -> NSMenu {
+    private static func edit(_ target: AppActions?) -> NSMenu {
         let menu = NSMenu(title: L("Edit"))
         menu.add(L("Undo"), Selector(("undo:")), "z")
         menu.add(L("Redo"), Selector(("redo:")), "z", [.command, .shift])
+        // Of a whole note. Command-Z does it in the Library.
+        menu.add(L("Undo Delete"), #selector(AppActions.undoDelete), target: target)
         menu.addItem(.separator())
         menu.add(L("Cut"), #selector(NSText.cut(_:)), "x")
         menu.add(L("Copy"), #selector(NSText.copy(_:)), "c")
@@ -179,7 +187,7 @@ enum MainMenu {
         return menu
     }
 
-    private static func view(_ target: AppActions) -> NSMenu {
+    private static func view(_ target: AppActions?) -> NSMenu {
         let menu = NSMenu(title: L("View"))
         menu.add(L("Peek"), #selector(AppActions.togglePeek), target: target)
         menu.add(L("Hide All Notes"), #selector(AppActions.toggleHidden), target: target)
@@ -189,7 +197,7 @@ enum MainMenu {
         return menu
     }
 
-    private static func window(_ target: AppActions) -> NSMenu {
+    private static func window(_ target: AppActions?) -> NSMenu {
         let menu = NSMenu(title: L("Window"))
         menu.add(L("Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m")
         menu.add(L("Zoom"), #selector(NSWindow.performZoom(_:)))

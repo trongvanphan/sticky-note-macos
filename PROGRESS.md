@@ -1,6 +1,6 @@
 # Progress
 
-All 45 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
+All 50 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
 What the milestones mean: `GOAL.md` § Build order. Update this file in the change that makes a line untrue.
 
 | Milestone | Status | Notes |
@@ -9,14 +9,20 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 | M1 `StickyCore` | Done | |
 | M2 Note windows | Done | |
 | M3 Around the notes | Done | |
-| M4 Bundle, icon, CI, measurements | Done | Every budget is met on the real bundle, and 1.3.0 is installed. Numbers: `README.md` § Fast and light |
+| M4 Bundle, icon, CI, measurements | Done | Every budget is met on the real bundle, and the app is installed. Numbers: `README.md` § Fast and light |
 | M5 Version 1.1 (F-20 to F-27) | Done | Reminders, lunar dates, earlier versions, printing, Services |
 | M6 Version 1.2 (F-28 to F-30) | Done | Picture on the paper, lock, order in the Library. The UI test uses all three with real mouse and keyboard |
 | M7 Version 1.3 (F-31 to F-34) | Built, not all seen | Tables, PDFs, recordings, sharing. The UI test types a table and attaches a PDF through the file window |
 | M8 Version 1.4 (F-35 to F-45) | Built, not all seen | Command and MCP server, notes with an app, links, lines on the paper, sync folder, several weekdays, calculations, several notes in one PDF, plain paste. The UI test uses the command, the lines, a link, an app and a calculation |
+| M9 Version 1.5 (F-46) | Built | The shortcuts in a note can be changed. The UI test records some in Settings and uses them in a note |
+| M10 Version 1.6 (F-47 to F-50) | Built, not all seen | Daily copies, text size for new notes, notes that step back, undo of a deletion. The UI test deletes a note, takes it back with the strip, and finds the copy of the day |
 
 ## Known gaps
 
+- Daily copies (F-47): nobody has lost a real notes folder and taken the offer at launch, or used a second folder on a disk that is slow or
+  was pulled out. The tests do both with made-up folders.
+- "Bring Back Notes…" leaves out a note whose file here cannot be read, without a word. Its text is safe in the copy.
+- Nobody has watched a translucent note step back (F-49): Reduce transparency was on in macOS on the Mac where the UI test ran.
 - **Not notarized** (ADR 0005). A downloaded copy is stopped by Gatekeeper until the user allows it. Needs a paid Apple
   developer account, and should be solved before the app is offered to many people.
 - Nobody has seen a system notification of a reminder, its click, the permission question or the System Settings link in
@@ -36,6 +42,8 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - In the reminder window, a date without any word (1/5) is day/month also where the region writes the month first, and 12/30
   is not read. "On 1/5" and "Jan 5" are read right.
 - More than about ten open notes with a picture go over the memory budget (N-02).
+- Shortcuts in a note (F-46) on a keyboard layout without Latin letters, such as Russian: the list may show "None" for a standard key and
+  miss a clash. Telex and VNI use a Latin layout. > TODO: needs confirmation
 - Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday),
   "every other Monday and Wednesday", "every Monday or Wednesday", "thứ 2 hàng tuần và thứ 4 hàng tuần" and "mỗi thứ 2 8h và
   thứ 4 9h" (Mondays only), "cả thứ 2 lẫn thứ 4 hàng tuần" (once, on Monday), "T2-T6 8h, CN 9h" (Monday to Friday, but from

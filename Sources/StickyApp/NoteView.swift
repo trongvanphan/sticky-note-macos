@@ -14,8 +14,12 @@ final class NoteView: NSView {
     private var glass: NSVisualEffectView?
     /// The system switched between light and dark.
     var onAppearanceChange: (() -> Void)?
-    private var isHovered = false { didSet { updateControls() } }
-    var isFocused = false { didSet { updateControls() } }
+    private(set) var isHovered = false { didSet { stateChanged() } }
+    var isFocused = false { didSet { stateChanged() } }
+    private func stateChanged() {
+        updateControls()
+        updatePaper(animated: true)
+    }
     var isCollapsed = false {
         didSet { if isCollapsed != oldValue { updateHeaderText() } }
     }
@@ -30,6 +34,7 @@ final class NoteView: NSView {
                 addSubview(footer)
                 if window != nil, !Motion.isReduced { footer.fadeIn() }
             }
+            updatePaper(animated: true)
             needsLayout = true
             layoutSubtreeIfNeeded()
             // Only for somebody who is writing: a note that is read stays where it was scrolled to.
@@ -89,14 +94,15 @@ final class NoteView: NSView {
         textView.look = look
         header.apply(look, layer: layer)
         footer?.apply(look)
-        let isGlass = look.veil == nil && look.isTranslucent && (isPicture || !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)
+        let isGlass = look.veil == nil && look.isTranslucent && (isPicture || !reducesTransparency())
         setGlass(isGlass && !isPicture)
+        self.isGlass = isGlass
         // With a picture the paper lies at the very bottom and the picture on it, as faint as the veil makes it. The colours are
         // the same as with the paper on top, whose soft corners would let the bare picture shine out as a rim.
         self.layer?.backgroundColor = look.veil == nil ? nil : look.background.cgColor
         backdrop.alphaValue = 1 - (look.veil ?? 0)
         backdrop.isHidden = look.veil == nil
-        paper.layer?.backgroundColor = look.veil == nil ? look.background.withAlphaComponent(isGlass ? Self.glassTint : 1).cgColor : nil
+        updatePaper(animated: false)
         paper.layer?.borderWidth = 0.5
         paper.layer?.borderColor = look.ink.withAlphaComponent(look.isDark ? 0.16 : 0.1).cgColor
         // A light scroller on dark paper, and the other way round.
@@ -105,6 +111,29 @@ final class NoteView: NSView {
 
     /// How much paper is left when it is translucent: enough to read on any wallpaper.
     static let glassTint: CGFloat = 0.62
+    private var isGlass = false
+    /// Tests set this: it is a setting of the Mac they run on.
+    var reducesTransparency: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
+    /// Nobody uses the note, and it asks for nothing: a translucent one steps back (F-49).
+    var isAtRest: Bool { !isHovered && !isFocused && footer == nil }
+
+    /// The one place that says how solid the paper is.
+    private func updatePaper(animated: Bool) {
+        guard let layer = paper.layer else { return }
+        let look = textView.look
+        let color = look.veil == nil ? look.background.withAlphaComponent(isGlass && isAtRest ? Self.glassTint : 1).cgColor : nil
+        guard layer.backgroundColor != color else { return }
+        if animated, window != nil, !Motion.isReduced {
+            let fade = CABasicAnimation(keyPath: "backgroundColor")
+            fade.fromValue = layer.presentation()?.backgroundColor ?? layer.backgroundColor
+            // Quick to read, slow to step back: the pointer often only crosses the note.
+            fade.duration = isAtRest ? Metrics.stepBack : Metrics.animation
+            // Stepping back begins gently too, so that a pointer that slips out and in again leaves no flicker.
+            fade.timingFunction = CAMediaTimingFunction(name: isAtRest ? .easeInEaseOut : .easeOut)
+            layer.add(fade, forKey: "paper")
+        } else if !animated { layer.removeAnimation(forKey: "paper") }
+        layer.backgroundColor = color
+    }
 
     /// Pictures look the same on every Mac, and leave out the blur: only the window server can draw it.
     var isPicture = false
@@ -166,6 +195,7 @@ final class NoteView: NSView {
 
     override func mouseEntered(with event: NSEvent) { isHovered = true }
     override func mouseExited(with event: NSEvent) { isHovered = false }
+    func pointerLeft() { if isHovered { isHovered = false } }
 
     private func updateControls() {
         header.setControls(visible: isHovered || isFocused, animated: window != nil && !Motion.isReduced)

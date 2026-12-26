@@ -20,7 +20,7 @@ import Testing
                     "Library", "Settings…", "", "More", "Quit Sticky Note",
                 ])
                 let more = try #require(menu.items.first { $0.title == "More" }?.submenu)
-                #expect(more.items.map(\.title) == ["Import…", "Export All Notes…", "", "About Sticky Note"])
+                #expect(more.items.map(\.title) == ["Import…", "Export All Notes…", "Bring Back Notes…", "", "About Sticky Note"])
                 #expect(more.items.allSatisfy { $0.isSeparatorItem || $0.target === target })
                 #expect(menu.items[0].keyEquivalentModifierMask == [.control, .option] && !menu.items[0].keyEquivalent.isEmpty)
                 #expect(menu.items[1].keyEquivalent.isEmpty)

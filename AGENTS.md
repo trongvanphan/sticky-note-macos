@@ -50,7 +50,7 @@ swift scripts/make-icon.swift      # redraws Resources/AppIcon.icns
 
 The owner uses this app on the machine you work on. Their notes are in `~/Library/Application Support/StickyNote`.
 
-- Never read, change or delete that folder. Run every development copy with its own `STICKY_NOTE_HOME`; the `run-app`
+- Never read, change or delete that folder, nor its daily copies in `StickyNote Copies` beside it and in any `Sticky Note Copies`. Run every development copy with its own `STICKY_NOTE_HOME`; the `run-app`
   skill does it.
 - Stop only a process you started, by its pid. `pkill` or `killall` by name also ends the owner's copy.
 - The bundle shares its settings (`UserDefaults`) with the installed app, because the bundle id is the same. Do not

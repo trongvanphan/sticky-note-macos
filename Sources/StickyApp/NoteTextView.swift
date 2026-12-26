@@ -10,6 +10,8 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     var onEscape: (() -> Void)?
     /// VoiceOver wants to write here.
     var onKeyboardRequest: (() -> Void)?
+    /// Whether the user gave these keys to a command (F-46).
+    var isCommand: (NSEvent) -> Bool = { _ in false }
     /// Command-Delete with nothing before the cursor.
     var onDeleteNote: (() -> Void)?
 
@@ -642,6 +644,12 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     }
 
     // MARK: - Keys
+
+    /// The menu had the keys first. When it leaves them, the command is disabled just now, and they must not do what macOS does with
+    /// them in a text: Control-K deletes the rest of the line.
+    override func keyDown(with event: NSEvent) {
+        if isCommand(event) { NSSound.beep() } else { super.keyDown(with: event) }
+    }
 
     override func cancelOperation(_ sender: Any?) { onEscape?() }
 

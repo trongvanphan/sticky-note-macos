@@ -19,6 +19,9 @@ Lines on the paper (F-40) are 1 pt of ink at 13 % (dark: 16 %), under every line
 that letters stand on them. Squares are as wide as a line is high and begin at the text. They are left out on a picture, in
 print and on the cards of the Library.
 
+Translucent paper (F-49) is 62 % over the blur of what lies behind. It is solid while the note is used or asks for something:
+pointer over it, focus in it, a strip at its bottom edge. With Reduce Transparency it is always solid.
+
 ## Type
 System font, 14 pt by default (11 to 28). Line spacing 1.15. The first line gets no special size: a note is not a
 document. Header title 11 pt medium.
@@ -53,6 +56,20 @@ When there is no room, first the time goes, then the title. The bell is filled, 
   the header.
 - The full date is always written out before it is set. Secondary: how far away it is, and the lunar date.
 
+## Deleted note
+What is left of a deleted note (F-50) is a slip of its paper, over where the header was: as wide as the note, at most 260,
+always within its edges, never translucent. One row of 34, words 12 pt in full ink on the line of the text, a button of 24,
+5 from the edge, so that its corner follows that of the paper. "Undo" is a soft button without a symbol: the word says it all.
+Where the words do not fit, "Deleted" is enough.
+
+## Settings
+One form, at most 800 high with every message showing, in both languages: that is what a 13 inch MacBook Air has room for
+(`settings-troubled-*` in `dist/render/`). A row that no longer fits is the reason to divide the window, not to press the
+rows closer.
+- Rows 6 apart, a caption 4 below its control, 12 between two folders, 20 between subjects.
+- Pop-up menus are of normal size, every button is small. Captions are 268 wide: one line, two at most.
+- One caption for each control. It says what the control is for, and once that is chosen, how it is doing.
+
 ## Library
 A card is its note made small: same paper, picture and ink, 176 high, 16 apart, 20 from the edge of the window. Toolbar
 icons have no circle of their own, because the toolbar draws one; only the filter gets a filled one while notes are left
@@ -69,7 +86,11 @@ Drawn, not a character: a rounded square, 1.2 pt stroke in secondary ink. Done i
 tick; its text is dimmed and struck through.
 
 ## Motion
-150 ms, ease-out, only for: controls fading in, collapse, Tidy Up and Stack. None with Reduce Motion.
+- 150 ms, ease-out, for what the user asked for: controls fading in, translucent paper turning solid, collapse, Tidy Up, Stack.
+- 400 ms, ease-in-out, for what goes because nobody uses it: solid paper turning translucent again, the slip of a deleted note
+  when its time is up. A pointer that slips out and in again leaves no flicker, and nothing blinks at the edge of the eye.
+- The slip does not fade in: it is there at once, as the part of the note that stayed. Undo takes it away at once.
+- None with Reduce Motion.
 
 ## Do not
 No glossy gradient, tape, pin or curled corner. No tooltip where a label is visible. No confirmation for something that

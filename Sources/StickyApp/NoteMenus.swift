@@ -21,6 +21,7 @@ extension NoteWindow {
     @objc private func showMenu(_ sender: HeaderButton) {
         let header = noteView.header
         let menu = sender === header.paperButton ? paperMenu() : sender === header.layerButton ? layerMenu() : moreMenu()
+        if let preferences = controller?.preferences { NoteShortcuts.apply(preferences, toNew: menu) }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.maxY + 4), in: sender)
     }
 

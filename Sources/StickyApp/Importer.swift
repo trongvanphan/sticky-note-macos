@@ -83,7 +83,7 @@ struct Importer {
                 let dates = try? file.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey])
                 let modified = dates?.contentModificationDate ?? Date()
                 let note = Note(created: dates?.creationDate ?? modified, modified: modified, paper: preferences.newNotePaper,
-                                layer: preferences.newNoteLayer, isOpen: false)
+                                layer: preferences.newNoteLayer, isOpen: false, fontSize: preferences.newNoteFontSize)
                 result.imported.append(store.create(note, body: body).id)
             } catch {
                 result.failed.append(file)
