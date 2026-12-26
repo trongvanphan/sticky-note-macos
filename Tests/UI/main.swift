@@ -902,11 +902,17 @@ if let note = windows().first(where: { !beforeStrip.contains($0.number) }) {
     mouse(.mouseMoved, CGPoint(x: note.frame.midX, y: note.frame.midY)); spin(0.8)
     let used = colours(note.number, [spot]).first
     picture("14-translucent-used")
-    mouse(.mouseMoved, CGPoint(x: note.frame.midX, y: note.frame.maxY + 60))
-    activateOtherApp(); spin(1.2)
+    // A click in the other window: only that takes the keyboard from a note.
+    click(CGPoint(x: note.frame.midX, y: note.frame.maxY + 60))
+    check("a click elsewhere takes the keyboard from the note", wait { !focusedElementIsInNote() })
+    spin(1.2)
     let rests = colours(note.number, [spot]).first
     picture("15-translucent-rests")
-    check("a translucent note looks different when it rests", used != nil && rests != nil && used != rests, "\(String(describing: used)) \(String(describing: rests))")
+    if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
+        print("      Reduce transparency is on in macOS, so no note is translucent: not checked")
+    } else {
+        check("a translucent note looks different when it rests", used != nil && rests != nil && used != rests, "\(String(describing: used)) \(String(describing: rests))")
+    }
     reach(note.number)
     let place = window(note.number)?.frame ?? note.frame
     click(CGPoint(x: place.midX, y: place.midY))
@@ -918,7 +924,7 @@ if let note = windows().first(where: { !beforeStrip.contains($0.number) }) {
     spin(0.4); picture("16-deleted-strip")
     check("the other app has the keyboard while the strip is there", front() == getpid() && !focusedElementIsInNote())
     if let strip { click(CGPoint(x: strip.frame.maxX - 30, y: strip.frame.midY)) }
-    check("Undo brings the note back where it was", wait { windows().contains { $0.frame == place } }, "\(windows())")
+    check("Undo brings the note back where it was, in front", wait { windows().contains { $0.frame == place && $0.layer == floatingLayer } }, "\(windows())")
     check("the strip is gone", !windows().contains { $0.number == strip?.number })
 } else { check("the shortcut opens a note to delete", false, "\(windows())") }
 
@@ -968,10 +974,10 @@ check("Done clears the reminder in the file", wait { state("Tưới cây").map {
 check("the note goes back to the desktop", wait { remindedWindow()?.layer == desktopLayer }, "\(windows())")
 check("the other app still has the keyboard", cover.isKeyWindow)
 
-// F-47: the first change after this launch copied what was there.
+// F-47: an earlier launch of today found notes, and its first change copied them.
 let copies = home.deletingLastPathComponent().appendingPathComponent(home.lastPathComponent + " Copies")
 check("the day has its copy", wait {
-    ((try? FileManager.default.subpathsOfDirectory(atPath: copies.path)) ?? []).contains { $0.hasSuffix(reminded + ".md") }
+    ((try? FileManager.default.subpathsOfDirectory(atPath: copies.path)) ?? []).contains { $0.hasSuffix(".md") }
 })
 
 quit()

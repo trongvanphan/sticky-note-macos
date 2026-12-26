@@ -304,16 +304,18 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private func refreshCopies() {
         copiesOffButton.isEnabled = copies?.folder != nil
         copiesFolderMessage.stringValue = copies?.folderSummary ?? L("Off")
-        showCopies([])
+        showCopies(copyDays)
         guard let copies else { return }
-        // The second folder can be on a slow disk.
         readingCopies?.cancel()
         readingCopies = Task { [weak self] in
-            let days = await copies.copies.days()
+            let days = await copies.copies.daysBeside()
             if !Task.isCancelled { self?.showCopies(days) }
         }
     }
+    /// As far as they are known.
+    private var copyDays: [DailyCopies.Day] = []
     private func showCopies(_ days: [DailyCopies.Day]) {
+        copyDays = days
         copiesShowButton.isEnabled = !days.isEmpty
         copiesMessage.stringValue = copies?.summary(last: days.first) ?? L("Off")
         fit()

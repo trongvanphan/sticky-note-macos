@@ -164,7 +164,11 @@ final class NotesController {
             if back.contains(where: \.wasOpen) { isHidden = false }
             for deletion in back { store.restore(deletion.id, isOpen: deletion.wasOpen) }
             // Also one that belongs to an app which is not in front.
-            for deletion in back { windows[deletion.id]?.isVisited = true }
+            // Lifted as the strip was: on the desktop it would come back behind the window the user is looking at.
+            for deletion in back {
+                windows[deletion.id]?.isVisited = true
+                windows[deletion.id]?.isPresented = true
+            }
             updateWindows()
             for deletion in back.reversed() { windows[deletion.id].map(desktop.show) }
             return
@@ -212,6 +216,7 @@ final class NotesController {
     func endPeek() {
         guard isPeeking else { return }
         isPeeking = false
+        dismissStrip()
         windows.values.forEach { $0.isPresented = false }
         // The keyboard goes back to where it was before Peek: a note, or another app.
         closeForms(returnsFocus: !peekTookFocus)
@@ -380,6 +385,8 @@ final class NotesController {
         desktop.hide(window)
         isHiding = false
         window.isShown = false
+        // The pointer may be elsewhere when the note comes back, and nothing would tell it.
+        window.noteView.pointerLeft()
         if hadKeyboard { desktop.giveBack() }
     }
 

@@ -20,6 +20,7 @@ import Testing
         #expect(desk.store[id]?.deleted == nil && desk.store.body(of: id).string == "Quan trọng")
         let back = try desk.window(id)
         #expect(desk.isVisible(back) && back.frame == frame && !back.isFocused)
+        #expect(back.level == level, "not behind the window the user is looking at")
         #expect(desk.notes.strip == nil && !desk.isVisible(strip) && !desk.notes.canUndoDelete)
     }
 
@@ -84,6 +85,16 @@ import Testing
         #expect(!desk.notes.isHidden)
     }
 
+    @Test func theStripGoesWithPeek() throws {
+        let window = try desk.note("một")
+        _ = try desk.note("hai")
+        desk.notes.togglePeek()
+        window.deleteNote(nil)
+        #expect(desk.notes.strip != nil)
+        desk.notes.endPeek()
+        #expect(desk.notes.strip == nil)
+    }
+
     @Test func theMenuOffersItOnlyThen() throws {
         let menu = NSMenu(), bar = MenuBarController(notes: desk.notes, target: AppDelegate(preferences: desk.preferences))
         bar.menuNeedsUpdate(menu)
@@ -117,6 +128,10 @@ import Testing
             trackingNumber: 0, userData: nil))
         window.noteView.mouseEntered(with: event)
         #expect(try paperAlpha(window) == 1)
+        desk.notes.hideAll()
+        desk.notes.showAll()
+        #expect(try paperAlpha(window) < 1, "the pointer went elsewhere meanwhile")
+        window.noteView.mouseEntered(with: event)
         window.noteView.mouseExited(with: event)
         #expect(try paperAlpha(window) < 1)
     }

@@ -6,6 +6,7 @@ import StickyCore
 final class CopiesDesk {
     let copies: DailyCopies
     private let preferences: Preferences
+    private let home: URL
     /// For Settings.
     var onChange: (() -> Void)?
     /// Why the last folder could not be chosen.
@@ -14,6 +15,7 @@ final class CopiesDesk {
     /// Before the windows and anything else that changes notes.
     init(store: NoteStore, preferences: Preferences) {
         self.preferences = preferences
+        home = store.home
         copies = DailyCopies(store: store, chosen: preferences.copiesFolder)
         copies.onChange = { [weak self] in self?.onChange?() }
     }
@@ -35,7 +37,11 @@ final class CopiesDesk {
 
     /// About the copies beside the notes. `last` is the newest one.
     func summary(last: DailyCopies.Day?) -> String {
-        if case .failed(let text) = copies.problem { return text }
+        switch copies.problem {
+        case .failed(let text): return text
+        case .incomplete(let count): return Self.incomplete(count)
+        case .folderMissing, nil: break
+        }
         guard let date = last?.date else { return L("The first copy is made when a note changes.") }
         return String(format: L("Last copy: %@. The last 14 are kept."), Self.text(date))
     }
@@ -46,8 +52,12 @@ final class CopiesDesk {
         return switch copies.chosenProblem {
         case nil: String(format: L("Also in “%@”."), folder.lastPathComponent)
         case .folderMissing: String(format: L("“%@” is not there. Copies go only beside the notes until it is back."), folder.lastPathComponent)
+        case .incomplete(let count): Self.incomplete(count)
         case .failed(let text): text
         }
+    }
+    private static func incomplete(_ count: Int) -> String {
+        String(format: L("Files that could not be read and are not in the last copy: %ld. No old copy is removed."), count)
     }
 
     private static let formatter: DateFormatter = {
@@ -61,8 +71,14 @@ final class CopiesDesk {
 
     // MARK: Bringing back
 
+    /// A folder that is slow to answer gives time for a second click.
+    private var isAsking = false
+
     /// `finished` when notes came back.
     func askAndBringBack(finished: @escaping () -> Void) async {
+        guard !isAsking else { return }
+        isAsking = true
+        defer { isAsking = false }
         let days = await copies.days()
         guard !days.isEmpty else {
             return await tell(L("There is no copy yet"), L("The first copy is made when a note changes."))
@@ -86,7 +102,7 @@ final class CopiesDesk {
         for day in days {
             let count = day.count == 1 ? L("1 note") : String(format: L("%d notes"), day.count)
             // Not `addItem(withTitle:)`, which removes one with the same title.
-            menu.menu?.addItem(NSMenuItem(title: "\(day.date.map(text) ?? day.name) – \(count)", action: nil, keyEquivalent: ""))
+            menu.menu?.addItem(NSMenuItem(title: "\(day.date.map(text) ?? day.name) – \(count)" + (day.mac.map { " (\($0))" } ?? ""), action: nil, keyEquivalent: ""))
         }
         menu.setAccessibilityLabel(L("Day"))
         alert.accessoryView = menu
@@ -97,34 +113,60 @@ final class CopiesDesk {
         return (alert, menu)
     }
 
+    /// There while the offer waits for its answer: the store has made a new notes folder by then, and the Mac may be restarted first.
+    static func offerMark(in home: URL) -> URL { home.appendingPathComponent("offer-copy") }
+
     /// The notes folder is not there, but copies of it are. `otherwise` when the user starts with nothing.
     func offerNewest(_ day: DailyCopies.Day, otherwise: @escaping () -> Void) async {
+        let mark = Self.offerMark(in: home)
+        // Without it the offer is made only once.
+        try? Data().write(to: mark)
         let alert = NSAlert()
         alert.messageText = L("Your notes are gone, but there is a copy")
-        alert.informativeText = String(format: L("The notes folder is missing. The newest copy is from %@ and has %ld notes."),
-                                       day.date.map(Self.text) ?? day.name, day.count)
+        alert.informativeText = String(format: L("The notes folder is missing. The newest copy is from %@."), day.date.map(Self.text) ?? day.name)
         alert.addButton(withTitle: L("Bring Back"))
         alert.addButton(withTitle: L("Start Without Them")).keyEquivalent = "\u{1b}"
         NSApp.activate(ignoringOtherApps: true)
         guard await Self.run(alert) == .alertFirstButtonReturn else {
+            try? FileManager.default.removeItem(at: mark) // At worst it asks again.
             Activation.shared.giveBack(closing: alert.window)
             return otherwise()
         }
-        await bringBack(day, reopens: true) { Activation.shared.giveBack(closing: alert.window) }
+        // If some could not be read, it is offered again at the next launch.
+        if await bringBack(day, reopens: true, finished: {}) { try? FileManager.default.removeItem(at: mark) }
+        Activation.shared.giveBack(closing: alert.window)
     }
 
-    private func bringBack(_ day: DailyCopies.Day, reopens: Bool, finished: () -> Void) async {
+    /// Whether nothing is left behind.
+    @discardableResult
+    private func bringBack(_ day: DailyCopies.Day, reopens: Bool, finished: () -> Void) async -> Bool {
         do {
-            let count = try await copies.bringBack(day, reopens: reopens)
-            if count == 0 {
-                await tell(L("No note is missing"), L("Every note in this copy is still here, or in Recently Deleted."))
-            } else if reopens {
-                finished()
-            } else {
-                finished()
-                await tell(count == 1 ? L("1 note is back") : String(format: L("%ld notes are back"), count), L("You find them in the Library."))
-            }
-        } catch { await tell(L("The notes could not be brought back"), error.localizedDescription) }
+            let outcome = try await copies.bringBack(day, reopens: reopens)
+            if outcome.restored > 0 { finished() }
+            // They are on the screen.
+            if reopens, outcome.unreadable == 0 { return true }
+            let (title, text) = Self.report(outcome)
+            await tell(title, text)
+            return outcome.unreadable == 0
+        } catch {
+            await tell(L("The notes could not be brought back"), error.localizedDescription)
+            return false
+        }
+    }
+
+    static func report(_ outcome: DailyCopies.Outcome) -> (title: String, text: String) {
+        let title = switch (outcome.restored, outcome.unreadable) {
+        case (0, 0): L("No note is missing")
+        case (0, _): L("The notes could not be brought back")
+        case (1, _): L("1 note is back")
+        case (let count, _): String(format: L("%ld notes are back"), count)
+        }
+        var text = outcome.restored > 0 ? [L("You find them in the Library.")] : []
+        if outcome == .init() { text = [L("Every note in this copy is still here, or in Recently Deleted.")] }
+        if outcome.unreadable > 0 {
+            text.append(String(format: L("Notes that could not be read: %ld. They stay in the copy, and you can try again or choose another day."), outcome.unreadable))
+        }
+        return (title, text.joined(separator: "\n"))
     }
 
     /// From the run loop: inside a task, nothing else on the main thread would go on while the alert is up, such as saving.

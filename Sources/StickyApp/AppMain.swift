@@ -41,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         let home = NoteStore.defaultHome
         // Asked before the store makes the folder. Its presence also says that the welcome note was shown once.
         let isFirstLaunch = Self.isFirstLaunch(home: home)
+        let wasOffered = FileManager.default.fileExists(atPath: CopiesDesk.offerMark(in: home).path)
         let store: NoteStore
         do {
             store = try NoteStore(home: home)
@@ -93,11 +94,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         workspace.addObserver(self, selector: #selector(save), name: NSWorkspace.willSleepNotification, object: nil)
         // Log out and shut down ask `applicationShouldTerminate`, which saves too and can say what is wrong.
 
-        if isFirstLaunch, store.notes.isEmpty {
+        if wasOffered || isFirstLaunch && store.notes.isEmpty {
             let welcome: @MainActor () -> Void = { [preferences] in _ = notes.newNote(body: welcomeText(preferences), takesFocus: false) }
             if let day = DailyCopies.days(in: copies.copies.root).first {
                 Task { await copies.offerNewest(day, otherwise: welcome) }
-            } else { welcome() }
+            } else if isFirstLaunch { welcome() }
         }
         sync = SyncDesk(notes: notes)
         store.removeExpired()

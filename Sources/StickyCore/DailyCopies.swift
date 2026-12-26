@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// A copy of all notes for each day on which something changed (F-47, ADR 0013). It lies beside the notes folder, and also in a second
@@ -12,12 +13,21 @@ public final class DailyCopies {
         public let name: String
         public let folder: URL
         public let count: Int
+        /// In the second folder, the name of another Mac whose notes these are.
+        public var mac: String?
         public var date: Date? { DailyCopies.date(ofDay: name) }
     }
     public enum Problem: Equatable, Sendable {
         /// The second folder is not there, for example on a disk that is not connected.
         case folderMissing
+        /// The day is there, but this many files could not be read.
+        case incomplete(Int)
         case failed(String)
+    }
+    public struct Outcome: Equatable, Sendable {
+        /// Notes that are back, and notes that are gone here but could not be read there.
+        public var restored: Int, unreadable: Int
+        public init(restored: Int = 0, unreadable: Int = 0) { (self.restored, self.unreadable) = (restored, unreadable) }
     }
     public enum ChoiceError: Error { case insideNotes }
 
@@ -27,29 +37,44 @@ public final class DailyCopies {
     /// A text larger than this was not written by a person.
     private nonisolated static let largestFile = 20_000_000
 
+    /// Beside the notes, or in the folder the user chose. Each on its own: a disk that does not answer must not stop the other.
+    @MainActor private final class Place {
+        let queue = DispatchQueue(label: "StickyNote.copies", qos: .utility)
+        /// `nil` for the one beside the notes.
+        let chosen: URL?
+        var finishedDay: String?
+        /// After a failure, or when there was nothing to copy: with a change after an hour, or on another day.
+        var wait: (day: String, until: Date)?
+        var running: Task<Void, Never>?
+        var problem: Problem?
+        init(chosen: URL?) { self.chosen = chosen }
+
+        func run<T: Sendable>(_ action: @escaping @Sendable () -> T) async -> T {
+            await withCheckedContinuation { done in queue.async { done.resume(returning: action()) } }
+        }
+    }
+
     public nonisolated let root: URL
-    /// The folder the user chose. A second place, never instead of the first one.
-    public private(set) var chosen: URL?
-    /// Why the last copy did not reach the first or the second place.
-    public private(set) var problem: Problem?
-    public private(set) var chosenProblem: Problem?
+    private let beside = Place(chosen: nil)
+    /// A second place, never instead of the first one.
+    private var second: Place?
+    public var chosen: URL? { second?.chosen }
+    /// Why the last copy did not reach the first or the second place, or not whole.
+    public var problem: Problem? { beside.problem }
+    public var chosenProblem: Problem? { second?.problem }
     /// After each attempt.
     public var onChange: (() -> Void)?
 
     /// Tests set these.
     var now: () -> Date = { Date() }
-    var macName: @Sendable () -> String = { Host.current().localizedName ?? "" }
+    var mac: @Sendable () -> (name: String, id: String) = { (Host.current().localizedName ?? "", DailyCopies.macID) }
 
     private let store: NoteStore
-    private let queue = DispatchQueue(label: "StickyNote.copies", qos: .utility)
-    private var finishedDay: String?
-    private var nextTry = Date.distantPast
-    private var running: Task<Void, Never>?
 
     /// Before anything else observes the store: then the copy is what was on the disk before the first change of the day.
     public init(store: NoteStore, chosen: URL? = nil) {
         self.store = store
-        self.chosen = chosen
+        second = chosen.map { Place(chosen: $0) }
         root = Self.root(for: store.home)
         store.observe(self) { [weak self] _ in self?.changed() }
     }
@@ -63,72 +88,79 @@ public final class DailyCopies {
 
     private func changed() {
         let time = now(), day = Self.name(of: time)
-        guard running == nil, day != finishedDay, time >= nextTry else { return }
-        make(day)
+        for place in [beside, second].compactMap({ $0 }) where place.running == nil && place.finishedDay != day {
+            if let wait = place.wait, wait.day == day, time < wait.until { continue }
+            make(day, in: place)
+        }
     }
 
-    private func make(_ day: String) {
-        // Also when there is nothing to copy yet, or it failed: the next change after an hour tries again.
-        nextTry = now().addingTimeInterval(3600)
-        let (root, chosen, macName, queue, attachments) = (root, chosen, macName, queue, store.attachmentsFolder)
+    private func make(_ day: String, in place: Place) {
+        let (root, chosen, mac, attachments, until) = (root, place.chosen, mac, store.attachmentsFolder, now().addingTimeInterval(3600))
         // Asked for before the change is saved, on the queue that saves.
-        let (stream, continuation) = AsyncStream.makeStream(of: Result<[String: Data], any Error>.self)
+        let (stream, continuation) = AsyncStream.makeStream(of: Result<NoteFiles.Bytes, any Error>.self)
         store.readFiles {
             continuation.yield($0)
             continuation.finish()
         }
-        running = Task { [weak self] in
-            var files: Result<[String: Data], any Error> = .success([:])
+        place.running = Task { [weak self] in
+            var files: Result<NoteFiles.Bytes, any Error> = .success(.init())
             for await result in stream { files = result }
             let read = files
-            let (first, second, isEmpty) = await withCheckedContinuation { done in
-                queue.async {
-                    done.resume(returning: Self.write(read, day: day, attachments: attachments, root: root, chosen: chosen, macName: macName))
-                }
-            }
-            guard let self else { return }
-            running = nil
-            problem = first
-            // Another folder may have been chosen meanwhile.
-            if self.chosen == chosen { chosenProblem = second }
-            if !isEmpty, first == nil, second == nil, self.chosen == chosen { finishedDay = day }
-            onChange?()
+            let (isThere, problem) = await place.run { Self.write(read, day: day, attachments: attachments, root: root, chosen: chosen, mac: mac) }
+            place.running = nil
+            place.problem = problem
+            if isThere { (place.finishedDay, place.wait) = (day, nil) } else { place.wait = (day, until) }
+            self?.onChange?()
         }
     }
 
     /// When nothing is being copied any more.
-    public func finish() async { while let running { await running.value } }
+    public func finish() async {
+        for place in [beside, second].compactMap({ $0 }) { while let running = place.running { await running.value } }
+    }
 
+    /// Whether the day has its copy now, and what is wrong.
     private nonisolated static func write(
-        _ files: Result<[String: Data], any Error>, day: String, attachments: URL, root: URL, chosen: URL?, macName: () -> String
-    ) -> (Problem?, Problem?, isEmpty: Bool) {
-        let content: [String: Data]
-        switch files {
-        case .success(let read): content = read
-        case .failure(let error): return (.failed(error.localizedDescription), nil, false)
-        }
-        guard content.keys.contains(where: { $0.hasSuffix(".md") }) else { return (nil, nil, true) }
-        func attempt(_ root: URL) -> Problem? {
-            do { try write(content, day: day, attachments: attachments, root: root) } catch { return .failed(error.localizedDescription) }
-            return nil
-        }
-        let first = attempt(root)
-        guard let chosen else { return (first, nil, false) }
-        // Made by nobody but the user: on a disk that is away, it would be a folder in its place.
-        guard isFolder(chosen) else { return (first, .folderMissing, false) }
-        return (first, attempt(place(in: chosen, macName: macName())), false)
+        _ files: Result<NoteFiles.Bytes, any Error>, day: String, attachments: URL, root: URL, chosen: URL?, mac: () -> (name: String, id: String)
+    ) -> (Bool, Problem?) {
+        do {
+            let content = try files.get()
+            guard content.files.keys.contains(where: { $0.hasSuffix(".md") }) else {
+                return (false, content.unreadable.isEmpty ? nil : .incomplete(content.unreadable.count))
+            }
+            var root = root
+            if let chosen {
+                // Made by nobody but the user: on a disk that is away, it would be a folder in its place.
+                guard isFolder(chosen) else { return (false, .folderMissing) }
+                root = place(in: chosen, mac: mac())
+            }
+            let missed = try write(content, day: day, attachments: attachments, root: root)
+            return (true, missed == 0 ? nil : .incomplete(missed))
+        } catch { return (false, .failed(error.localizedDescription)) }
     }
 
-    /// Two Macs may have chosen the same folder.
-    nonisolated static func place(in chosen: URL, macName: String) -> URL {
+    /// The folder of this Mac there, also after it got another name. Two Macs may have the same name and have chosen the same folder.
+    nonisolated static func place(in chosen: URL, mac: (name: String, id: String)) -> URL {
+        let all = chosen.appendingPathComponent(folderName, isDirectory: true)
+        // Not there yet: then it is made.
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: all.path)) ?? []
+        if let ours = names.sorted().first(where: { $0.hasSuffix(" " + mac.id) }) { return all.appendingPathComponent(ours, isDirectory: true) }
         let unsafe = CharacterSet(charactersIn: "/:\\").union(.controlCharacters).union(.newlines)
-        let name = String(String.UnicodeScalarView(macName.unicodeScalars.filter { !unsafe.contains($0) }).drop { $0 == "." })
+        let name = String(String.UnicodeScalarView(mac.name.unicodeScalars.filter { !unsafe.contains($0) }).drop { $0 == "." })
             .trimmingCharacters(in: .whitespaces)
-        return chosen.appendingPathComponent(folderName, isDirectory: true).appendingPathComponent(name.isEmpty ? "Mac" : name, isDirectory: true)
+        return all.appendingPathComponent((name.isEmpty ? "Mac" : name) + " " + mac.id, isDirectory: true)
     }
 
-    /// The images first and the day last, under its name only when it is whole. Old days go after that.
-    private nonisolated static func write(_ files: [String: Data], day: String, attachments: URL, root: URL) throws {
+    /// The same for as long as the Mac lives, also with a new disk. Shortened, so that the folder does not tell the number of the Mac.
+    private nonisolated static let macID: String = {
+        var uuid = [UInt8](repeating: 0, count: 16), wait = timespec(tv_sec: 1, tv_nsec: 0)
+        guard gethostuuid(&uuid, &wait) == 0 else { return "0000" }
+        return SHA256.hash(data: Data("Sticky Note".utf8) + Data(uuid)).prefix(3).map { String(format: "%02x", $0) }.joined()
+    }()
+
+    /// The images first and the day last, under its name only when it is whole. Old days go after that. Returns how many files are
+    /// not in it because they could not be read.
+    private nonisolated static func write(_ content: NoteFiles.Bytes, day: String, attachments: URL, root: URL) throws -> Int {
         let manager = FileManager.default
         let target = root.appendingPathComponent(day, isDirectory: true), images = root.appendingPathComponent("attachments", isDirectory: true)
         try manager.createDirectory(at: images, withIntermediateDirectories: true)
@@ -138,25 +170,39 @@ public final class DailyCopies {
                 try manager.removeItem(at: folder.appendingPathComponent(name))
             }
         }
-        guard !manager.fileExists(atPath: target.path) else { return }
+        guard !manager.fileExists(atPath: target.path) else { return 0 }
         // One that is missing here is missing for the note too, and does not keep the texts from being copied.
         let present = Set(try manager.contentsOfDirectory(atPath: attachments.path))
         let copied = Set(try manager.contentsOfDirectory(atPath: images.path))
-        for name in names(of: present, in: Array(files.values)).subtracting(copied) {
-            let half = images.appendingPathComponent(".partial-" + UUID().uuidString)
-            try manager.copyItem(at: attachments.appendingPathComponent(name), to: half)
-            try manager.moveItem(at: half, to: images.appendingPathComponent(name))
+        var missed = content.unreadable.count
+        for name in names(of: present, in: Array(content.files.values)).subtracting(copied) {
+            let source = attachments.appendingPathComponent(name), half = images.appendingPathComponent(".partial-" + UUID().uuidString)
+            do {
+                try manager.copyItem(at: source, to: half)
+                try manager.moveItem(at: half, to: images.appendingPathComponent(name))
+            } catch {
+                // The texts are worth more than one image. It may also have gone with its note a moment ago.
+                if manager.fileExists(atPath: source.path) { missed += 1 }
+            }
         }
         let half = root.appendingPathComponent(".partial-" + UUID().uuidString, isDirectory: true)
         try manager.createDirectory(at: half, withIntermediateDirectories: false)
-        for (name, data) in files { try data.write(to: half.appendingPathComponent(name)) }
+        for (name, data) in content.files { try data.write(to: half.appendingPathComponent(name)) }
         try manager.moveItem(at: half, to: target)
-        try prune(root, images)
+        // An old day may have the last good copy of what cannot be read now.
+        if missed == 0 { try prune(root, images, today: day) }
+        return missed
     }
 
-    private nonisolated static func prune(_ root: URL, _ images: URL) throws {
+    /// Oldest first. A day of the future was made while the clock was wrong, and counts as older than all others.
+    private nonisolated static func ordered(_ names: [String], today: String) -> [String] {
+        let days = names.filter { date(ofDay: $0) != nil }.sorted()
+        return days.filter { $0 > today } + days.filter { $0 <= today }
+    }
+
+    private nonisolated static func prune(_ root: URL, _ images: URL, today: String) throws {
         let manager = FileManager.default
-        let days = try manager.contentsOfDirectory(atPath: root.path).filter { date(ofDay: $0) != nil }.sorted()
+        let days = ordered(try manager.contentsOfDirectory(atPath: root.path), today: today)
         for name in days.dropLast(kept) { try manager.removeItem(at: root.appendingPathComponent(name)) }
         guard days.count > kept else { return }
         // What cannot be read may name any image, so an error ends this before one goes.
@@ -186,42 +232,71 @@ public final class DailyCopies {
 
     // MARK: The second place
 
-    /// `nil` for none. Copies to it at once.
+    /// `nil` for none. Copies to it at once; `finish` waits for that.
     public func choose(_ folder: URL?) async throws {
-        if let folder {
-            let (home, root) = (store.home, root)
-            let isInside = await onQueue {
-                let path = folder.resolvingSymlinksInPath().path + "/"
-                return [home, root].contains { path.hasPrefix($0.resolvingSymlinksInPath().path + "/") }
-            }
-            if isInside { throw ChoiceError.insideNotes }
+        guard let folder else {
+            // One that hangs is left alone and can do no more harm.
+            second = nil
+            onChange?()
+            return
         }
-        await finish()
-        chosen = folder
-        chosenProblem = nil
-        finishedDay = nil
-        if folder != nil { make(Self.name(of: now())) }
-        await finish()
+        let (home, root, place) = (store.home, root, Place(chosen: folder))
+        let isInside = await place.run {
+            let path = folder.resolvingSymlinksInPath().path + "/"
+            return [home, root].contains { path.hasPrefix($0.resolvingSymlinksInPath().path + "/") }
+        }
+        if isInside { throw ChoiceError.insideNotes }
+        second = place
+        make(Self.name(of: now()), in: place)
         onChange?()
     }
 
     // MARK: Reading
 
-    /// Of both places, newest first. Of a day that is in both, the one beside the notes.
-    public func days() async -> [Day] {
-        let (root, chosen, macName) = (root, chosen, macName)
-        return await onQueue {
-            var days = Self.days(in: root)
-            if let chosen { days += Self.days(in: Self.place(in: chosen, macName: macName())).filter { day in !days.contains { $0.name == day.name } } }
-            return days.sorted { $0.name > $1.name }
+    /// The ones beside the notes, newest first.
+    public func daysBeside() async -> [Day] {
+        let (root, today) = (root, now())
+        return await beside.run { Self.days(in: root, now: today) }
+    }
+
+    /// Of both places, newest first. Of a day that is in both, the one beside the notes. A second folder that does not answer within
+    /// `limit` seconds is left out.
+    public func days(limit: TimeInterval = 4) async -> [Day] {
+        let days = await daysBeside()
+        guard let second, let chosen = second.chosen else { return days }
+        let (mac, today) = (mac, now())
+        let (stream, continuation) = AsyncStream.makeStream(of: [Day].self)
+        second.queue.async {
+            continuation.yield(Self.days(ofAllIn: chosen, mac: mac(), now: today))
+            continuation.finish()
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + limit) { continuation.finish() }
+        var more: [Day] = []
+        for await found in stream { more = found }
+        let known = Set(days.map(\.name))
+        return days + more.filter { $0.mac != nil || !known.contains($0.name) }
+    }
+
+    /// Those of this Mac first, then those of others: a new Mac finds the notes of the old one.
+    private nonisolated static func days(ofAllIn chosen: URL, mac: (name: String, id: String), now: Date) -> [Day] {
+        let ours = place(in: chosen, mac: mac), all = ours.deletingLastPathComponent()
+        let others = ((try? FileManager.default.contentsOfDirectory(atPath: all.path)) ?? []).sorted()
+            .filter { !$0.hasPrefix(".") && $0 != ours.lastPathComponent }
+        return days(in: ours, now: now) + others.flatMap { name in
+            days(in: all.appendingPathComponent(name, isDirectory: true), now: now).map { day in
+                var day = day
+                day.mac = name.split(separator: " ").dropLast().joined(separator: " ")
+                if day.mac == "" { day.mac = name }
+                return day
+            }
         }
     }
 
     /// Newest first.
-    public nonisolated static func days(in root: URL) -> [Day] {
+    public nonisolated static func days(in root: URL, now: Date = Date()) -> [Day] {
         // A folder that is not there has no days.
         let names = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
-        return names.filter { date(ofDay: $0) != nil }.sorted(by: >).compactMap { name in
+        return ordered(names, today: name(of: now)).reversed().compactMap { name in
             let folder = root.appendingPathComponent(name, isDirectory: true)
             let count = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { noteID($0) != nil }.count
             return count == 0 ? nil : Day(name: name, folder: folder, count: count)
@@ -229,57 +304,66 @@ public final class DailyCopies {
     }
 
     /// Adds the notes of that day which are gone here, also from Recently Deleted. One that is here stays as it is, whatever its text.
-    /// They are closed, or with `reopens` as they were. Returns how many came back.
-    public func bringBack(_ day: Day, reopens: Bool = false, calendar: Calendar = .current) async throws -> Int {
-        let known = Set(store.allIDs)
-        let notes = try await onQueue { Result { try Self.read(day, except: known) } }.get()
+    /// They are closed, or with `reopens` as they were. One that cannot be read whole stays away, so that it can come another time.
+    public func bringBack(_ day: Day, reopens: Bool = false, calendar: Calendar = .current) async throws -> Outcome {
+        let known = Set(store.allIDs), place = day.folder.path.hasPrefix(root.path + "/") ? beside : second ?? beside
         // Through a place on this disk, so that saving never waits for a slow one.
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("StickyNote-" + UUID().uuidString, isDirectory: true)
-        let files = await onQueue { Self.fetch(notes.map { ($0.note, $0.markdown) }, beside: day, to: folder) }
         // Files that are left in the temporary folder are removed by macOS.
         defer { try? FileManager.default.removeItem(at: folder) }
-        for file in files { try store.adoptAttachment(file, name: file.lastPathComponent) }
-        var count = 0
-        for (note, markdown) in notes where store[note.id] == nil && !store.isUnreadable(note.id) {
-            var note = note
+        let (found, unreadable) = try await place.run { Result { try Self.read(day, except: known, to: folder) } }.get()
+        var outcome = Outcome(unreadable: unreadable)
+        for gone in found where store[gone.note.id] == nil && !store.isUnreadable(gone.note.id) {
+            var note = gone.note
+            for name in gone.files { try store.adoptAttachment(folder.appendingPathComponent(name), name: name) }
             if !reopens { note.isOpen = false }
             // It would ring at once for something long past.
             if let due = note.remindsAt, due <= now() {
                 note.snoozed = nil
                 note.reminder = note.reminder?.next(after: now(), calendar: calendar).map { Reminder(due: $0, recurrence: note.reminder?.recurrence) }
             }
-            store.create(note, body: Markdown.read(markdown))
-            count += 1
+            store.create(note, body: Markdown.read(gone.markdown))
+            outcome.restored += 1
         }
         store.flush()
-        return count
+        return outcome
     }
 
-    private nonisolated static func read(_ day: Day, except known: Set<UUID>) throws -> [(note: Note, markdown: String)] {
-        try FileManager.default.contentsOfDirectory(atPath: day.folder.path).sorted().compactMap { name in
-            guard let id = noteID(name), !known.contains(id), let data = content(of: day.folder.appendingPathComponent(name)),
-                  let markdown = NoteFiles.text(in: data) else { return nil }
-            var note = Note(id: id, created: day.date ?? Date())
-            if let state = content(of: day.folder.appendingPathComponent(id.uuidString + ".json")) { note = Note(stateFile: state, fallback: note) }
-            // Thrown away by then, and an empty one is nothing to miss.
-            guard note.deleted == nil, note.picture != nil || !Markdown.read(markdown).isBlank else { return nil }
-            return (note, markdown)
-        }
-    }
+    private struct Found: Sendable { let note: Note, markdown: String, files: [String] }
 
-    /// Copies the images and files of these notes.
-    private nonisolated static func fetch(_ notes: [(note: Note, markdown: String)], beside day: Day, to folder: URL) -> [URL] {
+    /// The notes with the names of their images, which are in `target` then, and how many could not be read.
+    private nonisolated static func read(
+        _ day: Day, except known: Set<UUID>, to target: URL
+    ) throws -> ([Found], Int) {
+        let manager = FileManager.default
         let images = day.folder.deletingLastPathComponent().appendingPathComponent("attachments", isDirectory: true)
-        let present = Set((try? FileManager.default.contentsOfDirectory(atPath: images.path)) ?? [])
-        let wanted = names(of: present, in: notes.map { Data(($0.markdown + "\n" + ($0.note.picture ?? "")).utf8) })
-        return wanted.filter(Markdown.isAttachmentName).compactMap { name in
-            let target = folder.appendingPathComponent(name)
-            // A text without its image is better than none.
-            guard isPlainFile(images.appendingPathComponent(name)),
-                  (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil,
-                  (try? FileManager.default.copyItem(at: images.appendingPathComponent(name), to: target)) != nil else { return nil }
-            return target
+        // A day without any image may have no such folder.
+        let present = manager.fileExists(atPath: images.path) ? Set(try manager.contentsOfDirectory(atPath: images.path)) : []
+        try manager.createDirectory(at: target, withIntermediateDirectories: true)
+        let names = Set(try manager.contentsOfDirectory(atPath: day.folder.path))
+        var found: [Found] = [], unreadable = 0
+        for name in names.sorted() {
+            guard let id = noteID(name), !known.contains(id) else { continue }
+            var note = Note(id: id, created: day.date ?? Date())
+            let state = id.uuidString + ".json"
+            if names.contains(state) {
+                // It may say that the note was thrown away.
+                guard let data = content(of: day.folder.appendingPathComponent(state)) else { unreadable += 1; continue }
+                note = Note(stateFile: data, fallback: note)
+            }
+            guard note.deleted == nil else { continue }
+            guard let data = content(of: day.folder.appendingPathComponent(name)), let markdown = NoteFiles.text(in: data) else { unreadable += 1; continue }
+            // An empty one is nothing to miss.
+            guard note.picture != nil || !Markdown.read(markdown).isBlank else { continue }
+            let wanted = self.names(of: present, in: [Data((markdown + "\n" + (note.picture ?? "")).utf8)]).filter(Markdown.isAttachmentName)
+            let isWhole = wanted.allSatisfy { file in
+                let copy = target.appendingPathComponent(file), source = images.appendingPathComponent(file)
+                if manager.fileExists(atPath: copy.path) { return true }
+                return isPlainFile(source) && (try? manager.copyItem(at: source, to: copy)) != nil
+            }
+            if isWhole { found.append(Found(note: note, markdown: markdown, files: wanted.sorted())) } else { unreadable += 1 }
         }
+        return (found, unreadable)
     }
 
     /// Anybody can put something into these folders: no link is followed, and nothing huge is read.
@@ -293,10 +377,6 @@ public final class DailyCopies {
     private nonisolated static func isFolder(_ url: URL) -> Bool {
         var isFolder: ObjCBool = false
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue
-    }
-
-    private func onQueue<T: Sendable>(_ action: @escaping @Sendable () -> T) async -> T {
-        await withCheckedContinuation { done in queue.async { done.resume(returning: action()) } }
     }
 
     // MARK: Names

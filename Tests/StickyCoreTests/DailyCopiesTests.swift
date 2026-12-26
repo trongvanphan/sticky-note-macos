@@ -20,7 +20,7 @@ import Testing
 
     private func connect() {
         copies.now = { [unowned self] in clock }
-        copies.macName = { "Máy/Mac" }
+        copies.mac = { ("Máy/Mac", "ab12cd") }
     }
     private func note(_ text: String, _ change: (inout Note) -> Void = { _ in }) -> UUID {
         var note = Note()
@@ -111,8 +111,9 @@ import Testing
         await copies.finish()
         try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
         try await copies.choose(chosen)
-        let place = "disk/Sticky Note Copies/MáyMac"
-        #expect(files(place) == ["2026-12-26", "attachments"] && files("home Copies").contains("2026-12-26"))
+        await copies.finish()
+        let place = "disk/Sticky Note Copies/MáyMac ab12cd"
+        #expect(files(place) == ["2026-12-26", "attachments"].sorted())
         // The disk is away.
         try FileManager.default.moveItem(at: chosen, to: folder.appendingPathComponent("away"))
         await day(id, "Vẫn chép")
@@ -164,11 +165,11 @@ import Testing
 
         let day = try #require(await copies.days().first)
         #expect(day.count == 4)
-        #expect(try await copies.bringBack(day) == 1)
+        #expect(try await copies.bringBack(day) == .init(restored: 1))
         #expect(store.body(of: gone).string == "Mất rồi" && store[gone]?.paper == .mint && store[gone]?.isOpen == false)
         #expect(try Data(contentsOf: store.imageURL(image)) == Data([7]))
         #expect(store.body(of: changed).string == "Sau" && store[thrown]?.deleted != nil && store[old] == nil)
-        #expect(try await copies.bringBack(day) == 0)
+        #expect(try await copies.bringBack(day) == .init())
     }
 
     @Test func aReminderOfThePastDoesNotRing() async throws {
@@ -179,7 +180,7 @@ import Testing
         await copies.finish()
         await day(once, "Một lần nữa")
         [once, daily].forEach(store.remove)
-        #expect(try await copies.bringBack(try #require(await copies.days().first)) == 2)
+        #expect(try await copies.bringBack(try #require(await copies.days().first)) == .init(restored: 2))
         #expect(store[once]?.reminder == nil)
         #expect(store[daily]?.reminder?.due == past + 2 * 86_400 && store[daily]?.snoozed == nil)
     }
@@ -197,7 +198,7 @@ import Testing
         copies = DailyCopies(store: store)
         connect()
         let day = try #require(DailyCopies.days(in: DailyCopies.root(for: home)).first)
-        #expect(try await copies.bringBack(day, reopens: true) == 2)
+        #expect(try await copies.bringBack(day, reopens: true) == .init(restored: 2))
         #expect(store[open]?.isOpen == true && store[closed]?.isOpen == false && store.body(of: open).string == "Đang mở")
     }
 
@@ -209,8 +210,128 @@ import Testing
         try FileManager.default.createSymbolicLink(at: day.appendingPathComponent("\(id.uuidString).md"), withDestinationURL: secret)
         try Data("lạ".utf8).write(to: day.appendingPathComponent("ghi chú.md"))
         try Data([0xFF, 0xD8, 0x01]).write(to: day.appendingPathComponent("\(UUID().uuidString).md"))
-        #expect(try await copies.bringBack(try #require(await copies.days().first)) == 0)
+        #expect(try await copies.bringBack(try #require(await copies.days().first)) == .init(unreadable: 2))
         #expect(store.notes.isEmpty)
+    }
+
+    private func lock(_ path: String, _ isLocked: Bool = true) throws {
+        try FileManager.default.setAttributes([.posixPermissions: isLocked ? 0o000 : 0o644], ofItemAtPath: folder.appendingPathComponent(path).path)
+    }
+
+    /// The hour of waiting is for a day that failed.
+    @Test func aNewDayBeginsAtMidnight() async throws {
+        let id = note("Chiều")
+        store.flush()
+        await copies.finish()
+        clock = DailyCopies.date(ofDay: "2026-12-27")! + 23.5 * 3600
+        store.setBody(RichText("Tối"), of: id)
+        await copies.finish()
+        store.flush()
+        clock += 40 * 60
+        store.setBody(RichText(""), of: id)
+        await copies.finish()
+        #expect(text("home Copies/2026-12-27/\(id.uuidString).md") == "Chiều" && text("home Copies/2026-12-28/\(id.uuidString).md") == "Tối")
+    }
+
+    @Test func whatCannotBeReadKeepsItsLastGoodCopy() async throws {
+        let bad = note("Quý giá"), id = note("x")
+        store.flush()
+        await copies.finish()
+        await day(id, "0")
+        try lock("home/notes/\(bad.uuidString).md")
+        for number in 1...15 { await day(id, "\(number)") }
+        #expect(copies.problem == .incomplete(1))
+        #expect(files("home Copies").count == 17 && text("home Copies/2026-12-27/\(bad.uuidString).md") == "Quý giá")
+        try lock("home/notes/\(bad.uuidString).md", false)
+        await day(id, "z")
+        #expect(copies.problem == nil && files("home Copies").count == 15)
+    }
+
+    @Test func aBadImageDoesNotStopTheTexts() async throws {
+        let image = try store.addImage(Data([1])), id = note("x") { $0.picture = image }
+        store.flush()
+        await copies.finish()
+        try lock("home/attachments/" + image)
+        await day(id, "y")
+        #expect(copies.problem == .incomplete(1) && text("home Copies/2026-12-27/\(id.uuidString).md") == "x")
+        #expect(files("home Copies/attachments").isEmpty)
+        try lock("home/attachments/" + image, false)
+        await day(id, "z")
+        #expect(copies.problem == nil && files("home Copies/attachments") == [image])
+    }
+
+    @Test func aNoteThatCannotBeReadWholeStaysAwayUntilItCan() async throws {
+        let image = try store.addImage(Data([1]))
+        let text = note("a"), state = note("b"), pictured = note("c") { $0.picture = image }, other = note("d")
+        store.flush()
+        await copies.finish()
+        await day(other, "e")
+        [text, state, pictured].forEach(store.remove)
+        let bad = ["2026-12-27/\(text.uuidString).md", "2026-12-27/\(state.uuidString).json", "attachments/" + image].map { "home Copies/" + $0 }
+        for file in bad { try lock(file) }
+        let day = try #require(await copies.days().first)
+        #expect(try await copies.bringBack(day) == .init(unreadable: 3))
+        #expect(store.notes.map(\.id) == [other])
+        for file in bad { try lock(file, false) }
+        #expect(try await copies.bringBack(day) == .init(restored: 3))
+        #expect(try Data(contentsOf: store.imageURL(image)) == Data([1]))
+    }
+
+    @Test func twoMacsWithOneNameHaveTheirOwnPlaces() async throws {
+        let id = note("Của A")
+        store.flush()
+        await copies.finish()
+        try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+        try await copies.choose(chosen)
+        await copies.finish()
+        let otherStore = try NoteStore(home: folder.appendingPathComponent("b")), other = DailyCopies(store: otherStore)
+        (other.now, other.mac) = ({ [unowned self] in clock }, { ("Máy/Mac", "ef34") })
+        otherStore.create(Note(), body: RichText("Của B"))
+        otherStore.flush()
+        await other.finish()
+        try await other.choose(chosen)
+        await other.finish()
+        #expect(files("disk/Sticky Note Copies") == ["MáyMac ab12cd", "MáyMac ef34"])
+        // The place stays when the Mac is renamed.
+        copies.mac = { ("Tên mới", "ab12cd") }
+        await day(id, "Của A, sửa")
+        #expect(files("disk/Sticky Note Copies").count == 2)
+        let days = await other.days()
+        #expect(days.map(\.mac) == [nil, "MáyMac", "MáyMac"] && days.map(\.name) == ["2026-12-26", "2026-12-27", "2026-12-26"])
+        #expect(try await other.bringBack(days[2]).restored == 1)
+    }
+
+    /// Both queues of the real thing are apart, so one that never comes back is left alone.
+    @Test func aSecondFolderThatHangsStopsNothing() async throws {
+        let id = note("x")
+        store.flush()
+        await copies.finish()
+        try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+        let gate = DispatchSemaphore(value: 0)
+        defer { gate.signal(); gate.signal(); gate.signal() }
+        copies.mac = { gate.wait(); return ("Mac", "0") }
+        try await copies.choose(chosen)
+        nextDay()
+        store.setBody(RichText("y"), of: id)
+        store.flush()
+        while copies.problem == nil, files("home Copies/2026-12-27").isEmpty { await Task.yield() }
+        #expect(await copies.days(limit: 0.05).map(\.name) == ["2026-12-27"])
+        try await copies.choose(nil)
+        #expect(copies.chosen == nil)
+    }
+
+    @Test func aDayOfTheFutureDoesNotCountAsTheNewest() async throws {
+        let id = note("x"), now = clock
+        store.flush()
+        await copies.finish()
+        clock = DailyCopies.date(ofDay: "2031-01-01")!
+        store.setBody(RichText("sai giờ"), of: id)
+        await copies.finish()
+        clock = now
+        await day(id, "y")
+        #expect(await copies.days().map(\.name) == ["2026-12-27", "2031-01-01"])
+        for number in 1...13 { await day(id, "\(number)") }
+        #expect(!files("home Copies").contains("2031-01-01") && files("home Copies").count == 15)
     }
 
     @Test func daysHaveTheSameNamesOnEveryMac() {

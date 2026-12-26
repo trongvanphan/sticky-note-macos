@@ -193,6 +193,7 @@ final class NoteView: NSView {
 
     override func mouseEntered(with event: NSEvent) { isHovered = true }
     override func mouseExited(with event: NSEvent) { isHovered = false }
+    func pointerLeft() { if isHovered { isHovered = false } }
 
     private func updateControls() {
         header.setControls(visible: isHovered || isFocused, animated: window != nil && !Motion.isReduced)

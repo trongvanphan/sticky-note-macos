@@ -96,16 +96,20 @@ final class NoteFiles: Sendable {
         return loaded
     }
 
-    /// Every text and state as it is on the disk after all jobs that were asked for before, by file name. Does not wait.
-    func readAllBytes(_ done: @escaping @Sendable (Result<[String: Data], any Error>) -> Void) {
+    /// Texts and states by file name, and the names of those that could not be read.
+    struct Bytes: Sendable { var files: [String: Data] = [:], unreadable: [String] = [] }
+
+    /// What is on the disk after all jobs that were asked for before. Does not wait.
+    func readAllBytes(_ done: @escaping @Sendable (Result<Bytes, any Error>) -> Void) {
         queue.async { [notes] in
             done(Result {
-                var files: [String: Data] = [:]
-                for name in try FileManager.default.contentsOfDirectory(atPath: notes.path) where name.hasSuffix(".md") || name.hasSuffix(".json") {
+                var bytes = Bytes()
+                for name in try FileManager.default.contentsOfDirectory(atPath: notes.path)
+                where !name.hasPrefix(".") && (name.hasSuffix(".md") || name.hasSuffix(".json")) {
                     // One that cannot be read does not keep the others from being copied.
-                    if !name.hasPrefix("."), let data = try? Data(contentsOf: notes.appendingPathComponent(name)) { files[name] = data }
+                    do { bytes.files[name] = try Data(contentsOf: notes.appendingPathComponent(name)) } catch { bytes.unreadable.append(name) }
                 }
-                return files
+                return bytes
             })
         }
     }

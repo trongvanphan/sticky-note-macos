@@ -370,11 +370,15 @@ extension NoteWindow: NoteActions {
         reminders.finish()
         store.close(id)
     }
+    /// Before the note goes: a recording and what an input method still has belong to the text.
+    func finishText() {
+        if controller?.voice.activity(in: id) != nil { controller?.voice.stop() }
+        textView.commitComposition()
+    }
     func deleteNote(_ sender: Any?) {
         // Command-Delete comes here without asking the menu.
         guard note?.isLocked == false else { return NSSound.beep() }
-        if controller?.voice.activity(in: id) != nil { controller?.voice.stop() }
-        textView.commitComposition()
+        finishText()
         if let controller { controller.delete([id], from: self) } else { store.delete(id) }
     }
 

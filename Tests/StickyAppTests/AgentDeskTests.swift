@@ -134,6 +134,7 @@ import Testing
         let id = desk.note("a"), code = NoteStore.code(of: id)
         #expect(!agent.answer(.init(.delete, note: code)).isError)
         #expect(desk.store.deletedNotes.map(\.id) == [id])
+        #expect(desk.desk.notes.strip == nil && !desk.desk.notes.canUndoDelete, "Undo is for what the user deleted")
         #expect(agent.answer(.init(.open, note: code)).message.contains("Recently Deleted"))
         #expect(desk.store.deletedNotes.map(\.id) == [id])
     }

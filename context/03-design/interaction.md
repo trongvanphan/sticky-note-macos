@@ -90,7 +90,7 @@ Settings, quit.
 - Plain, Ruled and Squares are in the paper menu, and rest while the note has a picture.
 - Deleting never asks. Restore is in the Library.
 - After a note was deleted from the note itself, a strip lies where its header was: "Note deleted", and Undo (F-50). It goes after six
-  seconds, with Hide All, or when the note is back. The keyboard is with the app of the user again, so Command-Z works there and not
+  seconds, with Hide All, at the end of Peek, or when the note is back. That comes back lifted, until the user has been in it. The keyboard is with the app of the user again, so Command-Z works there and not
   for the note. A strip that held the keyboard would swallow what they type next.
 - "Undo Delete" (Edit menu, and the status menu when there is something) and Command-Z in the Library, unless its search field is in
   use, bring back what was deleted last: all notes of one deletion, open if they were open. Deletions by sync or `sticky` do not count.

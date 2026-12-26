@@ -211,7 +211,9 @@
 "You find them in the Library." = "Xem trong Thư viện.";
 "The notes could not be brought back" = "Không lấy lại được ghi chú";
 "Your notes are gone, but there is a copy" = "Ghi chú đã mất, nhưng còn bản sao";
-"The notes folder is missing. The newest copy is from %@ and has %ld notes." = "Không thấy thư mục ghi chú. Bản sao mới nhất: %@, có %ld ghi chú.";
+"The notes folder is missing. The newest copy is from %@." = "Không thấy thư mục ghi chú. Bản sao mới nhất: %@.";
+"Notes that could not be read: %ld. They stay in the copy, and you can try again or choose another day." = "Số ghi chú không đọc được: %ld. Chúng vẫn còn trong bản sao; hãy thử lại hoặc chọn ngày khác.";
+"Files that could not be read and are not in the last copy: %ld. No old copy is removed." = "Số tệp không đọc được nên chưa có trong bản mới nhất: %ld. Các bản cũ được giữ lại.";
 "Start Without Them" = "Bắt đầu lại từ đầu";
 "Sync folder:" = "Thư mục đồng bộ:";
 "Choose…" = "Chọn…";

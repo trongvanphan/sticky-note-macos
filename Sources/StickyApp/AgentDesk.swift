@@ -120,7 +120,9 @@ final class AgentDesk {
             return AgentAnswer("Item \(number) of note \(name) is \(request.action == .tick ? "ticked" : "open").", notes: store[id].map { [describe($0)] })
         default:
             // As the user does it: a recording goes into the text first.
-            if let window = notes.window(for: id) { window.deleteNote(nil) } else { store.delete(id) }
+            notes.window(for: id)?.finishText()
+            // Not one of the user's own deletions, which they can undo (F-50).
+            store.delete(id)
             written[id] = nil
             return AgentAnswer("Note \(name) is in Recently Deleted for 30 days.")
         }
