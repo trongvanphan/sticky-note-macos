@@ -28,7 +28,7 @@ final class CopiesDesk {
         // Somebody who sees "Sticky Note Copies" there takes it for the folder to choose.
         let folder = folder.map { $0.lastPathComponent == DailyCopies.folderName ? $0.deletingLastPathComponent() : $0 }
         do {
-            try await copies.choose(folder)
+            guard try await copies.choose(folder) else { return }
             preferences.copiesFolder = folder
             problem = nil
         } catch { problem = L("Choose a folder outside the notes folder.") }
@@ -132,26 +132,21 @@ final class CopiesDesk {
             Activation.shared.giveBack(closing: alert.window)
             return otherwise()
         }
-        // If some could not be read, it is offered again at the next launch.
-        if await bringBack(day, reopens: true, finished: {}) { try? FileManager.default.removeItem(at: mark) }
+        await bringBack(day, reopens: true, finished: {})
+        // It said what is missing, and the command in the menu stays.
+        try? FileManager.default.removeItem(at: mark)
         Activation.shared.giveBack(closing: alert.window)
     }
 
-    /// Whether nothing is left behind.
-    @discardableResult
-    private func bringBack(_ day: DailyCopies.Day, reopens: Bool, finished: () -> Void) async -> Bool {
+    private func bringBack(_ day: DailyCopies.Day, reopens: Bool, finished: () -> Void) async {
         do {
             let outcome = try await copies.bringBack(day, reopens: reopens)
             if outcome.restored > 0 { finished() }
             // They are on the screen.
-            if reopens, outcome.unreadable == 0 { return true }
+            if reopens, outcome.unreadable == 0 { return }
             let (title, text) = Self.report(outcome)
             await tell(title, text)
-            return outcome.unreadable == 0
-        } catch {
-            await tell(L("The notes could not be brought back"), error.localizedDescription)
-            return false
-        }
+        } catch { await tell(L("The notes could not be brought back"), error.localizedDescription) }
     }
 
     static func report(_ outcome: DailyCopies.Outcome) -> (title: String, text: String) {

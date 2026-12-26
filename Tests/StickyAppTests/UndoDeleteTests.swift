@@ -58,6 +58,7 @@ import Testing
         #expect(desk.store.notes.isEmpty && desk.notes.strip == nil && library.grid.validateMenuItem(undo))
         library.grid.undo(nil)
         #expect(desk.store.notes.map(\.id) == [ids[2]])
+        #expect(try desk.window(ids[2]).isPresented == false, "not above the Library")
         library.grid.undo(nil)
         #expect(Set(desk.store.notes.map(\.id)) == Set(ids))
         #expect(desk.store[ids[0]]?.isOpen == false && desk.store[ids[1]]?.isOpen == true)
@@ -111,11 +112,14 @@ import Testing
         return try #require(paper.layer?.backgroundColor).alpha
     }
 
-    @Test(.enabled(if: !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency))
-    func aTranslucentNoteIsSolidWhileItIsUsed() throws {
+    @Test func aTranslucentNoteIsSolidWhileItIsUsed() throws {
         let window = try desk.note("Đọc rõ")
         #expect(try paperAlpha(window) == 1)
+        window.noteView.reducesTransparency = { true }
         desk.store.update(window.id) { $0.isTranslucent = true }
+        #expect(try paperAlpha(window) == 1, "as the user asked macOS")
+        window.noteView.reducesTransparency = { false }
+        window.refresh()
         #expect(try abs(paperAlpha(window) - NoteView.glassTint) < 0.01)
         desk.click(window)
         #expect(try paperAlpha(window) == 1)

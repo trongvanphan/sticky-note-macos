@@ -94,7 +94,7 @@ final class NoteView: NSView {
         textView.look = look
         header.apply(look, layer: layer)
         footer?.apply(look)
-        let isGlass = look.veil == nil && look.isTranslucent && (isPicture || !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)
+        let isGlass = look.veil == nil && look.isTranslucent && (isPicture || !reducesTransparency())
         setGlass(isGlass && !isPicture)
         self.isGlass = isGlass
         // With a picture the paper lies at the very bottom and the picture on it, as faint as the veil makes it. The colours are
@@ -112,6 +112,8 @@ final class NoteView: NSView {
     /// How much paper is left when it is translucent: enough to read on any wallpaper.
     static let glassTint: CGFloat = 0.62
     private var isGlass = false
+    /// Tests set this: it is a setting of the Mac they run on.
+    var reducesTransparency: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
     /// Nobody uses the note, and it asks for nothing: a translucent one steps back (F-49).
     var isAtRest: Bool { !isHovered && !isFocused && footer == nil }
 

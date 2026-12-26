@@ -123,7 +123,7 @@ public final class NoteStore {
     func source(of id: UUID) -> Body? { entries[id]?.body }
 
     /// For the daily copies: what is on the disk before anything that changes from now on is saved.
-    func readFiles(_ done: @escaping @Sendable (Result<NoteFiles.Bytes, any Error>) -> Void) { files.readAllBytes(done) }
+    func readFiles(unless folder: URL?, _ done: @escaping @Sendable (Result<NoteFiles.Bytes, any Error>) -> Void) { files.readAllBytes(unless: folder, done) }
     var attachmentsFolder: URL { files.attachments }
 
     /// There is a file for this note, and it could not be read when the store was opened.

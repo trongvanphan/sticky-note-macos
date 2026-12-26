@@ -99,11 +99,12 @@ final class NoteFiles: Sendable {
     /// Texts and states by file name, and the names of those that could not be read.
     struct Bytes: Sendable { var files: [String: Data] = [:], unreadable: [String] = [] }
 
-    /// What is on the disk after all jobs that were asked for before. Does not wait.
-    func readAllBytes(_ done: @escaping @Sendable (Result<Bytes, any Error>) -> Void) {
+    /// What is on the disk after all jobs that were asked for before; nothing if `folder` is there. Does not wait.
+    func readAllBytes(unless folder: URL? = nil, _ done: @escaping @Sendable (Result<Bytes, any Error>) -> Void) {
         queue.async { [notes] in
             done(Result {
                 var bytes = Bytes()
+                if let folder, FileManager.default.fileExists(atPath: folder.path) { return bytes }
                 for name in try FileManager.default.contentsOfDirectory(atPath: notes.path)
                 where !name.hasPrefix(".") && (name.hasSuffix(".md") || name.hasSuffix(".json")) {
                     // One that cannot be read does not keep the others from being copied.

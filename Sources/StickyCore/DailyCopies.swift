@@ -58,6 +58,9 @@ public final class DailyCopies {
     private let beside = Place(chosen: nil)
     /// A second place, never instead of the first one.
     private var second: Place?
+    /// One for each folder that was chosen since the launch, by path: two would write into the same folder at once.
+    private var places: [String: Place] = [:]
+    private var choices = 0
     public var chosen: URL? { second?.chosen }
     /// Why the last copy did not reach the first or the second place, or not whole.
     public var problem: Problem? { beside.problem }
@@ -74,8 +77,8 @@ public final class DailyCopies {
     /// Before anything else observes the store: then the copy is what was on the disk before the first change of the day.
     public init(store: NoteStore, chosen: URL? = nil) {
         self.store = store
-        second = chosen.map { Place(chosen: $0) }
         root = Self.root(for: store.home)
+        second = chosen.map(place)
         store.observe(self) { [weak self] _ in self?.changed() }
     }
 
@@ -98,7 +101,8 @@ public final class DailyCopies {
         let (root, chosen, mac, attachments, until) = (root, place.chosen, mac, store.attachmentsFolder, now().addingTimeInterval(3600))
         // Asked for before the change is saved, on the queue that saves.
         let (stream, continuation) = AsyncStream.makeStream(of: Result<NoteFiles.Bytes, any Error>.self)
-        store.readFiles {
+        // The notes need not be read when the day is there. In a chosen folder that shows later: its disk must not delay saving.
+        store.readFiles(unless: chosen == nil ? root.appendingPathComponent(day) : nil) {
             continuation.yield($0)
             continuation.finish()
         }
@@ -125,6 +129,7 @@ public final class DailyCopies {
     ) -> (Bool, Problem?) {
         do {
             let content = try files.get()
+            if chosen == nil, isFolder(root.appendingPathComponent(day)) { return (true, nil) }
             guard content.files.keys.contains(where: { $0.hasSuffix(".md") }) else {
                 return (false, content.unreadable.isEmpty ? nil : .incomplete(content.unreadable.count))
             }
@@ -151,11 +156,11 @@ public final class DailyCopies {
         return all.appendingPathComponent((name.isEmpty ? "Mac" : name) + " " + mac.id, isDirectory: true)
     }
 
-    /// The same for as long as the Mac lives, also with a new disk. Shortened, so that the folder does not tell the number of the Mac.
+    /// Of this account on this Mac. The same for as long as the Mac lives, also with a new disk. Shortened, so that the folder does not tell the number of the Mac.
     private nonisolated static let macID: String = {
         var uuid = [UInt8](repeating: 0, count: 16), wait = timespec(tv_sec: 1, tv_nsec: 0)
         guard gethostuuid(&uuid, &wait) == 0 else { return "0000" }
-        return SHA256.hash(data: Data("Sticky Note".utf8) + Data(uuid)).prefix(3).map { String(format: "%02x", $0) }.joined()
+        return SHA256.hash(data: Data("Sticky Note \(getuid())".utf8) + Data(uuid)).prefix(3).map { String(format: "%02x", $0) }.joined()
     }()
 
     /// The images first and the day last, under its name only when it is whole. Old days go after that. Returns how many files are
@@ -232,23 +237,34 @@ public final class DailyCopies {
 
     // MARK: The second place
 
-    /// `nil` for none. Copies to it at once; `finish` waits for that.
-    public func choose(_ folder: URL?) async throws {
+    private func place(for folder: URL) -> Place {
+        let path = folder.standardizedFileURL.path, place = places[path] ?? Place(chosen: folder)
+        places[path] = place
+        return place
+    }
+
+    /// `nil` for none. Copies to it at once; `finish` waits for that. False when something else was chosen before this folder answered.
+    @discardableResult
+    public func choose(_ folder: URL?) async throws -> Bool {
+        choices += 1
+        let choice = choices
         guard let folder else {
             // One that hangs is left alone and can do no more harm.
             second = nil
             onChange?()
-            return
+            return true
         }
-        let (home, root, place) = (store.home, root, Place(chosen: folder))
+        let (home, root, place) = (store.home, root, place(for: folder))
         let isInside = await place.run {
             let path = folder.resolvingSymlinksInPath().path + "/"
             return [home, root].contains { path.hasPrefix($0.resolvingSymlinksInPath().path + "/") }
         }
+        guard choice == choices else { return false }
         if isInside { throw ChoiceError.insideNotes }
         second = place
-        make(Self.name(of: now()), in: place)
+        if place.running == nil { make(Self.name(of: now()), in: place) }
         onChange?()
+        return true
     }
 
     // MARK: Reading

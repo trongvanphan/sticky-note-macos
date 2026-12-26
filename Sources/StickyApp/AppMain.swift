@@ -95,7 +95,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         // Log out and shut down ask `applicationShouldTerminate`, which saves too and can say what is wrong.
 
         if wasOffered || isFirstLaunch && store.notes.isEmpty {
-            let welcome: @MainActor () -> Void = { [preferences] in _ = notes.newNote(body: welcomeText(preferences), takesFocus: false) }
+            let welcome: @MainActor () -> Void = { [preferences] in
+                // Sync may have brought some while the question was up.
+                if store.notes.isEmpty { notes.newNote(body: welcomeText(preferences), takesFocus: false) }
+            }
             if let day = DailyCopies.days(in: copies.copies.root).first {
                 Task { await copies.offerNewest(day, otherwise: welcome) }
             } else if isFirstLaunch { welcome() }

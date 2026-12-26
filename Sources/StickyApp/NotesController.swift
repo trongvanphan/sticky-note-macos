@@ -156,7 +156,8 @@ final class NotesController {
     var canUndoDelete: Bool { deletions.contains { $0.contains(where: isUndoable) } }
 
     /// The notes of the last deletion are where they were. The keyboard stays where it is.
-    func undoDelete() {
+    /// `lifts` them above the window the user is in, where the strip was; not from the Library, which is what they look at.
+    func undoDelete(lifts: Bool = true) {
         dismissStrip()
         while let last = deletions.popLast() {
             let back = last.filter(isUndoable)
@@ -164,10 +165,9 @@ final class NotesController {
             if back.contains(where: \.wasOpen) { isHidden = false }
             for deletion in back { store.restore(deletion.id, isOpen: deletion.wasOpen) }
             // Also one that belongs to an app which is not in front.
-            // Lifted as the strip was: on the desktop it would come back behind the window the user is looking at.
             for deletion in back {
                 windows[deletion.id]?.isVisited = true
-                windows[deletion.id]?.isPresented = true
+                windows[deletion.id]?.isPresented = lifts
             }
             updateWindows()
             for deletion in back.reversed() { windows[deletion.id].map(desktop.show) }

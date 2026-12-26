@@ -14,7 +14,7 @@ With the first change of a day the app copies every note, and keeps the last 14 
 - **Place.** `StickyNote Copies` beside `StickyNote`, always. A copy of the app with a folder of its own (`STICKY_NOTE_HOME`) has its
   copies beside that one. The user can choose a second folder, on another disk or in a cloud folder. It gets the same copies as well
   and never instead: a disk can be away, and then the first place would hold only old days. Each place works on its own, so a disk that
-  does not answer stops nothing but itself. Each Mac has its own folder there, by name and a short id from its hardware. The days of
+  does not answer stops nothing but itself. Each Mac has its own folder there, by name and a short id from its hardware and the account. The days of
   other Macs are offered too, with their name: that is how a new Mac finds the notes of a lost one.
 - **Layout.** A folder per day with the `.md` and `.json` files as they are on the disk, and one `attachments` folder for all days. A
   file there never changes (ADR 0002), so it is copied once, and the links in the texts lead to it. `note-format.md` has the tree.
@@ -31,7 +31,7 @@ With the first change of a day the app copies every note, and keeps the last 14 
   A note whose state, text or images cannot be read there stays away, and the user is told: brought back in part, it could never be
   made whole.
 - **At launch**, when the notes folder is not there but copies are, the app offers the newest one instead of the welcome note,
-  and again at the next launch until it has an answer.
+  and again at the next launch until it has an answer, whatever that is.
 - A failure is told in Settings and tried again with a change an hour later. It never keeps a note from being saved.
 
 ## Alternatives considered

@@ -449,7 +449,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         grid.onClick = { [weak self] in if self?.section == .notes { self?.openSelection(nil) } }
         grid.onReturn = { [weak self] in self?.openSelection(nil) }
         grid.onDelete = { [weak self] in self?.deleteSelection(nil) }
-        grid.onUndo = { [weak self] in self?.notes.undoDelete() }
+        grid.onUndo = { [weak self] in self?.notes.undoDelete(lifts: false) }
         grid.canUndo = { [weak self] in self?.notes.canUndoDelete == true }
         grid.onCopy = { [weak self] in self?.copySelection(nil) }
         grid.makeMenu = { [weak self] in self?.makeCardMenu() }

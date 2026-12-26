@@ -320,6 +320,28 @@ import Testing
         #expect(copies.chosen == nil)
     }
 
+    @Test func theLastChoiceCountsAndAFolderHasOneWriter() async throws {
+        let id = note("x")
+        store.flush()
+        await copies.finish()
+        let other = folder.appendingPathComponent("other")
+        for place in [chosen, other] { try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true) }
+        let gate = DispatchSemaphore(value: 0)
+        copies.mac = { gate.wait(); return ("Mac", "0") }
+        #expect(try await copies.choose(chosen))
+        // Its first copy waits, so this answers only after the user has turned it off.
+        async let late = copies.choose(chosen)
+        for _ in 0..<10 { await Task.yield() }
+        #expect(try await copies.choose(nil))
+        gate.signal()
+        #expect(try await late == false && copies.chosen == nil)
+        copies.mac = { ("Mac", "0") }
+        #expect(try await copies.choose(chosen))
+        await copies.finish()
+        #expect(copies.chosenProblem == nil && text("disk/Sticky Note Copies/Mac 0/2026-12-26/\(id.uuidString).md") == "x")
+        #expect(files("disk/Sticky Note Copies/Mac 0").count == 2)
+    }
+
     @Test func aDayOfTheFutureDoesNotCountAsTheNewest() async throws {
         let id = note("x"), now = clock
         store.flush()
