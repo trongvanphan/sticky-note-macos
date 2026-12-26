@@ -49,6 +49,47 @@ struct NotePrinter {
         return try Data(contentsOf: file)
     }
 
+    /// Several PDFs one after the other, their pages as they are.
+    static func joined(_ parts: [Data]) throws -> Data {
+        if parts.count == 1 { return parts[0] }
+        let data = NSMutableData()
+        guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: nil, nil) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        for part in parts {
+            guard let provider = CGDataProvider(data: part as CFData), let document = CGPDFDocument(provider), document.numberOfPages > 0
+            else { throw CocoaError(.fileReadCorruptFile) }
+            for number in 1...document.numberOfPages {
+                guard let page = document.page(at: number) else { throw CocoaError(.fileReadCorruptFile) }
+                var box = page.getBoxRect(.mediaBox)
+                context.beginPage(mediaBox: &box)
+                context.drawPDFPage(page)
+                // Links lie on a page and are not drawn with it.
+                for (url, place) in links(of: page) { context.setURL(url as CFURL, for: place) }
+                context.endPage()
+            }
+        }
+        context.closePDF()
+        return data as Data
+    }
+
+    private static func links(of page: CGPDFPage) -> [(URL, CGRect)] {
+        var list: CGPDFArrayRef?
+        guard let dictionary = page.dictionary, CGPDFDictionaryGetArray(dictionary, "Annots", &list), let list else { return [] }
+        return (0..<CGPDFArrayGetCount(list)).compactMap { index in
+            var note: CGPDFDictionaryRef?, action: CGPDFDictionaryRef?, address: CGPDFStringRef?, corners: CGPDFArrayRef?
+            guard CGPDFArrayGetDictionary(list, index, &note), let note,
+                  CGPDFDictionaryGetDictionary(note, "A", &action), let action,
+                  CGPDFDictionaryGetString(action, "URI", &address), let address,
+                  let url = (CGPDFStringCopyTextString(address) as String?).flatMap({ URL(string: $0) }),
+                  CGPDFDictionaryGetArray(note, "Rect", &corners), let corners else { return nil }
+            var numbers = [CGFloat](repeating: 0, count: 4)
+            for i in 0..<4 { guard CGPDFArrayGetNumber(corners, i, &numbers[i]) else { return nil } }
+            return (url, CGRect(x: min(numbers[0], numbers[2]), y: min(numbers[1], numbers[3]),
+                                width: abs(numbers[2] - numbers[0]), height: abs(numbers[3] - numbers[1])))
+        }
+    }
+
     // MARK: Panels
 
     func askAndPrint() {
@@ -57,16 +98,19 @@ struct NotePrinter {
         Activation.shared.giveBack()
     }
 
-    func askAndExport() {
+    func askAndExport() { Self.askAndExport(title) { try pdf() } }
+
+    /// Makes the PDF only after the user has chosen a place for it.
+    static func askAndExport(_ title: String, _ pdf: @escaping @MainActor () throws -> Data) {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]
         panel.canCreateDirectories = true
-        panel.nameFieldStringValue = Self.fileName(title)
+        panel.nameFieldStringValue = fileName(title)
         NSApp.activate(ignoringOtherApps: true)
         panel.begin { response in
             defer { Activation.shared.giveBack(closing: panel) }
             guard response == .OK, let file = panel.url else { return }
-            do { try pdf().write(to: file, options: .atomic) } catch { Self.explain(error) }
+            do { try pdf().write(to: file, options: .atomic) } catch { explain(error) }
         }
     }
 

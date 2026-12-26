@@ -60,6 +60,8 @@
 - A click on a PDF opens it, a click on a recording plays or stops it. One thing records or plays at a time.
 - Whatever ends a note while it records (closing, locking, deleting, sleep, quitting) keeps the recording in it.
 - Printing and "Export as PDF…" use dark ink on white, whatever the paper of the note, with margins of 2 cm.
+- "Export as PDF…" in the menu of the selected cards of the Library makes one PDF (F-44): the notes in the order shown, each
+  beginning on a new page. It is named after the note, or "3 notes". Recently Deleted does not offer it.
 - Deleting never asks. Restore is in the Library.
 - A locked note refuses every change of its text, place and size, "Delete" and "Earlier Versions". Undo waits until it is
   unlocked. The Library can still delete it: there the note was chosen on purpose, and it comes back for 30 days.
