@@ -128,6 +128,12 @@ final class NoteFiles: Sendable {
         try queue.sync { try action(revisionFolder(id)) }
     }
 
+    /// Copies the text on disk if the rules of ADR 0007 ask for it before `body` replaces it. Unlike the same step in `run`, it can
+    /// still stop the change.
+    func keepText(of id: UUID, before body: RichText, now: Date) throws {
+        try queue.sync { try revisionFolder(id).keepText(of: url(id, "md"), before: body, history: &histories[id, default: .init()], now: now) }
+    }
+
     private func revisionFolder(_ id: UUID) -> RevisionFolder {
         RevisionFolder(url: revisions.appendingPathComponent(id.uuidString, isDirectory: true))
     }

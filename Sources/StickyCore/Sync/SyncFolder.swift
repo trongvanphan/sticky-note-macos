@@ -72,9 +72,18 @@ actor SyncFolder {
                 cache[id] = found.there == .unreadable ? nil : (stamps, found)
             }
         }
-        contents.attachments = Set(try list(attachments).map(\.lastPathComponent))
+        contents.attachments = Set(try list(attachments).filter { Self.size(of: $0) != nil }.map(\.lastPathComponent))
         return contents
     }
+
+    /// Of a file, not of something that a link leads to: the folder comes from elsewhere, and a link in it could lead to any file here.
+    private static func size(of file: URL) -> Int? {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.path), attributes[.type] as? FileAttributeType == .typeRegular
+        else { return nil }
+        return attributes[.size] as? Int
+    }
+    /// No note is near that. A damaged file must not fill the memory.
+    private static let sizeLimit = 20_000_000
 
     private static let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
 
@@ -110,7 +119,14 @@ actor SyncFolder {
 
     /// `nil` when there is no such file.
     private func data(_ file: URL) throws -> Data? {
-        do { return try coordinate(reading: file) { try Data(contentsOf: $0) } } catch CocoaError.fileReadNoSuchFile { return nil }
+        do {
+            return try coordinate(reading: file) {
+                // Asks for the item itself, so a link is there and is refused, and a missing file throws as always.
+                _ = try FileManager.default.attributesOfItem(atPath: $0.path)
+                guard let size = Self.size(of: $0), size <= Self.sizeLimit else { throw CocoaError(.fileReadTooLarge) }
+                return try Data(contentsOf: $0)
+            }
+        } catch CocoaError.fileReadNoSuchFile { return nil }
     }
 
     // MARK: Writing
@@ -152,7 +168,10 @@ actor SyncFolder {
     /// Hands out a copy, because the file there may go at any time. The caller removes it.
     func fetchAttachment(_ name: String) throws -> URL {
         let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try coordinate(reading: attachments.appendingPathComponent(name)) { try FileManager.default.copyItem(at: $0, to: copy) }
+        try coordinate(reading: attachments.appendingPathComponent(name)) {
+            guard Self.size(of: $0) != nil else { throw CocoaError(.fileReadNoPermission) }
+            try FileManager.default.copyItem(at: $0, to: copy)
+        }
         return copy
     }
 

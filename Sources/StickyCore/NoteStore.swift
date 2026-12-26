@@ -76,6 +76,8 @@ public final class NoteStore {
     /// Callers of `saveNow`.
     private var waiting: [CheckedContinuation<Void, Never>] = []
     private var isFailing = false
+    /// The note as it was, while observers hear of a `stepReminder`.
+    private(set) var steppedFrom: Note?
     /// Told apart from `isFailing`: a copy that failed must not hide that the text cannot be saved either.
     private var isCopyFailing = false
 
@@ -219,6 +221,16 @@ public final class NoteStore {
         changed(id, .state, .state(id))
     }
 
+    /// A repeating reminder that got no answer goes on to its next time. Nobody chose that, so another Mac's answer counts more.
+    public func stepReminder(of id: UUID, to due: Date) {
+        steppedFrom = entries[id]?.note
+        defer { steppedFrom = nil }
+        update(id) {
+            $0.reminder?.due = due
+            $0.snoozed = nil
+        }
+    }
+
     /// Changes the text and sets `modified`. Does nothing if nothing changed.
     public func setBody(_ body: RichText, of id: UUID) { setBody(body, of: id, modified: Date()) }
 
@@ -250,12 +262,24 @@ public final class NoteStore {
         return true
     }
 
-    /// The same for a text that was written on another Mac at `modified` (F-41). A lock does not stop it: it guards against a slip
-    /// of the hand, and this text was written where the note was not locked.
-    func takeBody(_ new: RichText, modified: Date, of id: UUID) -> Bool {
+    /// For a text that was written on another Mac at `modified` (F-41). Whoever wrote it had the present one before their eyes, so that
+    /// is copied by the rules for any edit (ADR 0007), or many small edits there would push out the versions of this Mac. With
+    /// `keepsAlways` that is not certain, and it is copied whatever the age of the last copy. A lock does not stop it: it guards
+    /// against a slip of the hand, and this text was written where the note was not locked.
+    func takeBody(_ new: RichText, modified: Date, keepsAlways: Bool, of id: UUID) -> Bool {
         guard entries[id] != nil else { return false }
         guard new != body(of: id) else { return true }
-        guard keepCurrent(id) else { return false }
+        if keepsAlways {
+            guard keepCurrent(id) else { return false }
+        } else {
+            flush()
+            // What is copied is the text on the disk.
+            guard !hasUnsavedChanges else { return false }
+            do { try files.keepText(of: id, before: new, now: now()) } catch {
+                reportCopy(error)
+                return false
+            }
+        }
         setBody(new, of: id, modified: modified)
         return true
     }

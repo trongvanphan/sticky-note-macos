@@ -36,6 +36,7 @@ private struct Random {
     /// What each Mac's folder had when it was last the same as the cloud, file by file.
     private var bases: [[UUID: Pair]]
     private var log: [UUID: [Pair]] = [:]
+    private var cloudImages: [String: Data] = [:]
 
     /// Each file goes its own way, and so does each conflict: a text of one Mac may end up beside the state of another.
     private let separates: Bool
@@ -104,6 +105,29 @@ private struct Random {
         }
     }
 
+    private func images(_ folder: URL) -> Set<String> { Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) }
+    private func attachments(_ mac: Int) -> URL { macs[mac].folder.appendingPathComponent("attachments") }
+    /// Brings some of the images up or down, or all. They are never changed, only late or lost.
+    func carryImages(_ mac: Int, all: Bool, _ random: inout Random) throws {
+        for name in images(attachments(mac)).subtracting(cloudImages.keys).sorted() where all || random.chance(50) {
+            cloudImages[name] = try Data(contentsOf: attachments(mac).appendingPathComponent(name))
+        }
+        try FileManager.default.createDirectory(at: attachments(mac), withIntermediateDirectories: true)
+        for name in Set(cloudImages.keys).subtracting(images(attachments(mac))).sorted() where all || random.chance(50) {
+            try cloudImages[name]!.write(to: attachments(mac).appendingPathComponent(name))
+        }
+    }
+    /// Lost in one place: on a Mac, or in its folder and the cloud.
+    func loseAnImage(_ mac: Int, _ random: inout Random) throws {
+        let home = macs[mac].home.appendingPathComponent("attachments")
+        if random.chance(50), let name = random.pick(images(home).sorted()) {
+            try FileManager.default.removeItem(at: home.appendingPathComponent(name))
+        } else if let name = random.pick(images(attachments(mac)).sorted()) {
+            try FileManager.default.removeItem(at: attachments(mac).appendingPathComponent(name))
+            cloudImages[name] = nil
+        }
+    }
+
     func putBackAnOldPair(_ mac: Int, _ random: inout Random) throws {
         guard let id = random.pick(ids), let old = random.pick(log[id] ?? []) else { return }
         try put(old.text, mac, id, "md")
@@ -115,6 +139,11 @@ private struct Random {
         if random.chance(70) { try put(nil, mac, id, "json") }
     }
     var isDone: Bool { ids.allSatisfy { id in macs.indices.allSatisfy { pair($0, id) == cloud[id] ?? Pair() } } }
+}
+
+private func picture(_ name: String?, _ words: String) -> RichText {
+    guard let name else { return RichText(words) }
+    return RichText("\u{FFFC}\n" + words, spans: [.init(range: NSRange(location: 0, length: 1), image: name)])
 }
 
 /// Several Macs, a service that does everything it can, and people who write meanwhile. Without the repair of two files
@@ -136,6 +165,8 @@ private struct Random {
     var owed: Set<String> = []
     /// Texts that somebody went back to. Each side may take the other's for an old one, so an earlier version is enough.
     var reused: Set<String> = []
+    /// Texts of notes that somebody deleted at any time.
+    var deleted: Set<String> = []
     var number = 0
     func newText() -> String {
         number += 1
@@ -144,41 +175,75 @@ private struct Random {
     /// Without the line that sync puts in front.
     func words(_ text: String) -> String { text.split(separator: "\n").last.map(String.init) ?? "" }
 
-    for _ in 0..<60 {
+    func write(_ mac: TestMac, _ id: UUID) {
+        owed.remove(words(mac.text(id)!))
+        // Sometimes back to a text from before, as a tick is taken away again.
+        let old = random.chance(25) ? mac.earlier(id).sorted().first.map(words) : nil
+        if let old { reused.insert(old) }
+        let text = old ?? newText(), image = random.chance(50) ? mac.store.body(of: id).attachments.first : nil
+        mac.store.setBody(picture(image, text), of: id)
+        owed.insert(text)
+    }
+    func delete(_ mac: TestMac, _ id: UUID) {
+        deleted.insert(words(mac.text(id)!))
+        mac.store.delete(id, now: mac.clock)
+    }
+    func remove(_ mac: TestMac, _ id: UUID) {
+        owed.remove(words(mac.text(id)!))
+        mac.store.remove(id)
+    }
+    func answer(_ mac: TestMac, _ id: UUID) {
+        let time = Date(timeIntervalSince1970: 1_800_000_000 + Double(random.below(9)) * 86_400)
+        switch random.below(5) {
+        case 0: mac.store.update(id) { ($0.reminder, $0.snoozed) = (nil, nil) }
+        case 1: mac.store.update(id) { ($0.reminder, $0.snoozed) = (Reminder(due: time, recurrence: .daily), nil) }
+        case 2: mac.store.update(id) { $0.snoozed = $0.reminder == nil ? nil : time + 600 }
+        default: if let due = mac.store[id]?.reminder?.due { mac.store.stepReminder(of: id, to: due + 86_400) }
+        }
+    }
+    // What a person does while a pass waits for the disk.
+    for mac in macs {
+        mac.engine.beforeWriting = { [unowned mac] id in
+            guard random.chance(10), let note = mac.store[id] else { return }
+            switch random.below(4) {
+            case 0 where note.deleted == nil: write(mac, id)
+            case 1: note.deleted == nil ? delete(mac, id) : remove(mac, id)
+            default: answer(mac, id)
+            }
+        }
+    }
+
+    for _ in 0..<70 {
         let index = random.below(macCount)
         let mac = macs[index]
         mac.clock += Double(random.below(5))
         let ids = service.order.sort(mac.store.allIDs)
-        switch random.below(20) {
+        switch random.below(23) {
         case 0...1:
             let text = newText()
-            _ = mac.add(text)
+            let image = random.chance(40) ? try mac.store.addImage(Data([1, 2, 3])) : nil
+            mac.store.create(Note(created: mac.clock), body: picture(image, text))
             owed.insert(text)
         case 2...5:
             guard let id = random.pick(ids), mac.store[id]?.deleted == nil else { break }
-            owed.remove(words(mac.text(id)!))
-            // Sometimes back to a text from before, as a tick is taken away again.
-            let old = random.chance(25) ? mac.earlier(id).sorted().first.map(words) : nil
-            if let old { reused.insert(old) }
-            let text = old ?? newText()
-            mac.write(text, id)
-            owed.insert(text)
+            write(mac, id)
         case 6:
-            if let id = random.pick(ids) { mac.store.delete(id, now: mac.clock) }
+            if let id = random.pick(ids) { delete(mac, id) }
         case 7:
             if let id = random.pick(service.order.sort(mac.store.deletedNotes.map(\.id))) {
-                owed.remove(words(mac.text(id)!))
-                mac.store.remove(id)
+                remove(mac, id)
             }
         case 8:
             if let id = random.pick(service.order.sort(mac.store.deletedNotes.map(\.id))) { mac.store.restore(id) }
         case 9:
             if let id = random.pick(ids) { mac.store.update(id) { $0.paper = Paper.allCases[random.below(Paper.allCases.count)] } }
         case 10:
-            if let id = random.pick(ids) { mac.store.update(id) { $0.reminder = random.chance(30) ? nil : Reminder(due: mac.clock) } }
+            if let id = random.pick(ids) { answer(mac, id) }
         case 11...14: await mac.sync()
         case 15: try service.putBackAnOldPair(index, &random)
         case 16: try service.takeAway(index, &random)
+        case 17: try service.loseAnImage(index, &random)
+        case 18...19: try service.carryImages(index, all: false, &random)
         default:
             if let id = random.pick(service.ids) { try service.carry(index, id, only: random.pick([nil, true, false])!, &random) }
         }
@@ -186,10 +251,12 @@ private struct Random {
     }
 
     // Everything arrives, and everybody looks until nobody has anything to say.
+    for mac in macs { mac.engine.beforeWriting = nil }
     var passes = 0, isQuiet = false
     while !isQuiet, passes < 30 {
         isQuiet = true
         for index in macs.indices {
+            try service.carryImages(index, all: true, &random)
             for id in service.ids { try service.carry(index, id, &random) }
             if await macs[index].sync() { isQuiet = false }
             service.order.note(macs)
@@ -218,4 +285,8 @@ private struct Random {
     // Two edits give two notes: a text nobody replaced is not only in an earlier version.
     let inNotes = Set(macs.flatMap(\.texts).map(words)), unseen = owed.subtracting(reused).subtracting(inNotes)
     #expect(unseen.isEmpty, "seed \(seed): only an earlier version has \(unseen)")
+    // Nor in Recently Deleted, if nobody deleted it.
+    let inSight = Set(macs.flatMap { mac in mac.store.notes.map { words(mac.text($0.id)!) } })
+    let vanished = owed.subtracting(reused).subtracting(deleted).subtracting(inSight)
+    #expect(vanished.isEmpty, "seed \(seed): deleted by nobody: \(vanished)")
 }

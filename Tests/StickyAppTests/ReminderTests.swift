@@ -1,6 +1,6 @@
 import AppKit
-import StickyCore
 import Testing
+@testable import StickyCore
 @testable import StickyApp
 
 /// A test desk with a clock that moves only when told, and a record of what the system was asked to announce.
@@ -336,6 +336,22 @@ final class ReminderDesk {
         #expect(window.level == .floating)
         #expect(desk.banner(id)?.text == "08:00")
         #expect(desk.state.sounds == 2)
+    }
+
+    /// Sync tells the two apart (ADR 0012).
+    @Test func onlyTheAppsOwnStepIsMarkedAsOne() throws {
+        let desk = try ReminderDesk(), store = desk.store
+        let id = desk.note(due: "2026-12-26 08:00", repeats: .daily)
+        desk.wait(until: "2026-12-26 08:00")
+        var isStep: [Bool] = []
+        store.observe(desk) { [unowned store] in
+            if case .state = $0 { isStep.append(store.steppedFrom != nil) }
+        }
+        desk.wait(until: "2026-12-27 08:00")
+        #expect(isStep.contains(true))
+        isStep = []
+        desk.center.done(id)
+        #expect(!isStep.isEmpty && !isStep.contains(true))
     }
 
     @Test func aClockThatIsPutBackSetsTheTimerAgain() throws {

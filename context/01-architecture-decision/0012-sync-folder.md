@@ -24,6 +24,10 @@ layer, open and collapsed belong to each Mac. It also has:
   typing is a text, and a Mac that slept for longer than the history reaches back finds a conflict where there is none.
 - `stamps`: for each field, when a person last changed it.
 - `removed`: true for a note that was removed for good. Its `.md` is gone. It is a field with a stamp like the others.
+- `absent`: images and files of the note that the Mac which wrote this did not have, and did not find there either. See Caution.
+
+`reminder` and `snoozed` are one field with one stamp, `stamps.reminder`: "Done" and "Snooze" answer the same ring, and half of each
+would skip one. Files with a stamp for each are read, and the later one counts for both.
 
 Fields that this version does not know are kept when it writes the file again.
 
@@ -33,8 +37,8 @@ versions of the app may write the same text differently), its history, the share
 for good here with the SHA-256 of their last text. Written after the files, never before.
 
 ### When
-Two seconds after the launch, when the windows are there, two seconds after a change of a note, when a note loses the keyboard, and when macOS reports a change in the folder
-(FSEvents). No polling (N-06). A pass that finds nothing new writes nothing, so two Macs never answer each other for ever.
+Two seconds after the launch, when the windows are there, two seconds after a change of a note, when a note loses the keyboard, and
+when macOS reports a change in the folder (FSEvents). No polling (N-06). A pass that finds nothing new writes nothing, so two Macs never answer each other for ever.
 
 ### Texts
 "Here" is what `NoteStore` holds in memory, not the file, which lags behind. It is judged and changed in one step on the main thread.
@@ -43,7 +47,7 @@ Two seconds after the launch, when the windows are there, two seconds after a ch
 |---|---|---|
 | same | same | nothing |
 | changed | same | written there; the replaced SHA joins the history |
-| same | changed, and our last text is in its history | taken here, with its `modified`; the text that was here goes to the earlier versions first |
+| same | changed, and our last text is in its history | taken here, with its `modified`; the text that was here goes to the earlier versions by the rules of ADR 0007, and always if it is not certain that the other Mac had seen it |
 | same or changed | an older text of ours, from our history | the service brought back an old file: ours is written again |
 | otherwise | | two edits of one text, also when the service has picked one of them. See below |
 | present | missing | written again. **A missing file never removes or changes a note here** |
@@ -51,7 +55,8 @@ Two seconds after the launch, when the windows are there, two seconds after a ch
 
 **Two edits:** the note keeps the text of this Mac. The other one becomes a new note beside it, whose first line says that it is the other
 version. In this order: the new note is saved here, then our text is written there with both histories and the other text's SHA in it, then
-`sync.json`. The other Mac then finds its own text in the history and takes ours without a second conflict. If both Macs do this
+`sync.json`. If the new note cannot be saved it is taken out again, or each pass would make one more. An empty text gets no note.
+The other Mac then finds its own text in the history and takes ours without a second conflict. If both Macs do this
 at the same moment, there is one note too many. That is allowed; one too few is not.
 
 ### Files that do not fit
@@ -72,7 +77,13 @@ Otherwise the note waits. Waiting alone is not enough, because nothing may be on
 For each field the later stamp wins; for equal stamps the greater value as text, which both Macs compute alike. `created` is the
 earliest, `modified` the latest. A value here that differs from `sync.json` was changed by a person and gets the time of now.
 So a reminder set on one Mac and a paper chosen on the other in the same second both survive.
-A deletion that arrives for a note whose text was changed here since the last pass is not taken: the note stays, and says so there.
+
+A text counts more than a deletion that did not know it. A deletion that arrives for a note whose text was changed here since the last
+pass is not taken: the note stays, and says so there. When a new text arrives for a note that was deleted here, and whoever wrote it
+had not got the deletion, the note comes back.
+
+A repeating reminder that nobody answers goes on to its next time by itself. That is no change by a person: the new time keeps the
+old stamp, so a reminder that was removed on one Mac does not return from another that was offline and went on ringing.
 
 ### Removed for good
 Only when `NoteStore` reports the removal of a note, never because it is absent, does this Mac write `removed` there
@@ -83,7 +94,12 @@ away.
 
 ### Caution
 - Before it writes, the app looks whether the files there are still those it judged. If not, it judges again.
-- A note that has the keyboard waits (F-20). So does one whose images or files are not all there yet.
+- A note that has the keyboard waits (F-20).
+- A note waits for images and files that are not there yet. A Mac that has lost one, and does not find it there, writes the text all
+  the same and lists the name in `absent`. Nobody waits for a name in that list. When the file turns up on one of the Macs it is copied
+  as always.
+- Links in the folder are not followed, and a `.md` or `.json` over 20 MB is not read: the folder comes from elsewhere.
+- A note may be removed here while a file is written there. After every wait the app looks again, and the removal counts.
 - A file that cannot be read here (`unreadable`) or there is left alone, on both sides.
 - If the folder `Sticky Notes` is missing, for example because a disk is not connected, nothing happens and Settings says so. It is made
   only when the user chooses the folder.
