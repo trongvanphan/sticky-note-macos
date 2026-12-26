@@ -430,6 +430,17 @@ func lunarPhrase(_ phrase: String, expected: String) {
     ("hàng ngày 7h trừ ngày lễ", "nil"),
     ("every day except Sunday at 7am", "nil"),
     ("mai 14h trừ tiền nhà", "2026-12-24 14:00"),
+    // Only weeks and weekdays can skip every second time. Every night, or once, would be wrong.
+    ("every other night", "nil"),
+    ("remind me every other morning to water the plants", "nil"),
+    ("eye drops every other evening at 9pm", "nil"),
+    ("take the pill every other day at 8am", "nil"),
+    ("the 5th of every other month", "nil"),
+    ("every night", "2026-12-23 20:00 | daily"),
+    ("every other Friday at 3pm", "2026-12-25 15:00 | weekly:2"),
+    ("every other week on Friday at 3pm", "2026-12-25 15:00 | weekly:2"),
+    ("call every other client tomorrow at 9am", "2026-12-24 09:00"),
+    ("I run every other day. Call Mum tomorrow at 9am", "2026-12-24 09:00"),
     ("9h năm sau", "nil"),
     // A year that belongs to something else.
     ("9h sáng mai họp kế hoạch năm 2028", "2026-12-24 09:00"),
