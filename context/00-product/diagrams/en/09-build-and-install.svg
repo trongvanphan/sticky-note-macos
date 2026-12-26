@@ -19,13 +19,13 @@
 <g class="n core"><title>install.sh</title>
 <rect x="800" y="50" width="170" height="88" rx="10"/><text class="nl" x="885.0" y="83.1" font-size="14.5">install.sh</text><text class="ns" x="885.0" y="103.2" font-size="12.0">waits for the old copy</text><text class="ns" x="885.0" y="118.2" font-size="12.0">to quit, replaces it</text></g>
 <g class="n warn"><title>test.sh</title>
-<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">488 tests</text></g>
+<rect x="65" y="218" width="176" height="72" rx="10"/><text class="nl" x="153.0" y="250.6" font-size="14.5">test.sh</text><text class="ns" x="153.0" y="270.6" font-size="12.0">all automatic tests</text></g>
 <g class="n warn"><title>render.sh</title>
 <rect x="295" y="218" width="210" height="72" rx="10"/><text class="nl" x="400.0" y="250.6" font-size="14.5">render.sh</text><text class="ns" x="400.0" y="270.6" font-size="12.0">draws sample notes</text></g>
 <g class="n warn"><title>measure.sh</title>
 <rect x="560" y="218" width="186" height="72" rx="10"/><text class="nl" x="653.0" y="243.1" font-size="14.5">measure.sh</text><text class="ns" x="653.0" y="263.1" font-size="12.0">speed, memory, CPU,</text><text class="ns" x="653.0" y="278.1" font-size="12.0">size on disk</text></g>
 <g class="n warn"><title>ui-test.sh</title>
-<rect x="800" y="218" width="170" height="72" rx="10"/><text class="nl" x="885.0" y="243.1" font-size="14.5">ui-test.sh</text><text class="ns" x="885.0" y="263.1" font-size="12.0">real mouse and</text><text class="ns" x="885.0" y="278.1" font-size="12.0">keyboard, 95 checks</text></g>
+<rect x="800" y="218" width="170" height="72" rx="10"/><text class="nl" x="885.0" y="243.1" font-size="14.5">ui-test.sh</text><text class="ns" x="885.0" y="263.1" font-size="12.0">real mouse and</text><text class="ns" x="885.0" y="278.1" font-size="12.0">keyboard</text></g>
 <g class="n warn"><title>CI</title>
 <rect x="295" y="360" width="210" height="52" rx="10"/><text class="nl" x="400.0" y="382.6" font-size="14.5">CI</text><text class="ns" x="400.0" y="402.6" font-size="12.0">test.sh, build --universal</text></g>
 <g class="n ok"><title>Sticky-Note.zip</title>
@@ -37,7 +37,7 @@
 <path class="e " d="M 225.0 138.0 L 225.0 162.0 Q 225.0 170.0 233.0 170.0 L 392.0 170.0 Q 400.0 170.0 400.0 178.0 L 400.0 218.0" marker-end="url(#d09-ah)"/>
 <path class="e " d="M 653.0 138.0 L 653.0 218.0" marker-end="url(#d09-ah)"/>
 <path class="e " d="M 700.0 138.0 L 700.0 162.0 Q 700.0 170.0 708.0 170.0 L 877.0 170.0 Q 885.0 170.0 885.0 178.0 L 885.0 218.0" marker-end="url(#d09-ah)"/>
-<path class="e dash" d="M 65.0 94.0 L 33.0 94.0 Q 25.0 94.0 25.0 102.0 L 25.0 378.0 Q 25.0 386.0 33.0 386.0 L 295.0 386.0" marker-end="url(#d09-ah)"/><text class="el" x="180" y="377">git push</text>
+<path class="e dash" d="M 65.0 94.0 L 33.0 94.0 Q 25.0 94.0 25.0 102.0 L 25.0 378.0 Q 25.0 386.0 33.0 386.0 L 295.0 386.0" marker-end="url(#d09-ah)"/><text class="el" x="180" y="377">pull request, main</text>
 <path class="e dash" d="M 505.0 386.0 L 560.0 386.0" marker-end="url(#d09-ah)"/>
 <line class="lgsep" x1="16" y1="444" x2="984" y2="444"/>
 <g class="n ext">
@@ -50,4 +50,4 @@
 <rect x="334.7744" y="455" width="26" height="15" rx="4"/></g><text class="lg" x="368.7744" y="466">Checks</text>
 <path class="e acc" d="M 445.75440000000003 462 L 469.75440000000003 462" marker-end="url(#d09-ahacc)"/><text class="lg" x="479.75440000000003" y="466">Build and install</text>
 <path class="e " d="M 606.6898000000001 462 L 630.6898000000001 462" marker-end="url(#d09-ah)"/><text class="lg" x="640.6898000000001" y="466">Checks</text>
-<path class="e dash" d="M 717.6698000000001 462 L 741.6698000000001 462" marker-end="url(#d09-ah)"/><text class="lg" x="751.6698000000001" y="466">On every push</text></g><text x="16" y="576" font-size="10.5" fill="#8a857c">Source: scripts/, .github/workflows, ADR 0005, context/05-guidelines/verification.md</text></svg>
+<path class="e dash" d="M 717.6698000000001 462 L 741.6698000000001 462" marker-end="url(#d09-ah)"/><text class="lg" x="751.6698000000001" y="466">On pull requests and main</text></g><text x="16" y="576" font-size="10.5" fill="#8a857c">Source: scripts/, .github/workflows, ADR 0005, context/05-guidelines/verification.md</text></svg>
