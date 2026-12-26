@@ -16,6 +16,9 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
     /// A click on a PDF or a recording.
     var onOpenFile: ((String) -> Void)?
 
+    /// Its separators are those of a result on a line that shows none (F-43).
+    var locale = Locale.autoupdatingCurrent
+
     private let markers = NoteLayoutManager()
     private let paragraphs: NSTextStorage
     private var styler: NoteStyler
@@ -205,6 +208,11 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
 
     override func insertNewline(_ sender: Any?) {
         let style = typingStyle
+        let isCalculated = !hasMarkedText() && apply(Calculation.result(
+            in: string, selection: selectedRange(), grouping: locale.groupingSeparator ?? ",", decimal: locale.decimalSeparator ?? "."))
+        if isCalculated { setTypingStyle(style) }
+        // What is typed next is a step of its own, or its undo would take the result too.
+        defer { if isCalculated { breakUndoCoalescing() } }
         guard !hasMarkedText(), apply(TableEditing.newline(in: string, selection: selectedRange())
             ?? ListEditing.newline(in: string, selection: selectedRange())) else {
             return super.insertNewline(sender)

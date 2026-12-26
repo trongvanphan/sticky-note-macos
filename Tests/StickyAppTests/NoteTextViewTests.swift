@@ -202,6 +202,55 @@ import Testing
         #expect(desk.store.body(of: window.id) == RichText("đậm thường", spans: [.init(range: NSRange(location: 0, length: 3), style: .bold)]))
     }
 
+    // MARK: Calculations
+
+    @Test func returnWritesTheResultAndContinuesTheList() throws {
+        let window = try desk.note()
+        let text = window.textView
+        text.locale = Locale(identifier: "vi_VN")
+        text.type("[] Cà phê: 35.000 x 3 =\ntrà")
+        #expect(text.string == "☐ Cà phê: 35.000 x 3 = 105.000\n☐ trà")
+        text.type("\n\n7 / 2 =\n")
+        #expect(text.string == "☐ Cà phê: 35.000 x 3 = 105.000\n☐ trà\n7 / 2 = 3,5\n")
+        #expect(desk.store.body(of: window.id).string == text.string)
+        text.undo()
+        #expect(text.string == "☐ Cà phê: 35.000 x 3 = 105.000\n☐ trà\n7 / 2 =", "result and line break are one step")
+        text.undoManager?.redo()
+        #expect(text.string.hasSuffix("7 / 2 = 3,5\n"))
+    }
+
+    @Test func undoingTheNextLineLeavesTheResult() throws {
+        let text = try desk.note("3 + 4 =").textView
+        text.type("\nxong")
+        text.undo()
+        #expect(text.string == "3 + 4 = 7\n")
+        text.undo()
+        #expect(text.string == "3 + 4 =")
+    }
+
+    @Test func theResultKeepsTheStyleAndTheOneAtTheCursor() throws {
+        let window = try desk.note()
+        window.toggleBold(nil)
+        window.textView.type("3 + 4 =")
+        window.toggleBold(nil)
+        window.textView.type("\nxong")
+        #expect(desk.store.body(of: window.id) == RichText("3 + 4 = 7\nxong", spans: [.init(range: NSRange(location: 0, length: 9), style: .bold)]))
+    }
+
+    @Test func nothingIsCalculatedWhileAnInputMethodComposes() throws {
+        let text = try desk.note("3 + 4 ").textView
+        text.setMarkedText("=", selectedRange: NSRange(location: 1, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
+        text.insertNewline(nil)
+        #expect(!text.string.contains("7"))
+    }
+
+    @Test func aLockedNoteIsNotCalculated() throws {
+        let window = try desk.note("3 + 4 =")
+        desk.store.update(window.id) { $0.isLocked = true }
+        window.textView.insertNewline(nil)
+        #expect(window.textView.string == "3 + 4 =")
+    }
+
     // MARK: Mouse, menu, size
 
     private func event(_ type: NSEvent.EventType, _ text: NoteTextView, at point: NSPoint) throws -> NSEvent {

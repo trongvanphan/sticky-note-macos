@@ -52,6 +52,11 @@
 - Backspace right after a list marker removes the marker. Not within 30 ms of the Backspace before it, unless the key is held
   down: that is an input method that types again (F-20), never a person.
 - In a table, Tab and Shift-Tab go from cell to cell and Return makes a row. In an empty last row, Return ends the table.
+- Return at the end of a line that ends in `=` writes the result behind it, then breaks the line as always (F-43). One undo
+  takes both back. Words before the calculation end with a space or a colon. `35.000` is thirty-five thousand where the
+  region groups with a dot or another number of the line shows it, otherwise 35. Nothing is written when only a part of what
+  stands there can be read, as in `a + 3 x 4 =`, and never while an input method composes.
+- `1/5 =` is a division, `Table 5: 3 x 4 =` is 12, and `200 + 10% =` is 220, as on a pocket calculator.
 - A click on a PDF opens it, a click on a recording plays or stops it. One thing records or plays at a time.
 - Whatever ends a note while it records (closing, locking, deleting, sleep, quitting) keeps the recording in it.
 - Printing and "Export as PDF…" use dark ink on white, whatever the paper of the note, with margins of 2 cm.
