@@ -15,7 +15,7 @@ public struct Note: Identifiable, Equatable, Sendable {
     public static let defaultFontSize: CGFloat = 14
     public static let fontSizes: ClosedRange<CGFloat> = 11...28
 
-    public let id: UUID
+    public private(set) var id: UUID
     public var created: Date
     public var modified: Date
     public var paper: Paper
@@ -64,6 +64,13 @@ public struct Note: Identifiable, Equatable, Sendable {
         self.deleted = deleted
         self.reminder = reminder
         self.snoozed = snoozed
+    }
+
+    /// The same note under an id of its own.
+    func withNewID() -> Note {
+        var note = self
+        note.id = UUID()
+        return note
     }
 
     /// When the note asks for attention next, or has asked and got no answer. A deleted note never does.

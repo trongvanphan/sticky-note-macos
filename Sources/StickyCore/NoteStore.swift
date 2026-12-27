@@ -210,13 +210,7 @@ public final class NoteStore {
     @discardableResult
     public func create(_ note: Note, body: RichText = RichText()) -> Note {
         var note = note
-        if entries[note.id] != nil || unreadable.contains(note.id) {
-            note = Note(
-                created: note.created, modified: note.modified, paper: note.paper, layer: note.layer, frame: note.frame,
-                isOpen: note.isOpen, isCollapsed: note.isCollapsed, isTranslucent: note.isTranslucent,
-                isLocked: note.isLocked, picture: note.picture,
-                fontSize: note.fontSize, pattern: note.pattern, app: note.app, deleted: note.deleted, reminder: note.reminder, snoozed: note.snoozed)
-        }
+        if entries[note.id] != nil || unreadable.contains(note.id) { note = note.withNewID() }
         entries[note.id] = Entry(note: note, body: .read(body))
         changed(note.id, [.body, .state], .created(note.id))
         return note
