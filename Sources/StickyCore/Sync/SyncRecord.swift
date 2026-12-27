@@ -53,23 +53,6 @@ struct SyncRecord: Equatable, Sendable {
 func sha256(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 func sha256(_ text: String) -> String { sha256(Data(text.utf8)) }
 
-// MARK: Dates
-
-extension Date {
-    private static let stateFormat = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-
-    var milliseconds: Int { Int((timeIntervalSince1970 * 1000).rounded()) }
-    init(milliseconds: Int) { self.init(timeIntervalSince1970: Double(milliseconds) / 1000) }
-
-    /// For a state file. The format cuts off, and half of all dates lie just below their millisecond after they were read:
-    /// without the half they would become a millisecond earlier with every save.
-    var stateText: String { (Date(milliseconds: milliseconds) + 0.0005).formatted(Self.stateFormat) }
-    init?(stateText text: String) {
-        guard let date = (try? Self.stateFormat.parse(text)) ?? (try? Date.ISO8601FormatStyle().parse(text)) else { return nil }
-        self = date
-    }
-}
-
 // MARK: JSON
 
 /// One value as text, always the same for the same value.
