@@ -147,7 +147,7 @@ private enum DayName: Equatable, Sendable {
 
 private enum Cycle: Equatable, Sendable {
     case day, weekdays, week(Int), month, year
-    /// "every", and what it repeats follows from the rest: a weekday, a date, or a part of the day. 2 is "every other".
+    /// "every", and what it repeats follows from the rest: a weekday, a date, or a part of the day. 2 is "every other", and only of weekdays.
     case each(Int)
 }
 
@@ -333,6 +333,7 @@ private enum Words {
     static let spans: Table<Span> = [
         "cuối tuần|cuối tuần này|this weekend|the weekend|this coming weekend": Span(.weekend(0)),
         "every weekend": Span(.weekend(0), every: .each(1)),
+        "every other weekend": Span(.weekend(0), every: .each(2)),
         "cuối tuần sau|cuối tuần tới|next weekend": Span(.weekend(1)),
         "cuối tuần sau nữa|cuối tuần tới nữa|weekend after next": Span(.weekend(2)),
         "đầu tuần": Span(.weekday(0, .nearest)),
@@ -410,6 +411,8 @@ private enum Words {
         "cho tôi|gọi tôi|giúp tôi|báo tôi|với tôi|của tôi|gọi cho tôi|tôi cần|tôi phải|tôi sẽ": true,
         "good morning|good afternoon|good evening|good night|black friday|24 / 7|chào buổi sáng": true,
     ]
+    /// Between a day and what repeats from it on.
+    static let joinsRepetition: Set<String> = [",", "and", "then", "starting", "start", "beginning", "from", "until", "till", "after", "that"]
     /// Before a day that is left out of a repetition. We cannot do that.
     static let exceptions: Table<Bool> = [
         "trừ|trừ ra|ngoại trừ|không tính|không kể|except|except on|except for|excluding|but not|but not on": true,
@@ -501,8 +504,10 @@ private struct Piece {
     var cycle: Cycle?
     var elapsed: Elapsed?
     var isPast = false
-    /// "trừ chủ nhật"
+    /// "trừ chủ nhật", "every other night"
     var isException = false
+    /// Of the exceptions, "every other night". Beside a reminder with a day of its own it can be about something else.
+    var isEveryOther = false
 }
 
 private struct Phrase {
@@ -676,7 +681,7 @@ private struct Reader {
             stands = stands || piece.strength != .withOther
             if piece.elapsed != nil, joined.day == nil { break }
         }
-        guard isEnough(), var phrase, !isLeftOver(around: phrase.tokens, found.filter(\.isException)) else { return nil }
+        guard isEnough(), var phrase, !isLeftOver(around: phrase, found.filter(\.isException)) else { return nil }
         while let before = token(phrase.tokens.lowerBound - 1),
               Words.leadIns.contains(before.text) || !hasAccents && ["luc", "vao"].contains(before.text) {
             phrase.tokens = phrase.tokens.lowerBound - 1..<phrase.tokens.upperBound
@@ -685,7 +690,8 @@ private struct Reader {
     }
 
     /// Whether words beside the phrase change its meaning, and were not read: "9h năm sau", "hàng ngày 7h trừ chủ nhật".
-    private func isLeftOver(around tokens: Range<Int>, _ exceptions: [Piece]) -> Bool {
+    private func isLeftOver(around phrase: Phrase, _ exceptions: [Piece]) -> Bool {
+        let tokens = phrase.tokens
         if let (year, _) = year(at: tokens.upperBound), year != 0 { return true }
         // "thứ 2 tháng sau", "thứ sáu cuối tháng"
         if ["nhuận", "nhuan"].contains(text(tokens.upperBound)) || find(Words.spans, at: tokens.upperBound) != nil { return true }
@@ -696,7 +702,10 @@ private struct Reader {
         return exceptions.contains { exception in
             let between = exception.from < tokens.lowerBound ? exception.to..<tokens.lowerBound
                 : min(tokens.upperBound, exception.from)..<exception.from
-            return !between.contains(where: endsSentence)
+            if between.contains(where: endsSentence) { return false }
+            // "call Mum tomorrow at 9am, I work every other night", but not "every other day starting tomorrow at 7am"
+            guard exception.isEveryOther, phrase.day != nil || phrase.elapsed != nil else { return true }
+            return between.allSatisfy { isLink($0) || Words.joinsRepetition.contains(text($0)) }
         }
     }
 
@@ -840,6 +849,7 @@ private struct Reader {
         if let (_, next) = find(Words.exceptions, at: index), Words.holidays.contains(text(next)) || piece(at: next) != nil {
             return Piece(from: index, to: next, isException: true)
         }
+        if let next = everyOther(at: index) { return Piece(from: index, to: next, isException: true, isEveryOther: true) }
         if let (_, next) = find(Words.past, at: index) { return Piece(from: index, to: next, isPast: true) }
         return duration(at: index) ?? cycle(at: index) ?? date(at: index) ?? weekday(at: index)
             ?? span(at: index) ?? relativeDay(at: index) ?? time(at: index, afterDay: afterDay) ?? period(at: index)
@@ -928,6 +938,21 @@ private struct Reader {
             return Piece(from: index, to: each.next, cycle: .each(each.value))
         }
         return nil
+    }
+
+    /// The end of "every other night", "every other day" or "every other month". A note cannot repeat like that, only every other week
+    /// or weekday, and every night would be as wrong as once.
+    private func everyOther(at index: Int) -> Int? {
+        guard let (count, next) = find(Words.each, at: index), count > 1, find(Words.cycles, at: index) == nil else { return nil }
+        if let (unit, end) = find(Words.units, at: next) { return unit == .week ? nil : end }
+        if ["weekday", "weekdays"].contains(text(next)) { return next + 1 }
+        guard let what = piece(at: next) else { return nil }
+        if what.cycle == .weekdays { return what.to }
+        switch what.day {
+        case .weekday, .weekend: return nil
+        case nil: return what.period == nil ? nil : what.to
+        default: return what.to
+        }
     }
 
     /// Whether what follows "hàng ngày", "hàng tuần" and so on belongs to the second word: "ngày | mai", "tháng | 5".

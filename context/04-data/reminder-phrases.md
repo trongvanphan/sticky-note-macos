@@ -11,7 +11,7 @@ named here is offered beside it. Dates are 2026 for December and 2027 otherwise.
 4. A bare hour from 1 to 6 means afternoon; 7 to 12 is taken as written; 13 to 24 is literal. In English with no day, use the next time the clock shows that hour.
 5. A time already past is never silently moved if the user named the day. The result is marked as past, with the next possible time as the alternative.
 6. "h" after a number is a clock time. "h nữa", "tiếng nữa" and "in Xh" are durations.
-7. A phrase is understood completely or not at all. Words that belong to it and that we cannot read or express, such as "trừ chủ nhật", a 31st in a month without one, or "thứ 2 tháng sau", give no reminder.
+7. A phrase is understood completely or not at all. Words that belong to it and that we cannot read or express, such as "trừ chủ nhật", "every other night", a 31st in a month without one, or "thứ 2 tháng sau", give no reminder.
 8. "Chiều" and "afternoon" are after noon for every hour from 1 to 11, without another reading beside it.
 9. In a range the start counts. The parts of the day and the day itself may stand at its end only: "7h tối đến 9h tối mai" starts tomorrow, "22h đến 6h sáng mai" starts tonight.
 10. Minutes in words count when a part of the day, a day or the end of the phrase follows, or from fifteen on. Not when they count something: "9 giờ ba người họp" is nine o'clock.
@@ -193,6 +193,7 @@ Still read wrongly:
 | T2-T7 8h30, without "hàng tuần" | Once, on Monday |
 | T2-T6 8h, CN 9h | Mon–Fri 08:00, but from Sunday |
 | Mondays at 9 | Once, the next 9:00 |
+| cách ngày 8h sáng; mỗi 2 ngày 8h sáng; every 2 days at 8am; every second night at 9pm; every other 5th at 9am | Once |
 | Gym Mondays and Thursdays, without "on" or a time | Nothing |
 
 ## Complete or nothing (from Wednesday 2026-12-23 10:00)
@@ -231,6 +232,8 @@ Still read wrongly:
 | 7h tối đến 9h tối mai | Thu 24/12 19:00 |
 | 10h tối đến 6h sáng mai | Wed 23/12 22:00 |
 | mỗi ngày trừ chủ nhật 7h sáng | Nothing |
+| every other night; every other day at 8am; the 5th of every other month | Nothing: only weeks, weekdays and the weekend can be every other |
+| call Mum tomorrow at 9am, I work every other night | Thu 24/12 09:00: the day is its own, and words stand between the two |
 | ngày 31 tháng sau, said on 31/1 | Nothing |
 | thứ 2 tháng sau | Nothing |
 | 9h năm sau | Nothing |

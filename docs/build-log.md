@@ -5,6 +5,8 @@ an ADR instead.
 
 ## 2026-12-26
 
+- **"Every other night" gives no reminder.** It was read as every night. A repetition of every second day would be a new kind in the
+  note format, which earlier versions would read as no repetition. Weeks and weekdays can be every other, as before.
 - **This is version 1.6 although it was asked for as 1.5.** 1.5.0 had been given to the shortcuts (F-46) and was installed.
 - **Translucent now means "steps back while nobody uses the note"** (F-49). A second setting for each note would have needed a new field
   in the format, for two looks that nobody would want to tell apart: the blur makes what is behind the paper unreadable anyway.
