@@ -338,10 +338,10 @@ public final class NoteStore {
         changed(id, [], .removed(id))
     }
 
-    /// Removes notes deleted more than 30 days ago, and moves images that no note uses to the Trash.
+    /// Removes notes deleted more than `Note.keptAfterDeletion` ago, and moves images that no note uses to the Trash.
     public func removeExpired(now: Date = Date()) {
         for note in deletedNotes {
-            guard let deleted = note.deleted, now.timeIntervalSince(deleted) > 30 * 86_400 else { continue }
+            guard let deleted = note.deleted, now.timeIntervalSince(deleted) > Note.keptAfterDeletion else { continue }
             // Edited since by another program: somebody wants that text, so it gets another 30 days.
             // The state file cuts dates off after the millisecond.
             if let modified = files.bodyModified(note.id), modified > deleted + 0.001 {
@@ -514,77 +514,5 @@ public final class NoteStore {
     public func imageURL(_ name: String) -> URL {
         // The name comes from a file anyone can edit: it must not lead out of the folder.
         files.attachments.appendingPathComponent((name as NSString).lastPathComponent)
-    }
-
-    /// One Markdown file per note, named after its title, with images beside them. Returns the number of notes.
-    /// Images are in `attachments/` in the same folder. Files that are already there are never replaced.
-    /// An image that cannot be copied is reported after all texts are written.
-    public func export(to folder: URL, includingDeleted: Bool = false) throws -> Int {
-        let manager = FileManager.default
-        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
-        let images = folder.appendingPathComponent("attachments", isDirectory: true)
-        let notes = notes + (includingDeleted ? deletedNotes : [])
-        var imageError: (any Error)?
-        // All names first, because a link names the file of another note.
-        var files: [UUID: String] = [:]
-        // Nothing empty stays behind when a text cannot be written.
-        var unwritten: Set<String> = []
-        defer { for name in unwritten { try? manager.removeItem(at: folder.appendingPathComponent(name)) } }
-        for note in notes {
-            let title = Self.fileName(ListEditing.title(of: body(of: note.id).string))
-            var name = title + ".md", number = 2
-            while manager.fileExists(atPath: folder.appendingPathComponent(name).path) {
-                name = "\(title) \(number).md"
-                number += 1
-            }
-            // Made at once, so that the disk decides which names are the same: case, accents, ß and ss.
-            try Data().write(to: folder.appendingPathComponent(name), options: .withoutOverwriting)
-            unwritten.insert(name)
-            files[note.id] = name
-        }
-        for note in notes {
-            var body = body(of: note.id)
-            body.spans = body.spans.map { span in
-                var span = span
-                // One that is not exported leaves its words.
-                if let id = span.link.flatMap(Markdown.noteID) { span.link = files[id].map(Self.address(ofFile:)) }
-                return span
-            }
-            for name in body.attachments {
-                let copy = images.appendingPathComponent((name as NSString).lastPathComponent)
-                // A missing image must not keep the text from being exported.
-                guard manager.fileExists(atPath: imageURL(name).path), !manager.fileExists(atPath: copy.path) else { continue }
-                do {
-                    try manager.createDirectory(at: images, withIntermediateDirectories: true)
-                    try manager.copyItem(at: imageURL(name), to: copy)
-                } catch { imageError = imageError ?? error }
-            }
-            // The writer escapes brackets in text, so these are found only in links.
-            let markdown = Markdown.write(body)
-                .replacingOccurrences(of: "](../attachments/", with: "](attachments/")
-                .replacingOccurrences(of: "](<../attachments/", with: "](<attachments/")
-
-            let file = folder.appendingPathComponent(files[note.id]!)
-            try Data(markdown.utf8).write(to: file, options: .atomic)
-            unwritten.remove(files[note.id]!)
-        }
-        if let imageError { throw imageError }
-        return notes.count
-    }
-
-    /// As a link writes the name of a file: in a web address some characters have another meaning.
-    private static func address(ofFile name: String) -> String {
-        name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: ":()"))) ?? name
-    }
-
-    private static func fileName(_ title: String) -> String {
-        let unsafe = CharacterSet(charactersIn: "/:\\\u{FFFC}").union(.controlCharacters).union(.newlines)
-        var name = String(String.UnicodeScalarView(title.unicodeScalars.filter { !unsafe.contains($0) }))
-        // A leading dot would hide the file.
-        name = String(name.drop { $0 == "." || $0.isWhitespace })
-        // A name may have 255 bytes; this leaves room for a number and the extension.
-        while name.utf8.count > 200 { name.removeLast() }
-        name = name.trimmingCharacters(in: .whitespaces)
-        return name.isEmpty ? "Note" : name
     }
 }
