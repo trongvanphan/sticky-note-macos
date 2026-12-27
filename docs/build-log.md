@@ -150,6 +150,11 @@ an ADR instead.
   are in the context menu, and "Check Document Now" goes to the next mistake.
 - **The context menu keeps Transformations.** Making words upper case is something the user asks for, unlike a
   substitution while typing (F-20).
+- **Why N-02 gave 106 to 113 MB one day and 71 MB on others: the display.** The same build with 20 notes, twice each: 69 and 70 MB at 1x, 93 and
+  94 MB when the windows were told that they are on a 2x display. The difference is pixels (17 MB of IOSurface, 4 MB of CG raster data).
+  The rest up to 113 MB was not reproduced. It is no leak and was not new in 1.6: 1.3.0 has 69 MB at 1x. Of the heap, 53 MB are taken and 16 MB used;
+  the gaps are left from building 20 windows at launch, and asking malloc to give them back changed nothing. The five pictures cost 9 MB, and one
+  open note without a picture makes 21 MB in all. The budget stays as it is; `measure.sh` now names the displays.
 
 ## 2026-12-25
 
