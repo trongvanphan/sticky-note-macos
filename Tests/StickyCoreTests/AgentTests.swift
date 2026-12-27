@@ -63,13 +63,6 @@ struct AgentAccessTests {
 }
 
 struct AgentTextTests {
-    @Test func appendedTextKeepsItsStyles() {
-        let text = Markdown.read("**a**\n- [ ] b").appending(Markdown.read("*c* d"))
-        #expect(Markdown.write(text) == "**a**\n- [ ] b\n*c* d")
-        #expect(Markdown.write(Markdown.read("a\n").appending(Markdown.read("**b**"))) == "a\n**b**")
-        #expect(RichText().appending(RichText("x")) == RichText("x"))
-    }
-
     @Test func itemsAreCountedOverTheWholeText() {
         let text = "x\n☐ a\n\t☑ b\n• c\n☐ d"
         #expect(ListEditing.setItem(3, done: true, in: text) == "x\n☐ a\n\t☑ b\n• c\n☑ d")

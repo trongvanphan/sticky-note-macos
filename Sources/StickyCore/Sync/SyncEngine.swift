@@ -481,16 +481,9 @@ public final class SyncEngine {
     private func keepOther(_ body: RichText, beside note: Note) -> Bool {
         store.flush()
         guard !store.hasUnsavedChanges else { return false }
-        let line = otherVersion + "\n"
-        let shift = line.utf16.count
-        let text = RichText(line + body.string, spans: body.spans.map { span in
-            var span = span
-            span.range.location += shift
-            return span
-        })
         let (frame, layer) = place(.beside(note))
         let other = store.create(Note(created: now(), paper: note.paper, layer: layer, frame: frame, isOpen: note.deleted == nil,
-                          fontSize: note.fontSize, pattern: note.pattern), body: text)
+                          fontSize: note.fontSize, pattern: note.pattern), body: RichText(otherVersion).appending(body))
         store.flush()
         guard store.hasUnsavedChanges else { return true }
         store.remove(other.id)

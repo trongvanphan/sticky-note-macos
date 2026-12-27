@@ -126,17 +126,3 @@ extension NoteStore {
         return (notes + deletedNotes).map(\.id).filter { $0.uuidString.hasPrefix(code) }
     }
 }
-
-extension RichText {
-    /// With `other` on lines of its own at the end.
-    public func appending(_ other: RichText) -> RichText {
-        guard !string.isEmpty else { return other }
-        let start = string + (string.hasSuffix("\n") ? "" : "\n")
-        let offset = (start as NSString).length
-        return RichText(start + other.string, spans: spans + other.spans.map {
-            var span = $0
-            span.range.location += offset
-            return span
-        })
-    }
-}

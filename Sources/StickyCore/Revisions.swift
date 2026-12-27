@@ -213,12 +213,3 @@ struct RevisionFolder {
         return date
     }
 }
-
-extension RichText {
-    /// Nothing a person wrote. A list marker alone is not; an image is a character, so it counts.
-    public var isBlank: Bool {
-        string.unicodeScalars.allSatisfy {
-            CharacterSet.whitespacesAndNewlines.contains($0) || "•☐☑".unicodeScalars.contains($0)
-        }
-    }
-}

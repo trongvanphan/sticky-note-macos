@@ -190,12 +190,7 @@ final class VoiceNotes {
     private func append(_ text: RichText, to id: UUID) {
         // The note is gone for good, but not what was said.
         guard store[id] != nil else { _ = store.create(Note(), body: text); return }
-        var body = store.body(of: id)
-        if !body.string.isEmpty { body.string += "\n" }
-        let offset = (body.string as NSString).length
-        body.string += text.string
-        body.spans += text.spans.map { var span = $0; span.range.location += offset; return span }
-        store.setBody(body, of: id)
+        store.setBody(store.body(of: id).appending(text), of: id)
     }
 }
 
