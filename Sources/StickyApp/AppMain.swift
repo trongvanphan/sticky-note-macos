@@ -32,7 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         showsDockIcon = preferences.showsDockIcon
         NSApp.setActivationPolicy(showsDockIcon ? .regular : .accessory)
         let menu = MainMenu.make(target: self)
-        NoteShortcuts.apply(preferences, toNew: menu)
+        // It has the standard keys, so for most people there is nothing to do at launch.
+        if !preferences.noteShortcuts.isEmpty { NoteShortcuts.apply(preferences, to: menu) }
         NSApp.mainMenu = menu
         NSApp.windowsMenu = menu.items.last?.submenu
     }

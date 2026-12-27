@@ -207,12 +207,28 @@ private let commandY = Shortcut(keyCode: UInt32(kVK_ANSI_Y), modifiers: UInt32(c
         #expect(!text.isCommand(controlK))
     }
 
+    /// The menus of a note name their commands and no keys. One that is missing in the main menu would have none.
+    @Test func theMenusOfANoteHaveTheKeysOfTheMainMenu() throws {
+        func keys(_ item: NSMenuItem) -> String { item.keyEquivalent.isEmpty ? "" : item.keyEquivalentModifierMask.glyphs + item.keyEquivalent }
+        func id(_ item: NSMenuItem) -> String { "\(item.action.map(NSStringFromSelector) ?? "")\(item.tag)" }
+        let main = Dictionary(items(MainMenu.make(target: nil)).filter { !$0.isHidden }.map { (id($0), keys($0)) }) { first, _ in first }
+        let desk = try TestDesk()
+        let window = try desk.window(desk.notes.newNote())
+        let mine = [window.paperMenu(), window.layerMenu(), window.moreMenu()].flatMap(items)
+        for item in mine where item.action != nil && item.submenu == nil {
+            #expect(main[id(item)] == keys(item), "\(item.title)")
+        }
+        #expect(mine.filter { !keys($0).isEmpty }.count == 29)
+        let more = window.moreMenu()
+        #expect(try keys(item(strikethrough, in: more)) == "⇧⌘x")
+        #expect(try keys(item("toggleItalic:", in: more)) == "⌘i")
+    }
+
     @Test func theMenusOfANoteShowTheUsersKeys() throws {
         let desk = try TestDesk()
         let window = try desk.window(desk.notes.newNote())
         desk.preferences.noteShortcuts = [strikethrough: commandY, "insertTable:": Shortcut(keyCode: UInt32(kVK_ANSI_T), modifiers: UInt32(cmdKey))]
         let menu = window.moreMenu()
-        NoteShortcuts.apply(desk.preferences, to: menu)
         #expect(try item(strikethrough, in: menu).keyEquivalent == commandY.keyEquivalent)
         #expect(try item("insertTable:", in: menu).keyEquivalent == "t")
         #expect(try item("insertTable:", in: menu).keyEquivalentModifierMask == .command)
