@@ -155,7 +155,7 @@ enum PicturePanel {
         }
     }
 
-    /// False when the file is not a picture. A copy that cannot be stored is told by the store.
+    /// False when the file is not a picture. A copy that cannot be stored is told through `onError`.
     static func use(_ file: URL, for id: UUID, in store: NoteStore) -> Bool {
         guard let data = try? Data(contentsOf: file), ImageFile.isComplete(data), let png = ImageFile.png(from: data) else { return false }
         do {

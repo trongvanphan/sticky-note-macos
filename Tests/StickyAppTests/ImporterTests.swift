@@ -140,6 +140,30 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// Its text comes in all the same. Without a word, somebody would throw the original away.
+    @Test func picturesThatCannotBeStoredAreToldOnce() throws {
+        try importer { importer, store, folder in
+            for name in ["a.rtfd", "b.rtfd"] {
+                let text = NSMutableAttributedString(string: "Việc ")
+                let attachment = NSTextAttachment(fileWrapper: FileWrapper(regularFileWithContents: try picture()))
+                attachment.fileWrapper?.preferredFilename = "p.tiff"
+                text.append(NSAttributedString(attachment: attachment))
+                try #require(text.rtfdFileWrapper(from: NSRange(location: 0, length: text.length), documentAttributes: [:]))
+                    .write(to: folder.appendingPathComponent(name), originalContentsURL: nil)
+            }
+            let attachments = store.imageURL("x").deletingLastPathComponent()
+            try? FileManager.default.removeItem(at: attachments)
+            try Data().write(to: attachments)
+            var told: [any Error] = []
+            store.onError = { told.append($0) }
+
+            let result = importer.importFiles([folder])
+            #expect(result.failed.isEmpty)
+            #expect(result.imported.map { store.body(of: $0).string.trimmingCharacters(in: .whitespaces) } == ["Việc", "Việc"])
+            #expect(told.filter { $0 is NoteStore.AttachmentError }.count == 1 && told.count == 1)
+        }
+    }
+
     @Test func aStyleOverTheFinalLineBreakIsNotLost() throws {
         try importer { importer, _, _ in
             let text = NSAttributedString(string: "đậm\n\n", attributes: [

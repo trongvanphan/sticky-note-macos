@@ -75,9 +75,12 @@ struct Importer {
     /// Imported notes are closed: a hundred of them belong in the Library, not on the desktop.
     func importFiles(_ urls: [URL]) -> Result {
         var result = Result()
+        // Told once, however many pictures are lost.
+        var missed: (any Error)?
+        defer { missed.map { store.onError?($0) } }
         for file in urls.flatMap(files) {
             do {
-                let body = try read(file)
+                let body = try read(file) { missed = missed ?? $0 }
                 guard !body.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
                 // A file without dates is as new as its import.
                 let dates = try? file.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey])
@@ -101,10 +104,11 @@ struct Importer {
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
     }
 
-    private func read(_ file: URL) throws -> RichText {
+    /// `missed` gets the error of each picture that is not in the result because it could not be stored.
+    private func read(_ file: URL, missed: (any Error) -> Void) throws -> RichText {
         switch file.pathExtension.lowercased() {
-        case "rtf": try richText(NSAttributedString(url: file, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil))
-        case "rtfd": try richText(NSAttributedString(url: file, options: [.documentType: NSAttributedString.DocumentType.rtfd], documentAttributes: nil))
+        case "rtf": try richText(NSAttributedString(url: file, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil), missed: missed)
+        case "rtfd": try richText(NSAttributedString(url: file, options: [.documentType: NSAttributedString.DocumentType.rtfd], documentAttributes: nil), missed: missed)
         case "txt": RichTextBridge.richText(plain: try text(file))
         default:
             // Our own export keeps images beside the notes, where the folder of the app has them one level up.
@@ -148,10 +152,14 @@ struct Importer {
 
 extension Importer {
     /// The same conversion as for pasted text.
-    func richText(_ text: NSAttributedString) -> RichText {
+    func richText(_ text: NSAttributedString, missed: (any Error) -> Void = { _ in }) -> RichText {
         var result = RichTextBridge.richText(foreign: text) { data in
             // A picture that cannot be stored must not cost the text around it.
-            ImageFile.png(from: data).flatMap { try? store.addImage($0) }
+            guard let png = ImageFile.png(from: data) else { return nil }
+            do { return try store.addImage(png) } catch {
+                missed(error)
+                return nil
+            }
         }
         while result.string.hasSuffix("\n") { result.string.removeLast() }
         // A style or link may have covered the line breaks as well.

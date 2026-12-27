@@ -84,11 +84,17 @@ extension Quitting {
 /// What the store has to tell.
 @MainActor
 enum StoreAlerts {
-    static func failure(_ error: any Error) -> (title: String, text: String) {
-        if error is NoteStore.CopyError {
-            return (L("An earlier version could not be kept"), L("The current text of the note is saved. The folder is:"))
+    /// `cause` is what the system said.
+    static func failure(_ error: any Error) -> (title: String, text: String, cause: any Error) {
+        switch error {
+        case let error as NoteStore.CopyError:
+            (L("An earlier version could not be kept"), L("The current text of the note is saved. The folder is:"), error.underlying)
+        case let error as NoteStore.AttachmentError:
+            (L("The image or file could not be added"), L("It is not in the note. Keep the original and add it again later. The folder is:"),
+             error.underlying)
+        default:
+            (L("Your notes cannot be saved"), L("Your text is kept in memory and saved again with the next change. The folder is:"), error)
         }
-        return (L("Your notes cannot be saved"), L("Your text is kept in memory and saved again with the next change. The folder is:"))
     }
 
     /// `nil` when every file was read.

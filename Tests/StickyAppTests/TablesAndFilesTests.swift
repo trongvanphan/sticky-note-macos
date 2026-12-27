@@ -265,6 +265,30 @@ import Testing
         #expect(desk.store.body(of: window.id) == RichText("Họp"))
     }
 
+    /// Only text is kept in memory and saved later. Somebody who believes that of a picture may throw the original away.
+    @Test func whatCannotBeStoredIsNotPromisedForLater() throws {
+        let window = try desk.note("Họp")
+        let document = try pdf(), picture = desk.home.appendingPathComponent("ảnh.png")
+        try samplePNG(width: 40, height: 30).write(to: picture)
+        var told: [(title: String, text: String)] = []
+        desk.store.onError = {
+            let failure = StoreAlerts.failure($0)
+            told.append((failure.title, failure.text))
+            #expect(!(failure.cause is NoteStore.AttachmentError), "the alert shows what the system said")
+        }
+        let folder = desk.home.appendingPathComponent("attachments")
+        try? FileManager.default.removeItem(at: folder)
+        try Data().write(to: folder)
+
+        window.textView.insert(files: [document])
+        window.textView.insert(files: [picture])
+        #expect(PicturePanel.use(picture, for: window.id, in: desk.store))
+
+        #expect(told.map(\.title) == Array(repeating: "The image or file could not be added", count: 3))
+        #expect(!told.contains { $0.text.contains("kept in memory") })
+        #expect(desk.store.body(of: window.id) == RichText("Họp") && desk.store[window.id]?.picture == nil)
+    }
+
     @Test func aRecorderThatStopsByItselfEndsTheStrip() async throws {
         let studio = Studio(), window = try desk.note()
         desk.notes.voice.system = studio.system
