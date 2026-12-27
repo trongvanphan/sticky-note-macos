@@ -4,7 +4,7 @@
 - Date: 2026-12-26
 
 ## Context
-The complaint people make most about the notes app of macOS is that their notes were gone one morning (research of 26 December 2026, pull request 3).
+The complaint people make most about the notes app of macOS is that their notes were gone one morning (`../00-product/research-2026-12-c.md`).
 Recently Deleted (30 days) and earlier versions (ADR 0007) help with one note, and both lie in the notes folder. Nothing helped when
 that folder was lost or damaged, or when a deletion came from another Mac or a program and was noticed too late.
 
