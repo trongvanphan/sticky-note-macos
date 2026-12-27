@@ -214,6 +214,26 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// Ours are named by an id. One that somebody put into a note by hand can have any name, and is then written as `](<…>)`.
+    @Test func anImageWithASpaceInItsNameComesBackToo() throws {
+        try importer { importer, store, folder in
+            let png = try #require(NSBitmapImageRep(data: picture())?.representation(using: .png, properties: [:]))
+            for name in ["my photo (1).png", "photo.png"] {
+                try png.write(to: store.imageURL(name))
+                store.create(Note(), body: RichText("Ảnh \u{FFFC}", spans: [.init(range: NSRange(location: 4, length: 1), image: name)]))
+            }
+            #expect(try store.export(to: folder) == 2)
+            let imported = importer.importFiles([folder]).imported
+            #expect(imported.count == 2)
+            for id in imported {
+                let copy = store.body(of: id)
+                #expect(copy.string == "Ảnh \u{FFFC}")
+                let name = try #require(copy.spans.first?.image)
+                #expect(try Data(contentsOf: store.imageURL(name)) == png)
+            }
+        }
+    }
+
     @Test func anImageThatIsMissingIsLeftOut() throws {
         try importer { importer, store, folder in
             let file = folder.appendingPathComponent("a.md")
