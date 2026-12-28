@@ -78,7 +78,7 @@ note or its state could not be read, or when there was no note at all, because t
   file name in `attachments/`; one that leads elsewhere reads as none.
 - `app` is the bundle id of the app the note shows with, `pattern` is `ruled` or `squares`. Both are absent when there is none (version 3,
   ADR 0011).
-- The state in a sync folder has no `frame`, `layer`, `isOpen` and `isCollapsed`. It adds `text` (the whole SHA-256 of its `.md`),
+- The state in a sync folder has no `frame`, `layer`, `isOpen` and `isCollapsed`. Its `version` is a number of its own, still 3: nothing reads it. It adds `text` (the whole SHA-256 of its `.md`),
   `history` (the first 16 hex digits of that of each text before, newest last, at most 1000) and `stamps` (when each field was changed;
   `reminder` counts for `snoozed` too). `absent` lists images and files that were nowhere to be found. `"removed": true` marks a note
   that was removed for good (ADR 0012).
