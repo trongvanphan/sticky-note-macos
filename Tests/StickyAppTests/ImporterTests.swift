@@ -282,6 +282,29 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// The backslash is written as two, and the bracket behind them still ends the words of the link.
+    @Test func aFileWhoseTitleEndsInABackslashComesBack() throws {
+        try importer { importer, store, folder in
+            let pdf = "0F0E0D0C-0B0A-4908-8706-050403020100.pdf"
+            try Data("pdf".utf8).write(to: store.imageURL(pdf))
+            store.create(Note(), body: RichText("tệp\\", spans: [.init(range: NSRange(location: 0, length: 4), link: "../attachments/" + pdf)]))
+            #expect(try store.export(to: folder) == 1)
+            let copy = store.body(of: try #require(importer.importFiles([folder]).imported.first))
+            #expect(copy.string == "tệp\\")
+            let name = try #require(copy.attachments.first)
+            #expect(try Data(contentsOf: store.imageURL(name)) == Data("pdf".utf8))
+        }
+    }
+
+    @Test func aSecondExportUsesTheImagesThatAreThere() throws {
+        try importer { _, store, folder in
+            try Data("ảnh".utf8).write(to: store.imageURL("ảnh 1.png"))
+            store.create(Note(), body: RichText("\u{FFFC}", spans: [.init(range: NSRange(location: 0, length: 1), image: "ảnh 1.png")]))
+            for _ in 1...2 { #expect(try store.export(to: folder) == 1) }
+            #expect(try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("attachments").path).count == 1)
+        }
+    }
+
     @Test func anImageThatIsMissingIsLeftOut() throws {
         try importer { importer, store, folder in
             let file = folder.appendingPathComponent("a.md")
