@@ -72,19 +72,16 @@ extension NoteStore {
 
 /// Images are one folder up from our own notes, and beside the notes of an export.
 extension Markdown {
-    /// An address with a space or a bracket stands in `<…>`.
-    private static let addresses = [
-        (own: "](../attachments/", exported: "](attachments/"),
-        (own: "](<../attachments/", exported: "](<attachments/"),
-    ]
+    /// The end of a link's words and the start of its address, which stands in `<…>` if it has a space or a bracket.
+    /// The writer puts a backslash before a bracket of the text, so one after an odd number of them ends no link.
+    private static let linkStart = #"(?<!\\)((?:\\\\)*\]\(<?)"#
 
-    /// The writer escapes brackets in text, so these are found only in links.
     static func forExport(_ markdown: String) -> String {
-        addresses.reduce(markdown) { $0.replacingOccurrences(of: $1.own, with: $1.exported) }
+        markdown.replacingOccurrences(of: linkStart + #"\.\./attachments/"#, with: "$1attachments/", options: .regularExpression)
     }
 
     /// The way back.
     public static func fromExport(_ markdown: String) -> String {
-        addresses.reduce(markdown) { $0.replacingOccurrences(of: $1.exported, with: $1.own) }
+        markdown.replacingOccurrences(of: linkStart + "attachments/", with: "$1../attachments/", options: .regularExpression)
     }
 }

@@ -234,6 +234,21 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// Someone who writes about Markdown types such an address as text. It is no image and must stay as it was typed.
+    @Test func textThatLooksLikeTheAddressOfAnImageIsNotChanged() throws {
+        try importer { importer, store, folder in
+            let text = #"""
+                Cú pháp 🥚 ![](<attachments/ảnh 1.png>) và [a](attachments/x.png)
+                ![](<../attachments/ảnh 1.png>) và [a](../attachments/x.png)
+                \](attachments/x.png) và \\](../attachments/x.png)
+                """#
+            store.create(Note(), body: RichText(text))
+            #expect(try store.export(to: folder) == 1)
+            let id = try #require(importer.importFiles([folder]).imported.first)
+            #expect(store.body(of: id) == RichText(text))
+        }
+    }
+
     @Test func anImageThatIsMissingIsLeftOut() throws {
         try importer { importer, store, folder in
             let file = folder.appendingPathComponent("a.md")
