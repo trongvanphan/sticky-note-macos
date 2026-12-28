@@ -2,7 +2,7 @@
 ///
 /// Made anew from what is true at that moment and never kept. A note that is created, closed or focused during Peek therefore needs
 /// no bookkeeping.
-public struct Presence: Equatable, Sendable {
+public struct Presence: Sendable {
     // MARK: The note
 
     public var layer: Layer
@@ -36,10 +36,10 @@ public struct Presence: Equatable, Sendable {
     /// It records or plays.
     public var hasSound: Bool
 
+    /// Nothing has a default: a fact that `NoteWindow.presence` forgets would be false without a word.
     public init(
-        layer: Layer = .desktop, app: String? = nil, frontApp: String? = nil, isPeeking: Bool = false, isHidden: Bool = false,
-        isFocused: Bool = false, isVisited: Bool = false, isPresented: Bool = false, isCalling: Bool = false, isSummoned: Bool = false,
-        hasForm: Bool = false, isAsking: Bool = false, hasSound: Bool = false
+        layer: Layer, app: String?, frontApp: String?, isPeeking: Bool, isHidden: Bool, isFocused: Bool, isVisited: Bool,
+        isPresented: Bool, isCalling: Bool, isSummoned: Bool, hasForm: Bool, isAsking: Bool, hasSound: Bool
     ) {
         self.layer = layer
         self.app = app
