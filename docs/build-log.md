@@ -7,6 +7,12 @@ an ADR instead.
 
 - **A note keeps what a later version wrote** (ADR 0015). A probe on 1.6 had shown it: after collapsing a note, an unknown repetition of its reminder and
   every unknown field were gone from the file. This had to come before anything new in the format, and before a second app reads it.
+- **An early notice rings again at the time itself** (ADR 0016). Only the early one would let the day pass, for the sake of which it was set.
+- **The second ring is computed, not written.** The first design let the app set `snoozed` when nobody answered. In the sync folder that step
+  would have lost against the value before it, on every pass and every Mac.
+- **"Every other night" is a repetition now.** It gave no reminder since 26 December, because the format had no word for it.
+- **Upcoming is a part of the Library and no calendar.** The question is "what is next", and the cards answer it with the note itself. Weeks
+  and months as a grid would need a second way to show a note.
 
 ## 2026-12-26
 

@@ -211,9 +211,12 @@ scripts/install.sh</pre></div>
       <tr><td>rằm này</td><td>ngày 15 âm lịch, 9:00</td><td>âm lịch</td></tr>
       <tr><td>mùng 5 Tết</td><td>mùng 5 tháng Giêng, 9:00</td><td>âm lịch</td></tr>
       <tr><td>mùng 1 âm hàng tháng</td><td>mùng 1 mỗi tháng âm lịch, 9:00</td><td>âm lịch, lặp lại</td></tr>
+      <tr><td>cách ngày 8h sáng</td><td>hai ngày một lần, 8:00</td><td>lặp lại</td></tr>
+      <tr><td>giỗ ông 10/3 âm, nhắc trước 3 ngày</td><td>mùng 10 tháng 3 âm lịch, 9:00, và 3 ngày trước đó</td><td>báo trước</td></tr>
     </tbody>
   </table>
   <p>Chỉ nói buổi, app chọn giờ: sáng 9:00, trưa 12:00, chiều 15:00, tối 20:00. Đến giờ, chọn <strong>Xong</strong>, hoặc <strong>Nhắc lại</strong> sau 10 phút, 1 tiếng, hay 9:00 ngày mai.</p>
+  <p>Khi có báo trước, ghi chú nổi lên hai lần: lần đầu ghi rõ còn bao lâu, lần sau đúng giờ. Chọn Xong hay Nhắc lại ở lần đầu thì lần đúng giờ vẫn còn. Muốn xem mọi lời nhắc theo thứ tự ngày, kèm ngày âm, hãy mở Thư viện và chọn <strong>Sắp tới</strong>.</p>
   <div class="callout warning"><strong>Luôn nhìn lại ngày giờ trước khi đặt</strong><p>Có câu hiểu được hai cách, và có câu app còn hiểu sai: "thứ sáu đầu tháng sau" thành ngày 1. App luôn hiện ngày giờ đầy đủ trước khi đặt.</p></div>
   <div class="callout info"><strong>Lần đầu, macOS hỏi quyền gửi thông báo</strong><p>Hãy cho phép, để vẫn được nhắc khi app đang tắt. Mỗi ghi chú có một lời nhắc; cần hai lời nhắc thì tạo hai ghi chú.</p></div>
 </section>
@@ -263,7 +266,7 @@ scripts/install.sh</pre></div>
   <p>App có thể giữ thêm một bản sao ghi chú trong một thư mục do bạn chọn. Nếu thư mục đó được iCloud Drive hoặc Dropbox đưa sang máy Mac kia, app ở máy kia sẽ nhận ghi chú về. App không dùng mạng cho việc này, nó chỉ đọc và ghi tệp. Khi bạn chưa chọn thư mục, tính năng này tắt.</p>
   <ol class="steps">
     <li><strong>Chọn thư mục trên máy thứ nhất</strong><p>Trong Cài đặt, chọn một thư mục nằm trong iCloud Drive hoặc Dropbox. App tạo thư mục <code>Sticky Notes</code> ở trong đó.</p></li>
-    <li><strong>Chọn đúng thư mục đó trên máy thứ hai</strong><p>Cả hai máy cần bản 1.4 trở lên. Ghi chú có sẵn sẽ về Thư viện ở trạng thái đã đóng.</p></li>
+    <li><strong>Chọn đúng thư mục đó trên máy thứ hai</strong><p>Cả hai máy nên cùng một bản, từ 1.4 trở lên. Ghi chú có sẵn sẽ về Thư viện ở trạng thái đã đóng.</p></li>
   </ol>
   <table>
     <thead><tr><th>Câu hỏi</th><th>Trả lời</th></tr></thead>
@@ -277,7 +280,7 @@ scripts/install.sh</pre></div>
   </table>
   <div class="callout danger"><strong>App không mã hóa các bản sao này</strong><p>Chúng là tệp thường, giống trong thư mục ghi chú. Dịch vụ đồng bộ sẽ lưu chúng, và ai mở được thư mục đó cũng đọc được.</p></div>
   <div class="callout warning"><strong>Chưa xác minh</strong><p>Chưa ai thử với hai máy Mac thật qua iCloud Drive hay Dropbox. Hãy xuất ghi chú ra một nơi khác trước khi bật, như phần Sao lưu ở trên.</p></div>
-  <div class="callout warning"><strong>Nếu quay lại bản 1.3</strong><p>Bản 1.3 vẫn mở được ghi chú của bản 1.4 và không mất chữ nào. Nhưng nó không biết giấy có dòng kẻ hay ghi chú đi cùng ứng dụng, và lời nhắc vào nhiều ngày trong tuần sẽ không lặp lại nữa. Khi nó lưu ghi chú thì những thứ đó mất. Sau khi cập nhật, bạn đặt lại.</p></div>
+  <div class="callout warning"><strong>Nếu quay lại bản 1.3</strong><p>Bản 1.3 vẫn mở được ghi chú của bản 1.4 và không mất chữ nào. Nhưng nó không biết giấy có dòng kẻ hay ghi chú đi cùng ứng dụng, và lời nhắc vào nhiều ngày trong tuần sẽ không lặp lại nữa. Khi nó lưu ghi chú thì những thứ đó mất. Sau khi cập nhật, bạn đặt lại. Bản 1.6 trở về trước cũng vậy với "cách ngày" và báo trước của bản 1.7. Từ bản 1.7, app giữ lại những gì nó chưa hiểu.</p></div>
 </section>
 
 <section id="assistants"><h2><span class="icon">🤖</span> Trợ lý và dòng lệnh</h2>

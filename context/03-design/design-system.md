@@ -75,6 +75,9 @@ A card is its note made small: same paper, picture and ink, 176 high, 16 apart, 
 icons have no circle of their own, because the toolbar draws one; only the filter gets a filled one while notes are left
 out.
 
+In Upcoming the cards stand under headings: 13 pt semibold, the day beside it 12 pt in the second label colour. The footer of a card then has
+the time of the reminder, and only what the heading does not say already; the bell would repeat it.
+
 ## Tables, files, recording
 - Pipes and the line of dashes are secondary ink at 45 %, the head is bold. No grid and no filled rows.
 - A file is its title on ink at 10 %, without underline: a label, not an address.

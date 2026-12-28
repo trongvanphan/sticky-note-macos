@@ -11,7 +11,7 @@ named here is offered beside it. Dates are 2026 for December and 2027 otherwise.
 4. A bare hour from 1 to 6 means afternoon; 7 to 12 is taken as written; 13 to 24 is literal. In English with no day, use the next time the clock shows that hour.
 5. A time already past is never silently moved if the user named the day. The result is marked as past, with the next possible time as the alternative.
 6. "h" after a number is a clock time. "h nữa", "tiếng nữa" and "in Xh" are durations.
-7. A phrase is understood completely or not at all. Words that belong to it and that we cannot read or express, such as "trừ chủ nhật", "every other night", a 31st in a month without one, or "thứ 2 tháng sau", give no reminder.
+7. A phrase is understood completely or not at all. Words that belong to it and that we cannot read or express, such as "trừ chủ nhật", "every other month", a 31st in a month without one, or "thứ 2 tháng sau", give no reminder.
 8. "Chiều" and "afternoon" are after noon for every hour from 1 to 11, without another reading beside it.
 9. In a range the start counts. The parts of the day and the day itself may stand at its end only: "7h tối đến 9h tối mai" starts tomorrow, "22h đến 6h sáng mai" starts tonight.
 10. Minutes in words count when a part of the day, a day or the end of the phrase follows, or from fifteen on. Not when they count something: "9 giờ ba người họp" is nine o'clock.
@@ -19,6 +19,8 @@ named here is offered beside it. Dates are 2026 for December and 2027 otherwise.
 12. In English a bare number before a day with a part of the day is an hour from 5 to 11 only: "9 tonight". Not after a word that counts or names something: "take 5 tonight", "Game 7 tonight", "pages 5-7 tonight". After any other word it is the hour, with the default time as the alternative. A time that is already known stays, and the day after such a number still counts: "at 9 or 10 tomorrow morning" is nine.
 13. Several weekdays count when the phrase repeats: "mỗi", "hàng tuần", "every", "every week", or English plurals ("Mondays and Thursdays"). They stand side by side, with a comma, "và", "and", "&" or nothing between them; after a Vietnamese weekday the number alone is enough ("thứ 2, 4, 6"). A number that counts or is an hour is no day: "mỗi thứ 2, 4 người trực", "mỗi thứ 2, 3 lớp", "mỗi thứ 2, 4h". So one number alone after a named day is a day only at the end of the phrase or before a time, "hàng tuần", "buổi sáng" or "ca tối"; before a part of the day or a word we do not know it is none: "thứ 2, 7 tối", "mỗi thứ 2, 5 nhân viên", "mỗi thứ 2 và 4 đi bơi". Two numbers and more are days: "mỗi thứ 2, 4, 6 đi bơi". Without repetition the first day counts, as before.
 14. Weekdays are also joined by "-" and "/": "thứ 2-4-6", "Mon/Wed/Fri". "Đến", "to" and "through" make a range. So does a dash between two days in English, and in Vietnamese when it goes from Monday to Friday or later, or ends on Sunday: "thứ 2-6", "T2-T7". Otherwise a Vietnamese dash lists the days, as classes are written: "thứ 3-5" is Tuesday and Thursday, whatever follows; with spaces around the dash rule 13 holds for the number. Monday to Friday repeats without another word when a time stands beside it ("T2-T6 8h30"), and so does what is added to it ("T2-T6 và CN 8h").
+15. "Cách ngày", "mỗi 2 ngày", "2 ngày một lần", "every other day", "every 3rd day" and "every 2 nights" repeat after that many days, from the first time on. "Every other night" alone names no time and needs "remind me", as "every day" does. Beside another day it counts only when nothing but "then", "starting" or the like stands between: "tomorrow at 9am and then every other day". "Cách ngày cưới 2 tuần" is a distance.
+16. An early notice stands right after the word that asks: "nhắc (tôi) trước 3 ngày", "nhắc sớm 1 tuần", "nhắc 3 ngày trước", "báo trước 30 phút", "remind me an hour before / early / ahead / in advance". The rest is read as if it were not there, and has to name a time or day of its own. "Trước 3 giờ chiều" and "trước 5 tháng 3" are a time and a date; "nhắc trước 2h" is two hours only when another time is named. "Báo trước" in the middle of a sentence is about somebody else.
 
 ## Vietnamese phrases (from Friday 2026-12-25 22:00)
 ⚠ marks an ambiguous phrase. Dates are 2026 for December, 2027 otherwise.
@@ -193,8 +195,25 @@ Still read wrongly:
 | T2-T7 8h30, without "hàng tuần" | Once, on Monday |
 | T2-T6 8h, CN 9h | Mon–Fri 08:00, but from Sunday |
 | Mondays at 9 | Once, the next 9:00 |
-| cách ngày 8h sáng; mỗi 2 ngày 8h sáng; every 2 days at 8am; every second night at 9pm; every other 5th at 9am | Once |
+| every other 5th at 9am | Once |
+| trước 3 ngày nhắc tôi giỗ ông 10/3 âm; giỗ ông 10/3 âm, nhắc trước 3 ngày và 1 ngày | Without the early notice; with the first one only |
 | Gym Mondays and Thursdays, without "on" or a time | Nothing |
+
+## Every few days, and early notice (from Wednesday 2026-12-23 10:00)
+
+| Phrase | Meaning |
+|---|---|
+| cách ngày 8h sáng; mỗi 2 ngày 8h sáng; every 2 days at 8am | Every other day 08:00, from 24/12 |
+| tuoi cay 3 ngay 1 lan 7h | Every 3 days 07:00, from 24/12 |
+| every second night at 9pm | Every other day 21:00, from 23/12 |
+| water the plants tomorrow at 9am and then every other day | Every other day 09:00, from 24/12 |
+| giỗ ông 10/3 âm lịch, nhắc trước 3 ngày | Fri 16/4 09:00, and 3 days before |
+| thứ 2 hàng tuần 8h họp, nhắc trước 1 ngày | Every Monday 08:00, and a day before |
+| 9h sáng mai họp, nhắc trước 2h | Thu 24/12 09:00, and 2 hours before |
+| meeting tomorrow at 9am, remind me 30 minutes early | Thu 24/12 09:00, and 30 minutes before |
+| nhắc tôi trước 3 giờ chiều mai | Thu 24/12 15:00 |
+| 9h sáng mai họp nhắc mọi người đến trước 15 phút | Thu 24/12 09:00 |
+| nhắc trước 5 ngày | Nothing: before what? |
 
 ## Complete or nothing (from Wednesday 2026-12-23 10:00)
 
@@ -232,7 +251,8 @@ Still read wrongly:
 | 7h tối đến 9h tối mai | Thu 24/12 19:00 |
 | 10h tối đến 6h sáng mai | Wed 23/12 22:00 |
 | mỗi ngày trừ chủ nhật 7h sáng | Nothing |
-| every other night; every other day at 8am; the 5th of every other month | Nothing: only weeks, weekdays and the weekend can be every other |
+| every other night | Nothing: no time, and nobody asks |
+| the 5th of every other month | Nothing: months cannot be every other |
 | call Mum tomorrow at 9am, I work every other night | Thu 24/12 09:00: the day is its own, and words stand between the two |
 | ngày 31 tháng sau, said on 31/1 | Nothing |
 | thứ 2 tháng sau | Nothing |
