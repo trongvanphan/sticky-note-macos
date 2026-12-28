@@ -19,6 +19,7 @@ One word per idea, used in code, documents and interface.
 | **Sync folder** | A folder through which copies of the app exchange notes | cloud, account |
 | **Layer** | How high a note rests: desktop, normal, floating | level (that is AppKit's number) |
 | **Open** | The note has a window on screen | visible, active |
+| **Presence** | Whether an open note can be seen now, and how high it is: it may be lifted, hidden, or wait for its app | visibility |
 | **Closed** | No window, but kept in the Library | archived, hidden |
 | **Earlier version** | A copy of the body from before a change; `Revision` in code | history, backup |
 | **Deleted** | In Recently Deleted for 30 days | trashed |
