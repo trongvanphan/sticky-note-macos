@@ -105,7 +105,9 @@ issue, back to `main`, next item.
 - a change of the note format without an ADR in status `Accepted`. The factory may write one as `Proposed`, and then the
   item stops there;
 - publishing a release or a tag, changing the version, repository settings or secrets;
-- a new dependency, or network code;
+- network code, or a new direct dependency that no ADR names. The ADR must be `Accepted` on `main` before the item begins,
+  and the crate or package is used only where it says so (Windows app: ADR 0014). Only the owner accepts an ADR that names a
+  dependency or changes a pinned version: the factory may write one as `Proposed`, and then the item stops there;
 - installing over the app in `/Applications`.
 
 ## Working rules of a run

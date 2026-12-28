@@ -45,6 +45,8 @@ Ideas only. No code, artwork or text is copied from any of them. Tables, PDFs, r
 | M9 | Version 1.5: shortcuts in a note can be changed | F-46 holds |
 | M10 | Version 1.6: daily copies, text size for new notes, notes that step back, undo of a deletion | F-47 to F-50 hold |
 
+Beside these, a Windows app is planned, in Rust (ADR 0014, issue #15). It has no milestone until its prototype was tried on a Windows PC.
+
 What may come later and what was decided against: `context/02-requirements/features.md` § Not built.
 
 ## Non-goals

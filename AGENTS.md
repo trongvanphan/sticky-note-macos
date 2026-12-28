@@ -2,6 +2,7 @@
 
 **Sticky Note** puts sticky notes on the macOS desktop. Native Swift 6 and AppKit, built with SwiftPM, no Xcode
 project, no dependency, no network code. One developer, one user every day, public repository (MIT).
+A Windows app in Rust is planned in `windows/` (ADR 0014, issue #15).
 
 `GOAL.md` says what we build and in which order, `PROGRESS.md` where it stands. `context/` holds the specifications and
 decisions: when code and `context/` disagree, one of them is a bug. Find out which before changing either.
@@ -69,7 +70,8 @@ The owner uses this app on the machine you work on. Their notes are in `~/Librar
 
 - `StickyCore` does not import AppKit. A rule that can be stated without a window goes there, with a test.
 - `NoteStore` is the only thing that changes or saves a note.
-- No SwiftUI, web view, third-party package or network code (ADR 0001, N-20).
+- No SwiftUI, web view, third-party package or network code (ADR 0001, N-20). Windows app: only the crates ADR 0014 names,
+  and no network code either.
 - The note format (`context/04-data/note-format.md`) changes only with an ADR and a higher `version`: files written by
   every earlier version must still open.
 - Nothing runs while nothing happens: no polling and no repeating timer (N-06).
@@ -110,6 +112,7 @@ The folder is public like everything else here: no names, addresses, paths or ot
 | Files, Markdown, migration | `context/04-data/note-format.md`, ADR 0002 |
 | Text view, checkboxes, input methods | ADR 0004 |
 | Packaging, signing, Macs without Xcode | ADR 0005, `scripts/` |
+| Anything in `windows/` | ADR 0014 |
 | Which checks a change needs | `context/05-guidelines/verification.md`; the `verify-change` skill |
 | A picture of how it fits together | `context/00-product/diagrams/`; the `update-guide` skill changes them |
 | A word you do not know | `context/00-product/glossary.md` |
