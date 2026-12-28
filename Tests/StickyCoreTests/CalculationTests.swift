@@ -175,6 +175,16 @@ import Testing
         ("Rau 15.000\nTổng = 15.000\nCà 5.000\nMắm 7.000\nTổng =", "12.000"),
         ("Ăn sáng 8:30\n7h30 cà phê\nXôi 20.000\nTổng =", "20.000"),
         ("Rau 1,5 tr\nThịt 2 tr\nTổng =", "3,5 tr"),
+        // A day or a month in a heading is no amount.
+        ("Chi tiêu tháng 12\nTiền nhà 5.000.000\nĐiện 512.000\nTổng =", "5.512.000"),
+        ("Thứ 2\nRau 15.000\nThịt 120.000\nTổng =", "135.000"),
+        ("December 2026\nRent $900\nPower $120\nTotal =", "$1020"),
+        ("Week 3\nCoffee 12.50\nLunch 15.25\nTotal =", "27.75"),
+        ("| Món | Tháng 12 |\n| --- | --- |\n| Điện | 500.000 |\nTổng =", "500.000"),
+        // A total that is written already ends the list, however it was written.
+        ("Rau 15.000\nCà 5.000\nTổng: 20.000\nMắm 7.000\nTổng =", "7.000"),
+        ("Rau 15000\nThịt 120.000\nTổng =", "135.000"), ("Lunch 12.50\nTaxi 8\nTotal =", "20.50"), ("Rent 900\nPower 120\nTotal =", "1020"),
+        ("Rau = 15.000\nTổng =", "15.000"), ("Áo 250.000\nGiảm giá: -50.000\nTổng =", "200.000"),
     ]) func aTotalAddsTheAmountsAbove(text: String, expected: String) {
         #expect(vietnam(text) == text + " " + expected)
     }
@@ -184,7 +194,27 @@ import Testing
         "Rau 35.000 x 3 =\nTổng =", "35.000 cà phê\nCà 5.000\nTổng =", "Rau ~20.000\nTổng =", "Cà phê -35.000\nTổng =", "Thuế 10%\nTổng =",
         "Gọi 0901234567\nTổng =", "Rau 1tr5\nTổng =", "trừ 20.000\nTổng =", "Rau 1.250\nCà 0.750\nTổng =", "Rau 15.000 |\nTổng =",
         "| Rau 2 | |\nTổng =", "Rau 15.000\nTổng chi phí =", "20 : 4\nTổng =", "1/2 + 3\nTổng =",
+        // A number behind words that is hardly an amount, among amounts.
+        "Bàn 5\nPhở 45.000\nTổng =", "Phòng 302\nRau 15.000\nTổng =", "Mua iPhone 15\nỐp 200.000\nTổng =", "Gọi 113\nRau 15.000\nTổng =",
+        "Week 3\nCoffee 12\nLunch 15\nTotal =", "December 2026\nRent 900\nPower 120\nTotal =", "Phòng 500\nĂn 1.200\nTổng =", "Thang 12\nRau 15.000\nTổng =",
+        "Rau 15.000\nTổng rau = 20.000\nTổng =", "| Rau | 20.000 |\n| Tổng | 20.000 |\nTổng =", "Cộng tác viên 500.000\nRau 15.000\nTổng =",
+        "Áo 250.000\nGiảm giá 50.000\nTổng =", "Áo 250.000\nGiảm giá - 50.000\nTổng =", "Shirt $25\nDiscount $5\nTotal =",
+        "Thu 500.000\nChi 200.000\nTổng =", "Rau 15.000\nCòn lại 85.000\nTổng =", "Tiền nhà 3 tr 5\nĐiện 500.000\nTổng =", "Nhà 3 tr 5\nXe 2 tr 5\nTổng =",
+        "1 USD = 25.400\nKhách sạn 1.200.000\nTổng =",
     ]) func aLineInDoubtLeavesTheTotalOut(text: String) {
         #expect(vietnam(text) == nil)
+    }
+
+    @Test func dongHaveNoDecimals() {
+        #expect(america("Rau 15.500đ\nCà 20.500đ\nTổng =") == nil)
+        #expect(vietnam("Rau 15.500đ\nCà 20.500đ\nTổng =") == "Rau 15.500đ\nCà 20.500đ\nTổng = 36.000đ")
+    }
+
+    /// Return must not be felt, whatever is above it.
+    @Test func aLongListIsAddedFastEnough() {
+        let start = Date()
+        #expect(vietnam(String(repeating: "Rau 15.000\n", count: 3000) + "Tổng =")?.hasSuffix("= 45.000.000") == true)
+        #expect(vietnam(String(repeating: "1", count: 20_000) + "\nTổng =") == nil)
+        #expect(Date().timeIntervalSince(start) < 2)
     }
 }

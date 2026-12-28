@@ -72,6 +72,80 @@ import Testing
         #expect(desk.store.search("ba").count == 1)
     }
 
+    @Test func aCommandThatNeverAnswersIsGivenUp() async throws {
+        let reader = Reader(), pictures = desk.notes.pictures
+        pictures.read = reader.read
+        for text in ["a", "b", "c", "d"] { reader.texts[try picture(text).name] = .some(nil) }
+        pictures.readAll()
+        await settle { !pictures.isReading }
+        pictures.readAll()
+        #expect(reader.asked.count == 2 && !pictures.isReading)
+    }
+
+    @Test func nothingIsReadBehindAClosedLibrary() async throws {
+        let reader = Reader(), pictures = desk.notes.pictures
+        pictures.read = reader.read
+        for number in 0..<40 { _ = try picture("\(number)") }
+        let library = LibraryWindowController(notes: desk.notes)
+        library.activate()
+        reader.waits = true
+        for close in [{ library.search("") }, { library.windowWillClose(Notification(name: NSWindow.willCloseNotification)) }] {
+            reader.gate = nil
+            let before = reader.asked.count
+            library.search("a")
+            await settle { reader.gate != nil }
+            close()
+            #expect(!pictures.isReading)
+            reader.gate?.resume()
+            try await Task.sleep(for: .milliseconds(20))
+            #expect(reader.asked.count == before + 1, "30 of 40, and no more")
+        }
+    }
+
+    @Test func whatIsCopiedGoesWithItsNote() async throws {
+        let reader = Reader(), pictures = desk.notes.pictures
+        pictures.read = reader.read
+        pictures.pasteboard = NSPasteboard.withUniqueName()
+        defer { pictures.pasteboard.releaseGlobally() }
+        pictures.pasteboard.setString("khác", forType: .string)
+        let (id, name) = try picture("Hóa đơn")
+        reader.texts = [name: "512.000"]
+        reader.waits = true
+        pictures.copyText(of: name, in: id)
+        await settle { reader.gate != nil }
+        desk.store.delete(id)
+        #expect(pictures.copy(in: id) == nil)
+        reader.gate?.resume()
+        try await Task.sleep(for: .milliseconds(20))
+        #expect(pictures.pasteboard.string(forType: .string) == "khác")
+    }
+
+    /// With real programs in the place of `sticky`.
+    @Test func cancellingEndsTheProgramAtOnce() async throws {
+        func script(_ name: String, _ text: String) throws -> URL {
+            let file = desk.home.appendingPathComponent(name)
+            try Data(("#!/bin/sh\n" + text).utf8).write(to: file)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+            return file
+        }
+        let mark = desk.home.appendingPathComponent("mark")
+        let slow = try script("slow", "echo $$ > '\(mark.path)'\nexec sleep 30\n"), quick = try script("quick", "echo .YQ==\necho .\necho .Yg==\n")
+        let files = ["1", "2", "3"].map { desk.home.appendingPathComponent($0) }
+        let start = Date()
+        let task = Task { await readPictures(files, with: slow) { _, _ in } }
+        await settle { (try? String(contentsOf: mark, encoding: .utf8))?.hasSuffix("\n") == true }
+        let pid = try #require(pid_t(String(contentsOf: mark, encoding: .utf8).trimmingCharacters(in: .newlines)))
+        // Another picture does not wait for that one.
+        var texts: [String] = []
+        #expect(await readPictures(files, with: quick) { texts.append("\($0)\($1)") })
+        #expect(texts == ["0a", "1", "2b"])
+        task.cancel()
+        _ = await task.value
+        await settle { kill(pid, 0) != 0 }
+        #expect(kill(pid, 0) != 0 && Date().timeIntervalSince(start) < 20)
+        #expect(await !readPictures(files, with: desk.home.appendingPathComponent("none")) { _, _ in })
+    }
+
     @Test func withoutTheCommandItIsAskedOnce() async throws {
         let reader = Reader(), pictures = desk.notes.pictures
         pictures.read = reader.read

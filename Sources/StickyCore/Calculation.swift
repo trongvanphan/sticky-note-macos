@@ -22,7 +22,7 @@ public enum Calculation {
     }
 
     /// The longest calculation that ends where the text ends.
-    private static func evaluate(_ text: [Character], grouping: String, decimal: String) -> String? {
+    static func evaluate(_ text: [Character], grouping: String, decimal: String) -> String? {
         let numbers = LineNumbers(text, grouping: grouping, decimal: decimal)
         for start in text.indices where isStart(start, in: text) {
             var parser = Parser(text: text, numbers: numbers.values, position: start)
@@ -162,6 +162,8 @@ struct LineNumbers {
             }
         }
         let (provenGroups, provenDecimals) = (groups, decimals)
+        // Once for each sign, or a long list would be gone through for every number in it.
+        let signsWithManyDecimals = [Character](".,").filter(hasManyDecimals)
         for word in words {
             let separators = word.characters.filter(Self.isSeparator)
             var group: Character?, point: Character?, isInDoubt = false
@@ -175,7 +177,7 @@ struct LineNumbers {
                     point = last
                 } else if Self.endsInThousands(word.characters) {
                     group = last
-                    isInDoubt = hasManyDecimals(last) || (provenDecimals.contains(last) && provenGroups.contains(other))
+                    isInDoubt = signsWithManyDecimals.contains(last) || (provenDecimals.contains(last) && provenGroups.contains(other))
                 } else {
                     // The line says one thing and another number, or the region, the opposite.
                     isInDoubt = provenDecimals.contains(last) || (String(last) == grouping && provenGroups.contains(other))

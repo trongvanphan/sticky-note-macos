@@ -183,6 +183,12 @@ public final class NoteStore {
         return Set(entries.values.flatMap(\.images)).filter { imageWords[$0] == nil }.sorted()
     }
 
+    /// Whether an image can bring a note into the result of this search.
+    public func image(_ name: String, hasWordOf query: String) -> Bool {
+        guard let text = imageWords[name], !text.isEmpty else { return false }
+        return Self.folded(query).split(whereSeparator: \.isWhitespace).contains { text.contains($0) }
+    }
+
     /// What `search` finds in an image (F-55). The store does not read images itself, and does not keep this.
     public func setWords(_ text: String, inImage name: String) { imageWords[name] = Self.folded(text) }
 

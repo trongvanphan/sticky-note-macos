@@ -2,24 +2,42 @@ import AppKit
 import StickyCore
 
 /// Asks `sticky` for the text in pictures, one after the other. `each` gets the number of the file and its text. False when nobody answers.
+/// A cancelled task ends the program that reads, too.
 @MainActor func readPictures(_ files: [URL], each: (Int, String) -> Void) async -> Bool {
+    await readPictures(files, with: AgentSetup.command, each: each)
+}
+
+@MainActor func readPictures(_ files: [URL], with command: URL, each: (Int, String) -> Void) async -> Bool {
     let process = Process(), output = Pipe()
-    process.executableURL = AgentSetup.command
+    process.executableURL = command
     process.arguments = ["--read-pictures"] + files.map(\.path)
     process.standardOutput = output
     process.standardInput = FileHandle.nullDevice
     process.standardError = FileHandle.nullDevice
+    // Not `FileHandle.bytes`: it does not notice that it is cancelled before something comes, and lets other readers wait.
+    let pieces = AsyncStream<Data> { stream in
+        output.fileHandleForReading.readabilityHandler = {
+            let piece = $0.availableData
+            if piece.isEmpty {
+                $0.readabilityHandler = nil
+                stream.finish()
+            } else { stream.yield(piece) }
+        }
+    }
+    defer { output.fileHandleForReading.readabilityHandler = nil }
     do { try process.run() } catch { return false }
     defer { if process.isRunning { process.terminate() } }
-    var index = 0
-    // It ends with an error when the task is cancelled, and then nobody waits for the rest.
-    do {
-        for try await line in output.fileHandleForReading.bytes.lines {
-            guard line.hasPrefix("."), let data = Data(base64Encoded: String(line.dropFirst())), index < files.count else { break }
-            each(index, String(decoding: data, as: UTF8.self))
+    var index = 0, waiting = Data()
+    for await piece in pieces {
+        waiting += piece
+        while let end = waiting.firstIndex(of: 10) {
+            let line = waiting[waiting.startIndex..<end]
+            waiting = Data(waiting[(end + 1)...])
+            guard !Task.isCancelled, line.first == UInt8(ascii: "."), let text = Data(base64Encoded: line.dropFirst()), index < files.count else { return true }
+            each(index, String(decoding: text, as: UTF8.self))
             index += 1
         }
-    } catch {}
+    }
     return true
 }
 
@@ -28,41 +46,55 @@ import StickyCore
 final class PictureWords {
     enum Copy: Equatable { case reading, copied, nothing }
 
-    var read = readPictures
+    var read: @MainActor ([URL], (Int, String) -> Void) async -> Bool = { await readPictures($0, each: $1) }
     var pasteboard = NSPasteboard.general
     /// How long "Text copied" stays.
     var rest = Duration.seconds(2.5)
-    /// More pictures were read, or none is left.
-    var onRead: () -> Void = {}
+    /// This picture was read; nil when no more is.
+    var onRead: (String?) -> Void = { _ in }
     /// The strip of this note has to be drawn again.
     var onCopy: (UUID) -> Void = { _ in }
-    private(set) var isReading = false
     private let store: NoteStore
     private var texts: [String: String] = [:]
-    /// There is no `sticky`, and asking with every letter that is typed would not bring it.
+    private var reading: Task<Void, Never>?
+    var isReading: Bool { reading != nil }
+    /// There is no `sticky`, or it ends without an answer. Asking with every letter that is typed would not change that.
     private var isBroken = false
     private var copies: [UUID: (state: Copy, task: Task<Void, Never>)] = [:]
 
     init(store: NoteStore) { self.store = store }
 
-    /// Reads what no search has seen yet, in the background.
+    /// Reads what no search has seen yet, in the background, until there is no more or `stopReading`.
     func readAll() {
-        let names = Array(store.unreadImages.prefix(100))
-        guard !isReading, !isBroken, !names.isEmpty else { return }
-        isReading = true
-        Task {
-            var count = 0
-            isBroken = !(await read(names.map(store.imageURL)) { index, text in
-                learn(text, names[index])
-                count += 1
-                onRead()
-            })
-            // It stopped at a picture: that one has no words for us, and the others get their turn.
-            if !isBroken, count < names.count { learn("", names[count]) }
-            isReading = false
-            readAll()
-            onRead()
+        guard !isReading, !isBroken, !store.unreadImages.isEmpty else { return }
+        reading = Task {
+            // Two pictures in a row without an answer: it is not the pictures.
+            var failures = 0
+            while failures < 2 {
+                let names = Array(store.unreadImages.prefix(30))
+                guard !names.isEmpty else { break }
+                var count = 0
+                let isThere = await read(names.map(store.imageURL)) { index, text in
+                    learn(text, names[index])
+                    count += 1
+                    onRead(names[index])
+                }
+                // By `stopReading`, which has cleared up already.
+                guard !Task.isCancelled else { return }
+                guard isThere else { failures = 2; break }
+                failures = count == 0 ? failures + 1 : 0
+                // It stopped at a picture: that one has no words for us, and the others get their turn.
+                if count < names.count { learn("", names[count]) }
+            }
+            isBroken = failures == 2
+            reading = nil
+            onRead(nil)
         }
+    }
+
+    func stopReading() {
+        reading?.cancel()
+        reading = nil
     }
 
     private func learn(_ text: String, _ name: String) {

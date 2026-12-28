@@ -373,6 +373,8 @@ final class NotesController {
         guard let window = windows.removeValue(forKey: id) else { return }
         // From the Library, for example. The window is gone, so a recording goes to the end of the text.
         if voice.activity(in: id) != nil { voice.stop() }
+        // Nobody sees any more that the clipboard is about to change.
+        if pictures.copy(in: id) != nil { pictures.dismiss(id) }
         window.reminders.closeForm(returnsFocus: false)
         hide(window)
         window.undoManager?.removeAllActions()

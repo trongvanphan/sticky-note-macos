@@ -46,7 +46,11 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         makeToolbar()
         makeContent()
         store.observe(self) { [weak self] in self?.storeChanged($0) }
-        notes.pictures.onRead = { [weak self] in self?.refresh() }
+        // A search of all notes for each picture would be felt while typing.
+        notes.pictures.onRead = { [weak self] name in
+            guard let self, name.map({ self.store.image($0, hasWordOf: self.query) }) ?? true else { return }
+            refresh()
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(preferencesChanged), name: Preferences.didChange,
                                                object: notes.preferences)
         NotificationCenter.default.addObserver(self, selector: #selector(timeHasPassed), name: ReminderCenter.timeHasPassed, object: nil)
@@ -75,6 +79,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
 
     func windowWillClose(_ notification: Notification) {
         isActive = false
+        notes.pictures.stopReading()
         dataSource.apply(NSDiffableDataSourceSnapshot(), animatingDifferences: false)
         thumbnails.removeAllObjects()
         backdrops.removeAllObjects()
@@ -103,7 +108,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         self.query = query
         if searchItem.searchField.stringValue != query { searchItem.searchField.stringValue = query }
         // The cards come at once, and those with the words in a picture when it is read.
-        if !query.isEmpty, isActive { notes.pictures.readAll() }
+        if isActive { if query.isEmpty { notes.pictures.stopReading() } else { notes.pictures.readAll() } }
         refresh()
     }
 
