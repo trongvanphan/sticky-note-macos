@@ -3,8 +3,7 @@ import StickyCore
 
 /// Owns the note windows and keeps them in step with the store. Everything outside the notes talks to this.
 ///
-/// Whether a note can be seen, and how high, follows from two facts here (`isPeeking`, `isHidden`) and one in each window
-/// (`isFocused`). A note that is created, closed or focused during Peek therefore needs no bookkeeping.
+/// Whether a note can be seen, and how high, is decided by `Presence`. Here and in the windows are only the facts for it.
 @MainActor
 final class NotesController {
     let store: NoteStore
@@ -357,7 +356,7 @@ final class NotesController {
             if let window = windows[id] {
                 window.refresh(animated: animatesPlacing)
                 // It belongs to another app now, or to none.
-                if window.isShown != isWanted(window) { updateWindows() }
+                if window.isShown != window.presence?.isOnScreen { updateWindows() }
             } else {
                 windows[id] = NoteWindow(note: note, controller: self)
                 updateWindows()
@@ -396,15 +395,6 @@ final class NotesController {
         if window.note?.isCollapsed == false { window.makeFirstResponder(window.textView) }
     }
 
-    /// Whether it should be on the screen now.
-    private func isWanted(_ window: NoteWindow) -> Bool {
-        if isPeeking || window.reminders.isSummoned { return true }
-        guard !isHidden, let app = window.note?.app else { return !isHidden }
-        if app == frontApp || window.isFocused || window.isVisited || window.isPresented { return true }
-        // Its form or file window is open, or it records or plays: the button that stops the sound is on the note.
-        return window.reminders.panel != nil || window.isAsking || voice.activity(in: window.id) != nil
-    }
-
     /// The user went from this note to something else.
     func keyboardLeft(_ window: NoteWindow) {
         window.isVisited = false
@@ -426,13 +416,12 @@ final class NotesController {
     /// Makes every window as high and as visible as it should be. The last edited note ends up in front.
     private func updateWindows() {
         for note in store.notes.reversed() {
-            guard let window = windows[note.id] else { continue }
-            let isVisible = isWanted(window)
+            guard let window = windows[note.id], let isOnScreen = window.presence?.isOnScreen else { continue }
             window.updateLevel()
-            if isVisible, !window.isShown {
+            if isOnScreen, !window.isShown {
                 window.isShown = true
                 desktop.show(window)
-            } else if !isVisible, window.isShown {
+            } else if !isOnScreen, window.isShown {
                 hide(window)
             }
         }

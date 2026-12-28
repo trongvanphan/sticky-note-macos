@@ -212,21 +212,27 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
 
     static let desktopLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
 
+    /// `nil` when the note is gone.
+    var presence: Presence? {
+        guard let note else { return nil }
+        return Presence(
+            layer: note.layer, app: note.app,
+            frontApp: controller?.frontApp, isPeeking: controller?.isPeeking == true, isHidden: controller?.isHidden == true,
+            isFocused: isFocused, isVisited: isVisited, isPresented: isPresented,
+            isCalling: reminders.isCalling, isSummoned: reminders.isSummoned, hasForm: reminders.panel != nil,
+            isAsking: isAsking, hasSound: controller?.voice.activity(in: id) != nil)
+    }
+
     func updateLevel() {
-        guard let note else { return }
-        // Not a focused note of the normal layer: it is in front there, and lowering it later would put it in front of the
-        // app the user went to.
-        let isLifted = isPresented || reminders.isCalling || controller?.isPeeking == true
-            || (isFocused || reminders.panel != nil) && note.layer != .normal
-        let resting: NSWindow.Level = switch note.layer {
+        guard let presence else { return }
+        let target: NSWindow.Level = switch presence.height {
         case .desktop: Self.desktopLevel
         case .normal: .normal
         case .floating: .floating
         }
-        let target = isLifted ? .floating : resting
         if level != target { level = target }
         // With "auxiliary" a lifted note can be seen beside an app that fills the screen.
-        let spaces: NSWindow.CollectionBehavior = switch reminders.isCalling ? .floating : note.layer {
+        let spaces: NSWindow.CollectionBehavior = switch presence.spaces {
         case .desktop: [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
         case .normal: [.managed, .participatesInCycle, .fullScreenAuxiliary]
         case .floating: [.canJoinAllSpaces, .ignoresCycle, .fullScreenAuxiliary]
@@ -247,7 +253,7 @@ final class NoteWindow: NSPanel, NSWindowDelegate, KeyboardUser {
     func keyboardCame() {
         isFocused = true
         reminders.isCalling = false
-        // Lowered only later, it would land in front of the app the user went to (see `updateLevel`).
+        // Lowered only later, it would land in front of the app the user went to (see `Presence.height`).
         if note?.layer == .normal { isPresented = false }
         noteView.isFocused = true
         reminders.refresh()

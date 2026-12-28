@@ -79,7 +79,7 @@ import Testing
         // AppKit itself keeps a new window and text view until a block of its own has run, at most half a second later.
         // Other tests keep the main thread busy meanwhile, for more than five seconds in all.
         let limit = ContinuousClock.now + .seconds(40)
-        while window != nil || text != nil, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(20)) }
+        while window != nil || text != nil || storage != nil, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(20)) }
         #expect(window == nil)
         #expect(text == nil)
         #expect(storage == nil)
@@ -90,6 +90,13 @@ import Testing
         desk.store.setBody(RichText("☐ mới"), of: window.id)
         #expect(window.textView.string == "☐ mới")
         #expect(window.noteView.header.text == "0/1")
+    }
+
+    @Test func ofSeveralNotesOpenedAtOnceOnlyTheOneWithTheKeyboardIsLifted() throws {
+        let one = try desk.note("một"), two = try desk.note("hai")
+        desk.notes.show([one.id, two.id])
+        #expect(two.isFocused && two.level == .floating)
+        #expect(desk.isVisible(one) && one.level.rawValue == desktopLevel)
     }
 
     // MARK: Peek, hide
