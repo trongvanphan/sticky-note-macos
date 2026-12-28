@@ -85,7 +85,7 @@ import Testing
     @Test func nothingIsReadBehindAClosedLibrary() async throws {
         let reader = Reader(), pictures = desk.notes.pictures
         pictures.read = reader.read
-        for number in 0..<40 { _ = try picture("\(number)") }
+        for number in 0..<70 { _ = try picture("\(number)") }
         let library = LibraryWindowController(notes: desk.notes)
         library.activate()
         reader.waits = true
@@ -98,8 +98,15 @@ import Testing
             #expect(!pictures.isReading)
             reader.gate?.resume()
             try await Task.sleep(for: .milliseconds(20))
-            #expect(reader.asked.count == before + 1, "30 of 40, and no more")
+            #expect(reader.asked.count == before + 1, "30 at a time, and no more")
         }
+        // The word is still in the field when the window opens again.
+        reader.gate = nil
+        library.activate()
+        await settle { reader.gate != nil }
+        #expect(pictures.isReading)
+        pictures.stopReading()
+        reader.gate?.resume()
     }
 
     @Test func whatIsCopiedGoesWithItsNote() async throws {
@@ -144,6 +151,20 @@ import Testing
         await settle { kill(pid, 0) != 0 }
         #expect(kill(pid, 0) != 0 && Date().timeIntervalSince(start) < 20)
         #expect(await !readPictures(files, with: desk.home.appendingPathComponent("none")) { _, _ in })
+
+        // No file stays open, however it ends.
+        func openFiles() throws -> Int { try FileManager.default.contentsOfDirectory(atPath: "/dev/fd").count }
+        let before = try openFiles()
+        for _ in 0..<20 {
+            #expect(await readPictures(files, with: quick) { _, _ in })
+            let task = Task { await readPictures(files, with: slow) { _, _ in } }
+            try await Task.sleep(for: .milliseconds(5))
+            task.cancel()
+            _ = await task.value
+        }
+        // Other tests in this process open files as well, but not forty.
+        await settle { (try? openFiles()).map { $0 < before + 15 } ?? false }
+        #expect(try openFiles() < before + 15)
     }
 
     @Test func withoutTheCommandItIsAskedOnce() async throws {

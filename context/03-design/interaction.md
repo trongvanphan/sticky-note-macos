@@ -78,13 +78,13 @@ Settings, quit.
 - `Tổng =`, `Tổng cộng =`, `Total =` or `Sum =` adds the lines above in the same way (F-54):
   - What counts is the amount at the end of each line, or behind its last `=`. Lines without a number, or with only a date or time
     (`Đi chợ 28/12`, `Thứ 2`, `December 2026`), are words. In a table it is the last column, without its heading.
-  - It goes up to an empty line or a total that is written already, with or without `=`. Empty lines right above the new total do not count,
-    or a table could have none.
+  - It goes up to an empty line or the `Tổng =` before. Empty lines right above the new total do not count, or a table could have none.
   - All amounts need the same unit, or none: `35k` and `20.000` give nothing.
   - One line in doubt leaves the whole without a result. In doubt are: a number that stands elsewhere (`35.000 coffee`), percentages, telephone
-    numbers, unfinished calculations, `3 tr 5`, a rate (`1 USD = 25.400`), a short number among amounts (`Bàn 5`, `iPhone 15`), what takes away or
-    is left without a minus (`Giảm giá 50.000`, `Còn lại 85.000`), earned and spent in one list (`Thu`, `Chi`), and other lines that begin
-    with a total word (`Tổng rau = 20.000`).
+    numbers, unfinished calculations, `3 tr 5`, a rate (`1 USD = 25.400`), a number that is a name (`Bàn 5`, `Hotline 19001234`), a number under 1,000 when
+    all others are 10,000 or more (`iPhone 15`), what takes away or is left without a minus (`Giảm giá 50.000`, `Còn lại 85.000`), earned and
+    spent in one list (`Thu`, `Chi`), and a sum that somebody wrote (`Tổng: 20.000`, `Subtotal $20`), as tax may follow it.
+  - Only words like these are known. `iPhone 15` beside `Case 29.99` is added, as `Taxi 8` would be.
 - "Copy Text from Picture" stands in the menu of a picture in the text (F-55). A strip at the bottom of the note says that it is read, with
   Cancel, and then for a moment "Text copied" or "No text found". Without text the clipboard stays as it was. The first time after an
   update macOS prepares for more than a minute; after that a picture takes under a second.

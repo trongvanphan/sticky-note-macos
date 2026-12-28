@@ -75,6 +75,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     func activate() {
         isActive = true
         refresh()
+        // The search of before is still in the field, and closing the window stopped it.
+        if !query.isEmpty { notes.pictures.readAll() }
     }
 
     func windowWillClose(_ notification: Notification) {

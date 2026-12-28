@@ -24,7 +24,7 @@ extension Calculation {
         var amounts: [Amount] = [], dates = 0, isHeader = false
         reading: for line in lines.reversed() {
             if line.allSatisfy(\.isWhitespace) { break }
-            guard line.utf16.count <= 200 else { return nil }
+            guard line.utf16.count <= 200 || !line.contains(where: \.isNumber) else { return nil }
             let prefix = ListEditing.line(in: line, at: 0).prefixLength
             let content = (line as NSString).substring(from: prefix).trimmingCharacters(in: .whitespaces)
             // The names of the columns stand above the line of dashes.
@@ -41,24 +41,29 @@ extension Calculation {
         // 35k and 20.000, or 5 USD and 100.000đ, are no sum.
         guard let first = amounts.first, amounts.allSatisfy({ $0.unit.lowercased() == first.unit.lowercased() }) else { return nil }
         // What was earned and what was spent.
-        if amounts.contains(where: { $0.words.hasPrefix("thu") }), amounts.contains(where: { $0.words.hasPrefix("chi") }) { return nil }
+        let kinds = Set(amounts.map(\.kind))
+        if kinds.contains("thu"), kinds.contains("chi") { return nil }
+        if !kinds.isDisjoint(with: earned), !kinds.isSubset(of: earned) { return nil }
         // Read together, so that one amount tells what "." means in another.
         let digits = Array(amounts.map(\.digits).joined(separator: " "))
         let numbers = LineNumbers(digits, grouping: grouping, decimal: decimal)
-        var sum = Decimal(), start = 0, isGrouped = false, places = 0
+        var sum = Decimal(), start = 0, isGrouped = false, places = 0, hasShort = false, others: [Decimal] = []
         for amount in amounts {
             guard let number = numbers.values[start], number.end == start + amount.digits.count, let value = number.value, !value.isNaN,
                   value.magnitude < Decimal(sign: .plus, exponent: 25, significand: 1) else { return nil }
             sum += amount.isNegative ? -value : value
             isGrouped = isGrouped || number.isGrouped
+            if amount.isPlain, amount.digits.count < 4 || isYear(amount.digits) { hasShort = true } else { others.append(value.magnitude) }
             start = number.end + 1
             let parts = amount.digits.components(separatedBy: numbers.decimal)
             if parts.count == 2 { places = max(places, parts[1].count) }
         }
-        // "Week 3" above 12 and 15 may be an amount like them. Above 12.50 or $15 it is not.
+        // "March 15" above 12 and 20 may be an amount like them. Above 12.50 or $15 it is not.
         if dates > 0, first.unit.isEmpty, amounts.contains(where: \.isPlain) { return nil }
-        // "iPhone 15" or "Bàn 5" among 45.000 and 200.000, but not 15000.
-        if isGrouped, amounts.contains(where: { $0.isPlain && ($0.digits.count < 4 || isYear($0.digits)) }) { return nil }
+        // "iPhone 15" or "Tết 2026" among 45.000 and 200000, but not 120 beside 1,200.
+        if hasShort, let least = others.min(), least >= 10_000 { return nil }
+        // "Trip 2026" is a heading more often than a price.
+        if amounts.contains(where: { $0.isPlain && (2015...2039).contains(Int($0.digits) ?? 0) }) { return nil }
         // Nobody pays 15,5 đồng: there the region reads the sign in another way than the note does.
         if ["đ", "₫", "đồng", "vnđ", "vnd"].contains(first.unit.trimmingCharacters(in: .whitespaces).lowercased()), places > 0 { return nil }
         let result = numbers.write(sum, grouped: isGrouped, places: places)
@@ -67,8 +72,8 @@ extension Calculation {
     }
 
     private struct Amount {
-        /// What stands before it, in lowercase.
-        var words: String
+        /// The first word before it, in lowercase.
+        var kind: String
         var digits: String, unit: String, isUnitBefore: Bool, isNegative: Bool
         /// Nothing about it says that it is an amount.
         var isPlain: Bool { unit.isEmpty && digits.allSatisfy(Calculation.isDigit) }
@@ -84,19 +89,24 @@ extension Calculation {
     private static func amount(in line: String, grouping: String, decimal: String) -> Reading {
         // "1. Cà phê": the number of the item.
         var text = line.replacingOccurrences(of: "^[0-9]+[.)] +(?=\\D)", with: "", options: .regularExpression)
-        guard text.contains(where: \.isNumber) else { return .words }
-        var name: String?
+        var names: [String]?
         if text.hasPrefix("|") {
-            // The last column, and in the first what it is for.
+            guard text.contains(where: \.isNumber) else { return .words }
+            // The last column, and before it what it is for.
             let cells = text.split(separator: "|", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
             guard cells.count > 2, cells.last == "", !cells[cells.count - 2].isEmpty else { return .doubt }
-            (name, text) = (cells[1], cells[cells.count - 2])
+            (names, text) = (Array(cells[1..<(cells.count - 2)]), cells[cells.count - 2])
         } else if let equals = text.lastIndex(of: "=") {
             // The result of a calculation, or `Rau = 15.000`. But not `1 USD = 25.400`, and not what has no result yet.
             let before = String(text[..<equals])
             if before.contains(where: \.isNumber), evaluate(Array(before), grouping: grouping, decimal: decimal) == nil { return .doubt }
-            (name, text) = (before, text[text.index(after: equals)...].trimmingCharacters(in: .whitespaces))
+            text = text[text.index(after: equals)...].trimmingCharacters(in: .whitespaces)
+            // Written by `=`, it is the end of a list. On a receipt, tax and shipping follow a subtotal.
+            if totals.contains(label(before)), !subtotals.contains(label(before)) { return .total }
+            if text.isEmpty { return .doubt }
+            names = [before]
         }
+        guard text.contains(where: \.isNumber) else { return .words }
         let whole = NSRange(text.startIndex..., in: text)
         guard let match = pattern.firstMatch(in: text, range: whole) else { return isDateOrTime(text) ? .words : .doubt }
         let parts = (1..<match.numberOfRanges).map { Range(match.range(at: $0), in: text).map { String(text[$0]) } ?? "" }
@@ -104,22 +114,32 @@ extension Calculation {
         let isBare = before.isEmpty && after.isEmpty
         if isBare, isDateOrTime(text) { return .words }
 
-        let label = label(name ?? words), first = label.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? ""
-        if totals.contains(label) { return .total }
-        // `Tổng rau 20.000` may be the sum of some lines above, and "Cộng tác viên" is somebody to pay.
-        if totals.contains(first) { return .doubt }
-        if minus.isEmpty, less.contains(where: { (" " + label + " ").contains(" " + $0 + " ") }) { return .doubt }
-        if isBare, minus.isEmpty, name == nil, let reading = calendar(words, digits) { return reading }
+        let labels = (names ?? [words]).map(label)
+        for label in labels {
+            // `Tổng: 20.000` and `Tổng rau 20.000` may be the sum of some lines above, and "Cộng tác viên" is somebody to pay.
+            if totals.contains(label) || totals.contains(firstWord(label)) || has(sums, label) { return .doubt }
+            if minus.isEmpty, has(less, label) { return .doubt }
+        }
+        if isBare, minus.isEmpty, names == nil, let reading = calendar(words, digits) ?? named(words, digits) { return reading }
         // "05" and a telephone number are no amounts.
         guard before.isEmpty || after.isEmpty, !matches(digits, "^0[0-9]"), mayStandBefore(words, isNegative: !minus.isEmpty) else { return .doubt }
-        return .amount(Amount(words: label, digits: digits, unit: before + after, isUnitBefore: !before.isEmpty, isNegative: !minus.isEmpty))
+        let kind = firstWord(labels.first { $0.contains(where: isWord) && !$0.allSatisfy(isDigit) } ?? "")
+        return .amount(Amount(kind: kind, digits: digits, unit: before + after, isUnitBefore: !before.isEmpty, isNegative: !minus.isEmpty))
     }
 
+    private static func firstWord(_ label: String) -> String { label.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? "" }
+    private static func has(_ phrases: [String], _ label: String) -> Bool { phrases.contains { (" " + label + " ").contains(" " + $0 + " ") } }
+
+    private static let subtotals: Set = ["cộng", "cong", "subtotal"]
+    private static let sums = ["tổng", "total", "subtotal", "tạm tính", "tam tinh", "tạm cộng"]
+    private static let earned: Set = ["income", "earned", "earnings", "revenue"]
     /// What takes away, or is left: adding it would be wrong, and only a minus says what is meant.
     private static let less = [
         "giảm", "giảm giá", "khuyến mãi", "chiết khấu", "bớt", "voucher", "hoàn", "hoàn tiền", "hoàn lại", "trả lại", "thối", "còn", "còn lại", "dư", "thành tiền",
+        "ưu đãi", "đã trả", "trả trước", "đã thanh toán", "đã cọc", "uu dai", "da tra", "da thanh toan",
         "giam", "giam gia", "khuyen mai", "con lai", "hoan tien", "tra lai", "thanh tien",
         "discount", "coupon", "refund", "off", "less", "change", "balance", "remaining", "left",
+        "paid", "prepaid", "credit", "cashback", "rebate",
     ]
     /// The words that a number behind them belongs to, with the largest one it can be. Not the same words without accents: "Thu 5" may be
     /// what somebody earned.
@@ -129,13 +149,31 @@ extension Calculation {
         "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
     ]
 
+    /// "Ăn ngày 30" may be what it costs a day, and "March 15" what was paid in March. The other words leave no doubt.
+    private static let unsure: Set = ["ngày", "day"]
+    /// "Tiền mạng mỗi tháng 12", "food per week 50".
+    private static let rates: Set = ["mỗi", "một", "hàng", "per", "a", "each", "every"]
+
     /// `Chi tiêu tháng 12`, `Thứ 2`, `December 2026`. Nil when it has nothing to do with the calendar.
     private static func calendar(_ words: String, _ digits: String) -> Reading? {
-        guard words.last?.isWhitespace == true, let word = words.split(whereSeparator: \.isWhitespace).last?.lowercased(), let number = Int(digits) else { return nil }
-        if let most = days[word] { return (1...most).contains(number) ? .date : .doubt }
-        if ["năm", "year"].contains(word) { return isYear(digits) ? .date : .doubt }
-        if months.contains(word) { return (1...31).contains(number) || isYear(digits) ? .date : .doubt }
+        let all = words.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
+        guard words.last?.isWhitespace == true, let word = all.last, let number = Int(digits) else { return nil }
+        let isYear = isYear(digits)
+        if let most = days[word] {
+            guard (1...most).contains(number), all.count < 2 || !rates.contains(all[all.count - 2]) else { return .doubt }
+            return unsure.contains(word) ? .date : .words
+        }
+        if ["năm", "year"].contains(word) { return isYear ? .words : .doubt }
+        if months.contains(word) { return isYear ? .words : (1...31).contains(number) ? .date : .doubt }
         return nil
+    }
+
+    /// `Bàn 5`, `Phòng 302`, `Hotline 19001234`: the number is a name. But a table can cost 500000.
+    private static func named(_ words: String, _ digits: String) -> Reading? {
+        guard digits.allSatisfy(isDigit), let word = label(words).split(whereSeparator: \.isWhitespace).last.map(String.init) else { return nil }
+        if ["số", "mã", "gọi", "hotline", "sđt", "đt", "tel", "phone", "call", "no", "no.", "code"].contains(word) { return .doubt }
+        let isPlace = ["bàn", "phòng", "lớp", "tầng", "table", "room", "floor", "class"].contains(word)
+        return isPlace && digits.count < 5 && words.last != ":" ? .doubt : nil
     }
     private static func isYear(_ digits: String) -> Bool { digits.count == 4 && ["19", "20"].contains(digits.prefix(2)) }
 

@@ -14,17 +14,8 @@ import StickyCore
     process.standardOutput = output
     process.standardInput = FileHandle.nullDevice
     process.standardError = FileHandle.nullDevice
-    // Not `FileHandle.bytes`: it does not notice that it is cancelled before something comes, and lets other readers wait.
-    let pieces = AsyncStream<Data> { stream in
-        output.fileHandleForReading.readabilityHandler = {
-            let piece = $0.availableData
-            if piece.isEmpty {
-                $0.readabilityHandler = nil
-                stream.finish()
-            } else { stream.yield(piece) }
-        }
-    }
-    defer { output.fileHandleForReading.readabilityHandler = nil }
+    let (pieces, source) = readPieces(of: output.fileHandleForReading)
+    defer { source.cancel() }
     do { try process.run() } catch { return false }
     defer { if process.isRunning { process.terminate() } }
     var index = 0, waiting = Data()
@@ -39,6 +30,27 @@ import StickyCore
         }
     }
     return true
+}
+
+/// Everything that arrives, until the end or until `source` is cancelled, which closes the file. Not `FileHandle.bytes`: it does not notice that
+/// it is cancelled before something comes, and lets other readers wait. Not `readabilityHandler`: it leaves the file open, and closing it
+/// while the handler still reads would end the app.
+private func readPieces(of file: FileHandle) -> (AsyncStream<Data>, any DispatchSourceRead) {
+    let (pieces, stream) = AsyncStream<Data>.makeStream()
+    let descriptor = file.fileDescriptor
+    let source = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: DispatchQueue(label: "pictures"))
+    source.setEventHandler {
+        var bytes = [UInt8](repeating: 0, count: 65536)
+        let count = read(descriptor, &bytes, bytes.count)
+        if count > 0 { stream.yield(Data(bytes[..<count])) } else if count == 0 || errno != EINTR { stream.finish() }
+    }
+    source.setCancelHandler {
+        // Nothing reads any more. An error here changes nothing: all of it was read, or nobody wants it.
+        try? file.close()
+        stream.finish()
+    }
+    source.activate()
+    return (pieces, source)
 }
 
 /// The words in the pictures of notes (F-55): for the search in the Library, and to be copied. Only in memory, and only when asked for.
