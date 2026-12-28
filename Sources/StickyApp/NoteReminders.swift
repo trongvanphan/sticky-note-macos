@@ -5,6 +5,7 @@ import StickyCore
 struct ReminderReading: Equatable {
     var due: Date
     var recurrence: Recurrence?
+    var early: EarlyNotice?
     var isLunar = false
     var isPast = false
     /// What else the words can mean.
@@ -16,6 +17,7 @@ struct ReminderReading: Equatable {
     init(_ match: ReminderMatch) {
         due = match.reminder.due
         recurrence = match.reminder.recurrence
+        early = match.reminder.early
         isLunar = match.isLunar
         isPast = match.isPast
         alternative = match.alternative
@@ -32,7 +34,7 @@ struct ReminderReading: Equatable {
         return other
     }
 
-    var reminder: Reminder { Reminder(due: due, recurrence: recurrence) }
+    var reminder: Reminder { Reminder(due: due, recurrence: recurrence, early: early) }
 }
 
 /// Everything about reminders in one note window: the bell in the header, the chip that offers to set one, the banner of
@@ -83,7 +85,7 @@ final class NoteReminders: NSObject {
             view.footer = bar
         } else if let ring {
             let banner = view.footer as? ReminderBanner ?? makeBanner()
-            banner.text = ring.isLate ? String(format: L("Late · %@"), text.short(ring.moment)) : text.time(ring.moment)
+            banner.text = ring.notice.map(text.ahead) ?? (ring.isLate ? String(format: L("Late · %@"), text.short(ring.moment)) : text.time(ring.moment))
             view.footer = banner
         } else if let offer, window.isFocused, offer.line == window.textView.currentLine.range.location {
             let chip = view.footer as? ReminderChip ?? makeChip()

@@ -16,7 +16,7 @@ func jsonValue(_ text: String) -> Any? { try? JSONSerialization.jsonObject(with:
 /// Read field by field, so that one bad value costs only itself.
 extension Note {
     /// The version of the format that this app writes.
-    static let stateVersion = 3
+    static let stateVersion = 4
     private static let stateKeys: Set<String> = [
         "version", "id", "created", "modified", "paper", "layer", "frame", "isOpen", "isCollapsed", "isTranslucent", "fontSize", "deleted",
         "isLocked", "picture", "pattern", "app", "reminder", "snoozed",

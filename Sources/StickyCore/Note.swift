@@ -78,8 +78,23 @@ public struct Note: Identifiable, Equatable, Sendable {
         return note
     }
 
-    /// When the note asks for attention next, or has asked and got no answer. A deleted note never does.
-    public var remindsAt: Date? { deleted == nil ? reminder.map { snoozed ?? $0.due } : nil }
+    /// The time the reminder is about, or until when it was put off. A deleted note never reminds.
+    public var remindsAt: Date? { deleted == nil ? reminder.map { max(snoozed ?? $0.due, $0.due) } : nil }
+
+    /// When the note comes forward next, or came and got no answer: at the early notice, and again at the time itself (ADR 0016).
+    /// A `snoozed` before `due` puts off the early notice; one at `due` says that it was answered.
+    /// Follows from the file and the clock, so nothing has to be written when the early notice ends without an answer.
+    public func ringsAt(now: Date, calendar: Calendar) -> Date? {
+        guard deleted == nil, let reminder else { return nil }
+        let first = snoozed ?? min(reminder.notice(calendar: calendar) ?? reminder.due, reminder.due)
+        return first < reminder.due && reminder.due <= now ? reminder.due : first
+    }
+
+    /// Sets, moves or removes the reminder. An early notice whose time has passed already is left out.
+    public mutating func remind(_ reminder: Reminder?, now: Date, calendar: Calendar) {
+        (self.reminder, snoozed) = (reminder, nil)
+        if let reminder, reminder.due > now, let notice = reminder.notice(calendar: calendar), notice <= now { snoozed = reminder.due }
+    }
 }
 
 /// How the Library sorts notes (F-30).

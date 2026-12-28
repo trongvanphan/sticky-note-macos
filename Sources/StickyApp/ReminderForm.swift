@@ -25,7 +25,8 @@ final class ReminderForm: NSView, NSTextFieldDelegate {
     private(set) var setButton: PaperButton?
     private(set) var removeButton: PaperButton?
     private var fieldBox = NSRect.zero
-    private var repeatMark: NSPoint?
+    /// The symbols before the lines about repetition and early notice.
+    private var marks: [(symbol: String, at: NSPoint)] = []
 
     init(system: ReminderSystem, look: NoteLook, current: Note) {
         self.system = system
@@ -132,7 +133,7 @@ final class ReminderForm: NSView, NSTextFieldDelegate {
         parts.forEach { $0.removeFromSuperview() }
         parts = []
         choices = []
-        repeatMark = nil
+        marks = []
         (alternativeButton, setButton, removeButton) = (nil, nil, nil)
         let inset = Self.inset, text = system.text
         fieldBox = NSRect(x: 10, y: 10, width: Self.width - 20, height: 32)
@@ -141,12 +142,13 @@ final class ReminderForm: NSView, NSTextFieldDelegate {
 
         if field.stringValue.trimmingCharacters(in: .whitespaces).isEmpty {
             if let reminder = current.reminder {
-                y = add(label(current.snoozed == nil ? L("Set for") : L("Snoozed until"), 11, look.secondaryInk), at: y, gap: 1)
-                y = describe(current.remindsAt ?? reminder.due, reminder.recurrence, isLunar: reminder.recurrence?.isLunar == true, at: y) + 8
+                y = add(label(current.snoozed ?? reminder.due <= reminder.due ? L("Set for") : L("Snoozed until"), 11, look.secondaryInk), at: y, gap: 1)
+                y = describe(current.remindsAt ?? reminder.due, reminder.recurrence, reminder.early,
+                             isLunar: reminder.recurrence?.isLunar == true, at: y) + 8
             }
             y = addChoices(at: y - 2)
         } else if let reading {
-            y = describe(reading.due, reading.recurrence, isLunar: reading.isLunar, at: y, isPast: reading.isPast) + 2
+            y = describe(reading.due, reading.recurrence, reading.early, isLunar: reading.isLunar, at: y, isPast: reading.isPast) + 2
             if let alternative = reading.alternative {
                 var title = text.fullInSentence(alternative)
                 if reading.isAlternativeLunar { title = "\(text.lunar(alternative)), \(text.medium(alternative))" }
@@ -198,16 +200,18 @@ final class ReminderForm: NSView, NSTextFieldDelegate {
         onHeightChange()
     }
 
-    /// The date in full, how far away it is, its lunar name, and how it repeats.
-    private func describe(_ date: Date, _ recurrence: Recurrence?, isLunar: Bool, at top: CGFloat, isPast: Bool = false) -> CGFloat {
+    /// The date in full, how far away it is, its lunar name, how it repeats and the early notice.
+    private func describe(_ date: Date, _ recurrence: Recurrence?, _ early: EarlyNotice?, isLunar: Bool, at top: CGFloat,
+                          isPast: Bool = false) -> CGFloat {
         let text = system.text
         var y = add(label(text.full(date), 14, isPast ? look.secondaryInk : look.ink, .semibold), at: top, gap: 2)
         let distance = isPast ? L("This time has passed") : text.distance(to: date)
         let details = [distance, isLunar ? text.lunar(date) : nil].compactMap(\.self)
         if !details.isEmpty { y = add(label(details.joined(separator: " · "), 12, look.secondaryInk), at: y, gap: 2) }
-        if let recurrence {
-            repeatMark = NSPoint(x: Self.inset + 6, y: y + 8)
-            let words = label(text.repetition(recurrence, due: date), 12, look.ink)
+        for (symbol, line) in [("repeat", recurrence.map { text.repetition($0, due: date) }), ("bell.badge", early.map(text.early))] {
+            guard let line else { continue }
+            marks.append((symbol, NSPoint(x: Self.inset + 6, y: y + 8)))
+            let words = label(line, 12, look.ink)
             y = add(words, at: y, gap: 2)
             words.frame.origin.x += 18
             words.frame.size.width -= 18
@@ -272,7 +276,7 @@ final class ReminderForm: NSView, NSTextFieldDelegate {
         look.ink.withAlphaComponent(look.isDark ? 0.1 : 0.07).setFill()
         NSBezierPath(roundedRect: fieldBox, xRadius: 8, yRadius: 8).fill()
         NSImage.symbol("bell", 12, look.secondaryInk)?.draw(centredAt: NSPoint(x: fieldBox.minX + 15, y: fieldBox.midY))
-        if let repeatMark { NSImage.symbol("repeat", 10, look.secondaryInk)?.draw(centredAt: repeatMark) }
+        for mark in marks { NSImage.symbol(mark.symbol, 10, look.secondaryInk)?.draw(centredAt: mark.at) }
     }
 }
 

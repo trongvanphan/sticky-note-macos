@@ -3,6 +3,8 @@ import Foundation
 /// How a reminder comes back. As text in a note's state file: context/04-data/note-format.md.
 public enum Recurrence: Equatable, Sendable, RawRepresentable, Codable {
     case daily, weekdays
+    /// Counted from the due date; from 2 on.
+    case everyDays(Int)
     /// On the weekday of the due date, every `interval` weeks.
     case weekly(interval: Int)
     /// On two to six days of every week, ascending; 1 is Monday. `init(weekdays:)` keeps to that.
@@ -15,6 +17,7 @@ public enum Recurrence: Equatable, Sendable, RawRepresentable, Codable {
         switch self {
         case .daily: "daily"
         case .weekdays: "weekdays"
+        case .everyDays(let interval): "daily:\(interval)"
         case .weekly(1): "weekly"
         case .weekly(let interval): "weekly:\(interval)"
         case .weeklyOn(let days): "weekly-on:" + days.map(String.init).joined(separator: "/")
@@ -32,6 +35,7 @@ public enum Recurrence: Equatable, Sendable, RawRepresentable, Codable {
         guard parts.count <= 2, numbers.count == texts.count else { return nil }
         switch (parts[0], numbers.count) {
         case ("daily", 0) where parts.count == 1: self = .daily
+        case ("daily", 1) where (2...366).contains(numbers[0]): self = .everyDays(numbers[0])
         case ("weekdays", 0) where parts.count == 1: self = .weekdays
         case ("weekly", 0) where parts.count == 1: self = .weekly(interval: 1)
         case ("weekly", 1) where (1...520).contains(numbers[0]): self = .weekly(interval: numbers[0])
@@ -69,6 +73,8 @@ extension Recurrence {
         let days: [Int?] = switch self {
         case .daily:
             (0...2).map { today + $0 }
+        case .everyDays(let interval):
+            (0...2).map { start + ((today - start) / max(1, interval) + $0) * max(1, interval) }
         case .weekdays:
             (0...4).map { today + $0 }.filter { JulianDay.weekday($0) < 5 }
         case .weekly(let interval):
@@ -88,17 +94,53 @@ extension Recurrence {
     }
 }
 
+/// How long before its time a reminder is announced (ADR 0016). As text in a state file: "30m", "3d".
+public enum EarlyNotice: Equatable, Sendable, RawRepresentable {
+    /// `minutes` is a duration. `days` keeps the time on the clock.
+    case minutes(Int), days(Int)
+
+    public var rawValue: String {
+        switch self {
+        case .minutes(let count): "\(count)m"
+        case .days(let count): "\(count)d"
+        }
+    }
+
+    public init?(rawValue: String) {
+        guard let count = Int(rawValue.dropLast()), "\(count)" == rawValue.dropLast() else { return nil }
+        switch rawValue.last {
+        case "m" where (1...2880).contains(count): self = .minutes(count)
+        case "d" where (1...366).contains(count): self = .days(count)
+        default: return nil
+        }
+    }
+}
+
 /// When a note asks for attention.
 public struct Reminder: Equatable, Sendable {
     public var due: Date
     public var recurrence: Recurrence?
+    /// It also rings this long before `due`.
+    public var early: EarlyNotice?
     /// What a later version wrote about this reminder and this one cannot read, as JSON text by key (ADR 0015).
     /// It goes when somebody sets another reminder.
     var others: [String: String] = [:]
 
-    public init(due: Date, recurrence: Recurrence? = nil) {
+    public init(due: Date, recurrence: Recurrence? = nil, early: EarlyNotice? = nil) {
         self.due = due
         self.recurrence = recurrence
+        self.early = early
+    }
+
+    /// When the early notice comes.
+    public func notice(calendar: Calendar) -> Date? {
+        switch early {
+        case nil: return nil
+        case .minutes(let count): return due.addingTimeInterval(Double(-60 * count))
+        case .days(let count):
+            let clock = WallClock(calendar)
+            return clock.date(day: clock.day(of: due) - count, time: clock.time(of: due))
+        }
     }
 
     /// The same reminder at another of its times.
@@ -123,11 +165,13 @@ public struct Reminder: Equatable, Sendable {
     init?(json: [String: Any]) {
         guard let text = json["due"] as? String, let due = (try? Date(text, strategy: .iso8601))
             ?? (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))) else { return nil }
-        self.init(due: due, recurrence: (json["repeat"] as? String).flatMap(Recurrence.init(rawValue:)))
+        self.init(due: due, recurrence: (json["repeat"] as? String).flatMap(Recurrence.init(rawValue:)),
+                  early: (json["early"] as? String).flatMap(EarlyNotice.init(rawValue:)))
         var rest = json
         // Sync keeps the snooze in here. It is a field of the note.
         for key in ["due", "snoozed"] { rest[key] = nil }
         if recurrence != nil || !(json["repeat"] is String) { rest["repeat"] = nil }
+        if early != nil || !(json["early"] is String) { rest["early"] = nil }
         others = rest.compactMapValues(jsonText)
     }
 
@@ -135,6 +179,7 @@ public struct Reminder: Equatable, Sendable {
         var json = others.compactMapValues(jsonValue)
         json["due"] = due.formatted(.iso8601)
         if let recurrence { json["repeat"] = recurrence.rawValue }
+        if let early { json["early"] = early.rawValue }
         return json
     }
 }

@@ -31,6 +31,73 @@ private func series(
     return list
 }
 
+/// The early notice (ADR 0016).
+@Suite struct EarlyNoticeTests {
+    private let dates = formatter("Asia/Ho_Chi_Minh"), days = calendar("Asia/Ho_Chi_Minh")
+    private func note(_ due: String, _ early: String, snoozed: String? = nil) -> Note {
+        Note(reminder: Reminder(due: dates.date(from: due)!, early: EarlyNotice(rawValue: early)!), snoozed: snoozed.flatMap(dates.date))
+    }
+    private func rings(_ note: Note, at now: String) -> String? {
+        note.ringsAt(now: dates.date(from: now)!, calendar: days).map(dates.string)
+    }
+
+    @Test(arguments: ["30m", "120m", "1d", "366d"]) func isReadAndWritten(_ text: String) {
+        #expect(EarlyNotice(rawValue: text)?.rawValue == text)
+    }
+    @Test(arguments: ["", "d", "0d", "-1d", "03d", "+3d", "367d", "3h", "2881m", "3 d", "d3"]) func whatIsNoNotice(_ text: String) {
+        #expect(EarlyNotice(rawValue: text) == nil)
+    }
+
+    @Test func itRingsEarlyAndAtTheTime() {
+        let note = note("2027-04-16 09:00", "3d")
+        #expect(rings(note, at: "2027-04-01 09:00") == "2027-04-13 09:00")
+        #expect(rings(note, at: "2027-04-14 09:00") == "2027-04-13 09:00")
+        // Nobody answered: the time itself asks again, and nothing had to be written for it.
+        #expect(rings(note, at: "2027-04-16 09:00") == "2027-04-16 09:00")
+        #expect(note.remindsAt == dates.date(from: "2027-04-16 09:00"))
+    }
+
+    @Test func anAnswerLeavesTheTimeItselfAndASnoozeEndsThere() {
+        #expect(rings(note("2027-04-16 09:00", "3d", snoozed: "2027-04-16 09:00"), at: "2027-04-13 09:01") == "2027-04-16 09:00")
+        let snoozed = note("2027-04-16 09:00", "3d", snoozed: "2027-04-14 09:00")
+        #expect(rings(snoozed, at: "2027-04-13 09:01") == "2027-04-14 09:00")
+        #expect(rings(snoozed, at: "2027-04-16 10:00") == "2027-04-16 09:00")
+        // What the note says is when it is, not when we ask.
+        #expect(snoozed.remindsAt == dates.date(from: "2027-04-16 09:00"))
+        // A snooze after the time is as it always was.
+        let late = note("2027-04-16 09:00", "3d", snoozed: "2027-04-17 09:00")
+        #expect(rings(late, at: "2027-04-16 10:00") == "2027-04-17 09:00" && late.remindsAt == dates.date(from: "2027-04-17 09:00"))
+    }
+
+    @Test func aNoticeThatIsOverWhenItIsSetIsLeftOut() {
+        var note = Note()
+        note.remind(self.note("2027-04-16 09:00", "3d").reminder, now: dates.date(from: "2027-04-15 09:00")!, calendar: days)
+        #expect(rings(note, at: "2027-04-15 09:00") == "2027-04-16 09:00")
+        note.remind(nil, now: Date(), calendar: days)
+        #expect(note.reminder == nil && note.snoozed == nil)
+    }
+
+    /// Days keep the clock time when summer time starts, minutes are minutes.
+    @Test func daysAndMinutesDiffer() {
+        let dates = formatter("Europe/Berlin"), days = calendar("Europe/Berlin")
+        func notice(_ early: String) -> String? {
+            Reminder(due: dates.date(from: "2027-03-28 09:00")!, early: EarlyNotice(rawValue: early)!).notice(calendar: days).map(dates.string)
+        }
+        #expect(notice("1d") == "2027-03-27 09:00")
+        #expect(notice("1440m") == "2027-03-27 08:00")
+    }
+
+    @Test func aNoticeThatIsRemovedStaysAway() throws {
+        var reminder = try #require(Reminder(json: ["due": "2027-01-01T02:00:00Z", "early": "3d"]))
+        #expect(reminder.early == .days(3))
+        reminder.early = nil
+        #expect(reminder.json as? [String: String] == ["due": "2027-01-01T02:00:00Z"])
+        // One that we cannot read stays.
+        let later = try #require(Reminder(json: ["due": "2027-01-01T02:00:00Z", "early": "3 moons"]))
+        #expect(later.early == nil && later.json["early"] as? String == "3 moons")
+    }
+}
+
 @Test func onceIsOnce() {
     let due = Date(timeIntervalSince1970: 1_800_000_000)
     #expect(Reminder(due: due).next(after: due, calendar: calendar("Asia/Ho_Chi_Minh")) == nil)
@@ -45,6 +112,9 @@ private func series(
     #expect(series("2026-12-28 09:00", "weekly", after: "2026-12-28 09:00") == ["2027-01-04 09:00", "2027-01-11 09:00", "2027-01-18 09:00"])
     // Every other week keeps its rhythm after a missed one.
     #expect(series("2027-01-01 09:00", "weekly:2", after: "2027-01-08 12:00") == ["2027-01-15 09:00", "2027-01-29 09:00", "2027-02-12 09:00"])
+    // So does every third day.
+    #expect(series("2026-12-20 08:00", "daily:3", after: "2026-12-24 12:00") == ["2026-12-26 08:00", "2026-12-29 08:00", "2027-01-01 08:00"])
+    #expect(series("2026-12-20 08:00", "daily:3", after: "2026-12-26 07:59", count: 1) == ["2026-12-26 08:00"])
     // Several days of the week, over a Sunday, and today when its time is still ahead.
     #expect(series("2026-12-28 09:00", "weekly-on:1/3", after: "2026-12-28 09:00") == ["2026-12-30 09:00", "2027-01-04 09:00", "2027-01-06 09:00"])
     #expect(series("2026-12-20 09:00", "weekly-on:2/7", after: "2026-12-27 08:59") == ["2026-12-27 09:00", "2026-12-29 09:00", "2027-01-03 09:00"])
@@ -86,7 +156,7 @@ private func series(
 }
 
 @Test(arguments: [
-    (Recurrence.daily, "daily"), (.weekdays, "weekdays"), (.weekly(interval: 1), "weekly"), (.weekly(interval: 2), "weekly:2"),
+    (Recurrence.daily, "daily"), (.weekdays, "weekdays"), (.everyDays(2), "daily:2"), (.weekly(interval: 1), "weekly"), (.weekly(interval: 2), "weekly:2"),
     (.monthly(day: 5), "monthly:5"), (.yearly(day: 20, month: 12), "yearly:20/12"), (.yearly(day: 29, month: 2), "yearly:29/2"),
     (.lunarMonthly(day: 15), "lunar-monthly:15"), (.lunarYearly(day: 10, month: 3), "lunar-yearly:10/3"),
     (.weeklyOn([1, 3]), "weekly-on:1/3"), (.weeklyOn([1, 2, 3, 4, 5, 6]), "weekly-on:1/2/3/4/5/6"),

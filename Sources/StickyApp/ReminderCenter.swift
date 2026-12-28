@@ -41,15 +41,16 @@ final class ReminderCenter {
         var moment: Date
         /// It came more than a minute after its time: the app was closed, or the Mac slept.
         var isLate: Bool
+        /// The early notice of this time, which comes itself later (ADR 0016).
+        var notice: Date?
         /// When it repeats, the time after this one. Without an answer until then, it asks again.
         var again: Date?
     }
-    private struct Announcement: Equatable { var date: Date, title: String }
 
     let system: ReminderSystem
     private weak var notes: NotesController?
     private(set) var ringing: [UUID: Ring] = [:]
-    private var announced: [UUID: Announcement] = [:]
+    private var announced: [UUID: [ReminderAnnouncer.Announcement]] = [:]
     private var timer: (date: Date, cancel: @MainActor () -> Void)?
     private var isUpdating = false
 
@@ -95,10 +96,8 @@ final class ReminderCenter {
     func set(_ reminder: Reminder, for id: UUID) {
         // The file holds whole seconds.
         let due = Date(timeIntervalSince1970: reminder.due.timeIntervalSince1970.rounded(.down))
-        notes?.store.update(id) {
-            $0.reminder = Reminder(due: due, recurrence: reminder.recurrence)
-            $0.snoozed = nil
-        }
+        let new = Reminder(due: due, recurrence: reminder.recurrence, early: reminder.early)
+        notes?.store.update(id) { $0.remind(new, now: system.now(), calendar: system.calendar()) }
         system.announcer.askPermission { [weak self] in
             // What was handed over before the answer was refused.
             self?.announced = [:]
@@ -107,23 +106,26 @@ final class ReminderCenter {
     }
 
     func remove(_ id: UUID) {
-        notes?.store.update(id) {
-            $0.reminder = nil
-            $0.snoozed = nil
-        }
+        notes?.store.update(id) { $0.remind(nil, now: system.now(), calendar: system.calendar()) }
     }
 
-    /// The next time of one that repeats; another one goes.
+    /// After an early notice, the time itself. Then the next time of one that repeats; another one goes.
     func done(_ id: UUID) {
         guard let reminder = notes?.store[id]?.reminder else { return }
-        let next = reminder.next(after: max(system.now(), reminder.due), calendar: system.calendar())
-        notes?.store.update(id) {
-            $0.reminder = next.map(reminder.moved)
-            $0.snoozed = nil
+        let now = system.now(), calendar = system.calendar()
+        if reminder.due > now, ringing[id]?.notice != nil {
+            notes?.store.update(id) { $0.snoozed = reminder.due }
+            return
         }
+        let next = reminder.next(after: max(now, reminder.due), calendar: calendar)
+        notes?.store.update(id) { $0.remind(next.map(reminder.moved), now: now, calendar: calendar) }
     }
 
-    func snooze(_ id: UUID, until date: Date) { notes?.store.update(id) { $0.snoozed = date } }
+    /// An early notice is not put off beyond the time it is about.
+    func snooze(_ id: UUID, until date: Date) {
+        let notice = ringing[id]?.notice
+        notes?.store.update(id) { $0.snoozed = notice.map { $0 > system.now() ? min(date, $0) : date } ?? date }
+    }
 
     // MARK: - The clock
 
@@ -132,18 +134,18 @@ final class ReminderCenter {
         guard !isUpdating, let notes else { return }
         isUpdating = true
         defer { isUpdating = false }
-        let now = system.now()
+        let now = system.now(), calendar = system.calendar()
         var times: [Date] = []
         for note in notes.store.notes.reversed() {
-            guard var moment = note.remindsAt else { continue }
+            guard var moment = note.ringsAt(now: now, calendar: calendar) else { continue }
             if moment <= now, let again = ringing[note.id]?.again, again <= now {
                 notes.store.stepReminder(of: note.id, to: again)
                 moment = again
             }
             if moment <= now { ring(note.id, moment, now) } else { times.append(moment) }
-            if let again = ringing[note.id]?.again { times.append(again) }
+            if let ring = ringing[note.id], let later = ring.notice ?? ring.again { times.append(later) }
         }
-        for id in ringing.keys where notes.store[id]?.remindsAt.map({ $0 > now }) ?? true { quiet(id) }
+        for id in ringing.keys where notes.store[id]?.ringsAt(now: now, calendar: calendar).map({ $0 > now }) ?? true { quiet(id) }
         for id in Set(notes.store.notes.map(\.id)).union(announced.keys) { announce(id) }
 
         let next = times.min()
@@ -159,8 +161,9 @@ final class ReminderCenter {
 
     private func ring(_ id: UUID, _ moment: Date, _ now: Date) {
         guard ringing[id]?.moment != moment, let notes, let reminder = notes.store[id]?.reminder else { return }
-        ringing[id] = Ring(moment: moment, isLate: now.timeIntervalSince(moment) > 60,
-                           again: reminder.next(after: now, calendar: system.calendar()))
+        let isNotice = moment < reminder.due
+        ringing[id] = Ring(moment: moment, isLate: now.timeIntervalSince(moment) > 60, notice: isNotice ? reminder.due : nil,
+                           again: isNotice ? nil : reminder.next(after: now, calendar: system.calendar()))
         announced[id] = nil
         system.announcer.withdraw(id)
         system.announcer.playSound()
@@ -177,11 +180,17 @@ final class ReminderCenter {
     /// Tells the system what it has to announce if this app is not running by then.
     private func announce(_ id: UUID) {
         guard let store = notes?.store else { return }
-        let date = store[id]?.remindsAt.flatMap { $0 > system.now() ? $0 : nil }
-        guard date != nil || announced[id] != nil else { return }
-        let new = date.map { Announcement(date: $0, title: store.title(of: id)) }
+        let now = system.now(), note = store[id]
+        var dates: [Date] = []
+        if let rings = note?.ringsAt(now: now, calendar: system.calendar()), let due = note?.remindsAt { dates = rings < due ? [rings, due] : [due] }
+        dates.removeAll { $0 <= now }
+        guard !dates.isEmpty || announced[id] != nil else { return }
+        let new = dates.map { date in
+            ReminderAnnouncer.Announcement(date: date, title: store.title(of: id),
+                                           body: note?.reminder.map { date < $0.due ? system.text.full($0.due) : "" } ?? "")
+        }
         guard new != announced[id] else { return }
-        announced[id] = new
-        if let new { system.announcer.schedule(id, new.date, new.title) } else { system.announcer.withdraw(id) }
+        announced[id] = new.isEmpty ? nil : new
+        if new.isEmpty { system.announcer.withdraw(id) } else { system.announcer.schedule(id, new) }
     }
 }

@@ -85,6 +85,9 @@ struct ReminderText {
         return days <= 1 ? L("tomorrow") : String(format: L("in %ld days"), days)
     }
 
+    /// "In 3 days · 16/4", for the early notice of that time.
+    func ahead(_ date: Date) -> String { [distance(to: date).map(Self.capitalized), short(date)].compactMap(\.self).joined(separator: " · ") }
+
     private func weekday(_ date: Date) -> String { weekdays[parts(date).weekday! - 1] }
     private func shortWeekday(_ date: Date) -> String { shortWeekdays[parts(date).weekday! - 1] }
     private var weekdays: [String] {
@@ -154,6 +157,8 @@ struct ReminderText {
     func repetition(_ recurrence: Recurrence, due: Date) -> String {
         let text = switch recurrence {
         case .daily: L("Every day")
+        case .everyDays(2): L("Every other day")
+        case .everyDays(let days): String(format: L("Every %ld days"), days)
         case .weekdays: L("Every weekday, Monday to Friday")
         case .weekly(1): String(format: L("Every %@"), weekday(due))
         case .weekly(2): String(format: L("Every other %@"), weekday(due))
@@ -168,5 +173,17 @@ struct ReminderText {
             String(format: L("Every year on the %@ of the %@ lunar month"), lunarDay(day), lunarMonth(month))
         }
         return Self.capitalized(text)
+    }
+
+    /// "Also 3 days before".
+    func early(_ early: EarlyNotice) -> String {
+        switch early {
+        case .minutes(1): L("Also 1 minute before")
+        case .minutes(60): L("Also 1 hour before")
+        case .minutes(let count) where count % 60 == 0: String(format: L("Also %ld hours before"), count / 60)
+        case .minutes(let count): String(format: L("Also %ld minutes before"), count)
+        case .days(1): L("Also 1 day before")
+        case .days(let count): String(format: L("Also %ld days before"), count)
+        }
     }
 }

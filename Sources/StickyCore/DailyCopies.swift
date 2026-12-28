@@ -354,9 +354,9 @@ public final class DailyCopies {
             if !reopens { note.isOpen = false }
             // It would ring at once for something long past.
             // One whose repetition only a later version can read rings all the same, or it would be gone.
-            if let due = note.remindsAt, due <= now(), note.reminder?.others["repeat"] == nil {
-                note.snoozed = nil
-                note.reminder = note.reminder.flatMap { old in old.next(after: now(), calendar: calendar).map(old.moved) }
+            if let time = note.ringsAt(now: now(), calendar: calendar), time <= now(), note.reminder?.others["repeat"] == nil {
+                let next = note.reminder.flatMap { old in old.due > now() ? old : old.next(after: now(), calendar: calendar).map(old.moved) }
+                note.remind(next, now: now(), calendar: calendar)
             }
             store.create(note, body: Markdown.read(gone.markdown))
             outcome.restored += 1

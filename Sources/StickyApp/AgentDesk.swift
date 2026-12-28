@@ -210,15 +210,16 @@ final class AgentDesk {
         let body = store.body(of: note.id), progress = ListEditing.progress(in: body.string)
         return AgentNote(
             code: NoteStore.code(of: note.id), title: store.title(of: note.id), modified: note.modified, paper: note.paper.rawValue,
-            isOpen: note.isOpen, isLocked: note.isLocked, reminder: note.remindsAt.map { words(for: Reminder(due: $0, recurrence: note.reminder?.recurrence)) },
+            isOpen: note.isOpen, isLocked: note.isLocked, reminder: note.remindsAt.map { words(for: Reminder(due: $0, recurrence: note.reminder?.recurrence, early: note.reminder?.early)) },
             done: progress?.done, total: progress?.total, text: withText ? Markdown.write(body) : nil)
     }
 
-    /// The same in every language and region, because programs read it: 2026-12-27 21:00, weekly.
+    /// The same in every language and region, because programs read it: 2026-12-27 21:00, weekly, 3d before.
     private func words(for reminder: Reminder) -> String {
         let format = Date.VerbatimFormatStyle(
             format: "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
             timeZone: notes.reminders?.system.calendar().timeZone ?? .autoupdatingCurrent, calendar: Calendar(identifier: .gregorian))
-        return ([reminder.due.formatted(format)] + (reminder.recurrence.map { [$0.rawValue] } ?? [])).joined(separator: ", ")
+        return ([reminder.due.formatted(format)] + (reminder.recurrence.map { [$0.rawValue] } ?? [])
+            + (reminder.early.map { [$0.rawValue + " before"] } ?? [])).joined(separator: ", ")
     }
 }

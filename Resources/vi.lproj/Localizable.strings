@@ -291,6 +291,14 @@
 "%@ of the %@ lunar month" = "%@ %@";
 "%@ of the leap %@ lunar month" = "%@ %@ nhuận âm lịch";
 "Every day" = "Hàng ngày";
+"Every other day" = "Cách ngày một lần";
+"Every %ld days" = "%ld ngày một lần";
+"Also 1 minute before" = "Báo trước 1 phút";
+"Also %ld minutes before" = "Báo trước %ld phút";
+"Also 1 hour before" = "Báo trước 1 tiếng";
+"Also %ld hours before" = "Báo trước %ld tiếng";
+"Also 1 day before" = "Báo trước 1 ngày";
+"Also %ld days before" = "Báo trước %ld ngày";
 "Every weekday, Monday to Friday" = "Thứ Hai đến thứ Sáu hàng tuần";
 "Every %@" = "Mỗi %@";
 "%@ and %@" = "%@ và %@";
