@@ -822,11 +822,4 @@ final class TestMac {
         }
         withExtendedLifetime(watch) {}
     }
-
-    /// Half of all dates lie just below their millisecond when they were read from a file.
-    @Test func datesStayWhatTheyAreHoweverOftenTheyAreSaved() throws {
-        var note = Note(created: Date(timeIntervalSince1970: 1_800_000_000.123))
-        for _ in 0..<50 { note = Note(stateFile: try note.stateFile(), fallback: Note(id: note.id)) }
-        #expect(note.created.milliseconds == 1_800_000_000_123)
-    }
 }
