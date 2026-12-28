@@ -59,6 +59,8 @@ Privacy & Security, and choose Open Anyway. Do that only for a copy from a sourc
 
 `scripts/build-app.sh --universal` builds a copy for Intel Macs too. It is built but has not been run on one yet.
 
+Something does not work, or you miss something? Menu bar, More, "Report a Problem…". Vietnamese is welcome, too.
+
 ## Keys
 
 | | | | |

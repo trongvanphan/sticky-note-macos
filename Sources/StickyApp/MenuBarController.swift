@@ -61,6 +61,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         more.add(L("Export All Notes…"), #selector(AppActions.exportNotes), target: target)
         more.add(L("Bring Back Notes…"), #selector(AppActions.bringBackNotes), target: target)
         more.addItem(.separator())
+        more.add(L("Report a Problem…"), #selector(AppActions.reportProblem), target: target)
         more.add(L("About Sticky Note"), #selector(AppActions.showAbout), target: target)
         menu.add(more)
         menu.add(L("Quit Sticky Note"), #selector(NSApplication.terminate(_:)), "q", target: NSApplication.shared)

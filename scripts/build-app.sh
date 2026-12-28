@@ -1,5 +1,6 @@
 #!/bin/bash
 # Builds dist/Sticky Note.app from a release build and signs it ad hoc (ADR 0005).
+# SIGN_IDENTITY: signs for other people's Macs with that certificate instead (docs/release.md).
 # --universal: for Intel Macs too, as a copy for other people must be. Otherwise only for the Mac it is built on.
 # The bundle is put together in a temporary folder and moved into place only after every check has passed.
 set -euo pipefail
@@ -59,8 +60,12 @@ find "$contents/Resources" -name '*.strings' -print0 | xargs -0 -n 1 plutil -lin
 
 xattr -cr "$work/Sticky Note.app"
 # From the inside out: the signature of the bundle covers that of the command.
-codesign --force --sign - --identifier io.github.trongvanphan.sticky-note.command "$contents/Helpers/sticky"
-codesign --force --sign - "$work/Sticky Note.app"
+sign=(codesign --force --sign "${SIGN_IDENTITY:--}")
+# Apple notarizes only what has the hardened runtime and a time stamp.
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then sign+=(--options runtime --timestamp); fi
+"${sign[@]}" --identifier io.github.trongvanphan.sticky-note.command "$contents/Helpers/sticky"
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then sign+=(--entitlements Resources/StickyNote.entitlements); fi
+"${sign[@]}" "$work/Sticky Note.app"
 codesign --verify --strict "$work/Sticky Note.app"
 
 mv "$work/Sticky Note.app" "$app"

@@ -21,6 +21,7 @@ The app must build on a Mac that has only the Command Line Tools. There is no pa
 ## Consequences
 - An app downloaded from the internet is stopped by Gatekeeper, because it is not notarized. Building it locally is
   the supported way to install.
+- With an account, `scripts/release.sh` signs with a Developer ID and has the app notarized (`../../docs/release.md`).
 - Because the signature is ad hoc, macOS may ask for permissions again after an update.
 - Tools without Xcode use `--build-system native` (`scripts/swift.sh` decides). SwiftPM calls that option deprecated:
   drop it when the default build system works with the Command Line Tools.

@@ -86,6 +86,9 @@
 "Text copied" = "Đã chép chữ";
 "No text found" = "Không thấy chữ nào";
 
+/* Report */
+"Report a Problem…" = "Báo lỗi…";
+
 /* Welcome note */
 "Welcome to Sticky Note" = "Chào mừng đến với Sticky Note";
 "Open the app" = "Mở ứng dụng";

@@ -22,6 +22,11 @@ an ADR instead.
   seconds after a launch.
 - **"Text recognition" is no longer decided against.** The reason was "one app each has it". For a photo of a bill or a whiteboard in a note, the
   search that finds everything else did not find it.
+- **No App Intents and no Spotlight yet.** Both were tried in a small way; what came out is in `context/02-requirements/features.md` § Possible later.
+- **A report goes through the browser** (F-56), with two version numbers and nothing else. A form of our own would need network code, and a mail
+  address of the owner in a public repository.
+- **`scripts/release.sh` makes a draft.** Publishing is the one step that cannot be taken back, so a person does it after opening the copy on
+  another Mac.
 - **A total needs one unit.** `35k` and `20.000` in one list are most likely 55.000, but a guess about money looks exactly like a result.
 
 ## 2026-12-26
