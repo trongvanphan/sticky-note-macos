@@ -40,7 +40,8 @@ Vẫn mở. Chỉ làm vậy với bản lấy từ nguồn bạn tin.
 - `⌘B` đậm, `⌘I` nghiêng, `⌘U` gạch chân, `⌘⇧X` gạch ngang, `⌘⇧H` tô sáng.
 - Dán hoặc kéo ảnh vào ghi chú. Dán chữ không kèm định dạng: `⌘⇧⌥V`. Muốn `⌘V` luôn dán như vậy, bật **Dán chữ, bỏ định dạng
   gốc** trong Cài đặt.
-- Tính ngay trong ghi chú: viết `35.000 x 3 =` rồi nhấn Return, ghi chú điền `105.000`.
+- Tính ngay trong ghi chú: viết `35.000 x 3 =` rồi nhấn Return, ghi chú điền `105.000`. Viết `Tổng =` dưới một danh sách tiền để cộng các dòng ở trên.
+- Chữ trong ảnh cũng tìm được trong Thư viện. Nhấp chuột phải vào ảnh, **Chép chữ trong ảnh** để lấy chữ ra.
 - Menu `···`, **Liên kết tới ghi chú**: nối sang một ghi chú khác, nhấp vào là mở.
 - Bảng: menu `···`, **Chèn bảng**. `Tab` sang ô kế, Return thêm hàng, Return ở hàng trống cuối để thoát bảng.
 - Kéo tệp PDF vào ghi chú, hoặc menu `···`, **Đính kèm PDF…**. Nhấp vào tên tệp để mở.

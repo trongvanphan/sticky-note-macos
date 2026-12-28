@@ -234,7 +234,7 @@
 <div class="layout">
 
 <nav>
-  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">User guide · v1.7.0</div></div>
+  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">User guide · v1.8.0</div></div>
   <a href="https://trongvanphan.github.io/sticky-note-macos/" lang="vi" hreflang="vi">🌐 Tiếng Việt</a>
   <span class="nav-section">Overview</span>
   <a href="#overview">What Sticky Note is</a>
@@ -266,7 +266,7 @@
   <h1>Sticky Note for macOS</h1>
   <p>Notes that stick to the desktop of your Mac. Press a shortcut anywhere, write, done. Free and small, and the app itself sends nothing over the network.</p>
   <div class="badges">
-    <span class="badge">v1.7.0</span><span class="badge">macOS 14 or later</span><span class="badge">Free, MIT licence</span>
+    <span class="badge">v1.8.0</span><span class="badge">macOS 14 or later</span><span class="badge">Free, MIT licence</span>
     <span class="badge">English and Vietnamese</span><span class="badge">No account</span>
   </div>
 </div>
@@ -452,8 +452,8 @@
     <li><strong>Open Terminal and install Apple's tools</strong><p>Only once. Click Install in the window that appears, and wait until it has finished. If your Mac has them already, the command says so.</p><pre>xcode-select --install</pre></li>
     <li><strong>Get the source code and install the app</strong><p>The script builds the app, copies it into the Applications folder and opens it.</p><pre>git clone https://github.com/trongvanphan/sticky-note-macos.git
 cd sticky-note-macos
-scripts/install.sh</pre><p>When it is done, the last two lines are:</p><div class="prompt">Built dist/Sticky Note.app, version 1.7.0, arm64
-Installed /Applications/Sticky Note.app, version 1.7.0</div></li>
+scripts/install.sh</pre><p>When it is done, the last two lines are:</p><div class="prompt">Built dist/Sticky Note.app, version 1.8.0, arm64
+Installed /Applications/Sticky Note.app, version 1.8.0</div></li>
     <li><strong>Look at the menu bar</strong><p>A paper icon there means that the app is running. The first time, a welcome note helps you get started.</p></li>
     <li><strong>The language follows your Mac</strong><p>Vietnamese on a Mac set to Vietnamese, otherwise English. To choose it for this app alone: System Settings, General, Language &amp; Region, Applications, add Sticky Note, then open the app again.</p></li>
   </ol>
@@ -502,6 +502,8 @@ scripts/install.sh</pre></div>
       <tr><td>A link</td><td>Select some text and paste a web address over it</td></tr>
       <tr><td>A link to another note</td><td><code>···</code>, Link to Note, and choose one of the 20 you edited last. For any other: right-click it in the Library, Copy Link to Note, then paste. A click opens the note, also after its title has changed</td></tr>
       <tr><td>A sum</td><td>End a line with <code>=</code> and press Return: <code>Coffee: 4.25 x 3 =</code> gives 12.75. It knows + - x * / : ( ) and %. <code>⌘Z</code> takes the result back. If the app cannot read the whole calculation, it writes nothing</td></tr>
+      <tr><td>To add up a list</td><td>Write <code>Total =</code> below it and press Return. The app adds the amounts at the end of the lines above, up to the nearest empty line: "Milk $2.50" and "Bread $3" give $5.50. They need the same unit; if a line is unclear, nothing is written</td></tr>
+      <tr><td>The text in a picture</td><td>Right-click the picture, "Copy Text from Picture". The first time after each update, macOS needs more than a minute to get ready</td></tr>
       <tr><td>An image</td><td>Paste it, or drag it into the note</td></tr>
       <tr><td>A table</td><td><code>···</code>, Insert Table. <code>Tab</code> goes to the next cell, Return adds a row, Return in an empty last row ends the table. A table copied from a web page stays a table</td></tr>
       <tr><td>A PDF</td><td>Drag the file into the note, or <code>···</code>, Attach PDF. Click its name to open it</td></tr>
@@ -651,6 +653,7 @@ scripts/install.sh</pre></div>
     <thead><tr><th>You want</th><th>Do this</th></tr></thead>
     <tbody>
       <tr><td>To find a note</td><td>Type in the search field. Capitals and accents do not matter: <code>cafe</code> finds "Café"</td></tr>
+      <tr><td>To find words in a picture</td><td>Type in the same field. Notes with a picture appear a little later, when your Mac has read it. The picture does not leave your Mac</td></tr>
       <tr><td>A deleted note back</td><td>Choose "Recently Deleted", right-click the note, Restore. The note says how many days are left</td></tr>
       <tr><td>To undo a deletion right away</td><td>Click Undo on the small strip that appears where the note was, within 6 seconds. Later: <code>⌘Z</code> in the Library, or Undo Delete in the menu bar, until you quit the app</td></tr>
       <tr><td>Deleted text back</td><td><code>···</code> on the note, Earlier Versions. The current text is kept before it is replaced</td></tr>

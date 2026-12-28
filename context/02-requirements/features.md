@@ -1,6 +1,6 @@
 # Features of version 1
 
-Features F-01 to F-34 are built; F-35 to F-45 are version 1.4, F-46 is version 1.5, F-47 to F-50 are version 1.6, F-51 to F-53 are version 1.7, and `PROGRESS.md` says which of them are done. What is not: § Not built, at the end. What nobody has tried by hand yet:
+Features F-01 to F-34 are built; F-35 to F-45 are version 1.4, F-46 is version 1.5, F-47 to F-50 are version 1.6, F-51 to F-53 are version 1.7, F-54 and F-55 are version 1.8, and `PROGRESS.md` says which of them are done. What is not: § Not built, at the end. What nobody has tried by hand yet:
 `PROGRESS.md` § Known gaps.
 
 Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen in the running app.
@@ -97,6 +97,8 @@ A way in for assistants such as Claude Code, and what the list of open ideas sti
 | F-51 | Every few days | A reminder can come back every 2 to 366 days: "cách ngày 8h", "every 3 days at 8am". | T |
 | F-52 | Early notice | ADR 0016. "Giỗ ông 10/3 âm, nhắc trước 3 ngày", "remind me 30 minutes before". The note comes forward early, saying what is coming up, and again at the time itself. Done or Snooze on the early notice leaves the time itself as it is. The form shows it before it is set. | T A |
 | F-53 | Upcoming | In the Library, all notes with a reminder in the order of their time, under Due Now, Today, Tomorrow, Next 7 Days and Later. In Vietnamese the day and the later dates also have their lunar date. Search and the choice of paper work as elsewhere. | T A |
+| F-54 | Totals | Return at the end of `Tổng =`, `Total =` or `Sum =` adds the amounts that end the lines above, up to an empty line or the total before, with their unit: `Rau 15.000đ`, `Thịt 120.000đ` give `135.000đ`. Also results of calculations and the last column of a table. A line that can be read in two ways leaves the total out. | T A |
+| F-55 | Words in pictures | The search of the Library also finds words in the pictures of notes, and "Copy Text from Picture" in the menu of a picture copies them. macOS reads them on this Mac, in Vietnamese and English, and only when somebody searches or copies. | T A |
 
 # Not built
 
@@ -118,5 +120,5 @@ The only list of it. The reasons in full are in the research documents of `../00
 | Currency, link previews, an updater inside the app | Need the network |
 | AI inside the app | Heavy, and hard to square with "private". An assistant the user already has can be let in (F-35 to F-37) |
 | Hiding notes from screen sharing | macOS does not keep that promise any more |
-| Opacity as a number, word count, tabs in a note, templates, drawing, text recognition, widgets | One app each has it, or a second note does the same |
+| Opacity as a number, word count, tabs in a note, templates, drawing, widgets | One app each has it, or a second note does the same |
 | Rating requests | Nobody asked to be asked |

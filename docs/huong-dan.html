@@ -234,7 +234,7 @@
 <div class="layout">
 
 <nav>
-  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">Hướng dẫn sử dụng · v1.7.0</div></div>
+  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">Hướng dẫn sử dụng · v1.8.0</div></div>
   <a href="https://trongvanphan.github.io/sticky-note-macos/en/" lang="en" hreflang="en">🌐 English</a>
   <span class="nav-section">Tổng quan</span>
   <a href="#overview">Sticky Note là gì</a>
@@ -266,7 +266,7 @@
   <h1>Sticky Note cho macOS</h1>
   <p>Ghi chú dán ngay trên màn hình máy Mac. Nhấn một phím ở bất cứ đâu, viết, xong. Miễn phí, nhẹ, và app không tự gửi gì lên mạng.</p>
   <div class="badges">
-    <span class="badge">v1.7.0</span><span class="badge">macOS 14 trở lên</span><span class="badge">Miễn phí, giấy phép MIT</span>
+    <span class="badge">v1.8.0</span><span class="badge">macOS 14 trở lên</span><span class="badge">Miễn phí, giấy phép MIT</span>
     <span class="badge">Tiếng Việt và tiếng Anh</span><span class="badge">Không cần tài khoản</span>
   </div>
 </div>
@@ -452,8 +452,8 @@
     <li><strong>Mở Terminal và cài công cụ của Apple</strong><p>Chỉ cần làm một lần. Nhấp Cài đặt trong cửa sổ hiện ra và chờ đến khi xong. Nếu máy đã có, lệnh sẽ báo là đã cài.</p><pre>xcode-select --install</pre></li>
     <li><strong>Tải mã nguồn và cài app</strong><p>Script tự dịch, chép app vào thư mục Ứng dụng rồi mở.</p><pre>git clone https://github.com/trongvanphan/sticky-note-macos.git
 cd sticky-note-macos
-scripts/install.sh</pre><p>Khi xong, hai dòng cuối là:</p><div class="prompt">Built dist/Sticky Note.app, version 1.7.0, arm64
-Installed /Applications/Sticky Note.app, version 1.7.0</div></li>
+scripts/install.sh</pre><p>Khi xong, hai dòng cuối là:</p><div class="prompt">Built dist/Sticky Note.app, version 1.8.0, arm64
+Installed /Applications/Sticky Note.app, version 1.8.0</div></li>
     <li><strong>Nhìn lên thanh menu</strong><p>Có biểu tượng tờ giấy là app đang chạy. Lần đầu tiên, một ghi chú chào mừng hiện ra để bạn làm quen.</p></li>
     <li><strong>Chọn tiếng Việt, nếu máy bạn dùng tiếng Anh</strong><p>Cài đặt hệ thống, Cài đặt chung, Ngôn ngữ &amp; Vùng, Ứng dụng: thêm Sticky Note, chọn Tiếng Việt, rồi mở lại app.</p></li>
   </ol>
@@ -502,6 +502,8 @@ scripts/install.sh</pre></div>
       <tr><td>Chèn liên kết</td><td>Bôi đen chữ, rồi dán một địa chỉ web lên đó</td></tr>
       <tr><td>Liên kết tới ghi chú khác</td><td>Nút <code>···</code>, Liên kết tới ghi chú, rồi chọn một trong 20 ghi chú sửa gần nhất. Với ghi chú cũ hơn: nhấp chuột phải vào nó trong Thư viện, Sao chép liên kết tới ghi chú, rồi dán. Nhấp vào là mở, kể cả khi ghi chú kia đã đổi tiêu đề</td></tr>
       <tr><td>Tính một phép tính</td><td>Kết thúc dòng bằng <code>=</code> rồi nhấn Return: <code>Cà phê: 35.000 x 3 =</code> cho ra 105.000. Dùng được + - x * / : ( ) và %. <code>⌘Z</code> bỏ kết quả. Nếu không hiểu trọn phép tính, app không điền gì</td></tr>
+      <tr><td>Cộng cả danh sách</td><td>Viết <code>Tổng =</code> ở dưới rồi nhấn Return. App cộng số tiền ở cuối mỗi dòng phía trên, tới dòng trống gần nhất: "Rau 15.000đ", "Thịt 120.000đ" cho ra 135.000đ. Các số phải cùng đơn vị; có dòng không rõ thì app không ghi gì</td></tr>
+      <tr><td>Lấy chữ trong ảnh</td><td>Nhấp chuột phải vào ảnh, "Chép chữ trong ảnh". Lần đầu sau mỗi lần cập nhật, macOS cần hơn một phút để chuẩn bị</td></tr>
       <tr><td>Chèn ảnh</td><td>Dán hoặc kéo ảnh vào ghi chú</td></tr>
       <tr><td>Chèn bảng</td><td>Nút <code>···</code>, Chèn bảng. <code>Tab</code> sang ô kế, Return thêm hàng, Return ở hàng trống cuối để thoát. Bảng chép từ trang web dán vào vẫn là bảng</td></tr>
       <tr><td>Đính kèm PDF</td><td>Kéo tệp vào ghi chú, hoặc nút <code>···</code>, Đính kèm PDF…. Nhấp vào tên tệp để mở</td></tr>
@@ -650,6 +652,7 @@ scripts/install.sh</pre></div>
     <thead><tr><th>Bạn muốn</th><th>Làm thế này</th></tr></thead>
     <tbody>
       <tr><td>Tìm một ghi chú</td><td>Gõ vào ô tìm kiếm. Không cần dấu, không phân biệt hoa thường: gõ <code>di cho</code> vẫn ra "Đi chợ"</td></tr>
+      <tr><td>Tìm chữ trong ảnh</td><td>Cũng gõ vào ô tìm kiếm. Ghi chú có ảnh hiện ra sau, khi máy đọc xong ảnh. Ảnh không rời khỏi máy của bạn</td></tr>
       <tr><td>Lấy lại ghi chú đã xóa</td><td>Chọn "Đã xóa gần đây", nhấp chuột phải vào ghi chú, Khôi phục. Còn lại bao nhiêu ngày được ghi trên ghi chú</td></tr>
       <tr><td>Hoàn tác khi vừa lỡ xóa</td><td>Nhấp Hoàn tác trên dải nhỏ hiện ra ở chỗ ghi chú vừa xóa, trong 6 giây. Sau đó: <code>⌘Z</code> trong Thư viện, hoặc Hoàn tác xóa trên thanh menu, cho đến khi thoát app</td></tr>
       <tr><td>Lấy lại chữ đã lỡ xóa</td><td>Nút <code>···</code> của ghi chú, Các phiên bản trước. Bản hiện tại được giữ lại trước khi thay</td></tr>

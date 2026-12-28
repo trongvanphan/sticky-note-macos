@@ -75,6 +75,17 @@ Settings, quit.
   - Clock times (`8:30 + 1 =`), sums of dates (`31/12 - 25/12 =`) and numbers with a zero in front (`05/12 =`) give nothing.
     `1/5 =` is a division, and `1 / 3 + 1 / 3 =` with spaces is one of fractions.
   - `200 + 10% =` is 220, as on a pocket calculator. A sum that begins with a percentage gives nothing.
+- `Tổng =`, `Tổng cộng =`, `Total =` or `Sum =` adds the lines above in the same way (F-54):
+  - What counts is the amount at the end of each line, or behind its last `=`. Lines without a number, or with only a date or time
+    (`Đi chợ 28/12`), are words. In a table it is the last column.
+  - It goes up to an empty line or the total before. Empty lines right above the total do not count, or a table could have none.
+  - All amounts need the same unit, or none: `35k` and `20.000` give nothing. Neither does a line whose number stands elsewhere
+    (`35.000 coffee`), is a percentage, a telephone number or an unfinished calculation.
+- "Copy Text from Picture" stands in the menu of a picture in the text (F-55). A strip at the bottom of the note says that it is read, with
+  Cancel, and then for a moment "Text copied" or "No text found". Without text the clipboard stays as it was. The first time after an
+  update macOS prepares for more than a minute; after that a picture takes under a second.
+- A search in the Library shows what it finds in the text at once. Notes with the words in a picture join them while "Reading pictures…"
+  stands beside their number. What was read is kept until the app quits, and in no file.
 - A click on a PDF opens it, a click on a recording plays or stops it. One thing records or plays at a time.
 - Whatever ends a note while it records (closing, locking, deleting, sleep, quitting) keeps the recording in it.
 - Printing and "Export as PDF…" use dark ink on white, whatever the paper of the note, with margins of 2 cm.
