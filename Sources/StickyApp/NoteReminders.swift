@@ -79,14 +79,20 @@ final class NoteReminders: NSObject {
         view.header.setReminder(note.remindsAt.map(text.short), isDue: ring != nil)
         if let activity = window.controller?.voice.activity(in: window.id) {
             let bar = view.footer as? VoiceBar ?? VoiceBar()
-            bar.stopButton.target = window
-            bar.stopButton.action = #selector(NoteWindow.stopVoice)
+            bar.button.target = window
+            bar.button.action = #selector(NoteWindow.stopVoice)
             bar.activity = activity
             view.footer = bar
         } else if let ring {
             let banner = view.footer as? ReminderBanner ?? makeBanner()
             banner.text = ring.notice.map { String(format: L("Coming up · %@"), text.short($0)) } ?? (ring.isLate ? String(format: L("Late · %@"), text.short(ring.moment)) : text.time(ring.moment))
             view.footer = banner
+        } else if let state = window.controller?.pictures.copy(in: window.id) {
+            let bar = view.footer as? PictureBar ?? PictureBar()
+            bar.button.target = window
+            bar.button.action = #selector(NoteWindow.dismissPictureCopy)
+            bar.state = state
+            view.footer = bar
         } else if let offer, window.isFocused, offer.line == window.textView.currentLine.range.location {
             let chip = view.footer as? ReminderChip ?? makeChip()
             chip.show(offer.reading.due, early: offer.reading.early, text)

@@ -39,6 +39,8 @@ public final class NoteStore {
         var body: Body
         /// The text without case and accents, made by the first search.
         var searchText: String?
+        /// The images in the text, looked for by the same search.
+        var images: [String] = []
     }
     /// The files of a note that differ from memory. Of a note that is gone: both have to go.
     private struct Parts: OptionSet {
@@ -51,6 +53,7 @@ public final class NoteStore {
         let handler: @MainActor (Change) -> Void
     }
 
+    private var imageWords: [String: String] = [:]
     public let home: URL
     /// Files that look like notes and could not be read when the store was opened (N-12). They are not touched.
     public let unreadableFiles: [URL]
@@ -161,11 +164,27 @@ public final class NoteStore {
         let notes = sorted((deleted ? deletedNotes : notes).filter { paper == nil || $0.paper == paper }, by: order)
         if words.isEmpty { return notes }
         return notes.filter { note in
-            let text = entries[note.id]?.searchText ?? Self.folded(body(of: note.id).string)
-            entries[note.id]?.searchText = text
-            return words.allSatisfy { text.contains($0) }
+            prepareSearch(note.id)
+            guard let entry = entries[note.id], let text = entry.searchText else { return false }
+            return words.allSatisfy { word in text.contains(word) || entry.images.contains { imageWords[$0]?.contains(word) == true } }
         }
     }
+
+    private func prepareSearch(_ id: UUID) {
+        guard entries[id]?.searchText == nil else { return }
+        let body = body(of: id)
+        entries[id]?.searchText = Self.folded(body.string)
+        entries[id]?.images = body.spans.compactMap(\.image)
+    }
+
+    /// The images in notes, also deleted ones, whose words nobody has told yet.
+    public var unreadImages: [String] {
+        allIDs.forEach(prepareSearch)
+        return Set(entries.values.flatMap(\.images)).filter { imageWords[$0] == nil }.sorted()
+    }
+
+    /// What `search` finds in an image (F-55). The store does not read images itself, and does not keep this.
+    public func setWords(_ text: String, inImage name: String) { imageWords[name] = Self.folded(text) }
 
     /// `notes` come newest edit first (deleted ones: newest deletion first), and stay so where the order says nothing.
     private func sorted(_ notes: [Note], by order: NoteOrder) -> [Note] {

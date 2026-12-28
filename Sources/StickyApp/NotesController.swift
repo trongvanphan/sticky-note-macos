@@ -22,6 +22,7 @@ final class NotesController {
     private var animatesPlacing = false
     var reminders: ReminderCenter?
     let voice: VoiceNotes
+    let pictures: PictureWords
     /// For sync, which leaves a note alone while somebody writes in it.
     var onKeyboardLeft: (() -> Void)?
     /// What changes in the store now came from another Mac.
@@ -39,6 +40,8 @@ final class NotesController {
         self.preferences = preferences
         self.desktop = desktop
         voice = VoiceNotes(store: store)
+        pictures = PictureWords(store: store)
+        pictures.onCopy = { [weak self] in self?.windows[$0]?.reminders.refresh() }
         voice.onChange = { [weak self] in
             self?.windows[$0]?.reminders.refresh()
             // One with an app stays until the recording ends, and goes then.

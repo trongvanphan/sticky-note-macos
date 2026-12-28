@@ -11,8 +11,11 @@ public enum Calculation {
         guard selection.location == NSMaxRange(line.range), line.range.length > line.prefixLength else { return nil }
         let content = Array((text as NSString).substring(with: NSRange(
             location: line.range.location + line.prefixLength, length: line.range.length - line.prefixLength)))
-        guard content.count <= 200, let equals = content.lastIndex(where: { !$0.isWhitespace }), content[equals] == "=",
-              let result = evaluate(Array(content[..<equals]), grouping: grouping, decimal: decimal) else { return nil }
+        guard content.count <= 200, let equals = content.lastIndex(where: { !$0.isWhitespace }), content[equals] == "=" else { return nil }
+        let before = Array(content[..<equals])
+        guard let result = isTotal(before)
+                ? total(above: (text as NSString).substring(to: line.range.location), grouping: grouping, decimal: decimal)
+                : evaluate(before, grouping: grouping, decimal: decimal) else { return nil }
         let string = (equals == content.count - 1 ? " " : "") + result
         return TextEdit([.init(selection, string)],
                         selection: NSRange(location: selection.location + string.utf16.count, length: 0))
@@ -51,13 +54,13 @@ public enum Calculation {
     }
 
     /// 8:30, 1:2:3, 1/5/2024, 25-12-2024, 2024-12-25, 05 as in 05/12 or a telephone number, and 0x10.
-    private static let datesAndTimes = "(?<![0-9.,])[0-9]{1,2}:[0-9]{2}(?![0-9])|[0-9]:[0-9]+:[0-9]|[0-9]/[0-9]+/[0-9]"
+    static let datesAndTimes = "(?<![0-9.,])[0-9]{1,2}:[0-9]{2}(?![0-9])|[0-9]:[0-9]+:[0-9]|[0-9]/[0-9]+/[0-9]"
         + "|(?<![0-9])([0-9]{1,2}-[0-9]{1,2}-(19|20)[0-9]{2}|(19|20)[0-9]{2}-[0-9]{1,2}-[0-9]{1,2})(?![0-9])|(?<![0-9.,])0([0-9]|[xX][0-9])"
 
-    private static func matches(_ text: String, _ pattern: String) -> Bool { text.range(of: pattern, options: .regularExpression) != nil }
+    static func matches(_ text: String, _ pattern: String) -> Bool { text.range(of: pattern, options: .regularExpression) != nil }
 
     /// Words that would change the number behind them, or are the end of one.
-    private static let calculating: Set = [
+    static let calculating: Set = [
         "sin", "cos", "tan", "log", "ln", "sqrt", "minus", "plus", "times", "over", "half", "hundred", "thousand", "million", "billion",
         "căn", "âm", "trừ", "cộng", "nhân", "chia", "gấp", "nửa", "mươi", "trăm", "nghìn", "ngàn", "triệu", "tỷ", "tỉ",
     ]
@@ -87,7 +90,7 @@ public enum Calculation {
     }
 
     /// A letter or an emoji, but none that calculates.
-    private static func isWord(_ character: Character) -> Bool {
+    static func isWord(_ character: Character) -> Bool {
         if character.isNumber || "➕➖✖➗".unicodeScalars.contains(character.unicodeScalars.first!) { return false }
         return character.isLetter || character.unicodeScalars.contains { $0.properties.isEmojiPresentation || $0.value == 0xFE0F }
     }
@@ -109,11 +112,11 @@ public enum Calculation {
         return round(value, places)
     }
 
-    fileprivate static func isDigit(_ character: Character) -> Bool { ("0"..."9").contains(character) }
+    static func isDigit(_ character: Character) -> Bool { ("0"..."9").contains(character) }
 }
 
 /// The numbers of a line, and what "." and "," mean on it.
-private struct LineNumbers {
+struct LineNumbers {
     struct Number {
         var end: Int
         /// `nil` when it is none, such as the date 1.2.2024.
@@ -123,7 +126,7 @@ private struct LineNumbers {
     /// By the place where they begin. "Not a number" where it can be read in two ways.
     private(set) var values: [Int: Number] = [:]
     private let grouping: String
-    private let decimal: String
+    let decimal: String
 
     init(_ text: [Character], grouping: String, decimal: String) {
         var words: [(start: Int, characters: ArraySlice<Character>)] = []
@@ -214,8 +217,10 @@ private struct LineNumbers {
         return digits.count <= 38 ? Decimal(string: digits, locale: Locale(identifier: "en_US_POSIX")) : .nan
     }
 
-    func write(_ value: Decimal, grouped: Bool) -> String {
-        let parts = "\(value.magnitude)".split(separator: ".")
+    /// With at least `places` decimals, unless it has none: 20.50, as in 12.50 + 8.
+    func write(_ value: Decimal, grouped: Bool, places: Int = 0) -> String {
+        var parts = "\(value.magnitude)".split(separator: ".").map(String.init)
+        if parts.count > 1 { parts[1] += String(repeating: "0", count: max(0, places - parts[1].count)) }
         var whole = String(parts[0])
         if grouped {
             var place = whole.count - 3

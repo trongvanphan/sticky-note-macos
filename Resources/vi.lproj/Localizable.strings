@@ -79,6 +79,13 @@
 "Cancel" = "Hủy";
 "There is no text to make a note from." = "Không có văn bản để tạo ghi chú.";
 
+/* Words in pictures */
+"Copy Text from Picture" = "Chép chữ trong ảnh";
+"Reading the picture…" = "Đang đọc ảnh…";
+"Reading pictures…" = "Đang đọc ảnh…";
+"Text copied" = "Đã chép chữ";
+"No text found" = "Không thấy chữ nào";
+
 /* Welcome note */
 "Welcome to Sticky Note" = "Chào mừng đến với Sticky Note";
 "Open the app" = "Mở ứng dụng";

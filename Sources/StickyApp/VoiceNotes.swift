@@ -206,35 +206,46 @@ extension RichText {
 }
 
 /// At the bottom of a note that records or plays.
-final class VoiceBar: NSView, NoteFooter {
-    let stopButton = PaperButton(L("Stop"), style: .filled)
-    private var look = NoteLook()
+final class VoiceBar: FooterBar {
     var activity = VoiceNotes.Activity.playing(name: "") {
         didSet {
-            setAccessibilityLabel(text)
-            needsDisplay = true
+            switch activity {
+            case .recording(let start):
+                show(String(format: L("Recording since %@"), start.formatted(date: .omitted, time: .shortened)), symbol: "mic.fill")
+            case .playing: show(L("Playing"), symbol: "speaker.wave.2.fill")
+            }
         }
     }
+    init() { super.init(button: L("Stop")) }
+}
 
-    init() {
+/// What goes on in a note, and a button that ends it.
+class FooterBar: NSView, NoteFooter {
+    let button: PaperButton
+    private var look = NoteLook()
+    private(set) var text = ""
+    private var symbol = ""
+
+    init(button title: String) {
+        button = PaperButton(title, style: .filled)
         super.init(frame: .zero)
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
-        addSubview(stopButton)
+        addSubview(button)
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
 
-    private var text: String {
-        switch activity {
-        case .recording(let start): String(format: L("Recording since %@"), start.formatted(date: .omitted, time: .shortened))
-        case .playing: L("Playing")
-        }
+    func show(_ text: String, symbol: String) {
+        (self.text, self.symbol) = (text, symbol)
+        setAccessibilityLabel(text)
+        needsLayout = true
+        needsDisplay = true
     }
     func apply(_ look: NoteLook) {
         self.look = look
-        stopButton.look = look
+        button.look = look
         needsDisplay = true
     }
     func height(in size: NSSize) -> CGFloat { size.height < 70 ? 40 : 42 }
@@ -243,20 +254,19 @@ final class VoiceBar: NSView, NoteFooter {
 
     override func layout() {
         super.layout()
-        let width = stopButton.fittingWidth
-        stopButton.frame = NSRect(x: box.maxX - 5 - width, y: box.minY + 5, width: width, height: 24)
+        let width = button.fittingWidth
+        button.frame = NSRect(x: box.maxX - 5 - width, y: box.minY + 5, width: width, height: 24)
         needsDisplay = true
     }
     override func draw(_ dirtyRect: NSRect) {
         look.highlight.withAlphaComponent(look.isDark ? 0.75 : 0.6).setFill()
         NSBezierPath(roundedRect: box, xRadius: 9, yRadius: 9).fill()
-        let symbol = if case .recording = activity { "mic.fill" } else { "speaker.wave.2.fill" }
         NSImage.symbol(symbol, 11, look.ink)?.draw(centredAt: NSPoint(x: box.minX + 16, y: box.midY))
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = .byTruncatingTail
         let words = NSAttributedString(string: text, attributes: [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold), .foregroundColor: look.ink, .paragraphStyle: style])
         let height = words.size().height
-        words.draw(in: NSRect(x: box.minX + 29, y: (box.midY - height / 2).rounded(), width: max(0, stopButton.frame.minX - box.minX - 35), height: height))
+        words.draw(in: NSRect(x: box.minX + 29, y: (box.midY - height / 2).rounded(), width: max(0, button.frame.minX - box.minX - 35), height: height))
     }
 }

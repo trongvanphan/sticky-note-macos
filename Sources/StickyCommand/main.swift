@@ -30,6 +30,11 @@ func fail(_ message: String, code: Int32) -> Never {
     exit(code)
 }
 
+if CommandLine.arguments.dropFirst().first == "--read-pictures" {
+    readPictures(CommandLine.arguments.dropFirst(2))
+    exit(0)
+}
+
 let command = AgentCommand.parse(Array(CommandLine.arguments.dropFirst())) {
     isatty(STDIN_FILENO) == 1 ? nil : String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8)
 }

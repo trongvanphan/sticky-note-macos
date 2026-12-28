@@ -373,9 +373,24 @@ class NoteTextView: NSTextView, NSTextStorageDelegate {
         }
     }
 
+    private func picture(at point: NSPoint) -> ImageAttachment? {
+        guard let layoutManager, let textContainer, let textStorage, textStorage.length > 0 else { return nil }
+        let place = NSPoint(x: point.x - textContainerOrigin.x, y: point.y - textContainerOrigin.y)
+        let glyph = NSRange(location: layoutManager.glyphIndex(for: place, in: textContainer), length: 1)
+        guard layoutManager.boundingRect(forGlyphRange: glyph, in: textContainer).contains(place) else { return nil }
+        return textStorage.attribute(.attachment, at: layoutManager.characterIndexForGlyph(at: glyph.location), effectiveRange: nil) as? ImageAttachment
+    }
+
     /// Without what a note cannot keep (fonts, vertical text) or must not do (rewrite what was typed, F-20).
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = super.menu(for: event)
+        if let menu, let picture = picture(at: convert(event.locationInWindow, from: nil)) {
+            let item = NSMenuItem(title: L("Copy Text from Picture"), action: #selector(NoteWindow.copyPictureText), keyEquivalent: "")
+            item.target = window
+            item.representedObject = picture.name
+            menu.insertItem(item, at: 0)
+            menu.insertItem(.separator(), at: 1)
+        }
         for item in menu?.items ?? [] {
             if let submenu = item.submenu {
                 for unwanted in submenu.items where unwanted.action.map(Self.unwantedCommands.contains) == true {

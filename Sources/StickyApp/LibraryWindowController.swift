@@ -46,6 +46,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         makeToolbar()
         makeContent()
         store.observe(self) { [weak self] in self?.storeChanged($0) }
+        notes.pictures.onRead = { [weak self] in self?.refresh() }
         NotificationCenter.default.addObserver(self, selector: #selector(preferencesChanged), name: Preferences.didChange,
                                                object: notes.preferences)
         NotificationCenter.default.addObserver(self, selector: #selector(timeHasPassed), name: ReminderCenter.timeHasPassed, object: nil)
@@ -101,6 +102,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     func search(_ query: String) {
         self.query = query
         if searchItem.searchField.stringValue != query { searchItem.searchField.stringValue = query }
+        // The cards come at once, and those with the words in a picture when it is read.
+        if !query.isEmpty, isActive { notes.pictures.readAll() }
         refresh()
     }
 
@@ -161,7 +164,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
             let path = IndexPath(item: 0, section: index)
             if let heading = grid.supplementaryView(forElementKind: LibraryHeading.kind, at: path) as? LibraryHeading { fill(heading, index) }
         }
-        window?.subtitle = new.count == 1 ? L("1 note") : String(format: L("%d notes"), new.count)
+        let count = new.count == 1 ? L("1 note") : String(format: L("%d notes"), new.count)
+        window?.subtitle = !query.isEmpty && notes.pictures.isReading ? count + " · " + L("Reading pictures…") : count
         emptyView.isHidden = !new.isEmpty
         if new.isEmpty { describeEmptiness() }
     }

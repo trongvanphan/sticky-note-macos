@@ -157,4 +157,34 @@ import Testing
         #expect(edit("3 + 4 =", 6, 1) == nil)
         #expect(edit("3 + 4 =\nxong", 12) == nil)
     }
+
+    // MARK: Total of the lines above (F-54)
+
+    @Test(arguments: [
+        ("Rau 15.000\nCà 5.000\nTổng =", "20.000"),
+        ("Đi chợ 28/12\n\t☐ rau: 15.000đ\n☑ thịt - 120.000đ\nTổng cộng: =", "135.000đ"),
+        ("1. Cà phê 35k\n2. Bánh mì 20k\ntong =", "55k"),
+        ("Lunch $12.50\nTaxi: $8\nTotal =", "$20.50"),
+        ("Thu: 500.000\nGiảm giá: -20.000\nTổng =", "480.000"),
+        ("Hoàn: -$5\nTổng =", "-$5"),
+        ("Cà phê: 35.000 x 3 = 105.000\nBánh 20.000\ncộng =", "125.000"),
+        ("2 cà phê 70.000\nBàn 5: 35.000\n🥚 30.000\nTổng =", "135.000"),
+        ("| Món | Tiền |\n| --- | --- |\n| Rau | 15.000 |\n| Cà 2 | 5.000 |\n\nTổng =", "20.000"),
+        // An empty line and the total before end what is added.
+        ("Thuê 900.000\n\nRau 15.000\nCà 5.000\nTổng =", "20.000"),
+        ("Rau 15.000\nTổng = 15.000\nCà 5.000\nMắm 7.000\nTổng =", "12.000"),
+        ("Ăn sáng 8:30\n7h30 cà phê\nXôi 20.000\nTổng =", "20.000"),
+        ("Rau 1,5 tr\nThịt 2 tr\nTổng =", "3,5 tr"),
+    ]) func aTotalAddsTheAmountsAbove(text: String, expected: String) {
+        #expect(vietnam(text) == text + " " + expected)
+    }
+
+    @Test(arguments: [
+        "Tổng =", "Đi chợ\nTổng =", "Rau 15.000\nCà 5k\nTổng =", "Rau 15.000đ\nCà 5.000\nTổng =", "Rau 35 000\nTổng =", "Rau 35.000 x 3\nTổng =",
+        "Rau 35.000 x 3 =\nTổng =", "35.000 cà phê\nCà 5.000\nTổng =", "Rau ~20.000\nTổng =", "Cà phê -35.000\nTổng =", "Thuế 10%\nTổng =",
+        "Gọi 0901234567\nTổng =", "Rau 1tr5\nTổng =", "trừ 20.000\nTổng =", "Rau 1.250\nCà 0.750\nTổng =", "Rau 15.000 |\nTổng =",
+        "| Rau 2 | |\nTổng =", "Rau 15.000\nTổng chi phí =", "20 : 4\nTổng =", "1/2 + 3\nTổng =",
+    ]) func aLineInDoubtLeavesTheTotalOut(text: String) {
+        #expect(vietnam(text) == nil)
+    }
 }
