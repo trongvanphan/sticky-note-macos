@@ -10,6 +10,8 @@ exist there. The owner prefers Rust, wants the notes to look as good as on the M
 Read in the code of GPUI 0.3.0 and its dependency tree for Windows, not tried on a Windows PC:
 - A window gives its `HWND` through `HasWindowHandle`, so Win32 can work on it.
 - The tree has HTTP types (`gpui_http_client`, `http`), but no crate that opens a connection.
+- **It is never quite idle.** A thread wakes at every refresh of the display and asks each open window to be drawn again, also when
+  nothing changed (`begin_vsync_thread` in `gpui_platform_windows`). What that costs with 20 notes is not known.
 - It uses version 0.62 of the crate `windows`. The newest is 0.101.
 
 ## Decision
@@ -23,26 +25,29 @@ The Mac app stays as ADR 0001 says. Nothing in `Sources/` changes for Windows.
 |---|---|---|
 | `sticky-core` | Rules that need no window. Its tests also run on a Mac | `serde`, `serde_json`, `jiff`, `unicode-normalization`, `unicode-segmentation`, `uuid`, `sha2` |
 | `sticky-platform` | Calls to Win32 | `sticky-core`, `windows`, `raw-window-handle` |
-| `sticky-app` | Windows, editor, Library, settings | `sticky-core`, `sticky-platform`, `gpui`, `gpui_platform`, `raw-window-handle` |
+| `sticky-app` | Windows, editor, Library, settings | `sticky-core`, `sticky-platform`, `gpui`, `gpui_platform`, `raw-window-handle`, `unicode-segmentation` |
 
-Tests may also use `proptest`, and those of `sticky-app` also `windows`, to send keys and read the window order. What these crates bring along is allowed with them.
+Tests may also use `proptest`, and those of `sticky-app` also `windows`, to send keys and read the window order. What these
+crates bring along is allowed with them.
 
 - **Another direct dependency needs a new ADR.** The list says what may be used, not what must be.
 - `gpui` and `gpui_platform` are pinned to `=0.3.0` from crates.io, `Cargo.lock` is committed, and `windows` has the version that GPUI
-  uses. A new version of GPUI is a change of its own, with typing and memory checked again.
+  uses. A new version of GPUI is a change of its own, with typing, memory and idle CPU checked again.
 - No network code (N-20), and none may come in with a crate. CI runs `cargo tree` for the Windows target and fails on `reqwest`,
   `hyper`, `ureq`, `curl`, `rustls`, `native-tls`, `openssl`, `tokio`, `socket2` or `async-net`. `gpui_http_client` and `http` are
   only types and may stay. The change that adds `windows/Cargo.toml` adds this check.
 - The Windows workflow uses no actions but those of `actions/`. The runner brings Rust.
 - The contract between the two apps is `context/04-data/note-format.md` and the sample files in `Tests/Samples/`, which the tests of both
-  read. The Windows workflow runs for changes in `windows/` and in `Tests/Samples/`. A rule that changes in one app changes in the
+  read. The Windows workflow runs for changes in `windows/`, in `Tests/Samples/` and in its own file. The samples are
+  marked `-text` in `.gitattributes`, so that Windows gets the same bytes. A rule that changes in one app changes in the
   other, or an issue says that it has to.
-- Nothing runs while nothing happens (N-06), also there.
+- Our own code runs nothing while nothing happens (N-06). The thread of GPUI is the one known exception, and the CPU budget below
+  judges it.
 - Budgets of the prototype: 20 idle notes in under 150 MB of private memory and under 0.5 % CPU. The budgets of the finished app
   are set after it was measured on a real PC.
 
 **The prototype decides whether GPUI stays** (issue #16). A person tries it on a Windows PC: fast typing with UniKey and EVKey,
-memory with 20 notes, a desktop note after Win+D. If typing or memory fails and cannot be repaired, a new ADR replaces GPUI with
+memory and idle CPU with 20 notes, a desktop note after Win+D. If typing, memory or idle CPU fails and cannot be repaired, a new ADR replaces GPUI with
 plain Win32, Direct2D and RichEdit. `sticky-core` is not affected.
 
 ## Alternatives considered
