@@ -5,7 +5,9 @@ import Foundation
 
 /// One value as text, always the same for the same value.
 func jsonText(_ value: Any) -> String? {
-    guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed, .sortedKeys, .withoutEscapingSlashes])
+    // A file may hold -1e400, which is read as infinity. Writing that stops the app, and `try?` does not catch it.
+    guard JSONSerialization.isValidJSONObject([value]),
+          let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed, .sortedKeys, .withoutEscapingSlashes])
     else { return nil }
     return String(decoding: data, as: UTF8.self)
 }
@@ -59,9 +61,13 @@ extension Note {
         if let name = json["paper"] as? String, Paper(rawValue: name) == nil { others["paper"] = name }
         if let name = json["layer"] as? String, Layer(rawValue: name) == nil { others["layer"] = name }
         if let name = json["pattern"] as? String, PaperPattern(rawValue: name) == nil { others["pattern"] = name }
+        if let size = json["fontSize"] as? Double, size > 0, size != Double(fontSize) { others["fontSize"] = size }
         if let version = json["version"] as? Int, version > Self.stateVersion { others["version"] = version }
         self.others = others.compactMapValues(jsonText)
     }
+
+    /// Everything in here that this version cannot read, to look for the names of files in it.
+    var unreadText: String { [others, reminder?.others ?? [:]].flatMap(\.values).joined(separator: "\n") }
 
     func stateFile() throws -> Data {
         // JSON has no infinity, and JSONSerialization would stop the app for one.

@@ -357,8 +357,7 @@ public final class NoteStore {
         for entry in entries.values {
             if let picture = entry.note.picture { texts += picture.lowercased() + "\n" }
             // A later version may name images in fields that we cannot read.
-            let unread = [entry.note.others, entry.note.reminder?.others ?? [:]].flatMap(\.values)
-            for value in unread { texts += value.lowercased() + "\n" }
+            texts += entry.note.unreadText.lowercased() + "\n"
             let text: String
             switch entry.body {
             case .unread(let markdown): text = markdown

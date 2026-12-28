@@ -124,7 +124,7 @@ extension Note {
         return [
             // Another Mac may be able to read what this one cannot: it is not told our stand-in.
             .paper: others["paper"] ?? text(paper.rawValue), .pattern: others["pattern"] ?? text(pattern?.rawValue), .app: text(app),
-            .fontSize: text(fontSize.isFinite ? Double(fontSize) : Double(Self.defaultFontSize)),
+            .fontSize: others["fontSize"] ?? text(fontSize.isFinite ? Double(fontSize) : Double(Self.defaultFontSize)),
             .isTranslucent: text(isTranslucent), .isLocked: text(isLocked), .picture: text(picture),
             .deleted: text(deleted?.stateText),
             // As in the state file, a snooze without a reminder means nothing.
@@ -153,7 +153,7 @@ extension Note {
         // Dates and the reminder that did not change keep what the file cannot hold.
         if values[.deleted] == nil { plain.deleted = deleted }
         if values[.reminder] == nil { (plain.reminder, plain.snoozed) = (reminder, snoozed) }
-        // `plain` knows what of `paper` and `pattern` cannot be read. The rest is not shared.
+        // `plain` knows which of the shared fields cannot be read. The rest is not shared.
         plain.others.merge(others.filter { SyncField(rawValue: $0.key) == nil }) { $1 }
         self = plain
     }

@@ -31,7 +31,7 @@ public struct Note: Identifiable, Equatable, Sendable {
     public var isLocked: Bool
     /// File name in `attachments/` of the picture on the paper (F-28).
     public var picture: String?
-    public var fontSize: CGFloat
+    public var fontSize: CGFloat { didSet { others["fontSize"] = nil } }
     public var pattern: PaperPattern? { didSet { others["pattern"] = nil } }
     /// Bundle id of the app the note shows with (F-38).
     public var app: String?
@@ -41,7 +41,7 @@ public struct Note: Identifiable, Equatable, Sendable {
     /// When to remind again after "Snooze". `reminder.due` stays, because a repetition takes its clock time from it.
     public var snoozed: Date?
     /// What a later version wrote into the state file and this one cannot read, as JSON text by key (ADR 0015): fields that it does not
-    /// know, and a paper, layer or pattern that it does not have. The latter goes when somebody chooses another.
+    /// know, and a paper, layer, pattern or size of the text that it does not have. The latter goes when somebody chooses another.
     var others: [String: String] = [:]
 
     public init(

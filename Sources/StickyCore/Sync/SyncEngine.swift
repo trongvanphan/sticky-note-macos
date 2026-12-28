@@ -452,9 +452,10 @@ public final class SyncEngine {
             if note.deleted != nil, plan.applies[.deleted] ?? plan.applies[.removed] != nil { note.isOpen = false }
             if note.created.milliseconds != record.created { note.created = Date(milliseconds: record.created) }
             if note.modified.milliseconds != record.modified { note.modified = modified }
+            // In here, because the app may answer a reminder before `update` returns. That is news, and the next pass has to find it.
+            entry.fieldsHere = note.syncFields
         }
         if !plan.applies.isEmpty { changes += 1 }
-        entry.fieldsHere = store[id]?.syncFields ?? [:]
 
         // Writing there may fail. What has happened here is true all the same, and must not look like a person's change.
         guard var interim = old else { return entry }
@@ -482,8 +483,11 @@ public final class SyncEngine {
         store.flush()
         guard !store.hasUnsavedChanges else { return false }
         let (frame, layer) = place(.beside(note))
-        let other = store.create(Note(created: now(), paper: note.paper, layer: layer, frame: frame, isOpen: note.deleted == nil,
-                          fontSize: note.fontSize, pattern: note.pattern), body: RichText(otherVersion).appending(body))
+        var new = Note(created: now(), paper: note.paper, layer: layer, frame: frame, isOpen: note.deleted == nil,
+                       fontSize: note.fontSize, pattern: note.pattern)
+        // A paper that only a later version has is the paper of both.
+        new.others = note.others.filter { ["paper", "fontSize", "pattern"].contains($0.key) }
+        let other = store.create(new, body: RichText(otherVersion).appending(body))
         store.flush()
         guard store.hasUnsavedChanges else { return true }
         store.remove(other.id)

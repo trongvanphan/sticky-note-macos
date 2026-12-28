@@ -353,7 +353,8 @@ public final class DailyCopies {
             for name in gone.files { try store.adoptAttachment(folder.appendingPathComponent(name), name: name) }
             if !reopens { note.isOpen = false }
             // It would ring at once for something long past.
-            if let due = note.remindsAt, due <= now() {
+            // One whose repetition only a later version can read rings all the same, or it would be gone.
+            if let due = note.remindsAt, due <= now(), note.reminder?.others["repeat"] == nil {
                 note.snoozed = nil
                 note.reminder = note.reminder.flatMap { old in old.next(after: now(), calendar: calendar).map(old.moved) }
             }
@@ -397,7 +398,7 @@ public final class DailyCopies {
             // An empty one is nothing to miss.
             guard note.picture != nil || !Markdown.read(markdown).isBlank else { continue }
             // One that was gone already that day is missing for the note too, and does not keep it away.
-            let wanted = self.names(of: present.union(missed), in: Data((markdown + "\n" + (note.picture ?? "")).utf8)).filter(Markdown.isAttachmentName)
+            let wanted = self.names(of: present.union(missed), in: Data(([markdown, note.picture ?? "", note.unreadText].joined(separator: "\n")).utf8)).filter(Markdown.isAttachmentName)
             let isWhole = wanted.allSatisfy { file in
                 let copy = target.appendingPathComponent(file), source = images.appendingPathComponent(file)
                 if manager.fileExists(atPath: copy.path) { return true }

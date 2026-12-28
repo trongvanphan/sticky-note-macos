@@ -12,8 +12,11 @@ why "every other night" could not be added (`docs/build-log.md`, 2026-12-26).
 ## Decision
 A state file is written back with everything in it that this version could not read:
 - fields that it does not know, also inside `reminder`, and a `version` higher than its own;
-- a paper, layer, pattern or repetition whose name it does not have. The note is shown with the default. The name stays until somebody
-  chooses another one, also when that is the default they see already.
+- a paper, layer, pattern or repetition whose name it does not have, and a size of the text outside its range. The note is shown with the
+  default or the nearest size. The value stays until somebody chooses another one, also when that is what they see already.
+
+Two things are not kept, so a later version must not count on them: something new inside `frame`, and a `reminder` without a `due` that can
+be read. It can use a field of its own for either.
 
 Sync gets the name and not the default, so a Mac that cannot read "coral" never tells the others that the note is yellow.
 An image that such a field names counts as used and does not go to the Trash.
@@ -21,7 +24,8 @@ An image that such a field names counts as used and does not go to the Trash.
 A Mac that syncs reads again, after its update, what the version before could not read: the memory of sync has kept the value as it was in
 the folder.
 
-A value of the wrong kind is no news from a later version but damage. It is repaired by the next save, as before.
+A value of the wrong kind, or a number too large for JSON, is no news from a later version but damage. It is repaired by the next save, as
+before.
 
 ## Alternatives considered
 | Option | For | Against |

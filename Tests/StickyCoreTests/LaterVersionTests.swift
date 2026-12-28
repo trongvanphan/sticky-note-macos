@@ -75,6 +75,29 @@ import Testing
         #expect(after["reminder"] as? [String: String] == ["due": "2027-01-01T02:00:00Z"])
     }
 
+    @Test func aSizeWeDoNotHaveStaysUntilSomebodyChooses() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try leave(#"{"fontSize": 48}"#)
+        #expect(try NoteStore(home: folder)[id]?.fontSize == 28)
+        var after = try state { $0.isCollapsed = true }
+        #expect(after["fontSize"] as? Double == 48)
+        after = try state { $0.fontSize = 28 }
+        #expect(after["fontSize"] as? Double == 28)
+        // No version writes that.
+        try leave(#"{"fontSize": -3}"#)
+        after = try state { $0.isCollapsed = true }
+        #expect(after["fontSize"] as? Double == 11)
+    }
+
+    /// It is read as infinity, and writing that would stop the app at every launch.
+    @Test func aNumberTooLargeForJSONIsDamage() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try leave(#"{"paper": "sky", "zoom": -1e400, "a": {"b": [-1e400]}, "c": 1, "reminder": {"due": "2099-01-01T02:00:00Z", "volume": -1e999}}"#)
+        let after = try state { $0.isCollapsed = true }
+        #expect(after["paper"] as? String == "sky" && after["c"] as? Int == 1 && after["zoom"] == nil && after["a"] == nil)
+        #expect(after["reminder"] as? [String: String] == ["due": "2099-01-01T02:00:00Z"])
+    }
+
     @Test func anImageThatOnlyALaterVersionUsesIsNoWaste() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let cover = UUID().uuidString + ".png", sound = UUID().uuidString + ".m4a", waste = UUID().uuidString + ".png"
