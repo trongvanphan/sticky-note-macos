@@ -1,8 +1,8 @@
 import AppKit
 import StickyCore
 
-/// The shortcuts of the commands in the menus (F-46). The menus are written with the standard keys, and `apply` puts the
-/// user's in their place. The main menu is also the list of commands: what is added there can be changed in Settings.
+/// The shortcuts of the commands in the menus (F-46). The main menu is the only place with the standard keys, and the list of the
+/// commands: what is added there can be changed in Settings. `apply` gives every menu the keys of the moment.
 @MainActor
 enum NoteShortcuts {
     struct Command {
@@ -44,11 +44,7 @@ enum NoteShortcuts {
 
     // MARK: Menus
 
-    /// A menu that was just made has the standard keys, and nothing to do for most people.
-    static func apply(_ preferences: Preferences, toNew menu: NSMenu) {
-        if !preferences.noteShortcuts.isEmpty { apply(preferences, to: menu) }
-    }
-
+    /// The user's keys, or the standard ones of the main menu.
     static func apply(_ preferences: Preferences, to menu: NSMenu) {
         apply(preferences.noteShortcuts, all.filter(\.canChange), to: menu)
     }
