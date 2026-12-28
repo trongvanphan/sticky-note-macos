@@ -18,6 +18,9 @@ A state file is written back with everything in it that this version could not r
 Sync gets the name and not the default, so a Mac that cannot read "coral" never tells the others that the note is yellow.
 An image that such a field names counts as used and does not go to the Trash.
 
+A Mac that syncs reads again, after its update, what the version before could not read: the memory of sync has kept the value as it was in
+the folder.
+
 A value of the wrong kind is no news from a later version but damage. It is repaired by the next save, as before.
 
 ## Alternatives considered
@@ -29,6 +32,6 @@ A value of the wrong kind is no news from a later version but damage. It is repa
 
 ## Consequences
 - `version` stays 3: nothing new is written.
-- Versions up to 1.6 still drop these values from their own notes folder.
+- Versions up to 1.6 still drop these values from their own notes folder. Without a sync folder they are gone.
 - An answer to a reminder whose repetition cannot be read removes the reminder, because nobody here knows its next time.
 - A later version must give a new meaning a new name. Changing what a known name means would not be noticed.

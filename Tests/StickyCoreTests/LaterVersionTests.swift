@@ -77,15 +77,15 @@ import Testing
 
     @Test func anImageThatOnlyALaterVersionUsesIsNoWaste() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
-        let cover = UUID().uuidString + ".png", waste = UUID().uuidString + ".png"
-        try leave(#"{"cover": {"image": "\#(cover)"}}"#)
+        let cover = UUID().uuidString + ".png", sound = UUID().uuidString + ".m4a", waste = UUID().uuidString + ".png"
+        try leave(#"{"cover": {"image": "\#(cover)"}, "reminder": {"due": "2099-01-01T02:00:00Z", "sound": "\#(sound)"}}"#)
         let attachments = folder.appendingPathComponent("attachments")
         try FileManager.default.createDirectory(at: attachments, withIntermediateDirectories: true)
-        for name in [cover, waste] { try Data("x".utf8).write(to: attachments.appendingPathComponent(name)) }
+        for name in [cover, sound, waste] { try Data("x".utf8).write(to: attachments.appendingPathComponent(name)) }
         let store = try NoteStore(home: folder)
         store.trash = { try FileManager.default.removeItem(at: $0) }
         store.removeExpired()
-        #expect(try FileManager.default.contentsOfDirectory(atPath: attachments.path) == [cover])
+        #expect(try Set(FileManager.default.contentsOfDirectory(atPath: attachments.path)) == [cover, sound])
     }
 
     // MARK: Between two Macs
@@ -146,5 +146,43 @@ import Testing
         await mac.sync()
         #expect(try read(mac.file(id, "json"))["paper"] as? String == "coral")
         #expect(await mac.sync() == false)
+    }
+
+    /// A Mac on 1.6 dropped the repetition from its own files. After its update it reads again what it has known all along; otherwise
+    /// "Done" there would end the series on every Mac.
+    @Test func afterAnUpdateAMacReadsAgainWhatItCouldNotRead() async throws {
+        let mac = try TestMac()
+        let id = mac.add("tưới cây")
+        await mac.sync()
+        let full = ["due": "2027-01-01T02:00:00Z", "repeat": "weekly:2"], stripped = ["due": "2027-01-01T02:00:00Z"]
+        try rewrite(mac.file(id, "json"), ["reminder": full])
+        await mac.sync()
+        mac.store.flush()
+
+        // As the old version had left it.
+        let here = mac.home.appendingPathComponent("notes/\(id.uuidString).json"), memory = mac.home.appendingPathComponent("sync.json")
+        var state = try read(here), known = try read(memory)
+        state["reminder"] = stripped
+        func strip(_ value: Any) -> Any {
+            guard var fields = value as? [String: Any] else { return (value as? [Any])?.map(strip) ?? value }
+            if var values = fields["valuesHere"] as? [String: Any] {
+                values["reminder"] = jsonText(stripped)
+                fields["valuesHere"] = values
+                return fields
+            }
+            return fields.mapValues(strip)
+        }
+        known = try #require(strip(known) as? [String: Any])
+        try JSONSerialization.data(withJSONObject: state).write(to: here)
+        try JSONSerialization.data(withJSONObject: known).write(to: memory)
+        try mac.restart()
+        #expect(mac.store[id]?.reminder?.recurrence == nil)
+
+        let there = try Data(contentsOf: mac.file(id, "json"))
+        await mac.sync()
+        #expect(mac.store[id]?.reminder?.recurrence == .weekly(interval: 2))
+        // Nothing to tell the others, and nothing more to do.
+        #expect(await mac.sync() == false)
+        #expect(try Data(contentsOf: mac.file(id, "json")) == there)
     }
 }

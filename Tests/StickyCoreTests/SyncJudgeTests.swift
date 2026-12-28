@@ -159,11 +159,15 @@ import Testing
     }
 
     @Test func aValueOfALaterVersionIsNotAChange() throws {
-        let theirs = [SyncField.reminder: value("{\"due\":\"x\",\"repeat\":\"hourly\"}", 50)]
-        var memory = memory("a", [], theirs)
-        memory.fieldsHere[.reminder] = "{\"due\":\"x\"}"
-        let plan = try plan(judge(here("a", [.reminder: "{\"due\":\"x\"}"]), there(record("a", [], theirs)), memory))
-        #expect(!plan.writesState && plan.applies.isEmpty && plan.record.fields[.reminder] == theirs[.reminder])
+        let full = "{\"due\":\"2027-01-01T02:00:00Z\",\"repeat\":\"hourly\"}", stripped = "{\"due\":\"2027-01-01T02:00:00Z\"}"
+        let theirs = [SyncField.reminder: value(full, 50)]
+        // What this version keeps for a later one, and what version 1.6 made of it: that is read again, and nobody else is told.
+        for (inFile, applies) in [(full, [:]), (stripped, [SyncField.reminder: full])] {
+            var memory = memory("a", [], theirs)
+            memory.fieldsHere[.reminder] = inFile
+            let plan = try plan(judge(here("a", [.reminder: inFile]), there(record("a", [], theirs)), memory))
+            #expect(!plan.writesState && plan.applies == applies && plan.record.fields[.reminder] == theirs[.reminder])
+        }
     }
 
     @Test func aDeletionIsTakenOnlyForTheTextItWasMadeFor() throws {

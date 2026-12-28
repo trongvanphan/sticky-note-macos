@@ -133,6 +133,13 @@ extension Note {
         ]
     }
 
+    /// What a value from another Mac is once this version has read it.
+    static func reading(_ json: String, as field: SyncField) -> String? {
+        var note = Note()
+        note.apply([field: json])
+        return note.syncFields[field]
+    }
+
     /// Takes values that came from another Mac, read as the state file is: what makes no sense has its default.
     /// A field that is not shared has to be named here, or it is lost. `NoteFieldsTests` finds one that is not.
     mutating func apply(_ values: [SyncField: String]) {
