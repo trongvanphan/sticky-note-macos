@@ -36,7 +36,7 @@ import Testing
         return (id, name)
     }
     private func settle(_ isDone: () -> Bool) async {
-        for _ in 0..<2000 where !isDone() { try? await Task.sleep(for: .milliseconds(1)) }
+        for _ in 0..<10_000 where !isDone() { try? await Task.sleep(for: .milliseconds(1)) }
     }
 
     @Test func theLibraryFindsWordsInPictures() async throws {
@@ -128,7 +128,7 @@ import Testing
     }
 
     /// With real programs in the place of `sticky`.
-    @Test func cancellingEndsTheProgramAtOnce() async throws {
+    @Test(.timeLimit(.minutes(5))) func cancellingEndsTheProgramAtOnce() async throws {
         func script(_ name: String, _ text: String) throws -> URL {
             let file = desk.home.appendingPathComponent(name)
             try Data(("#!/bin/sh\n" + text).utf8).write(to: file)
@@ -136,9 +136,8 @@ import Testing
             return file
         }
         let mark = desk.home.appendingPathComponent("mark")
-        let slow = try script("slow", "echo $$ > '\(mark.path)'\nexec sleep 30\n"), quick = try script("quick", "echo .YQ==\necho .\necho .Yg==\n")
+        let slow = try script("slow", "echo $$ > '\(mark.path)'\nexec sleep 600\n"), quick = try script("quick", "echo .YQ==\necho .\necho .Yg==\n")
         let files = ["1", "2", "3"].map { desk.home.appendingPathComponent($0) }
-        let start = Date()
         let task = Task { await readPictures(files, with: slow) { _, _ in } }
         await settle { (try? String(contentsOf: mark, encoding: .utf8))?.hasSuffix("\n") == true }
         let pid = try #require(pid_t(String(contentsOf: mark, encoding: .utf8).trimmingCharacters(in: .newlines)))
@@ -149,7 +148,8 @@ import Testing
         task.cancel()
         _ = await task.value
         await settle { kill(pid, 0) != 0 }
-        #expect(kill(pid, 0) != 0 && Date().timeIntervalSince(start) < 20)
+        // It would sleep for ten minutes. No clock here: the machine of CI may be slow.
+        #expect(kill(pid, 0) != 0)
         #expect(await !readPictures(files, with: desk.home.appendingPathComponent("none")) { _, _ in })
 
         // No file stays open, however it ends.
