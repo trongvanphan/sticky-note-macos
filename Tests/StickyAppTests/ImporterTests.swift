@@ -289,6 +289,7 @@ import UniformTypeIdentifiers
             try Data("pdf".utf8).write(to: store.imageURL(pdf))
             store.create(Note(), body: RichText("tệp\\", spans: [.init(range: NSRange(location: 0, length: 4), link: "../attachments/" + pdf)]))
             #expect(try store.export(to: folder) == 1)
+            #expect(try String(contentsOf: folder.appendingPathComponent("tệp.md"), encoding: .utf8) == #"[tệp\\](attachments/\#(pdf))"#)
             let copy = store.body(of: try #require(importer.importFiles([folder]).imported.first))
             #expect(copy.string == "tệp\\")
             let name = try #require(copy.attachments.first)
