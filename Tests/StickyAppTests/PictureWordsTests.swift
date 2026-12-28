@@ -9,7 +9,7 @@ import Testing
     init() throws { desk = try TestDesk() }
 
     /// Says what the pictures are read as, and stops at a text of nil.
-    private final class Reader {
+    @MainActor private final class Reader {
         var texts: [String: String?] = [:]
         var asked: [[String]] = []
         var isThere = true
@@ -17,7 +17,7 @@ import Testing
         var gate: CheckedContinuation<Void, Never>?
         var waits = false
 
-        @MainActor func read(_ files: [URL], each: (Int, String) -> Void) async -> Bool {
+        func read(_ files: [URL], each: (Int, String) -> Void) async -> Bool {
             asked.append(files.map(\.lastPathComponent))
             guard isThere else { return false }
             if waits { await withCheckedContinuation { gate = $0 } }
