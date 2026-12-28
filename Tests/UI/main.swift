@@ -493,6 +493,36 @@ func centre(_ element: AXUIElement) -> CGPoint {
 func front() -> pid_t? { NSWorkspace.shared.frontmostApplication?.processIdentifier }
 activateOtherApp()
 let tested = AXUIElementCreateApplication(child.processIdentifier)
+func useSettings() {
+    let opened = wait { front() == child.processIdentifier && windows().contains { $0.layer == 0 && $0.frame.width > 300 } }
+    check("Settings opens in front", opened, "\(windows())")
+    spin(0.4); picture("12-settings")
+    if opened {
+        // F-46. Pressed through accessibility, because the list has to be scrolled to reach some of them.
+        func press(_ name: String) -> AXUIElement? {
+            guard let button = element(kAXButtonRole, name) else { return nil }
+            AXUIElementPerformAction(button, kAXPressAction as CFString); spin(0.4)
+            return button
+        }
+        func record(_ name: String, _ code: Int, _ flags: CGEventFlags) -> String? {
+            guard let field = press(name) else { return nil }
+            key(code, flags); spin(0.3)
+            return attribute(field, kAXValueAttribute) as? String
+        }
+        if press("Note Shortcuts…") != nil, wait(until: { element(kAXButtonRole, "Strikethrough") != nil }) {
+            check("a note command takes new keys", record("Strikethrough", kVK_ANSI_1, [.maskCommand, .maskShift]) == "⇧⌘1")
+            check("also with Control alone", record("Highlight", kVK_ANSI_J, .maskControl) == "⌃J")
+            check("and keys that edit text elsewhere", record("Remove Picture", kVK_ANSI_K, .maskControl) == "⌃K")
+            check("keys in use are refused", record("Underline", kVK_ANSI_B, .maskCommand) == "Type Shortcut")
+            key(kVK_Escape); spin(0.3); picture("12-note-shortcuts")
+            _ = press("Done")
+            check("Done closes the list", wait { element(kAXButtonRole, "Strikethrough") == nil })
+        } else { check("Settings offers the note shortcuts", false) }
+        key(kVK_ANSI_W, .maskCommand)
+        check("Command-W closes Settings", wait { !windows().contains { $0.layer == 0 } }, "\(windows())")
+        check("the other app is in front after Settings", wait { front() == getpid() })
+    }
+}
 if let bar = attribute(tested, kAXExtrasMenuBarAttribute), let status = children(bar as! AXUIElement).first {
     click(centre(status)); spin(0.4)
     let items = children(status).first.map(children) ?? []
@@ -501,37 +531,18 @@ if let bar = attribute(tested, kAXExtrasMenuBarAttribute), let status = children
     picture("11-menu")
     if let settings = items.first(where: { attribute($0, kAXTitleAttribute) as? String == "Settings…" }) {
         click(centre(settings))
-        let opened = wait { front() == child.processIdentifier && windows().contains { $0.layer == 0 && $0.frame.width > 300 } }
-        check("Settings opens in front", opened, "\(windows())")
-        spin(0.4); picture("12-settings")
-        if opened {
-            // F-46. Pressed through accessibility, because the list has to be scrolled to reach some of them.
-            func press(_ name: String) -> AXUIElement? {
-                guard let button = element(kAXButtonRole, name) else { return nil }
-                AXUIElementPerformAction(button, kAXPressAction as CFString); spin(0.4)
-                return button
-            }
-            func record(_ name: String, _ code: Int, _ flags: CGEventFlags) -> String? {
-                guard let field = press(name) else { return nil }
-                key(code, flags); spin(0.3)
-                return attribute(field, kAXValueAttribute) as? String
-            }
-            if press("Note Shortcuts…") != nil, wait(until: { element(kAXButtonRole, "Strikethrough") != nil }) {
-                check("a note command takes new keys", record("Strikethrough", kVK_ANSI_1, [.maskCommand, .maskShift]) == "⇧⌘1")
-                check("also with Control alone", record("Highlight", kVK_ANSI_J, .maskControl) == "⌃J")
-                check("and keys that edit text elsewhere", record("Remove Picture", kVK_ANSI_K, .maskControl) == "⌃K")
-                check("keys in use are refused", record("Underline", kVK_ANSI_B, .maskCommand) == "Type Shortcut")
-                key(kVK_Escape); spin(0.3); picture("12-note-shortcuts")
-                _ = press("Done")
-                check("Done closes the list", wait { element(kAXButtonRole, "Strikethrough") == nil })
-            } else { check("Settings offers the note shortcuts", false) }
-            key(kVK_ANSI_W, .maskCommand)
-            check("Command-W closes Settings", wait { !windows().contains { $0.layer == 0 } }, "\(windows())")
-            check("the other app is in front after Settings", wait { front() == getpid() })
-        }
+        useSettings()
     } else { key(kVK_Escape) }
 } else {
     check("the app is in the menu bar", false)
+    // Settings from the Library instead, which closes before anything is checked.
+    key(kVK_ANSI_L, hyper)
+    _ = wait { front() == child.processIdentifier }
+    key(kVK_ANSI_Comma, .maskCommand); spin(0.4)
+    for window in attribute(tested, kAXWindowsAttribute) as? [AXUIElement] ?? [] where attribute(window, kAXTitleAttribute) as? String == "Library" {
+        if let close = attribute(window, kAXCloseButtonAttribute) { AXUIElementPerformAction(close as! AXUIElement, kAXPressAction as CFString) }
+    }
+    useSettings()
 }
 
 // MARK: - Pictures, locked notes and the order of the Library
@@ -993,9 +1004,10 @@ key(kVK_ANSI_L, hyper)
 _ = wait { windows().contains { $0.frame.width > 400 } }
 spin(0.6)
 if let upcoming = [kAXRadioButtonRole, kAXButtonRole, kAXCheckBoxRole].lazy.compactMap({ element($0, "Upcoming") }).first { click(centre(upcoming)) }
-check("Upcoming has the next reminder first", wait { cards() == ["Nộp hồ sơ", "uống thuốc"] }, "\(cards())")
-check("under the headings of their days", elements { attribute($0, kAXRoleAttribute) as? String == kAXStaticTextRole }
-    .contains { (attribute($0, kAXValueAttribute) as? String)?.hasPrefix("Tomorrow") == true })
+check("Upcoming has the next reminder first", wait { cards() == ["Nộp hồ sơ", "nhắc tôi 9h tối mai uống thuốc"] }, "\(cards())")
+check("under the headings of their days", !elements {
+    attribute($0, kAXRoleAttribute) as? String == kAXStaticTextRole && names($0).contains { $0.hasPrefix("Tomorrow  ") }
+}.isEmpty)
 picture("21-upcoming")
 key(kVK_ANSI_W, .maskCommand); spin(0.3)
 

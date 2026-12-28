@@ -519,6 +519,9 @@ func everyFewDays(_ phrase: String, expected: String) {
     // Somebody else is early.
     ("9h sáng mai họp nhắc mọi người đến trước 15 phút", "2026-12-24 09:00"),
     ("khách báo trước 3 ngày, 9h sáng mai giao", "2026-12-24 09:00"),
+    // Not read yet: without the early notice, and with the first one only.
+    ("trước 3 ngày nhắc tôi giỗ ông 10/3 âm", "2027-04-16 09:00 | lunar"),
+    ("giỗ ông 10/3 âm, nhắc trước 3 ngày và 1 ngày", "2027-04-16 09:00 | lunar | 3d before"),
     // Before what?
     ("nhắc trước 5 ngày", "nil"),
     ("remind me 2 days ago", "nil"),

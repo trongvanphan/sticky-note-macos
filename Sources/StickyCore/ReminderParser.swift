@@ -44,8 +44,8 @@ public enum ReminderParser {
             return (phrase, match)
         }
         // "nhắc trước 3 ngày" says nothing about the day itself: the rest is read without it.
-        if let notice = whole.earlyNotice(), var (phrase, found) = match(Reader(text, without: notice.range)),
-           !notice.isClock || phrase.time != nil {
+        if let notice = whole.earlyNotice(), let rest = match(Reader(text, without: notice.range)), !notice.isClock || rest.phrase.time != nil {
+            var found = rest.match
             found.reminder.early = notice.early
             found.range = found.range.union(notice.range)
             return found
@@ -1040,9 +1040,9 @@ private struct Reader {
             if case (.day, let end)? = find(Words.units, at: each.next) { return piece(2, to: end) }
             return find(Words.periods, at: each.next).flatMap { piece(2, to: $0.next, $0.value) }
         }
-        guard var (count, next) = number(at: each?.next ?? index) else { return nil }
+        guard let (count, after) = number(at: each?.next ?? index) else { return nil }
         // "every 3rd day"
-        if each != nil { next = ordinal(at: next).next }
+        let next = each == nil ? after : ordinal(at: after).next
         if each != nil, let (period, end) = find(Words.nights, at: next) { return piece(count, to: end, period) }
         guard case (.day, var end)? = find(Words.units, at: next) else { return nil }
         let isOnce = number(at: end)?.value == 1 && ["lần", "lan"].contains(text(end + 1))
