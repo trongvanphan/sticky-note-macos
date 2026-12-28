@@ -198,7 +198,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     static func date(_ date: Date) -> String { dateFormatter.string(from: date) }
 
     static func timeLeft(deleted: Date, now: Date = Date()) -> String {
-        let days = max(0, Int((deleted.addingTimeInterval(30 * 86_400).timeIntervalSince(now) / 86_400).rounded(.up)))
+        let days = max(0, Int((deleted.addingTimeInterval(Note.keptAfterDeletion).timeIntervalSince(now) / 86_400).rounded(.up)))
         return days == 1 ? L("1 day left") : String(format: L("%d days left"), days)
     }
 

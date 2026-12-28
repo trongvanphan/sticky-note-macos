@@ -112,8 +112,7 @@ struct Importer {
         case "txt": RichTextBridge.richText(plain: try text(file))
         default:
             // Our own export keeps images beside the notes, where the folder of the app has them one level up.
-            try withImages(Markdown.read(text(file).replacingOccurrences(of: "](attachments/", with: "](../attachments/")),
-                           from: file.deletingLastPathComponent())
+            try withImages(Markdown.read(Markdown.fromExport(text(file))), from: file.deletingLastPathComponent())
         }
     }
 

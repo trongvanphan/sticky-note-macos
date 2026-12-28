@@ -14,6 +14,8 @@ public struct Note: Identifiable, Equatable, Sendable {
     public static let defaultSize = CGSize(width: 260, height: 240)
     public static let defaultFontSize: CGFloat = 14
     public static let fontSizes: ClosedRange<CGFloat> = 11...28
+    /// How long a note stays in Recently Deleted (F-08). The Library, `sticky` and the assistants say "30 days" in words.
+    public static let keptAfterDeletion: TimeInterval = 30 * 86_400
 
     public private(set) var id: UUID
     public var created: Date

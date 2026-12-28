@@ -214,6 +214,98 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// Ours are named by an id. One that somebody put into a note by hand can have any name, and is then written as `](<…>)`.
+    @Test func anImageWithASpaceInItsNameComesBackToo() throws {
+        try importer { importer, store, folder in
+            let png = try #require(NSBitmapImageRep(data: picture())?.representation(using: .png, properties: [:]))
+            for name in ["my photo (1).png", "photo.png"] {
+                try png.write(to: store.imageURL(name))
+                store.create(Note(), body: RichText("Ảnh \u{FFFC}", spans: [.init(range: NSRange(location: 4, length: 1), image: name)]))
+            }
+            #expect(try store.export(to: folder) == 2)
+            let imported = importer.importFiles([folder]).imported
+            #expect(imported.count == 2)
+            for id in imported {
+                let copy = store.body(of: id)
+                #expect(copy.string == "Ảnh \u{FFFC}")
+                let name = try #require(copy.spans.first?.image)
+                #expect(try Data(contentsOf: store.imageURL(name)) == png)
+            }
+        }
+    }
+
+    /// Someone who writes about Markdown types such an address as text. It is no image and must stay as it was typed.
+    @Test func textThatLooksLikeTheAddressOfAnImageIsNotChanged() throws {
+        try importer { importer, store, folder in
+            let text = #"""
+                Cú pháp 🥚 ![](<attachments/ảnh 1.png>) và [a](attachments/x.png)
+                ![](<../attachments/ảnh 1.png>) và [a](../attachments/x.png)
+                \](attachments/x.png) và \\](../attachments/x.png)
+                """#
+            store.create(Note(), body: RichText(text))
+            #expect(try store.export(to: folder) == 1)
+            let id = try #require(importer.importFiles([folder]).imported.first)
+            #expect(store.body(of: id) == RichText(text))
+        }
+    }
+
+    /// The folder may hold a picture of somebody else, or an earlier state of a PDF that was marked up since.
+    @Test func anExportDoesNotShowAnotherFileOfTheSameName() throws {
+        try importer { importer, store, folder in
+            let pdf = "0F0E0D0C-0B0A-4908-8706-050403020100.pdf"
+            let images = folder.appendingPathComponent("attachments")
+            try FileManager.default.createDirectory(at: images, withIntermediateDirectories: true)
+            for name in ["ảnh 1.png", pdf] {
+                try Data("theirs".utf8).write(to: images.appendingPathComponent(name))
+                try Data("ours".utf8).write(to: store.imageURL(name))
+            }
+            let body = RichText("Ảnh \u{FFFC} tệp", spans: [
+                .init(range: NSRange(location: 4, length: 1), image: "ảnh 1.png"),
+                .init(range: NSRange(location: 6, length: 3), link: "../attachments/" + pdf),
+            ])
+            for _ in 1...2 { store.create(Note(), body: body) }
+            #expect(try store.export(to: folder) == 2)
+
+            for name in ["ảnh 1.png", pdf] {
+                #expect(try Data(contentsOf: images.appendingPathComponent(name)) == Data("theirs".utf8))
+            }
+            // Two notes with the same image share one copy, as they do in the app.
+            #expect(try FileManager.default.contentsOfDirectory(atPath: images.path).count == 4)
+            let imported = importer.importFiles([folder]).imported
+            #expect(imported.count == 2)
+            for id in imported {
+                let copy = store.body(of: id)
+                #expect(copy.string == "Ảnh \u{FFFC} tệp")
+                #expect(copy.attachments.count == 2)
+                for name in copy.attachments { #expect(try Data(contentsOf: store.imageURL(name)) == Data("ours".utf8)) }
+            }
+        }
+    }
+
+    /// The backslash is written as two, and the bracket behind them still ends the words of the link.
+    @Test func aFileWhoseTitleEndsInABackslashComesBack() throws {
+        try importer { importer, store, folder in
+            let pdf = "0F0E0D0C-0B0A-4908-8706-050403020100.pdf"
+            try Data("pdf".utf8).write(to: store.imageURL(pdf))
+            store.create(Note(), body: RichText("tệp\\", spans: [.init(range: NSRange(location: 0, length: 4), link: "../attachments/" + pdf)]))
+            #expect(try store.export(to: folder) == 1)
+            #expect(try String(contentsOf: folder.appendingPathComponent("tệp.md"), encoding: .utf8) == #"[tệp\\](attachments/\#(pdf))"#)
+            let copy = store.body(of: try #require(importer.importFiles([folder]).imported.first))
+            #expect(copy.string == "tệp\\")
+            let name = try #require(copy.attachments.first)
+            #expect(try Data(contentsOf: store.imageURL(name)) == Data("pdf".utf8))
+        }
+    }
+
+    @Test func aSecondExportUsesTheImagesThatAreThere() throws {
+        try importer { _, store, folder in
+            try Data("ảnh".utf8).write(to: store.imageURL("ảnh 1.png"))
+            store.create(Note(), body: RichText("\u{FFFC}", spans: [.init(range: NSRange(location: 0, length: 1), image: "ảnh 1.png")]))
+            for _ in 1...2 { #expect(try store.export(to: folder) == 1) }
+            #expect(try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("attachments").path).count == 1)
+        }
+    }
+
     @Test func anImageThatIsMissingIsLeftOut() throws {
         try importer { importer, store, folder in
             let file = folder.appendingPathComponent("a.md")
