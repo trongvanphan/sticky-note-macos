@@ -28,6 +28,8 @@ extension NoteStore {
             unwritten.insert(name)
             files[note.id] = name
         }
+        // The copy of each image and file, for all notes that use it.
+        var copies: [String: String] = [:]
         for note in notes {
             var body = body(of: note.id)
             body.spans = body.spans.map { span in
@@ -36,14 +38,26 @@ extension NoteStore {
                 if let id = span.link.flatMap(Markdown.noteID) { span.link = files[id].map(Self.address(ofFile:)) }
                 return span
             }
-            for name in body.attachments {
-                let copy = images.appendingPathComponent((name as NSString).lastPathComponent)
-                // A missing image must not keep the text from being exported.
-                guard manager.fileExists(atPath: imageURL(name).path), !manager.fileExists(atPath: copy.path) else { continue }
-                do {
-                    try manager.createDirectory(at: images, withIntermediateDirectories: true)
-                    try manager.copyItem(at: imageURL(name), to: copy)
-                } catch { imageError = imageError ?? error }
+            for index in body.spans.indices {
+                let span = body.spans[index]
+                guard let name = span.image ?? span.link.flatMap(Markdown.attachmentName) else { continue }
+                if copies[name] == nil {
+                    let source = imageURL(name)
+                    copies[name] = Self.freeName(for: source, in: images)
+                    let copy = images.appendingPathComponent(copies[name]!)
+                    // A missing image must not keep the text from being exported.
+                    if manager.fileExists(atPath: source.path), !manager.fileExists(atPath: copy.path) {
+                        do {
+                            try manager.createDirectory(at: images, withIntermediateDirectories: true)
+                            try manager.copyItem(at: source, to: copy)
+                        } catch { imageError = imageError ?? error }
+                    }
+                }
+                if span.image != nil {
+                    body.spans[index].image = copies[name]
+                } else {
+                    body.spans[index].link = copies[name].map(Markdown.link(toAttachment:))
+                }
             }
             let file = folder.appendingPathComponent(files[note.id]!)
             try Data(Markdown.forExport(Markdown.write(body)).utf8).write(to: file, options: .atomic)
@@ -51,6 +65,16 @@ extension NoteStore {
         }
         if let imageError { throw imageError }
         return notes.count
+    }
+
+    /// The name of a file in `folder`, or a new one where another file has it. The new one is an id, because a link to
+    /// a file is only known by one.
+    private static func freeName(for source: URL, in folder: URL) -> String {
+        let name = source.lastPathComponent, taken = folder.appendingPathComponent(name).path
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: source.path), manager.fileExists(atPath: taken),
+              !manager.contentsEqual(atPath: source.path, andPath: taken) else { return name }
+        return UUID().uuidString + "." + source.pathExtension
     }
 
     /// As a link writes the name of a file: in a web address some characters have another meaning.

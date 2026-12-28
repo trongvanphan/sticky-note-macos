@@ -249,6 +249,39 @@ import UniformTypeIdentifiers
         }
     }
 
+    /// The folder may hold a picture of somebody else, or an earlier state of a PDF that was marked up since.
+    @Test func anExportDoesNotShowAnotherFileOfTheSameName() throws {
+        try importer { importer, store, folder in
+            let pdf = "0F0E0D0C-0B0A-4908-8706-050403020100.pdf"
+            let images = folder.appendingPathComponent("attachments")
+            try FileManager.default.createDirectory(at: images, withIntermediateDirectories: true)
+            for name in ["ảnh 1.png", pdf] {
+                try Data("theirs".utf8).write(to: images.appendingPathComponent(name))
+                try Data("ours".utf8).write(to: store.imageURL(name))
+            }
+            let body = RichText("Ảnh \u{FFFC} tệp", spans: [
+                .init(range: NSRange(location: 4, length: 1), image: "ảnh 1.png"),
+                .init(range: NSRange(location: 6, length: 3), link: "../attachments/" + pdf),
+            ])
+            for _ in 1...2 { store.create(Note(), body: body) }
+            #expect(try store.export(to: folder) == 2)
+
+            for name in ["ảnh 1.png", pdf] {
+                #expect(try Data(contentsOf: images.appendingPathComponent(name)) == Data("theirs".utf8))
+            }
+            // Two notes with the same image share one copy, as they do in the app.
+            #expect(try FileManager.default.contentsOfDirectory(atPath: images.path).count == 4)
+            let imported = importer.importFiles([folder]).imported
+            #expect(imported.count == 2)
+            for id in imported {
+                let copy = store.body(of: id)
+                #expect(copy.string == "Ảnh \u{FFFC} tệp")
+                #expect(copy.attachments.count == 2)
+                for name in copy.attachments { #expect(try Data(contentsOf: store.imageURL(name)) == Data("ours".utf8)) }
+            }
+        }
+    }
+
     @Test func anImageThatIsMissingIsLeftOut() throws {
         try importer { importer, store, folder in
             let file = folder.appendingPathComponent("a.md")
