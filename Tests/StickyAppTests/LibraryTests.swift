@@ -237,7 +237,7 @@ extension Desktop {
         let deleted = Date(timeIntervalSince1970: 0)
         #expect(LibraryWindowController.timeLeft(deleted: deleted, now: Date(timeIntervalSince1970: 60)) == "30 days left")
         #expect(LibraryWindowController.timeLeft(deleted: deleted, now: Date(timeIntervalSince1970: 29.5 * 86_400)) == "1 day left")
-        #expect(LibraryWindowController.timeLeft(deleted: deleted, now: deleted + Note.keptAfterDeletion) == "0 days left")
+        #expect(LibraryWindowController.timeLeft(deleted: deleted, now: Date(timeIntervalSince1970: 30 * 86_400)) == "0 days left")
         #expect(LibraryWindowController.timeLeft(deleted: deleted, now: Date(timeIntervalSince1970: 31 * 86_400)) == "0 days left")
     }
 

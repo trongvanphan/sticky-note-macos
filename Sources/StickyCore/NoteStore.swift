@@ -481,7 +481,7 @@ public final class NoteStore {
         onError?(CopyError(underlying: error))
     }
 
-    // MARK: Images and export
+    // MARK: Images and files
 
     /// Stores PNG data, returns the file name for `RichText.Span.image`.
     public func addImage(_ png: Data) throws -> String {
