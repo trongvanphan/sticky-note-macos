@@ -10,10 +10,10 @@ not be said at all (`docs/build-log.md`, 2026-12-26). Both add to the format, wh
 
 ## Decision
 - `reminder.repeat` may be `daily:2` to `daily:366`, counted from `due` as `weekly:2` is.
-- `reminder.early` says how long before `due` the note also comes forward: `30m` to `2880m` is a duration, `3d` to `366d` keeps the time on
-  the clock. A week is 7 days and a month 30, and the app shows them so. One early notice for a reminder. `version` is 4.
+- `reminder.early` says how long before `due` the note also comes forward: minutes (`1m` to `2880m`) are a duration, days (`1d` to `366d`) keep
+  the time on the clock. A week is 7 days and a month 30, and the app shows them so. One early notice for a reminder. `version` is 4.
 - The note rings twice: at the early notice, and at the time itself. The banner of the first says "Coming up" and which time
-  that is, not how far away: it may stand there for days, and nothing runs to keep such a number true (N-06). The notification does say it.
+  that is, not how far away: it may stand there for days, and nothing runs to keep such a number true (N-06). The notification gives the full date for the same reason.
 - `snoozed` keeps its meaning, "remind again at". Before `due` it puts off the early notice, never beyond `due`. **At** `due` it says
   that the early notice was answered. "Done" writes that, and so does setting a reminder whose early notice is over already.
 - **The app writes nothing on its own for this.** When nobody answers the early notice, the ring at `due` follows from the file and the
