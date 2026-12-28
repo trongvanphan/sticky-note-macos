@@ -77,15 +77,20 @@ Settings, quit.
   - `200 + 10% =` is 220, as on a pocket calculator. A sum that begins with a percentage gives nothing.
 - `Tổng =`, `Tổng cộng =`, `Total =` or `Sum =` adds the lines above in the same way (F-54):
   - What counts is the amount at the end of each line, or behind its last `=`. Lines without a number, or with only a date or time
-    (`Đi chợ 28/12`), are words. In a table it is the last column.
-  - It goes up to an empty line or the total before. Empty lines right above the total do not count, or a table could have none.
-  - All amounts need the same unit, or none: `35k` and `20.000` give nothing. Neither does a line whose number stands elsewhere
-    (`35.000 coffee`), is a percentage, a telephone number or an unfinished calculation.
+    (`Đi chợ 28/12`, `Thứ 2`, `December 2026`), are words. In a table it is the last column, without its heading.
+  - It goes up to an empty line or a total that is written already, with or without `=`. Empty lines right above the new total do not count,
+    or a table could have none.
+  - All amounts need the same unit, or none: `35k` and `20.000` give nothing.
+  - One line in doubt leaves the whole without a result. In doubt are: a number that stands elsewhere (`35.000 coffee`), percentages, telephone
+    numbers, unfinished calculations, `3 tr 5`, a rate (`1 USD = 25.400`), a short number among amounts (`Bàn 5`, `iPhone 15`), what takes away or
+    is left without a minus (`Giảm giá 50.000`, `Còn lại 85.000`), earned and spent in one list (`Thu`, `Chi`), and other lines that begin
+    with a total word (`Tổng rau = 20.000`).
 - "Copy Text from Picture" stands in the menu of a picture in the text (F-55). A strip at the bottom of the note says that it is read, with
   Cancel, and then for a moment "Text copied" or "No text found". Without text the clipboard stays as it was. The first time after an
   update macOS prepares for more than a minute; after that a picture takes under a second.
 - A search in the Library shows what it finds in the text at once. Notes with the words in a picture join them while "Reading pictures…"
-  stands beside their number. What was read is kept until the app quits, and in no file.
+  stands beside their number. Clearing the field or closing the
+  window ends the reading. What was read is kept until the app quits, and in no file.
 - A click on a PDF opens it, a click on a recording plays or stops it. One thing records or plays at a time.
 - Whatever ends a note while it records (closing, locking, deleting, sleep, quitting) keeps the recording in it.
 - Printing and "Export as PDF…" use dark ink on white, whatever the paper of the note, with margins of 2 cm.
