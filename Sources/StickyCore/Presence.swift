@@ -27,7 +27,7 @@ public struct Presence: Sendable {
     public var isPresented: Bool
     /// Its reminder is due, and nobody has clicked into it since.
     public var isCalling: Bool
-    /// Its reminder is due and has no answer.
+    /// Its reminder came due, and it has had no answer and no Hide All since.
     public var isSummoned: Bool
     /// The form of its reminder is open, and has the keyboard.
     public var hasForm: Bool

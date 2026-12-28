@@ -22,6 +22,7 @@ private func note(
         ("Peek after Hide All", note(isPeeking: true, isHidden: true), true),
         ("a due reminder after Hide All", note(isHidden: true, isCalling: true, isSummoned: true), true),
         ("clicked, but not answered", note(isHidden: true, isSummoned: true), true),
+        ("hidden after it came due", note(isHidden: true, isCalling: true), false),
         // Hide All is the wish of the user, whatever the note is busy with.
         ("hidden with the keyboard", note(isHidden: true, isFocused: true), false),
         ("hidden while it records", note(isHidden: true, hasSound: true), false),
