@@ -22,7 +22,8 @@ fi
 
 # The app, and the command and MCP server (ADR 0010), which lies in Helpers as `sticky`.
 products=(StickyNote StickyCommand)
-build=(scripts/swift.sh build -c release)
+# No program loads ours as a library. Without exported names, the linker leaves out what nothing calls (N-04).
+build=(scripts/swift.sh build -c release -Xlinker -no_exported_symbols)
 if [[ "${1:-}" == --universal ]]; then
   for arch in arm64 x86_64; do
     # A folder for each, because one build locks the other out of a shared one.

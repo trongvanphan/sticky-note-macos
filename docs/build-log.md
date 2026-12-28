@@ -27,6 +27,8 @@ an ADR instead.
   address of the owner in a public repository.
 - **`scripts/release.sh` makes a draft.** Publishing is the one step that cannot be taken back, so a person does it after opening the copy on
   another Mac.
+- **The two programs export no names** (`-no_exported_symbols` in `scripts/build-app.sh`). The bundle was 30 KB over N-04, and nobody loads them as a
+  library. It saves 54 KB.
 - **A total needs one unit.** `35k` and `20.000` in one list are most likely 55.000, but a guess about money looks exactly like a result.
 
 ## 2026-12-26
