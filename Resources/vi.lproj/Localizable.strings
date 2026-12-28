@@ -302,12 +302,13 @@
 "Every day" = "Hàng ngày";
 "Every other day" = "Cách ngày một lần";
 "Every %ld days" = "%ld ngày một lần";
-"Also 1 minute before" = "Báo trước 1 phút";
-"Also %ld minutes before" = "Báo trước %ld phút";
-"Also 1 hour before" = "Báo trước 1 tiếng";
-"Also %ld hours before" = "Báo trước %ld tiếng";
-"Also 1 day before" = "Báo trước 1 ngày";
-"Also %ld days before" = "Báo trước %ld ngày";
+"Also %@" = "Báo %@";
+"1 minute before" = "trước 1 phút";
+"%ld minutes before" = "trước %ld phút";
+"1 hour before" = "trước 1 tiếng";
+"%ld hours before" = "trước %ld tiếng";
+"1 day before" = "trước 1 ngày";
+"%ld days before" = "trước %ld ngày";
 "Every weekday, Monday to Friday" = "Thứ Hai đến thứ Sáu hàng tuần";
 "Every %@" = "Mỗi %@";
 "%@ and %@" = "%@ và %@";
@@ -334,6 +335,7 @@
 "1 Hour" = "Sau 1 tiếng";
 "Tomorrow, %@" = "Ngày mai, %@";
 "Late · %@" = "Trễ · %@";
+"Coming up · %@" = "Sắp đến · %@";
 "When to remind" = "Nhắc vào lúc nào";
 "When? For example: tomorrow 9pm" = "Khi nào? Ví dụ: 9h tối mai";
 "Set for" = "Đã đặt vào";

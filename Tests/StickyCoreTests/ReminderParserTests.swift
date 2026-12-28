@@ -482,6 +482,19 @@ func understoodCompletely(_ phrase: String, expected: String) {
     // A distance, not a repetition.
     ("còn cách ngày thi 2 tuần", "nil"),
     ("cách ngày cưới 2 tuần đi thử váy", "nil"),
+    ("cách ngày bay 2 tuần gọi hãng lúc 9h", "2026-12-24 09:00 | or 2026-12-23 21:00"),
+    ("cach ngay cuoi 2 tuan goi 9h", "2026-12-24 09:00 | or 2026-12-23 21:00"),
+    ("cách ngày uống 2 viên lúc 8h sáng", "2026-12-24 08:00 | daily:2"),
+    // A habit in the sentence before is not what is asked for.
+    ("I run every other day. Remind me tomorrow at 2pm to call Mum", "2026-12-24 14:00"),
+    ("I work every other night. Remind me in 2 hours", "2026-12-23 12:00"),
+    ("Tôi tập gym cách ngày. Nhắc tôi 14h mai gọi mẹ", "2026-12-24 14:00"),
+    // From which day on, after the time or before it.
+    ("uống thuốc cách ngày lúc 20h bắt đầu từ thứ 6", "2026-12-25 20:00 | daily:2"),
+    ("8h uống thuốc mỗi 2 ngày bắt đầu từ mai", "2026-12-24 08:00 | daily:2"),
+    ("take the pill at 8pm every other day, first one tomorrow", "2026-12-24 20:00 | daily:2"),
+    ("take the pill at 8pm every other day, call Mum tomorrow", "2026-12-23 20:00 | daily:2"),
+    ("every other day until January 5 at 9am", "nil"),
     ("cách ngày mai 9h họp", "2026-12-24 09:00 | or 2026-12-24 21:00"),
     ("2 ngày nữa 8h", "2026-12-25 08:00 | or 2026-12-25 20:00"),
     ("mỗi ngày 2 lần 8h", "2026-12-24 08:00 | daily"),
@@ -516,7 +529,19 @@ func everyFewDays(_ phrase: String, expected: String) {
     ("nhắc tôi gọi mẹ trước 9h tối mai", "2026-12-24 21:00"),
     ("remind me before 3pm tomorrow", "2026-12-24 15:00"),
     ("nhắc trước 2 ngày nữa", "2026-12-25 09:00 | or 2026-12-25 10:00"),
-    // Somebody else is early.
+    ("nhắc tôi trước 10 tháng chạp lúc 9h", "2027-01-17 09:00 | lunar"),
+    ("nhắc tôi trước 21h, họp 8h mai", "2026-12-23 21:00"),
+    // But these are lengths of time.
+    ("họp 9h sáng mai, nhắc trước 2h để chuẩn bị", "2026-12-24 09:00 | 120m before"),
+    ("họp 9h sáng mai, nhắc trước 1 giờ nhé", "2026-12-24 09:00 | 60m before"),
+    ("họp 9h sáng mai, nhắc trước 1 giờ đồng hồ", "2026-12-24 09:00 | 60m before"),
+    ("meeting tomorrow at 9am, remind me 72 hours before", "2026-12-24 09:00 | 3d before"),
+    ("hop 9h sang mai, nhac truoc 30 phut", "2026-12-24 09:00 | 30m before"),
+    // Longer than an early notice can be: nothing, and not a part of it.
+    ("giỗ ông 10/3 âm lịch, nhắc trước 2 năm", "nil"),
+    // Somebody else is early, or it is music.
+    ("Báo trước 3 ngày cho khách, giao hàng 9h sáng mai", "2026-12-24 09:00"),
+    ("nghe nhac 30 phut truoc khi ngu luc 22h", "2026-12-23 22:00"),
     ("9h sáng mai họp nhắc mọi người đến trước 15 phút", "2026-12-24 09:00"),
     ("khách báo trước 3 ngày, 9h sáng mai giao", "2026-12-24 09:00"),
     // Not read yet: without the early notice, and with the first one only.

@@ -85,9 +85,6 @@ struct ReminderText {
         return days <= 1 ? L("tomorrow") : String(format: L("in %ld days"), days)
     }
 
-    /// "In 3 days · 16/4", for the early notice of that time.
-    func ahead(_ date: Date) -> String { [distance(to: date).map(Self.capitalized), short(date)].compactMap(\.self).joined(separator: " · ") }
-
     private func weekday(_ date: Date) -> String { weekdays[parts(date).weekday! - 1] }
     private func shortWeekday(_ date: Date) -> String { shortWeekdays[parts(date).weekday! - 1] }
     private var weekdays: [String] {
@@ -193,14 +190,17 @@ struct ReminderText {
     }
 
     /// "Also 3 days before".
-    func early(_ early: EarlyNotice) -> String {
+    func early(_ early: EarlyNotice) -> String { String(format: L("Also %@"), before(early)) }
+
+    /// "3 days before".
+    func before(_ early: EarlyNotice) -> String {
         switch early {
-        case .minutes(1): L("Also 1 minute before")
-        case .minutes(60): L("Also 1 hour before")
-        case .minutes(let count) where count % 60 == 0: String(format: L("Also %ld hours before"), count / 60)
-        case .minutes(let count): String(format: L("Also %ld minutes before"), count)
-        case .days(1): L("Also 1 day before")
-        case .days(let count): String(format: L("Also %ld days before"), count)
+        case .minutes(1): L("1 minute before")
+        case .minutes(60): L("1 hour before")
+        case .minutes(let count) where count % 60 == 0: String(format: L("%ld hours before"), count / 60)
+        case .minutes(let count): String(format: L("%ld minutes before"), count)
+        case .days(1): L("1 day before")
+        case .days(let count): String(format: L("%ld days before"), count)
         }
     }
 }

@@ -85,11 +85,11 @@ final class NoteReminders: NSObject {
             view.footer = bar
         } else if let ring {
             let banner = view.footer as? ReminderBanner ?? makeBanner()
-            banner.text = ring.notice.map(text.ahead) ?? (ring.isLate ? String(format: L("Late · %@"), text.short(ring.moment)) : text.time(ring.moment))
+            banner.text = ring.notice.map { String(format: L("Coming up · %@"), text.short($0)) } ?? (ring.isLate ? String(format: L("Late · %@"), text.short(ring.moment)) : text.time(ring.moment))
             view.footer = banner
         } else if let offer, window.isFocused, offer.line == window.textView.currentLine.range.location {
             let chip = view.footer as? ReminderChip ?? makeChip()
-            chip.show(offer.reading.due, text)
+            chip.show(offer.reading.due, early: offer.reading.early, text)
             view.footer = chip
         } else {
             view.footer = nil
@@ -150,8 +150,14 @@ final class NoteReminders: NSObject {
         var reading = ReminderReading(match)
         if reading.isPast { reading = reading.swapped }
         let phrase = Self.phrase(match, in: words)
-        guard !reading.isPast, !isSettled(phrase), window.note?.reminder?.due != reading.due else { return nil }
+        guard !reading.isPast, !isSettled(phrase), !isSet(reading.reminder) else { return nil }
         return Offer(line: line.range.location, phrase: phrase, reading: reading)
+    }
+
+    /// Whether the note's reminder has all that `new` says.
+    private func isSet(_ new: Reminder) -> Bool {
+        guard let old = window.note?.reminder else { return false }
+        return old.due == new.due && [nil, old.recurrence].contains(new.recurrence) && [nil, old.early].contains(new.early)
     }
 
     private static func phrase(_ match: ReminderMatch, in text: String) -> String { (text as NSString).substring(with: match.range) }
@@ -207,7 +213,7 @@ final class NoteReminders: NSObject {
         let words = range.length <= 400 ? text.substring(with: range) : ""
         let match = system.parse(words)
         // The line this reminder was made from has nothing new to say.
-        let isKnown = match.map { $0.reminder.due == window.note?.reminder?.due } ?? true
+        let isKnown = match.map { isSet($0.reminder) } ?? true
         openForm(phrase: isKnown ? nil : match.map { Self.phrase($0, in: words) }, reading: nil)
     }
 

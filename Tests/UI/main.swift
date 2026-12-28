@@ -539,7 +539,7 @@ if let bar = attribute(tested, kAXExtrasMenuBarAttribute), let status = children
     key(kVK_ANSI_L, hyper)
     _ = wait { front() == child.processIdentifier }
     key(kVK_ANSI_Comma, .maskCommand); spin(0.4)
-    for window in attribute(tested, kAXWindowsAttribute) as? [AXUIElement] ?? [] where attribute(window, kAXTitleAttribute) as? String == "Library" {
+    for window in attribute(tested, kAXWindowsAttribute) as? [AXUIElement] ?? [] where (attribute(window, kAXTitleAttribute) as? String)?.hasPrefix("Library") == true {
         if let close = attribute(window, kAXCloseButtonAttribute) { AXUIElementPerformAction(close as! AXUIElement, kAXPressAction as CFString) }
     }
     useSettings()

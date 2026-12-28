@@ -292,6 +292,25 @@ final class ReminderDesk {
         #expect(desk.store[id]?.reminder == nil)
     }
 
+    @Test func anEarlyNoticeAddedToALineThatIsSetIsOffered() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(), window = try desk.desk.window(id)
+        desk.desk.click(window)
+        window.textView.selectAll(nil)
+        window.textView.insertText("nhắc tôi 9h tối mai họp", replacementRange: NSRange(location: NSNotFound, length: 0))
+        window.reminders.takeOffer()
+        #expect(desk.store[id]?.reminder?.early == nil && desk.chip(id) == nil)
+        window.textView.insertText(", nhắc trước 30 phút", replacementRange: NSRange(location: NSNotFound, length: 0))
+        let chip = try #require(desk.chip(id))
+        chip.layoutSubtreeIfNeeded()
+        #expect(chip.button.title.hasSuffix(" · 30 minutes before"), "nobody sets what they have not seen")
+        #expect(chip.button.accessibilityLabel()?.hasSuffix(", 30 minutes before") == true)
+        // What the note has already, and more, is nothing new.
+        desk.store.update(id) { $0.reminder?.early = .minutes(30); $0.reminder?.recurrence = .daily }
+        window.textView.insertText(" nhé", replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(desk.chip(id) == nil)
+    }
+
     // MARK: Missed
 
     @Test func whatWasMissedWhileTheMacSleptShowsOnceAndLate() throws {
@@ -470,7 +489,7 @@ final class ReminderDesk {
         #expect(desk.next == "2026-12-27 09:00")
         #expect(desk.state.scheduled[id] == "Giỗ ông 2026-12-27 09:00 for Wednesday, 30 December, 09:00 | Giỗ ông 2026-12-30 09:00")
         desk.wait(until: "2026-12-27 09:00")
-        #expect(desk.banner(id)?.text == "In 3 days · Wed 09:00")
+        #expect(desk.banner(id)?.text == "Coming up · Wed 09:00", "it stays true for as long as it stands there")
         // If the app is quit now, the system still says it on the day.
         #expect(desk.state.scheduled[id] == "Giỗ ông 2026-12-30 09:00")
 
@@ -499,7 +518,7 @@ final class ReminderDesk {
         desk.center.snooze(id, until: at("2026-12-26 08:40"))
         #expect(desk.next == "2026-12-26 08:40" && desk.banner(id) == nil)
         desk.wait(until: "2026-12-26 08:40")
-        #expect(desk.banner(id)?.text == "In 20 minutes · 09:00")
+        #expect(desk.banner(id)?.text == "Coming up · 09:00")
         desk.center.snooze(id, until: at("2026-12-27 09:00"))
         #expect(desk.next == "2026-12-26 09:00")
     }

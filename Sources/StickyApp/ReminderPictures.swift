@@ -34,7 +34,7 @@ public struct ReminderPictures {
                 case .set: break
                 case .chip:
                     let chip = ReminderChip()
-                    chip.show(due, text)
+                    chip.show(due, early: nil, text)
                     view.footer = chip
                 case .due, .late:
                     let banner = ReminderBanner()
