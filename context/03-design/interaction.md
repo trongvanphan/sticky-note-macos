@@ -112,7 +112,8 @@ Settings, quit.
 - A due note is lifted on every space, also while the notes are hidden, and does not take the keyboard. Done and Snooze
   leave the keyboard where it is. A click into the note ends the lift; the banner stays until there is an answer.
 - A repeating reminder without an answer asks again at its next time.
-- An early notice (F-52) looks and acts as a due reminder. Its banner says "In 3 days" and which day that is. Closing the note answers it, too.
+- An early notice (F-52) looks and acts as a due reminder. Its banner says "Coming up" and when. The chip that offers a reminder names its early
+  notice too. Closing the note answers it, too.
 - Done and Snooze are also in the note's menus while a reminder is due, and Remove Reminder while there is one.
 - Closing a note that is due answers it, like Done: the user has seen it, and it would come back at every launch.
 - The form closes with Hide All Notes and at the end of Peek.

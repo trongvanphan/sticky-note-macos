@@ -1,6 +1,6 @@
 # Features of version 1
 
-Features F-01 to F-34 are built; F-35 to F-45 are version 1.4, F-46 is version 1.5, F-47 to F-50 are version 1.6, and `PROGRESS.md` says which of them are done. What is not: § Not built, at the end. What nobody has tried by hand yet:
+Features F-01 to F-34 are built; F-35 to F-45 are version 1.4, F-46 is version 1.5, F-47 to F-50 are version 1.6, F-51 to F-53 are version 1.7, and `PROGRESS.md` says which of them are done. What is not: § Not built, at the end. What nobody has tried by hand yet:
 `PROGRESS.md` § Known gaps.
 
 Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen in the running app.
@@ -95,7 +95,7 @@ A way in for assistants such as Claude Code, and what the list of open ideas sti
 | F-49 | Notes step back | The paper of a translucent note is solid while the pointer is on it, it has the keyboard, or a reminder shows at its bottom. Else it is see-through. The change is soft, and at once with Reduce Motion. | T A |
 | F-50 | Undo a deletion | A note deleted from the note itself leaves a strip with Undo in its place for six seconds, which never takes the keyboard. Command-Z in the Library, and "Undo Delete" in the menus, bring back one deletion after the other until the app quits. An open note comes back open, where it was. | T A |
 | F-51 | Every few days | A reminder can come back every 2 to 366 days: "cách ngày 8h", "every 3 days at 8am". | T |
-| F-52 | Early notice | ADR 0016. "Giỗ ông 10/3 âm, nhắc trước 3 ngày", "remind me 30 minutes before". The note comes forward early, saying how far away it is, and again at the time itself. Done or Snooze on the early notice leaves the time itself as it is. The form shows it before it is set. | T A |
+| F-52 | Early notice | ADR 0016. "Giỗ ông 10/3 âm, nhắc trước 3 ngày", "remind me 30 minutes before". The note comes forward early, saying what is coming up, and again at the time itself. Done or Snooze on the early notice leaves the time itself as it is. The form shows it before it is set. | T A |
 | F-53 | Upcoming | In the Library, all notes with a reminder in the order of their time, under Due Now, Today, Tomorrow, Next 7 Days and Later. In Vietnamese the day and the later dates also have their lunar date. Search and the choice of paper work as elsewhere. | T A |
 
 # Not built
