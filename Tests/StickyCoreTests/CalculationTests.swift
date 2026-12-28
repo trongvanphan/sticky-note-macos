@@ -181,8 +181,14 @@ import Testing
         ("December 2026\nRent $900\nPower $120\nTotal =", "$1020"),
         ("Week 3\nCoffee 12.50\nLunch 15.25\nTotal =", "27.75"),
         ("| Món | Tháng 12 |\n| --- | --- |\n| Điện | 500.000 |\nTổng =", "500.000"),
-        // A total that is written already ends the list, however it was written.
-        ("Rau 15.000\nCà 5.000\nTổng: 20.000\nMắm 7.000\nTổng =", "7.000"),
+        ("Week 3\nCoffee 12\nLunch 15\nTotal =", "27"), ("December 2026\nRent 900\nPower 120\nTotal =", "1020"),
+        ("Thứ 2\nRau 15000\nThịt 120000\nTổng =", "135000"), ("Tháng 12\nĐiện 500\nNước 100\nTổng =", "600"),
+        // The total before ends the list, also when it got no result.
+        ("Rau 15.000\nTổng =\nCà 5.000\nTổng =", "5.000"),
+        ("| 1 | Rau | 15.000 |\n| 2 | Cà | 5.000 |\nTổng =", "20.000"),
+        ("Bàn 500000\nGhế 200000\nTổng =", "700000"), ("Thuốc 50.000\nChi phí khác 20.000\nTổng =", "70.000"),
+        ("Thuê xe 200.000\nChim cút 30.000\nTổng =", "230.000"), ("Income $500\nTotal =", "$500"),
+        (String(repeating: "chữ ", count: 80) + "\nRau 15.000\nTổng =", "15.000"),
         ("Rau 15000\nThịt 120.000\nTổng =", "135.000"), ("Lunch 12.50\nTaxi 8\nTotal =", "20.50"), ("Rent 900\nPower 120\nTotal =", "1020"),
         ("Rau = 15.000\nTổng =", "15.000"), ("Áo 250.000\nGiảm giá: -50.000\nTổng =", "200.000"),
     ]) func aTotalAddsTheAmountsAbove(text: String, expected: String) {
@@ -196,13 +202,26 @@ import Testing
         "| Rau 2 | |\nTổng =", "Rau 15.000\nTổng chi phí =", "20 : 4\nTổng =", "1/2 + 3\nTổng =",
         // A number behind words that is hardly an amount, among amounts.
         "Bàn 5\nPhở 45.000\nTổng =", "Phòng 302\nRau 15.000\nTổng =", "Mua iPhone 15\nỐp 200.000\nTổng =", "Gọi 113\nRau 15.000\nTổng =",
-        "Week 3\nCoffee 12\nLunch 15\nTotal =", "December 2026\nRent 900\nPower 120\nTotal =", "Phòng 500\nĂn 1.200\nTổng =", "Thang 12\nRau 15.000\nTổng =",
+        "March 3\nCoffee 12\nLunch 15\nTotal =", "Ăn ngày 30\nXe 20\nTổng =", "Mạng mỗi tháng 12\nĐiện 500\nTổng =", "Phòng 500\nĂn 1.200\nTổng =", "Thang 12\nRau 15.000\nTổng =",
         "Rau 15.000\nTổng rau = 20.000\nTổng =", "| Rau | 20.000 |\n| Tổng | 20.000 |\nTổng =", "Cộng tác viên 500.000\nRau 15.000\nTổng =",
         "Áo 250.000\nGiảm giá 50.000\nTổng =", "Áo 250.000\nGiảm giá - 50.000\nTổng =", "Shirt $25\nDiscount $5\nTotal =",
         "Thu 500.000\nChi 200.000\nTổng =", "Rau 15.000\nCòn lại 85.000\nTổng =", "Tiền nhà 3 tr 5\nĐiện 500.000\nTổng =", "Nhà 3 tr 5\nXe 2 tr 5\nTổng =",
         "1 USD = 25.400\nKhách sạn 1.200.000\nTổng =",
+        "Rau 35.000 x 3 =\nCà 5.000\nTổng =", "Rau =\nCà 5.000\nTổng =",
+        // After a total that somebody wrote may come what belongs to it: tax, shipping.
+        "Rau 15.000\nCà 5.000\nTổng: 20.000\nMắm 7.000\nTổng =", "Lunch $12\nDrinks $8\nSubtotal $20\nTax $2\nTotal =", "Lunch $12\nSubtotal = $12\nTax $2\nTotal =",
+        "Rau 20.000\nCộng: 20.000\nPhí ship 5.000\nTổng cộng =", "Rau 20.000\nTạm tính 20.000\nPhí ship 5.000\nTổng =", "Lunch $12\nGrand total $12\nTip $2\nTotal =",
+        "| 1 | Rau | 15.000 |\n| 2 | Cà | 5.000 |\n| | Tổng | 20.000 |\nTổng =", "| 1 | Áo | 250.000 |\n| 2 | Giảm giá | 50.000 |\nTổng =",
+        "Bàn 5\nPhở 45000\nTrà đá 5000\nTổng =", "Phòng 302\nTiền phòng 500000\nTổng =", "Table 5\nCoffee 12.50\nLunch 15.25\nTotal =",
+        "Mua iPhone 15\nỐp 200000\nTổng =", "Hotline 19001234\nRau 15.000\nTổng =", "Hotline: 19001234\nRau 15.000\nTổng =", "Tết 2026\nVé 900\nTổng =",
+        "Áo 250.000\nƯu đãi 50.000\nTổng =", "Đã trả 100.000\nÁo 250.000\nTổng =", "Shirt $25\nPaid $5\nTotal =", "Income $500\nRent $200\nTotal =",
+        "Thu nhập 500.000\nChi phí 200.000\nTổng =",
     ]) func aLineInDoubtLeavesTheTotalOut(text: String) {
         #expect(vietnam(text) == nil)
+    }
+
+    @Test func aSmallAmountBesideAGroupedOneCounts() {
+        #expect(america("Rent 1,200\nPower 120\nInternet 60\nTotal =") == "Rent 1,200\nPower 120\nInternet 60\nTotal = 1,380")
     }
 
     @Test func dongHaveNoDecimals() {
