@@ -33,7 +33,7 @@ extension Desktop {
     }
     private func card(_ library: LibraryWindowController, _ index: Int) throws -> NoteCardView {
         library.window?.contentView?.layoutSubtreeIfNeeded()
-        return try #require(library.grid.item(at: index) as? NoteCardItem).card
+        return try #require(library.grid.item(at: IndexPath(item: index, section: 0)) as? NoteCardItem).card
     }
 
     @Test func theToolbarMenuSortsAndLeavesOutOtherPapers() throws {
@@ -230,6 +230,55 @@ extension Desktop {
                 library.copySelection(nil)
                 #expect(pasteboard.string(forType: .string) == "Mua đồ\n☐ trứng 🥚\n\ntwo")
             }
+        }
+    }
+
+    // MARK: Upcoming (F-53)
+
+    private func headings(_ library: LibraryWindowController) -> [String] {
+        library.window?.contentView?.layoutSubtreeIfNeeded()
+        return (0..<library.grid.numberOfSections).compactMap {
+            (library.grid.supplementaryView(forElementKind: LibraryHeading.kind, at: [$0, 0]) as? LibraryHeading)?.label.stringValue
+        }
+    }
+
+    @Test func whatIsComingIsUnderItsDay() throws {
+        let desk = try ReminderDesk()
+        try withPreferences { _ in
+            _ = desk.note("Không nhắc")
+            let later = desk.note("Giỗ ông", due: "2027-04-16 09:00", repeats: .lunarYearly(day: 10, month: 3), isOpen: false)
+            let tomorrow = desk.note("Họp", due: "2026-12-26 09:00"), today = desk.note("Uống thuốc", due: "2026-12-25 23:00")
+            let library = LibraryWindowController(notes: desk.desk.notes)
+            library.activate()
+            library.select(.upcoming)
+            library.window?.setContentSize(NSSize(width: 880, height: 900))
+            #expect(library.ids == [today, tomorrow, later])
+            #expect(headings(library) == ["Today  Friday, 25 December", "Tomorrow  Saturday, 26 December", "Later"])
+            #expect(try card(library, 0).content.footer == "23:00")
+            library.grid.selectionIndexPaths = [[2, 0]]
+            #expect(library.selectedIDs == [later])
+            let last = try #require(library.grid.item(at: IndexPath(item: 0, section: 2)) as? NoteCardItem).card
+            #expect(last.content.footer == "Fri 16/4, 09:00 · lunar 10/3" && last.content.reminder.isEmpty)
+
+            // The clock moves the cards, though no note has changed until somebody answers.
+            desk.wait(until: "2026-12-25 23:00")
+            #expect(headings(library).first == "Due Now")
+            desk.center.done(today)
+            #expect(library.ids == [tomorrow, later] && headings(library).first == "Tomorrow  Saturday, 26 December")
+            desk.sleep(until: "2026-12-26 00:01")
+            #expect(headings(library).first == "Today  Saturday, 26 December")
+
+            // One order only, and a search as elsewhere.
+            let menu = NSMenu()
+            library.menuNeedsUpdate(menu)
+            #expect(!menu.items.contains { $0.title == "Title" } && menu.items.contains { $0.title == "Sky" })
+            library.search("gio ong")
+            #expect(library.ids == [later])
+            library.search("")
+            [tomorrow, later].forEach(desk.center.remove)
+            #expect(library.ids.isEmpty && library.emptyView.title.stringValue == "No Reminders")
+            library.select(.notes)
+            #expect(library.ids.count == 4 && headings(library).isEmpty)
         }
     }
 

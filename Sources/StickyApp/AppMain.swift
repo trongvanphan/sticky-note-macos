@@ -261,6 +261,7 @@ func welcomeText(_ preferences: Preferences) -> RichText {
         "☐ " + String(format: L("Press %@ for a new note, wherever you are"), keys(.newNote)),
         "☐ " + String(format: L("Press %@ to see your notes above every window"), keys(.peek)),
         "☐ " + L("Tick this line with a click"),
+        "☐ " + L("Write “remind me tomorrow at 9pm” below, and click the time that appears"),
     ].joined(separator: "\n"))
 }
 

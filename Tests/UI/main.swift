@@ -957,9 +957,15 @@ let fields: [String: Any] = [
     "reminder": ["due": Date().addingTimeInterval(10).formatted(.iso8601)]]
 try! "Tưới cây".write(to: folder.appendingPathComponent(reminded + ".md"), atomically: true, encoding: .utf8)
 try! JSONSerialization.data(withJSONObject: fields).write(to: folder.appendingPathComponent(reminded + ".json"))
+// F-52: its early notice comes a few seconds after that.
+let announced = UUID().uuidString, inAMinute = Date().addingTimeInterval(80).formatted(.iso8601), beside = place.offsetBy(dx: 0, dy: -place.height - 20)
+let early = fields.merging(["id": announced, "paper": "mint", "reminder": ["due": inAMinute, "early": "1m"],
+                            "frame": ["x": beside.minX, "y": beside.minY, "width": beside.width, "height": beside.height]]) { $1 }
+try! "Nộp hồ sơ".write(to: folder.appendingPathComponent(announced + ".md"), atomically: true, encoding: .utf8)
+try! JSONSerialization.data(withJSONObject: early).write(to: folder.appendingPathComponent(announced + ".json"))
 activateOtherApp()
 launch()
-func remindedWindow() -> Window? {
+func remindedWindow(_ place: CGRect = place) -> Window? {
     windows().first { abs($0.frame.minX - place.minX) < 2 && abs($0.frame.minY - (screen.frame.height - place.maxY)) < 2 }
 }
 check("before its time the note is on the desktop layer", wait(6) { remindedWindow()?.layer == desktopLayer }, "\(windows())")
@@ -973,6 +979,25 @@ if let target = remindedWindow()?.frame {
 check("Done clears the reminder in the file", wait { state("Tưới cây").map { $0["reminder"] == nil } ?? false }, "\(String(describing: state("Tưới cây")))")
 check("the note goes back to the desktop", wait { remindedWindow()?.layer == desktopLayer }, "\(windows())")
 check("the other app still has the keyboard", cover.isKeyWindow)
+
+check("an early notice brings its note forward", wait(20) { remindedWindow(beside)?.layer == floatingLayer }, "\(windows())")
+spin(0.4); picture("10-reminder-early")
+if let target = remindedWindow(beside)?.frame { click(CGPoint(x: target.maxX - 35, y: target.maxY - 25)) }
+check("after Done the time itself is still to come", wait {
+    due("Nộp hồ sơ") == inAMinute && (state("Nộp hồ sơ")?["snoozed"] as? String)?.prefix(19) == inAMinute.prefix(19)
+}, "\(String(describing: state("Nộp hồ sơ")))")
+check("and the note goes back", wait { remindedWindow(beside)?.layer == desktopLayer }, "\(windows())")
+
+// F-53
+key(kVK_ANSI_L, hyper)
+_ = wait { windows().contains { $0.frame.width > 400 } }
+spin(0.6)
+if let upcoming = [kAXRadioButtonRole, kAXButtonRole, kAXCheckBoxRole].lazy.compactMap({ element($0, "Upcoming") }).first { click(centre(upcoming)) }
+check("Upcoming has the next reminder first", wait { cards() == ["Nộp hồ sơ", "uống thuốc"] }, "\(cards())")
+check("under the headings of their days", elements { attribute($0, kAXRoleAttribute) as? String == kAXStaticTextRole }
+    .contains { (attribute($0, kAXValueAttribute) as? String)?.hasPrefix("Tomorrow") == true })
+picture("21-upcoming")
+key(kVK_ANSI_W, .maskCommand); spin(0.3)
 
 // F-47: an earlier launch of today found notes, and its first change copied them.
 let copies = home.deletingLastPathComponent().appendingPathComponent(home.lastPathComponent + " Copies")

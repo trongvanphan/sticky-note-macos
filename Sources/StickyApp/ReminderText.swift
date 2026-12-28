@@ -130,6 +130,23 @@ struct ReminderText {
         return String(format: format, lunarDay(lunar.day), lunarMonth(lunar.month, isLeap: lunar.isLeapMonth))
     }
 
+    /// "Friday, 16 April", and in Vietnamese the lunar day as well: there people live by both.
+    func day(_ date: Date) -> String {
+        let day = Self.capitalized("\(weekday(date)), \(dayAndMonth(date))")
+        return isVietnamese ? "\(day) · \(lunar(date))" : day
+    }
+
+    /// The time on a card under a heading: what the heading does not say already.
+    func upcoming(_ date: Date, in part: UpcomingPart, isLunar: Bool) -> String {
+        switch part {
+        case .today, .tomorrow: return time(date)
+        case .due, .week, .later:
+            guard isLunar || isVietnamese && part == .later else { return medium(date) }
+            let lunar = LunarCalendar.lunar(date, calendar: calendar)
+            return "\(medium(date)) · " + String(format: L("lunar %@"), "\(lunar.day)/\(lunar.month)")
+        }
+    }
+
     /// Vietnamese has words of its own for these days and months; in English a number has to do.
     private func lunarDay(_ day: Int) -> String {
         guard isVietnamese else { return ordinal(day) }

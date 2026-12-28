@@ -47,6 +47,9 @@ final class ReminderCenter {
         var again: Date?
     }
 
+    /// Posted when a note became due, was answered, or the day changed. What the store says is not in it.
+    static let timeHasPassed = Notification.Name("ReminderCenter.timeHasPassed")
+
     let system: ReminderSystem
     private weak var notes: NotesController?
     private(set) var ringing: [UUID: Ring] = [:]
@@ -81,6 +84,7 @@ final class ReminderCenter {
         timer = nil
         update()
         for note in notes?.store.notes ?? [] where note.reminder != nil { notes?.window(for: note.id)?.reminders.refresh() }
+        NotificationCenter.default.post(name: Self.timeHasPassed, object: self)
     }
 
     private func storeChanged(_ change: NoteStore.Change) {
@@ -169,6 +173,7 @@ final class ReminderCenter {
         system.announcer.playSound()
         notes.summon(id)
         notes.window(for: id)?.reminders.refresh()
+        NotificationCenter.default.post(name: Self.timeHasPassed, object: self)
     }
 
     private func quiet(_ id: UUID) {

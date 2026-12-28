@@ -22,6 +22,9 @@ enum Reminders {
                 scene.save("reminder-library-" + name, size: CGSize(width: 820, height: 480), dark: dark) {
                     library(isVietnamese, pictures, $0)
                 }
+                scene.save("reminder-upcoming-" + name, size: CGSize(width: 960, height: 1340), dark: dark) {
+                    upcoming(isVietnamese, pictures, $0)
+                }
             }
         }
     }
@@ -74,10 +77,24 @@ enum Reminders {
         pictures.library(store: store, size: NSSize(width: 740, height: 400)).map { scene.draw($0, at: CGPoint(x: 40, y: 30), isActive: true) }
     }
 
+    private static func upcoming(_ vi: Bool, _ pictures: ReminderPictures, _ scene: Scene) {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("StickyRender-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        guard let store = try? NoteStore(home: home) else { return }
+        let words = vi ? ["9h tối thứ 6 tuần này", "23h", "9h sáng mai", "cách ngày 20h", "thứ 2 hàng tuần 8h30", "10/3 âm lịch hàng năm, nhắc trước 3 ngày", "20/6"]
+            : ["this friday at 9pm", "23:00", "9am tomorrow", "every other day at 8pm", "every monday at 8:30", "every year on 10/2", "20/6"]
+        for (index, word) in words.enumerated() {
+            let sample = Sample.paper(Paper.allCases[index])
+            store.create(Note(paper: sample.paper, isOpen: index % 3 != 1, reminder: pictures.reminder(word)), body: sample.body)
+        }
+        store.flush()
+        pictures.library(store: store, showsUpcoming: true, size: NSSize(width: 880, height: 1260)).map { scene.draw($0, at: CGPoint(x: 40, y: 30), isActive: true) }
+    }
+
     private static func forms(_ vi: Bool, _ pictures: ReminderPictures, _ scene: Scene) {
         let papers: [Paper] = [.yellow, .sky, .pink, .mint, .graphite, .peach, .lilac, .sand]
-        let words = vi ? ["", "mai 9h", "rằm này", "9h tối nay", "mỗi sáng thứ 2", "mua sữa", "mùng 5", ""]
-            : ["", "tomorrow at 9", "10/2/2027", "tonight at 9", "every Monday morning", "buy milk", "next Sunday", ""]
+        let words = vi ? ["", "mai 9h", "rằm này", "9h tối nay", "giỗ ông 10/3 âm hàng năm, nhắc trước 3 ngày", "mua sữa", "mùng 5", ""]
+            : ["", "tomorrow at 9", "10/2/2027", "tonight at 9", "every Monday morning, remind me 30 minutes before", "buy milk", "next Sunday", ""]
         var y: [CGFloat] = [30, 30, 30]
         for (index, text) in words.enumerated() {
             let current = index == 7 || index == 4 ? pictures.reminder(vi ? "rằm hàng tháng" : "weekdays at 8:30") : nil

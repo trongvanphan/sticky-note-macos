@@ -52,6 +52,14 @@
 "1 day left" = "Còn 1 ngày";
 "%d days left" = "Còn %d ngày";
 "Open on the desktop" = "Đang mở trên màn hình";
+"Upcoming" = "Sắp tới";
+"Due Now" = "Đến giờ";
+"Next 7 Days" = "7 ngày tới";
+"Later" = "Sau đó";
+"lunar %@" = "%@ âm";
+"No Reminders" = "Chưa có lời nhắc";
+"Today" = "Hôm nay";
+"Write a line such as “remind me tomorrow at 9pm” in a note." = "Viết trong ghi chú một dòng như “nhắc tôi 9h tối mai”.";
 "No Notes" = "Chưa có ghi chú";
 "Press %@ in any app to write one." = "Nhấn %@ trong bất kỳ ứng dụng nào để viết.";
 "Choose New Note in the menu bar to write one." = "Chọn Ghi chú mới trên thanh menu để viết.";
@@ -77,6 +85,7 @@
 "Press %@ for a new note, wherever you are" = "Nhấn %@ để tạo ghi chú mới, dù đang ở ứng dụng nào";
 "Press %@ to see your notes above every window" = "Nhấn %@ để xem ghi chú phía trên mọi cửa sổ";
 "Tick this line with a click" = "Nhấp để đánh dấu dòng này";
+"Write “remind me tomorrow at 9pm” below, and click the time that appears" = "Viết “nhắc tôi 9h tối mai” ở dưới, rồi nhấp vào giờ hiện ra";
 
 /* Import and export */
 "Import…" = "Nhập…";

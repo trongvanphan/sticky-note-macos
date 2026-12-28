@@ -98,6 +98,15 @@ private func series(
     }
 }
 
+@Test(arguments: [
+    ("2026-12-25 21:59", UpcomingPart.due), ("2026-12-25 22:00", .due), ("2026-12-25 22:01", .today), ("2026-12-26 00:00", .tomorrow),
+    ("2026-12-27 00:00", .week), ("2027-01-01 23:59", .week), ("2027-01-02 00:00", .later),
+])
+func theHeadingOfATime(_ date: String, part: UpcomingPart) {
+    let dates = formatter("Asia/Ho_Chi_Minh")
+    #expect(UpcomingPart(of: dates.date(from: date)!, now: dates.date(from: "2026-12-25 22:00")!, calendar: calendar("Asia/Ho_Chi_Minh")) == part)
+}
+
 @Test func onceIsOnce() {
     let due = Date(timeIntervalSince1970: 1_800_000_000)
     #expect(Reminder(due: due).next(after: due, calendar: calendar("Asia/Ho_Chi_Minh")) == nil)
