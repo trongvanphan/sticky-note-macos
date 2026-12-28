@@ -75,6 +75,20 @@ import Testing
         #expect(!desk.isVisible(first) && !desk.isVisible(second))
     }
 
+    /// Undo is asked for in the app the user went to, and the note must be seen there (F-50).
+    @Test func isBackAfterADeletionThoughItsAppIsNotInFront() throws {
+        let desk = try TestDesk(), window = try tied(desk), id = window.id
+        desk.store.update(id) { $0.layer = .desktop }
+        desk.switchTo(Self.safari)
+        window.deleteNote(nil)
+        desk.switchTo(Self.mail)
+        desk.notes.undoDelete()
+        let back = try desk.window(id)
+        #expect(desk.isVisible(back) && back.level == .floating && !back.isFocused)
+        desk.switchTo(Self.mail)
+        #expect(!desk.isVisible(back))
+    }
+
     @Test func staysWhileItsFileWindowIsOpen() throws {
         let desk = try TestDesk(), window = try tied(desk)
         desk.notes.show(window.id)

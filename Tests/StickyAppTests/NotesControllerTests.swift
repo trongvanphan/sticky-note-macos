@@ -92,6 +92,13 @@ import Testing
         #expect(window.noteView.header.text == "0/1")
     }
 
+    @Test func ofSeveralNotesOpenedAtOnceOnlyTheOneWithTheKeyboardIsLifted() throws {
+        let one = try desk.note("một"), two = try desk.note("hai")
+        desk.notes.show([one.id, two.id])
+        #expect(two.isFocused && two.level == .floating)
+        #expect(desk.isVisible(one) && one.level.rawValue == desktopLevel)
+    }
+
     // MARK: Peek, hide
 
     @Test func peekLiftsEveryNoteAndEscapePutsThemBack() throws {
