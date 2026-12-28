@@ -118,7 +118,7 @@ final class ReminderCenter {
         guard let reminder = notes?.store[id]?.reminder else { return }
         let next = reminder.next(after: max(system.now(), reminder.due), calendar: system.calendar())
         notes?.store.update(id) {
-            $0.reminder = next.map { Reminder(due: $0, recurrence: reminder.recurrence) }
+            $0.reminder = next.map(reminder.moved)
             $0.snoozed = nil
         }
     }

@@ -355,7 +355,7 @@ public final class DailyCopies {
             // It would ring at once for something long past.
             if let due = note.remindsAt, due <= now() {
                 note.snoozed = nil
-                note.reminder = note.reminder?.next(after: now(), calendar: calendar).map { Reminder(due: $0, recurrence: note.reminder?.recurrence) }
+                note.reminder = note.reminder.flatMap { old in old.next(after: now(), calendar: calendar).map(old.moved) }
             }
             store.create(note, body: Markdown.read(gone.markdown))
             outcome.restored += 1

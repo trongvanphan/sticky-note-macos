@@ -20,8 +20,8 @@ public struct Note: Identifiable, Equatable, Sendable {
     public private(set) var id: UUID
     public var created: Date
     public var modified: Date
-    public var paper: Paper
-    public var layer: Layer
+    public var paper: Paper { didSet { others["paper"] = nil } }
+    public var layer: Layer { didSet { others["layer"] = nil } }
     /// The home frame: where the user put the note, expanded, in AppKit screen coordinates.
     public var frame: CGRect
     public var isOpen: Bool
@@ -32,7 +32,7 @@ public struct Note: Identifiable, Equatable, Sendable {
     /// File name in `attachments/` of the picture on the paper (F-28).
     public var picture: String?
     public var fontSize: CGFloat
-    public var pattern: PaperPattern?
+    public var pattern: PaperPattern? { didSet { others["pattern"] = nil } }
     /// Bundle id of the app the note shows with (F-38).
     public var app: String?
     /// When the note was moved to Recently Deleted.
@@ -40,6 +40,9 @@ public struct Note: Identifiable, Equatable, Sendable {
     public var reminder: Reminder?
     /// When to remind again after "Snooze". `reminder.due` stays, because a repetition takes its clock time from it.
     public var snoozed: Date?
+    /// What a later version wrote into the state file and this one cannot read, as JSON text by key (ADR 0015): fields that it does not
+    /// know, and a paper, layer or pattern that it does not have. The latter goes when somebody chooses another.
+    var others: [String: String] = [:]
 
     public init(
         id: UUID = UUID(), created: Date = Date(), modified: Date? = nil, paper: Paper = .yellow,

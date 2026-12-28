@@ -80,6 +80,9 @@ note or its state could not be read, or when there was no note at all, because t
   `history` (the first 16 hex digits of that of each text before, newest last, at most 1000) and `stamps` (when each field was changed;
   `reminder` counts for `snoozed` too). `absent` lists images and files that were nowhere to be found. `"removed": true` marks a note
   that was removed for good (ADR 0012).
-- Unknown fields are dropped on the next save. A change of this format raises `version` and gets an ADR. The number is for
+- What a later version wrote is kept (ADR 0015): fields that this version does not know, also inside `reminder`, a higher `version`, and
+  the name of a paper, layer, pattern or repetition that it does not have. Such a name stays until somebody chooses another one. A value
+  of the wrong kind, such as a number for the paper, is damage, and the next save repairs it.
+- A change of this format raises `version` and gets an ADR. The number is for
   people and later versions: reading does not depend on it. Reminders came in version 1.1 without raising it,
   files and tables in 1.3 (ADR 0009): the state did not change, and the text has no new syntax.

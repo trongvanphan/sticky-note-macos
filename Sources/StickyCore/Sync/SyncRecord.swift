@@ -55,19 +55,12 @@ func sha256(_ text: String) -> String { sha256(Data(text.utf8)) }
 
 // MARK: JSON
 
-/// One value as text, always the same for the same value.
-private func jsonText(_ value: Any) -> String? {
-    guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed, .sortedKeys, .withoutEscapingSlashes])
-    else { return nil }
-    return String(decoding: data, as: UTF8.self)
-}
 /// A reminder and its snooze as one value.
 func joinedReminder(_ reminder: String, snoozed: String?) -> String {
     guard var fields = jsonValue(reminder) as? [String: Any], let time = snoozed.flatMap(jsonValue) as? String else { return reminder }
     fields["snoozed"] = time
     return jsonText(fields) ?? reminder
 }
-private func jsonValue(_ text: String) -> Any? { try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed) }
 
 extension SyncRecord {
     /// `nil` when it is no state of ours: then nobody knows what it says, and the note is left alone.
@@ -129,13 +122,14 @@ extension Note {
     var syncFields: [SyncField: String] {
         func text(_ value: Any?) -> String { value.flatMap(jsonText) ?? SyncValue.null }
         return [
-            .paper: text(paper.rawValue), .pattern: text(pattern?.rawValue), .app: text(app),
+            // Another Mac may be able to read what this one cannot: it is not told our stand-in.
+            .paper: others["paper"] ?? text(paper.rawValue), .pattern: others["pattern"] ?? text(pattern?.rawValue), .app: text(app),
             .fontSize: text(fontSize.isFinite ? Double(fontSize) : Double(Self.defaultFontSize)),
             .isTranslucent: text(isTranslucent), .isLocked: text(isLocked), .picture: text(picture),
             .deleted: text(deleted?.stateText),
             // As in the state file, a snooze without a reminder means nothing.
             .reminder: joinedReminder(
-                text(reminder.flatMap { try? JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }), snoozed: snoozed.map { text($0.stateText) }),
+                text(reminder?.json), snoozed: snoozed.map { text($0.stateText) }),
         ]
     }
 
@@ -152,6 +146,8 @@ extension Note {
         // Dates and the reminder that did not change keep what the file cannot hold.
         if values[.deleted] == nil { plain.deleted = deleted }
         if values[.reminder] == nil { (plain.reminder, plain.snoozed) = (reminder, snoozed) }
+        // `plain` knows what of `paper` and `pattern` cannot be read. The rest is not shared.
+        plain.others.merge(others.filter { SyncField(rawValue: $0.key) == nil }) { $1 }
         self = plain
     }
 }

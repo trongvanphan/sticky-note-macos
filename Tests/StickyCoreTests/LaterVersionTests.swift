@@ -1,0 +1,150 @@
+import Foundation
+import Testing
+@testable import StickyCore
+
+/// Files of a later version (ADR 0015): what this one cannot read is still there after it has saved.
+@MainActor @Suite struct LaterVersionTests {
+    private let id = UUID()
+    private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("StickyTests-" + UUID().uuidString)
+    private var file: URL { folder.appendingPathComponent("notes/\(id.uuidString).json") }
+
+    /// A note as the later version left it.
+    private func leave(_ state: String) throws {
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("notes"), withIntermediateDirectories: true)
+        try Data("họp".utf8).write(to: folder.appendingPathComponent("notes/\(id.uuidString).md"))
+        try Data(state.utf8).write(to: file)
+    }
+    /// The file after a change with this version.
+    private func state(after change: (inout Note) -> Void) throws -> [String: Any] {
+        let store = try NoteStore(home: folder)
+        store.update(id, change)
+        store.flush()
+        return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+    }
+
+    @Test func aFieldNobodyHereKnowsStays() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try leave(#"{"version": 9, "shape": {"corners": 3, "names": ["ấm", null]}, "isPinned": true, "paper": "sky"}"#)
+        let after = try state { $0.isCollapsed = true }
+        #expect((after["shape"] as? NSDictionary) == ["corners": 3, "names": ["ấm", NSNull()]])
+        #expect(after["isPinned"] as? Bool == true && after["version"] as? Int == 9)
+        #expect(after["isCollapsed"] as? Bool == true && after["paper"] as? String == "sky")
+    }
+
+    @Test func aPaperALayerAndAPatternWeDoNotHaveStayUntilSomebodyChooses() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try leave(#"{"paper": "coral", "layer": "dock", "pattern": "dots"}"#)
+        #expect(try NoteStore(home: folder)[id]?.paper == .yellow)
+        var after = try state { $0.isCollapsed = true }
+        #expect(after["paper"] as? String == "coral" && after["layer"] as? String == "dock" && after["pattern"] as? String == "dots")
+
+        // Yellow is what the person sees already. It is a choice all the same.
+        after = try state { $0.paper = .yellow }
+        #expect(after["paper"] as? String == "yellow" && after["layer"] as? String == "dock")
+        after = try state {
+            $0.layer = .floating
+            $0.pattern = nil
+        }
+        #expect(after["layer"] as? String == "floating" && after["pattern"] == nil)
+    }
+
+    @Test func aRepetitionWeCannotReadStaysWithItsReminder() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try leave(#"{"reminder": {"due": "2027-01-01T02:00:00Z", "repeat": "hourly:3", "sound": "bell"}}"#)
+        let after = try state { $0.snoozed = Date(timeIntervalSince1970: 1_800_000_000) }
+        #expect(after["reminder"] as? [String: String] == ["due": "2027-01-01T02:00:00Z", "repeat": "hourly:3", "sound": "bell"])
+        #expect(after["snoozed"] as? String == "2027-01-15T08:00:00.000Z")
+
+        // Another reminder is another one.
+        let new = try state { $0.reminder = Reminder(due: Date(timeIntervalSince1970: 1_800_000_000), recurrence: .daily) }
+        #expect(new["reminder"] as? [String: String] == ["due": "2027-01-15T08:00:00Z", "repeat": "daily"])
+    }
+
+    @Test func theNextTimeOfAReminderKeepsWhatWeCannotRead() throws {
+        let reminder = try #require(Reminder(json: ["due": "2027-01-01T02:00:00Z", "repeat": "daily", "sound": "bell"]))
+        let next = reminder.moved(to: Date(timeIntervalSince1970: 1_800_000_000))
+        #expect(next.json as? [String: String] == ["due": "2027-01-15T08:00:00Z", "repeat": "daily", "sound": "bell"])
+    }
+
+    /// Damage is repaired as before. It is no news from a later version.
+    @Test func whatNoVersionWritesIsNotKept() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try leave(#"{"paper": 7, "layer": null, "created": "tomorrow", "reminder": {"due": "2027-01-01T02:00:00Z", "repeat": 7}}"#)
+        let after = try state { $0.isCollapsed = true }
+        #expect(after["paper"] as? String == "yellow" && after["layer"] as? String == "desktop" && after["created"] as? String != "tomorrow")
+        #expect(after["reminder"] as? [String: String] == ["due": "2027-01-01T02:00:00Z"])
+    }
+
+    @Test func anImageThatOnlyALaterVersionUsesIsNoWaste() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let cover = UUID().uuidString + ".png", waste = UUID().uuidString + ".png"
+        try leave(#"{"cover": {"image": "\#(cover)"}}"#)
+        let attachments = folder.appendingPathComponent("attachments")
+        try FileManager.default.createDirectory(at: attachments, withIntermediateDirectories: true)
+        for name in [cover, waste] { try Data("x".utf8).write(to: attachments.appendingPathComponent(name)) }
+        let store = try NoteStore(home: folder)
+        store.trash = { try FileManager.default.removeItem(at: $0) }
+        store.removeExpired()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: attachments.path) == [cover])
+    }
+
+    // MARK: Between two Macs
+
+    /// The file there as a later version would write it, changed after what is there now.
+    private func rewrite(_ file: URL, _ values: [String: Any]) throws {
+        var state = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        var stamps = try #require(state["stamps"] as? [String: String])
+        for (key, value) in values {
+            state[key] = value
+            stamps[key] = "2030-01-01T00:00:00.000Z"
+        }
+        state["stamps"] = stamps
+        try JSONSerialization.data(withJSONObject: state).write(to: file)
+    }
+    private func read(_ file: URL) throws -> [String: Any] {
+        try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+    }
+
+    @Test func whatCameFromALaterVersionIsKeptHereToo() async throws {
+        let mac = try TestMac()
+        let id = mac.add("giỗ ông")
+        await mac.sync()
+        let reminder = ["due": "2027-01-01T02:00:00Z", "repeat": "hourly:3"]
+        try rewrite(mac.file(id, "json"), ["paper": "coral", "pattern": "dots", "reminder": reminder])
+        await mac.sync()
+        mac.store.flush()
+
+        let here = mac.home.appendingPathComponent("notes/\(id.uuidString).json")
+        var state = try read(here)
+        #expect(state["paper"] as? String == "coral" && state["pattern"] as? String == "dots")
+        #expect(state["reminder"] as? [String: String] == reminder)
+        #expect(mac.store[id]?.paper == .yellow && mac.store[id]?.reminder?.recurrence == nil)
+
+        // An edit here tells the other Mac nothing about them, and afterwards both are quiet.
+        mac.write("giỗ bà", id)
+        await mac.sync()
+        #expect(await mac.sync() == false)
+        state = try read(mac.file(id, "json"))
+        #expect(state["paper"] as? String == "coral" && state["reminder"] as? [String: String] == reminder)
+
+        // A choice does.
+        mac.store.update(id) { $0.paper = .yellow }
+        await mac.sync()
+        #expect(try read(mac.file(id, "json"))["paper"] as? String == "yellow")
+        #expect(try read(mac.file(id, "json"))["pattern"] as? String == "dots")
+    }
+
+    /// The memory of sync is gone, so the note here speaks for itself. It must not say "yellow".
+    @Test func aMacThatForgotTellsNoStandIn() async throws {
+        let mac = try TestMac()
+        let id = mac.add("một")
+        await mac.sync()
+        try rewrite(mac.file(id, "json"), ["paper": "coral"])
+        await mac.sync()
+        try mac.forgetMemory()
+        try FileManager.default.removeItem(at: mac.file(id, "json"))
+        await mac.sync()
+        #expect(try read(mac.file(id, "json"))["paper"] as? String == "coral")
+        #expect(await mac.sync() == false)
+    }
+}

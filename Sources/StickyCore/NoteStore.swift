@@ -356,6 +356,8 @@ public final class NoteStore {
         var texts = ""
         for entry in entries.values {
             if let picture = entry.note.picture { texts += picture.lowercased() + "\n" }
+            // A later version may name images in fields that we cannot read.
+            for value in entry.note.others.values { texts += value.lowercased() + "\n" }
             let text: String
             switch entry.body {
             case .unread(let markdown): text = markdown

@@ -115,20 +115,19 @@ func unknownRecurrence(_ text: String) {
 
 @Test func json() throws {
     let due = Date(timeIntervalSince1970: 1_798_293_600) // 2026-12-26 21:00 in Vietnam
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     let reminder = Reminder(due: due, recurrence: .lunarYearly(day: 10, month: 3))
-    let text = String(decoding: try encoder.encode(reminder), as: UTF8.self)
+    let text = jsonText(reminder.json)
     #expect(text == #"{"due":"2026-12-26T14:00:00Z","repeat":"lunar-yearly:10/3"}"#)
-    #expect(try JSONDecoder().decode(Reminder.self, from: Data(text.utf8)) == reminder)
-    #expect(String(decoding: try encoder.encode(Reminder(due: due)), as: UTF8.self) == #"{"due":"2026-12-26T14:00:00Z"}"#)
-    #expect(String(decoding: try encoder.encode([Recurrence.weekly(interval: 2)]), as: UTF8.self) == #"["weekly:2"]"#)
+    #expect(Reminder(json: reminder.json) == reminder)
+    #expect(jsonText(Reminder(due: due).json) == #"{"due":"2026-12-26T14:00:00Z"}"#)
     // Written by hand, or by a later version.
+    func read(_ text: String) -> Reminder? { (jsonValue(text) as? [String: Any]).flatMap(Reminder.init(json:)) }
     for text in [
         #"{"due":"2026-12-26T21:00:00+07:00","repeat":"hourly"}"#, #"{"due":"2026-12-26T14:00:00.000Z"}"#,
         #"{"due":"2026-12-26T14:00:00Z","repeat":null}"#, #"{"due":"2026-12-26T14:00:00Z","repeat":7}"#,
     ] {
-        #expect(try JSONDecoder().decode(Reminder.self, from: Data(text.utf8)) == Reminder(due: due), "\(text)")
+        let reminder = read(text)
+        #expect(reminder?.due == due && reminder?.recurrence == nil, "\(text)")
     }
-    #expect(throws: DecodingError.self) { try JSONDecoder().decode(Reminder.self, from: Data(#"{"due":"tomorrow"}"#.utf8)) }
+    #expect(read(#"{"due":"tomorrow"}"#) == nil)
 }
