@@ -5,7 +5,7 @@ import StickyCore
 @MainActor
 public struct ReminderPictures {
     public enum State {
-        case set, chip, due, late
+        case set, chip, due, late, early, reading
     }
 
     private let dark: Bool
@@ -27,19 +27,27 @@ public struct ReminderPictures {
     public func note(_ note: Note, body: RichText, words: String, _ state: State, showsControls: Bool = false,
                      images: URL = FileManager.default.temporaryDirectory) -> NSBitmapImageRep? {
         Localization.$current.withValue(localization) {
-            let text = system.text, due = system.parse(words)?.reminder.due ?? Self.now
+            let text = system.text, reminder = system.parse(words)?.reminder, due = reminder?.due ?? Self.now
             return NotePictures.draw(note, body: body, dark: dark, showsControls: showsControls, images: images) { view in
-                if state != .chip { view.header.setReminder(text.short(due), isDue: state != .set) }
+                if state != .chip, state != .reading { view.header.setReminder(text.short(due), isDue: state != .set) }
                 switch state {
                 case .set: break
                 case .chip:
                     let chip = ReminderChip()
-                    chip.show(due, early: nil, text)
+                    chip.show(due, early: reminder?.early, text)
                     view.footer = chip
-                case .due, .late:
+                case .due, .late, .early:
                     let banner = ReminderBanner()
-                    banner.text = state == .late ? String(format: L("Late · %@"), text.short(due)) : text.time(due)
+                    banner.text = switch state {
+                    case .late: String(format: L("Late · %@"), text.short(due))
+                    case .early: String(format: L("Coming up · %@"), text.short(due))
+                    default: text.time(due)
+                    }
                     view.footer = banner
+                case .reading:
+                    let bar = PictureBar()
+                    bar.state = .reading
+                    view.footer = bar
                 }
             }
         }

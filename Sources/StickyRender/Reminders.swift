@@ -41,15 +41,15 @@ enum Reminders {
             : "**This week**\n- [x] Water the plants\n- [x] Call grandma\n- [ ] Pay the electricity\n- [ ] Dentist for Linh"
         let ask = vi ? "**Giỗ ông**\nMua hoa, trái cây, nhang\n\nnhắc tôi 9h tối mai gọi mẹ"
             : "**Mum**\nAsk about the recipe\n\nremind me to call at 9pm tomorrow"
-        let long = vi ? "Một ghi chú dài vừa đủ để chữ chạm đến đáy tờ giấy.\n\nDòng bốn\nDòng năm\nDòng sáu\nDòng bảy\nnhắc tôi 14h thứ 4 họp nhóm"
-            : "A note just long enough for its text to reach the bottom of the paper.\n\nLine five\nLine six\nLine seven\nremind me Wednesday 2pm, meeting"
+        let long = vi ? "Một ghi chú dài vừa đủ để chữ chạm đến đáy tờ giấy.\n\nDòng bốn\nDòng năm\nDòng sáu\nDòng bảy\nnhắc tôi 14h thứ 4 họp nhóm, nhắc trước 1 ngày"
+            : "A note just long enough for its text to reach the bottom of the paper.\n\nLine five\nLine six\nLine seven\nmeeting Wednesday 2pm, remind me a day before"
         let meet = vi ? "Họp với chị Lan\n- mang hợp đồng\n- hỏi về tháng Hai" : "Meeting with Lan\n- bring the contract\n- ask about February"
         draw(.mint, list, vi ? "9h tối mai" : "9pm tomorrow", .set, x: 40, y: 36)
         draw(.sky, list, vi ? "9h tối mai" : "9pm tomorrow", .set, x: 320, y: 36, controls: true)
         draw(.yellow, ask, vi ? "9h tối mai" : "9pm tomorrow", .chip, x: 600, y: 36)
-        draw(.peach, long, vi ? "14h thứ 4" : "wednesday 2pm", .chip, x: 880, y: 36, controls: true)
-        draw(.pink, meet, vi ? "22h05" : "22:05", .due, x: 40, y: 312)
-        draw(.graphite, list, vi ? "thứ 6 tuần này" : "this friday", .late, x: 320, y: 312, controls: true)
+        draw(.peach, long, vi ? "14h thứ 4, nhắc trước 1 ngày" : "wednesday 2pm, remind me a day before", .chip, x: 880, y: 36, controls: true)
+        draw(.pink, meet, vi ? "9h sáng thứ 4" : "wednesday 9am", .early, x: 40, y: 312)
+        draw(.graphite, list, vi ? "thứ 6 tuần này" : "this friday", .reading, x: 320, y: 312, controls: true)
         draw(.lilac, meet, vi ? "thứ 6 tuần này" : "this friday", .late, x: 600, y: 312, size: CGSize(width: 180, height: 190))
         draw(.sand, meet, vi ? "9h tối mai" : "9pm tomorrow", .due, x: 800, y: 312, size: CGSize(width: 160, height: 90))
         draw(.sand, ask, vi ? "9h tối mai" : "9pm tomorrow", .chip, x: 980, y: 312, size: CGSize(width: 160, height: 90))
