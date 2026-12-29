@@ -29,6 +29,8 @@ an ADR instead.
   another Mac.
 - **The two programs export no names** (`-no_exported_symbols` in `scripts/build-app.sh`). The bundle was 30 KB over N-04, and nobody loads them as a
   library. It saves 54 KB.
+- **`StickyApp` is built for size, `StickyCore` for speed** (`Package.swift`). The bundle was over N-04 again. `-Osize` for the windows and menus saves
+  180 KB, and launch, a new note and the idle CPU measure the same.
 - **A total needs one unit.** `35k` and `20.000` in one list are most likely 55.000, but a guess about money looks exactly like a result.
 
 ## 2026-12-26

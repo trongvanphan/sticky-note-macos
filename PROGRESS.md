@@ -47,7 +47,7 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - More than about ten open notes with a picture go over the memory budget (N-02).
 - On a sharp (2x) display 20 open notes go over it too: 93 MB, where a 1x display gives 70 MB. Measured with a simulated 2x display;
   106 to 113 MB were seen with two real ones connected.
-- The bundle is 4,975,771 bytes with a budget of 5 MB (N-04), and a universal one for a release is larger still. The next feature has to make room, or the budget needs another look.
+- A universal bundle for a release is larger than the 5 MB of N-04, which counts the one for a single kind of Mac (4,849,568 bytes).
 - The first search for words in pictures after an update takes over a minute (F-55), because macOS prepares its model for every new program.
 - On the Mac of the last UI test, macOS gave test copies of 1.6.0, 1.7.0 and 1.8.0 no status item, so the menu in the menu bar was not checked there.
   > TODO: needs confirmation that the app that tidies the menu bar there is the reason.
