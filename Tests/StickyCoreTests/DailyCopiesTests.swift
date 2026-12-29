@@ -391,8 +391,10 @@ import Testing
         let other = folder.appendingPathComponent("other")
         for place in [chosen, other] { try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true) }
         let gate = DispatchSemaphore(value: 0)
-        copies.mac = { gate.wait(); return ("Mac", "0") }
+        let (copying, hasBegun) = AsyncStream.makeStream(of: Void.self)
+        copies.mac = { hasBegun.yield(); gate.wait(); return ("Mac", "0") }
         #expect(try await copies.choose(chosen))
+        for await _ in copying { break }
         // Its first copy waits, so this answers only after the user has turned it off.
         var hasAsked = false
         let late = Task { hasAsked = true; return try await copies.choose(chosen) }
