@@ -54,7 +54,7 @@ commit. Send `advisor` the paths and ask for `APPROVED` or a `CORRECTION`. Recor
 ## Review
 
 Give each `reviewer` one lens and the base commit. *Correctness and text safety* always; *AppKit behaviour* when
-windows, views, menus or shortcuts change; *lean* when more than about 150 lines were added. A finding is a
+windows, views, menus or shortcuts change (in `windows/**`: focus, window order, scaling and calls to Win32 instead); *lean* when more than about 150 lines were added. A finding is a
 claim: confirm it yourself, then fix it with a test or reject it with the reason. The second round looks at the fixes and
 their effect on the code around them.
 
@@ -63,6 +63,17 @@ their effect on the code around them.
 The checks of `context/05-guidelines/verification.md` for the changed paths, on a commit, with nothing uncommitted.
 Evidence is `verification-NN.md` in the item's folder. Logs and pictures go to `evidence-NN/` beside it, which git
 ignores. A code change after it needs the affected checks again, and a line that says so.
+
+## Work that only CI can build
+
+`sticky-app` and `sticky-platform` in `windows/` do not build on this Mac. For them:
+
+- Push the branch and open a **draft** pull request with the first task. Its body says that it is not finished.
+- The proof of a task is the Windows run on its commit. Such a commit may therefore be made before its proof.
+- The limit for "the same red check" counts each different error by itself, not the job. After 15 red
+  runs in one item the item ends as if a limit was reached.
+- Evidence names the run and the commit. Before step 3 of Landing write the body again as step 2 says, with its
+  `Closes #<n>`, then `gh pr ready <pr>`.
 
 ## Landing
 
@@ -75,9 +86,13 @@ ignores. A code change after it needs the affected checks again, and a line that
 4. `git fetch origin`. If `main` has moved since step 1, begin again there. Otherwise `HEAD` is the commit `advisor` saw,
    and `gh pr checks <pr>` passes on it: `gh pr merge` alone would also merge a red one. Then `gh pr merge <pr> --merge
    --delete-branch --match-head-commit "$(git rev-parse HEAD)"`, `git switch main` and `git pull --ff-only`.
-5. Watch CI on `main`: `gh run list --branch main --workflow CI --commit "$(git rev-parse HEAD)"`, then `gh run watch
-   <id> --exit-status`. If it is red, undo the item with `git revert -m 1 <merge commit>` on a branch and a pull request
-   of its own, merge that when it is green, open the issue again and report the item as not shipped.
+5. Watch `main`: `gh run list --branch main --commit "$(git rev-parse HEAD)"` until it shows `CI`, and the Windows
+   workflow when the item changed its paths. Then `gh run watch <id> --exit-status` for each of these.
+   - A build or test step failed: undo the item with `git revert -m 1 <merge commit>` on a branch and a pull request
+     of its own, merge that when it is green, open the issue again and report the item as not shipped.
+   - No runner, or the run was cancelled: that says nothing about the item. `gh run rerun <id>`, and report it if it
+     stays so.
+   - Another workflow is red, such as `Guides`: report it, and undo nothing.
 6. Comment on the issue: what changed, how it was checked, what nobody has seen yet, the pull request. The merge has
    closed it.
 
@@ -105,7 +120,14 @@ issue, back to `main`, next item.
 - a change of the note format without an ADR in status `Accepted`. The factory may write one as `Proposed`, and then the
   item stops there;
 - publishing a release or a tag, changing the version, repository settings or secrets;
-- a new dependency, or network code;
+- network code;
+- accepting an ADR. The factory may write one as `Proposed`, and then the item stops there;
+- a new direct dependency, unless an ADR that was `Accepted` on `main` before the item began names it, and then only
+  where that ADR says so (Windows app: ADR 0014);
+- a change to what an accepted ADR decides or to its status, to this file, `CLAUDE.md`, the sections "The owner's notes
+  are real" and "Boundaries" of `AGENTS.md`, or `.claude/`, except `agent-memory/` and `skills/update-guide/`;
+- a change to a workflow that is on `main`, except to make it refuse more. A new workflow that the issue asks for has
+  `permissions: contents: read` and no secrets;
 - installing over the app in `/Applications`.
 
 ## Working rules of a run

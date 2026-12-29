@@ -10,7 +10,7 @@ picture. `scripts/measure.sh` measures the first five.
 | N-03 | CPU when idle, over 10 s | under 0.5 % |
 | N-04 | App bundle size | 5 MB |
 | N-05 | New note: from the command until the window is ordered in | 50 ms |
-| N-06 | No timer, polling or animation while nothing happens | by design |
+| N-06 | No timer, polling or animation while nothing happens. Windows app: the display thread of GPUI is the one exception (ADR 0014) | by design |
 
 ## Reliability
 - N-10 Text is on disk within one second of the last keystroke, and at once on quit, sleep and log out.
