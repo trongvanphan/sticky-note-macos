@@ -815,6 +815,12 @@ if let made = windows().first(where: { !earlier.contains($0.number) })?.number {
     check("Return after = writes the result", wait { body("Đi chợ")?.hasSuffix("Cà phê: 35.000 x 3 = 105.000\nhết") == true }, "\(bodies())")
     spin(0.3); picture("19-table")
 
+    // F-54. The line it adds to is gone again afterwards, so that the next checks find the end of the text as it was.
+    type("\n\nTrứng 30.000đ\nTổng =\n")
+    check("a total adds the lines above", wait { body("Đi chợ")?.contains("Trứng 30.000đ\nTổng = 30.000đ") == true }, "\(bodies())")
+    for _ in 0..<("\n\nTrứng 30.000đ\nTổng = 30.000đ\n".count) { key(kVK_Delete) }
+    check("and the text is as before", wait { body("Đi chợ")?.hasSuffix("= 105.000\nhết") == true }, "\(bodies())")
+
     // F-46, with the keys that were recorded in Settings.
     key(kVK_ANSI_1, [.maskCommand, .maskShift]); type("bỏ"); key(kVK_ANSI_1, [.maskCommand, .maskShift])
     key(kVK_ANSI_J, .maskControl); type("nhớ"); key(kVK_ANSI_J, .maskControl)

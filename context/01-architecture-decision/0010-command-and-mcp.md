@@ -39,6 +39,9 @@ a Unix socket and prints the answer. `sticky mcp` is the same thing as an MCP se
   is a tool result with `isError`, so that the assistant can read why.
 - **The app changes no file of another program.** Settings has buttons that copy the line to set up Claude Code, Claude Desktop or
   the terminal.
+- **A second task since version 1.8: `sticky --read-pictures <file>…`** (F-55). It returns the text in the pictures it is given, for the app
+  itself. It opens no socket, knows no note and does not depend on the setting above, because no assistant takes part. Vision runs
+  here and not in the app because what macOS loads for it takes 50 MB (N-02), which goes away with this program.
 
 ## Alternatives considered
 | Option | For | Against |

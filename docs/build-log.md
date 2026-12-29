@@ -13,6 +13,18 @@ an ADR instead.
 - **"Every other night" is a repetition now.** It gave no reminder since 26 December, because the format had no word for it.
 - **Upcoming is a part of the Library and no calendar.** The question is "what is next", and the cards answer it with the note itself. Weeks
   and months as a grid would need a second way to show a note.
+- **`sticky` reads the pictures, not the app** (F-55). Loaded into the app, the text recognition of macOS takes about 50 MB and keeps most
+  of it, more than half of what N-02 allows for everything. The small program reads, answers and ends.
+- **The first reading after an update takes over a minute** on the Mac this was built on (73 s), then 0.3 s a picture. macOS prepares its model
+  for every new program. On the processor or the graphics chip alone it was no faster, and found nothing. So the search shows what it has at
+  once, and copying has a strip with Cancel.
+- **What was read is kept in memory only.** A file with the words of all pictures would be one more place with private text, to save a few
+  seconds after a launch.
+- **"Text recognition" is no longer decided against.** The reason was "one app each has it". For a photo of a bill or a whiteboard in a note, the
+  search that finds everything else did not find it.
+- **The two programs export no names** (`-no_exported_symbols` in `scripts/build-app.sh`). The bundle was 30 KB over N-04, and nobody loads them as a
+  library. It saves 54 KB.
+- **A total needs one unit.** `35k` and `20.000` in one list are most likely 55.000, but a guess about money looks exactly like a result.
 
 ## 2026-12-26
 

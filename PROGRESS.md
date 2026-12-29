@@ -1,6 +1,6 @@
 # Progress
 
-All 53 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
+All 55 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
 What the milestones mean: `GOAL.md` § Build order. Update this file in the change that makes a line untrue.
 
 | Milestone | Status | Notes |
@@ -17,6 +17,7 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 | M9 Version 1.5 (F-46) | Built | The shortcuts in a note can be changed. The UI test records some in Settings and uses them in a note |
 | M10 Version 1.6 (F-47 to F-50) | Built, not all seen | Daily copies, text size for new notes, notes that step back, undo of a deletion. The UI test deletes a note, takes it back with the strip, and finds the copy of the day |
 | M11 Version 1.7 (F-51 to F-53) | Built | A note keeps what a later version wrote (ADR 0015); reminders every few days, early notice, Upcoming. The UI test answers an early notice and opens Upcoming |
+| M12 Version 1.8 (F-54, F-55) | Built | `Tổng =` adds the lines above; the Library finds words in pictures, and they can be copied |
 
 ## Known gaps
 
@@ -45,6 +46,10 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - More than about ten open notes with a picture go over the memory budget (N-02).
 - On a sharp (2x) display 20 open notes go over it too: 93 MB, where a 1x display gives 70 MB. Measured with a simulated 2x display;
   106 to 113 MB were seen with two real ones connected.
+- The bundle is 4.98 MB with a budget of 5 (N-04). The next feature has to make room, or the budget needs another look.
+- The first search for words in pictures after an update takes over a minute (F-55), because macOS prepares its model for every new program.
+- On the Mac of the last UI test, macOS gave test copies of 1.6.0, 1.7.0 and 1.8.0 no status item, so the menu in the menu bar was not checked there.
+  > TODO: needs confirmation that the app that tidies the menu bar there is the reason.
 - Shortcuts in a note (F-46) on a keyboard layout without Latin letters, such as Russian: the list may show "None" for a standard key and
   miss a clash. Telex and VNI use a Latin layout. > TODO: needs confirmation
 - Phrases that are still read wrong: "thứ sáu đầu tháng sau" (the 1st, not the first Friday),
