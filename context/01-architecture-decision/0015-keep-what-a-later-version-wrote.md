@@ -16,7 +16,8 @@ A state file is written back with everything in it that this version could not r
   default or the nearest size. The value stays until somebody chooses another one, also when that is what they see already.
 
 A note without text that has a field we do not know is not empty: that field may be all there is in it. Closing it keeps it, deleting it
-moves it to Recently Deleted, and a daily copy brings it back.
+moves it to Recently Deleted, and a daily copy brings it back. For that, a Mac also copies such fields from the sync folder into its own
+file. It never writes its copy back there.
 
 Three things are not kept, so a later version must not count on them: something new inside `frame`, a `reminder` without a `due` that can
 be read, and a `picture` that is not the name of a file in `attachments/`. It can use a field of its own for each.

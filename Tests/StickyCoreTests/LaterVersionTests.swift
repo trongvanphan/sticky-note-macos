@@ -176,6 +176,41 @@ import Testing
         #expect(try read(mac.file(id, "json"))["pattern"] as? String == "dots")
     }
 
+    /// A drawing from a Mac with a later version. Here it looks empty, whether it was drawn before the note came or after.
+    @Test(arguments: [true, false]) func aNoteThatOnlyLooksEmptyIsNotRemovedOnAnotherMac(isDrawnFirst: Bool) async throws {
+        let a = try TestMac(), b = try TestMac(chosen: a.chosen)
+        await b.sync()
+        a.clock += 60
+        let id = a.add("nháp")
+        await a.sync()
+        if !isDrawnFirst { await b.sync() }
+        a.write("", id)
+        await a.sync()
+        try rewrite(a.file(id, "json"), ["sketch": ["strokes": [1, 2, 3]]])
+        await b.sync()
+        #expect(b.text(id) == "" && b.store[id]?.hasMoreThanText == true)
+        #expect(await b.sync() == false)
+
+        b.store.close(id)
+        await b.sync()
+        await a.sync()
+        #expect(b.store[id]?.isOpen == false && b.store[id]?.deleted == nil && a.store[id] != nil && a.store[id]?.deleted == nil)
+        #expect(try read(a.file(id, "json"))["removed"] == nil)
+
+        // Drawn on over there: the copy here follows.
+        try rewrite(a.file(id, "json"), ["sketch": ["strokes": [4]], "zoom": 0.1])
+        await b.sync()
+        #expect(b.store[id]?.others["sketch"] == #"{"strokes":[4]}"#)
+        try b.restart()
+        #expect(await b.sync() == false, "read from the disk, it is the same")
+        b.store.delete(id)
+        for mac in [b, a, b, a] { await mac.sync() }
+        #expect(a.store[id]?.deleted != nil && b.store[id]?.deleted != nil)
+        #expect(try (read(a.file(id, "json"))["sketch"] as? [String: [Int]]) == ["strokes": [4]])
+        #expect(await a.sync() == false)
+        #expect(await b.sync() == false)
+    }
+
     /// The memory of sync is gone, so the note here speaks for itself. It must not say "yellow".
     @Test func aMacThatForgotTellsNoStandIn() async throws {
         let mac = try TestMac()
