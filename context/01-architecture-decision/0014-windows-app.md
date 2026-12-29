@@ -35,7 +35,8 @@ crates bring along is allowed with them.
   uses. A new version of GPUI is a change of its own, with typing, memory and idle CPU checked again.
 - No network code (N-20), and none may come in with a crate. CI runs `cargo tree` for the Windows target and fails on `reqwest`,
   `hyper`, `ureq`, `curl`, `rustls`, `native-tls`, `openssl`, `tokio`, `socket2` or `async-net`. `gpui_http_client` and `http` are
-  only types and may stay. The change that adds `windows/Cargo.toml` adds this check.
+  only types and may stay. `windows` can open connections without another crate, so the check also refuses its features
+  `Win32_Networking*` and `Networking*` in our own `Cargo.toml` files. The change that adds `windows/Cargo.toml` adds this check.
 - The Windows workflow uses no actions but those of `actions/`. The runner brings Rust.
 - The contract between the two apps is `context/04-data/note-format.md` and the sample files in `Tests/Samples/`, which the tests of both
   read. The Windows workflow runs for changes in `windows/`, in `Tests/Samples/` and in its own file. The samples are
@@ -64,5 +65,5 @@ plain Win32, Direct2D and RichEdit. `sticky-core` is not affected.
 - Every rule exists twice, in Swift and in Rust. The shared sample files are what keeps them equal.
 - The Windows app cannot run on the Mac where it is written. CI builds and tests it, and a person has to try it.
 - `frame` in the note format is in AppKit screen coordinates. How Windows stores a place on the screen is decided before its store is
-  built, with an ADR if the format changes.
+  built, with an ADR if the format changes. It gets a field of its own, and `frame` keeps its meaning (ADR 0015).
 - GPUI is under the Apache 2.0 licence: the installer has to carry its licence and those of the other crates.

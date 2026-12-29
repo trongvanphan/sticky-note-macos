@@ -74,7 +74,8 @@ The owner uses this app on the machine you work on. Their notes are in `~/Librar
   and no network code either.
 - The note format (`context/04-data/note-format.md`) changes only with an ADR and a higher `version`: files written by
   every earlier version must still open.
-- Nothing runs while nothing happens: no polling and no repeating timer (N-06).
+- Nothing runs while nothing happens: no polling and no repeating timer (N-06). Windows app: the display thread of GPUI
+  is the one exception (ADR 0014).
 - Reference apps give ideas only. Copy no code, artwork or text from them.
 
 ## Memory

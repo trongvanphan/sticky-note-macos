@@ -72,7 +72,8 @@ ignores. A code change after it needs the affected checks again, and a line that
 - The proof of a task is the Windows run on its commit. Such a commit may therefore be made before its proof.
 - The limit for "the same red check" counts each different error by itself, not the job. After 15 red
   runs in one item the item ends as if a limit was reached.
-- Evidence names the run and the commit. `gh pr ready <pr>` comes before step 3 of Landing.
+- Evidence names the run and the commit. Before step 3 of Landing write the body again as step 2 says, with its
+  `Closes #<n>`, then `gh pr ready <pr>`.
 
 ## Landing
 
@@ -85,9 +86,13 @@ ignores. A code change after it needs the affected checks again, and a line that
 4. `git fetch origin`. If `main` has moved since step 1, begin again there. Otherwise `HEAD` is the commit `advisor` saw,
    and `gh pr checks <pr>` passes on it: `gh pr merge` alone would also merge a red one. Then `gh pr merge <pr> --merge
    --delete-branch --match-head-commit "$(git rev-parse HEAD)"`, `git switch main` and `git pull --ff-only`.
-5. Watch CI on `main`: `gh run list --branch main --commit "$(git rev-parse HEAD)"`, then `gh run watch
-   <id> --exit-status` for every run in it. If one is red, undo the item with `git revert -m 1 <merge commit>` on a branch and a pull request
-   of its own, merge that when it is green, open the issue again and report the item as not shipped.
+5. Watch `main`: `gh run list --branch main --commit "$(git rev-parse HEAD)"` until it shows `CI`, and the Windows
+   workflow when the item changed its paths. Then `gh run watch <id> --exit-status` for each of these.
+   - A build or test step failed: undo the item with `git revert -m 1 <merge commit>` on a branch and a pull request
+     of its own, merge that when it is green, open the issue again and report the item as not shipped.
+   - No runner, or the run was cancelled: that says nothing about the item. `gh run rerun <id>`, and report it if it
+     stays so.
+   - Another workflow is red, such as `Guides`: report it, and undo nothing.
 6. Comment on the issue: what changed, how it was checked, what nobody has seen yet, the pull request. The merge has
    closed it.
 
@@ -116,10 +121,13 @@ issue, back to `main`, next item.
   item stops there;
 - publishing a release or a tag, changing the version, repository settings or secrets;
 - network code;
-- a new direct dependency that no ADR names. The ADR must be `Accepted` on `main` before the item begins,
-  and the crate or package is used only where it says so (Windows app: ADR 0014). Only the owner accepts an ADR that names a
-  dependency or changes a pinned version: the factory may write one as `Proposed`, and then the item stops there;
-- a change to the dependencies, pinned versions or status in an accepted ADR, or to this list;
+- accepting an ADR. The factory may write one as `Proposed`, and then the item stops there;
+- a new direct dependency, unless an ADR that was `Accepted` on `main` before the item began names it, and then only
+  where that ADR says so (Windows app: ADR 0014);
+- a change to what an accepted ADR decides or to its status, to this file, `CLAUDE.md`, the sections "The owner's notes
+  are real" and "Boundaries" of `AGENTS.md`, or `.claude/`, except `agent-memory/` and `skills/update-guide/`;
+- a change to a workflow that is on `main`, except to make it refuse more. A new workflow that the issue asks for has
+  `permissions: contents: read` and no secrets;
 - installing over the app in `/Applications`.
 
 ## Working rules of a run
