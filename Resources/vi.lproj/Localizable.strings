@@ -87,6 +87,9 @@
 "No text found" = "Không thấy chữ nào";
 "This picture cannot be read" = "Không đọc được ảnh này";
 
+/* Report */
+"Report a Problem…" = "Báo lỗi…";
+
 /* Welcome note */
 "Welcome to Sticky Note" = "Chào mừng đến với Sticky Note";
 "Open the app" = "Mở ứng dụng";

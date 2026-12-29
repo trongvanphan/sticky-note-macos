@@ -1,0 +1,35 @@
+name: A problem / Báo lỗi
+description: Something in Sticky Note does not work as it should. Viết tiếng Việt cũng được.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everything here is public: please leave out the text of your notes, names and folder names.
+        Mọi thứ ở đây đều công khai: đừng dán nội dung ghi chú, tên người hay tên thư mục của bạn.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened? / Bạn đã làm gì, và chuyện gì xảy ra?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened? / Đáng lẽ phải thế nào?
+  - type: input
+    id: version
+    attributes:
+      label: Version of Sticky Note / Phiên bản Sticky Note
+      description: Menu bar, More, About. / Thanh menu, Thêm, Giới thiệu.
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: Version of macOS / Phiên bản macOS
+  - type: input
+    id: keyboard
+    attributes:
+      label: Keyboard for Vietnamese, if it is about typing / Bộ gõ, nếu lỗi khi gõ chữ
+      placeholder: Telex, VNI, OpenKey, EVKey, …

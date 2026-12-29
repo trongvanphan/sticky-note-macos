@@ -6,6 +6,13 @@ import Testing
 @MainActor @Suite struct AppTests {
     private let target = AppDelegate()
 
+    /// F-56: two numbers, and nothing else about the user.
+    @Test func aReportSaysOnlyTheVersions() {
+        let page = AppDelegate.problemPage(app: "1.8.0", system: OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0))
+        #expect(page.absoluteString
+            == "https://github.com/trongvanphan/sticky-note-macos/issues/new?template=problem.yml&version=1.8.0&macos=27.3.0")
+    }
+
     @Test func theMenuBarListsOpenNotesByTitle() throws {
         try withStore { store in
             try withPreferences { preferences in
@@ -20,7 +27,7 @@ import Testing
                     "Library", "Settings…", "", "More", "Quit Sticky Note",
                 ])
                 let more = try #require(menu.items.first { $0.title == "More" }?.submenu)
-                #expect(more.items.map(\.title) == ["Import…", "Export All Notes…", "Bring Back Notes…", "", "About Sticky Note"])
+                #expect(more.items.map(\.title) == ["Import…", "Export All Notes…", "Bring Back Notes…", "", "Report a Problem…", "About Sticky Note"])
                 #expect(more.items.allSatisfy { $0.isSeparatorItem || $0.target === target })
                 #expect(menu.items[0].keyEquivalentModifierMask == [.control, .option] && !menu.items[0].keyEquivalent.isEmpty)
                 #expect(menu.items[1].keyEquivalent.isEmpty)

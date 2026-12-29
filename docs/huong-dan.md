@@ -144,7 +144,8 @@ dữ liệu của ứng dụng khác không, hãy cho phép.
 | Phím tắt không chạy | Có thể ứng dụng khác đang dùng phím đó. Đổi trong Cài đặt. Phím dùng trong ghi chú cũng đổi ở đó: "Phím tắt trong ghi chú…" |
 | "Trong mờ" không thấy khác gì | macOS đang bật Giảm độ trong suốt, trong Cài đặt hệ thống, Trợ năng, Màn hình |
 | Lần đầu in, macOS hỏi về "mạng nội bộ" | Đó là cửa sổ In của macOS đi tìm máy in. Cho phép nếu bạn dùng máy in qua mạng; không thì từ chối, mọi thứ khác vẫn chạy |
+| Gặp lỗi khác, hoặc muốn góp ý | Thanh menu, Thêm, **Báo lỗi…**. Trang mở ra trong trình duyệt và cần tài khoản GitHub. Viết tiếng Việt cũng được |
 | Không có thông báo nhắc việc | Cài đặt hệ thống, Thông báo, Sticky Note, cho phép. Khi ứng dụng đang chạy, chính ghi chú nổi lên thay cho thông báo |
 | `sticky` báo "Sticky Note does not answer" | Mở app, rồi chọn mức cho phép trong Cài đặt, Trợ lý |
 
-Báo lỗi hoặc góp ý: <https://github.com/trongvanphan/sticky-note-macos/issues>. Đừng dán ghi chú riêng tư vào đó.
+Báo lỗi hoặc góp ý: "Báo lỗi…" trong menu của app, dưới mục Thêm, hoặc <https://github.com/trongvanphan/sticky-note-macos/issues>. Đừng dán ghi chú riêng tư vào đó.

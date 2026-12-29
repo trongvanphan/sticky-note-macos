@@ -1,6 +1,6 @@
 # Features of version 1
 
-Features F-01 to F-34 are built; F-35 to F-45 are version 1.4, F-46 is version 1.5, F-47 to F-50 are version 1.6, F-51 to F-53 are version 1.7, F-54 and F-55 are version 1.8, and `PROGRESS.md` says which of them are done. What is not: § Not built, at the end. What nobody has tried by hand yet:
+Features F-01 to F-34 are built; F-35 to F-45 are version 1.4, F-46 is version 1.5, F-47 to F-50 are version 1.6, F-51 to F-53 are version 1.7, F-54 to F-56 are version 1.8, and `PROGRESS.md` says which of them are done. What is not: § Not built, at the end. What nobody has tried by hand yet:
 `PROGRESS.md` § Known gaps.
 
 Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen in the running app.
@@ -99,6 +99,7 @@ A way in for assistants such as Claude Code, and what the list of open ideas sti
 | F-53 | Upcoming | In the Library, all notes with a reminder in the order of their time, under Due Now, Today, Tomorrow, Next 7 Days and Later. In Vietnamese the day and the later dates also have their lunar date. Search and the choice of paper work as elsewhere. | T A |
 | F-54 | Totals | Return at the end of `Tổng =`, `Total =` or `Sum =` adds the amounts that end the lines above, up to an empty line or the total before, with their unit: `Rau 15.000đ`, `Thịt 120.000đ` give `135.000đ`. Also results of calculations and the last column of a table. A line that can be read in two ways leaves the total out. | T A |
 | F-55 | Words in pictures | The search of the Library also finds words in the pictures of notes, and "Copy Text from Picture" in the menu of a picture copies them. macOS reads them on this Mac, in Vietnamese and English, and only when somebody searches or copies. | T A |
+| F-56 | Report a problem | "Report a Problem…" in the menus opens a form on GitHub in the browser, with the versions of the app and of macOS filled in and nothing else. | T |
 
 # Not built
 
@@ -108,7 +109,8 @@ The only list of it. The reasons in full are in the research documents of `../00
 
 | Idea | What stands in the way |
 |---|---|
-| Actions for Shortcuts of its own | App Intents need Xcode to build. "Run Shell Script" with `sticky` (F-35) does the same today |
+| Actions for Shortcuts and Siri of its own | App Intents need `appintentsmetadataprocessor`, which only Xcode has (checked on 28 December 2026). The build in CI could have them, but not a copy built with the Command Line Tools, which is the one the owner uses and we can test. "Run Shell Script" with `sticky` (F-35) does the same today |
+| Notes in Spotlight | It works: a small ad hoc signed app put a note into CoreSpotlight in 7 ms and found it with and without accents (tried on 28 December 2026). To decide first: the text of all notes would lie in an index of macOS too, so it should be a setting that is off, and leave out locked notes. The bundle has 0.02 MB left (N-04) |
 | A recording as text | Vietnamese is only in the older recognizer of macOS 26, after a download, and its quality is not measured |
 
 ## Decided against
