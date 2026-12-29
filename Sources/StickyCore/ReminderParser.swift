@@ -9,6 +9,8 @@ public struct ReminderMatch: Equatable, Sendable {
     public var isLunar: Bool
     /// "Mùng 5" can be the fifth of either calendar.
     public var isAlternativeLunar = false
+    /// "Mai", "thứ 2": the words say from which day on, and not only how often.
+    public var namesDay = false
     /// UTF-16 range of the words that were understood.
     public var range: NSRange
 
@@ -39,8 +41,9 @@ public enum ReminderParser {
         func match(_ reader: Reader) -> (phrase: Phrase, match: ReminderMatch)? {
             var reader = reader
             reader.monthFirst = monthFirst && !whole.isVietnamese
-            guard let phrase = reader.phrase(), let match = Resolver(now: now, clock: WallClock(calendar))
+            guard let phrase = reader.phrase(), var match = Resolver(now: now, clock: WallClock(calendar))
                 .match(phrase, range: reader.range(phrase.tokens)) else { return nil }
+            match.namesDay = phrase.day != nil
             return (phrase, match)
         }
         // "nhắc trước 3 ngày" says nothing about the day itself: the rest is read without it.

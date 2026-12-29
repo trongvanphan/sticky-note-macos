@@ -259,7 +259,7 @@ extension Desktop {
             #expect(library.selectedIDs == [later])
             let last = try #require(library.grid.item(at: IndexPath(item: 0, section: 2)) as? NoteCardItem).card
             #expect(last.content.footer == "Fri 16/4, 09:00 · lunar 10/3" && last.content.reminder.isEmpty)
-            #expect(last.accessibilityLabel() == "Giỗ ông, Reminder, Friday, 16 April 2027, 09:00")
+            #expect(last.accessibilityLabel() == "Giỗ ông, Reminder, Friday, 16 April 2027, 09:00, lunar 10/3")
 
             // The clock moves the cards, though no note has changed until somebody answers.
             desk.wait(until: "2026-12-25 23:00")

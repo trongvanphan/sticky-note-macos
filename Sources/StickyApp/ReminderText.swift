@@ -138,10 +138,17 @@ struct ReminderText {
         switch part {
         case .today, .tomorrow: return time(date)
         case .due, .week, .later:
-            guard isLunar || isVietnamese && part == .later else { return medium(date) }
-            let lunar = LunarCalendar.lunar(date, calendar: calendar)
-            return "\(medium(date)) · " + String(format: L("lunar %@"), "\(lunar.day)/\(lunar.month)")
+            return [medium(date), lunar(date, in: part, isLunar: isLunar)].compactMap(\.self).joined(separator: " · ")
         }
+    }
+    /// For VoiceOver, which does not read the heading with the card.
+    func upcomingInFull(_ date: Date, in part: UpcomingPart, isLunar: Bool) -> String {
+        [full(date), lunar(date, in: part, isLunar: isLunar)].compactMap(\.self).joined(separator: ", ")
+    }
+    private func lunar(_ date: Date, in part: UpcomingPart, isLunar: Bool) -> String? {
+        guard ![.today, .tomorrow].contains(part), isLunar || isVietnamese && part == .later else { return nil }
+        let lunar = LunarCalendar.lunar(date, calendar: calendar)
+        return String(format: L("lunar %@"), "\(lunar.day)/\(lunar.month)")
     }
 
     /// Vietnamese has words of its own for these days and months; in English a number has to do.

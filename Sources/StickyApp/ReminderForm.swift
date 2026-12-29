@@ -148,7 +148,7 @@ final class ReminderForm: NSView, NSTextFieldDelegate {
             }
             y = addChoices(at: y - 2)
         } else if let reading {
-            y = describe(reading.due, reading.recurrence, reading.early, isLunar: reading.isLunar, at: y, isPast: reading.isPast) + 2
+            y = describe(reading.due, reading.recurrence, reading.early(system), isLunar: reading.isLunar, at: y, isPast: reading.isPast) + 2
             if let alternative = reading.alternative {
                 var title = text.fullInSentence(alternative)
                 if reading.isAlternativeLunar { title = "\(text.lunar(alternative)), \(text.medium(alternative))" }
