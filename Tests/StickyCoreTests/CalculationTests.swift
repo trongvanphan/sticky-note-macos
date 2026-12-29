@@ -190,6 +190,12 @@ import Testing
         ("Thuê xe 200.000\nChim cút 30.000\nTổng =", "230.000"), ("Income $500\nTotal =", "$500"),
         (String(repeating: "chữ ", count: 80) + "\nRau 15.000\nTổng =", "15.000"),
         ("Rau 15000\nThịt 120.000\nTổng =", "135.000"), ("Lunch 12.50\nTaxi 8\nTotal =", "20.50"), ("Rent 900\nPower 120\nTotal =", "1020"),
+        // Other numbers in a line are no amounts: how many, how much of it, when.
+        ("2 coffee 12\n3 tea 9\nTotal =", "21"), ("Nước 1,5 lít 10.000\nBún 0,5kg 15.000\nTổng =", "25.000"),
+        ("8:30 phở 50.000\n28/12/2026 rau 15.000\nTổng =", "65.000"), ("5 đĩa bánh cuốn 100.000\nCá thu 120.000\nTổng =", "220.000"),
+        // Quantity and price stand in the row, and its last column is what they make.
+        ("| Món | SL | Đơn giá | Thành tiền |\n| --- | --- | --- | --- |\n| Phở | 3 | 15.000 | 45.000 |\n| Trà | 2 | 5.000 | 10.000 |\nTổng =", "55.000"),
+        ("Lương 15.000.000\nThưởng 2.000.000\nTổng =", "17.000.000"), ("Lương 15.000.000\nTiền nhà: -5.000.000\nTổng =", "10.000.000"),
         ("Rau = 15.000\nTổng =", "15.000"), ("Áo 250.000\nGiảm giá: -50.000\nTổng =", "200.000"),
     ]) func aTotalAddsTheAmountsAbove(text: String, expected: String) {
         #expect(vietnam(text) == text + " " + expected)
@@ -216,6 +222,18 @@ import Testing
         "Mua iPhone 15\nỐp 200000\nTổng =", "Hotline 19001234\nRau 15.000\nTổng =", "Hotline: 19001234\nRau 15.000\nTổng =", "Tết 2026\nVé 900\nTổng =",
         "Áo 250.000\nƯu đãi 50.000\nTổng =", "Đã trả 100.000\nÁo 250.000\nTổng =", "Shirt $25\nPaid $5\nTotal =", "Income $500\nRent $200\nTotal =",
         "Thu nhập 500.000\nChi phí 200.000\nTổng =",
+        // Two amounts in a line: adding only the last one would look right.
+        "Rau 100.000, cà 20.000\nTổng =", "Rau 100.000; cà 20.000\nTổng =", "Rau 100.000 - cà 20.000\nTổng =", "Rau 100.000 và cà 20.000\nTổng =",
+        "Rau 100.000 cà 20.000\nTổng =", "Rau 100k, cà 20k\nTổng =", "Rau 100000 cà 20000\nTổng =", "Coffee $5, tea $3\nTotal =", "Coffee 12.50, tea 3.20\nTotal =",
+        "Coffee 5, tea 3\nTotal =", "Coffee 5 tea 3\nTotal =", "Cà phê 35.000: 2\nTổng =", "Rau 2 tr cà 1 tr\nTổng =",
+        // How many, or the price of one.
+        "| Món | Giá | SL |\n| --- | --- | --- |\n| Phở | 15.000 | 3 |\n| Trà | 5.000 | 2 |\nTổng =", "| Phở | 15.000 | 3 |\nTổng =",
+        "| Món | SL | Đơn giá |\n| --- | --- | --- |\n| Phở | 3 | 15.000 |\nTổng =", "| Item | Price | Qty |\n| --- | --- | --- |\n| Tea | 3 | 2 |\nTotal =",
+        "Lương 15.000.000\nTiền nhà 5.000.000\nTổng =", "Thu nhập 5000000\nTiền nhà 900000\nTổng =", "Salary 5000\nRent 900\nTotal =",
+        "Tiền lương 15.000.000\nTiền nhà 5.000.000\nTổng =",
+        "28.12\nRau 15.000\nTổng =", "Ngày 28.12\nRau 15.000\nTổng =",
+        "Rau 15.000\nTrừ tiền cọc 5.000\nTổng =", "Budget 500\nFood 50\nTotal =", "Ngân sách 500.000\nRau 50.000\nTổng =", "Deduct 50\nHotel 100\nTotal =",
+        "STK 19001234567\nRau 15.000\nTổng =", "An 84901234567\nRau 15.000\nTổng =", "Mã đơn 123456\nRau 15.000\nTổng =", "OTP 123456\nRau 15.000\nTổng =",
     ]) func aLineInDoubtLeavesTheTotalOut(text: String) {
         #expect(vietnam(text) == nil)
     }
