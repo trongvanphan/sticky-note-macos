@@ -36,7 +36,7 @@ Settings, quit.
 - Opening the app again (Finder, Spotlight) starts Peek when notes are open, also after Hide All. Without open notes it
   shows the Library.
 - The app has no menu bar unless its Dock icon is on, so every command is in the status menu, in a menu of the note, or on
-  a shortcut. Import, Export, Bring Back Notes and About are under More in the status menu.
+  a shortcut. Import, Export, Bring Back Notes, Report a Problem and About are under More in the status menu.
 - Only a click with the primary button, a command, or VoiceOver focusing or pressing the text gives a note the keyboard.
   A right click opens the menu and leaves the keyboard where it is. Buttons and checkboxes of a resting note act on the
   first click.
