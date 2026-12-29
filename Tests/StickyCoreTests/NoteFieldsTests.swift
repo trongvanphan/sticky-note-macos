@@ -8,10 +8,14 @@ private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: secon
 /// loses its value without a word, so these tests go through all fields there are.
 @MainActor @Suite struct NoteFieldsTests {
     /// Another value in every field than a new note has.
-    private let full = Note(
-        created: date(1000), modified: date(2000), paper: .mint, layer: .floating, frame: CGRect(x: -300, y: 40, width: 300, height: 200),
-        isOpen: false, isCollapsed: true, isTranslucent: true, isLocked: true, picture: "a.png", fontSize: 18, pattern: .squares,
-        app: "com.apple.Safari", deleted: date(3000), reminder: Reminder(due: date(4000), recurrence: .daily), snoozed: date(5000))
+    private let full: Note = {
+        var note = Note(
+            created: date(1000), modified: date(2000), paper: .mint, layer: .floating, frame: CGRect(x: -300, y: 40, width: 300, height: 200),
+            isOpen: false, isCollapsed: true, isTranslucent: true, isLocked: true, picture: "a.png", fontSize: 18, pattern: .squares,
+            app: "com.apple.Safari", deleted: date(3000), reminder: Reminder(due: date(4000), recurrence: .daily), snoozed: date(5000))
+        note.others = ["shape": #""round""#]
+        return note
+    }()
     private let new = Note(created: date(0))
 
     /// By name.

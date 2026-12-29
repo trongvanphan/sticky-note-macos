@@ -3,6 +3,11 @@
 Decisions taken while building that no ADR covers: what, and why. Newest first. A decision that is hard to reverse gets
 an ADR instead.
 
+## 2026-12-28
+
+- **A note keeps what a later version wrote** (ADR 0015). A probe on 1.6 had shown it: after collapsing a note, an unknown repetition of its reminder and
+  every unknown field were gone from the file. This had to come before anything new in the format, and before a second app reads it.
+
 ## 2026-12-26
 
 - **"Every other night" gives no reminder.** It was read as every night. A repetition of every second day would be a new kind in the

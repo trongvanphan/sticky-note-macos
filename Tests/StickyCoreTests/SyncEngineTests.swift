@@ -537,6 +537,25 @@ final class TestMac {
         #expect(a.store[id]?.reminder == nil && b.store[id]?.reminder == nil)
     }
 
+    /// The app answers a change that sync makes with a step of its own, before the change is over.
+    @Test func aStepInTheMiddleOfAChangeIsNotTakenBack() async throws {
+        let id = a.add("uống thuốc")
+        a.store.update(id) { $0.reminder = daily(0) }
+        await a.sync()
+        await b.sync()
+        a.store.update(id) { $0.paper = .mint }
+        await a.sync()
+        let app = NSObject()
+        b.store.observe(app) { [store = b.store, next = daily(1).due] _ in
+            if store[id]?.paper == .mint, store[id]?.reminder?.due != next { store.stepReminder(of: id, to: next) }
+        }
+        for _ in 0..<3 { await b.sync() }
+        #expect(b.store[id]?.paper == .mint && b.store[id]?.reminder == daily(1))
+        for mac in [a, b, a] { await mac.sync() }
+        #expect(a.store[id]?.reminder == daily(1) && b.store[id]?.reminder == daily(1))
+        _ = app
+    }
+
     @Test func aStepReachesTheOtherMac() async throws {
         let id = a.add("uống thuốc")
         a.store.update(id) { $0.reminder = daily(0) }

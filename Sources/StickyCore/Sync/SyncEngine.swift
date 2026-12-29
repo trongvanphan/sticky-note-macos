@@ -305,6 +305,7 @@ public final class SyncEngine {
         case .act(let plan):
             guard let here, let note = look.note, plan.action == .keep, plan.applies.isEmpty, !plan.writesText, !plan.writesState else { return false }
             return SyncMemory.Entry(plan.record, here: here.text, fieldsHere: here.fields) == look.memory
+                && note.keeping(plan.record.others) == note
                 && plan.record.created == here.created && plan.record.modified == here.modified
                 && ((look.summary?.attachments ?? []) + (note.picture.map { [$0] } ?? [])).allSatisfy { name in
                     let isHere = FileManager.default.fileExists(atPath: filesHere.appendingPathComponent(name).path)
@@ -424,6 +425,7 @@ public final class SyncEngine {
             guard let theirs else { return nil }
             var note = Note(id: id, created: Date(milliseconds: record.created), modified: modified)
             note.apply(plan.applies)
+            note = note.keeping(record.others)
             // One that is older than this Mac's sync, or was here before, is not news.
             note.isOpen = !isJoining && old == nil && note.deleted == nil && record.created > memory!.joined
             (note.frame, note.layer) = place(.new(isOpen: note.isOpen))
@@ -446,15 +448,17 @@ public final class SyncEngine {
 
         store.update(id) { note in
             if !plan.applies.isEmpty { note.apply(plan.applies) }
+            note = note.keeping(record.others)
             if plan.applies[.removed] != nil {
                 note.deleted = note.deleted ?? record.fields[.removed].map { Date(milliseconds: $0.stamp) }
             }
             if note.deleted != nil, plan.applies[.deleted] ?? plan.applies[.removed] != nil { note.isOpen = false }
             if note.created.milliseconds != record.created { note.created = Date(milliseconds: record.created) }
             if note.modified.milliseconds != record.modified { note.modified = modified }
+            // In here, because the app may answer a reminder before `update` returns. That is news, and the next pass has to find it.
+            entry.fieldsHere = note.syncFields
         }
         if !plan.applies.isEmpty { changes += 1 }
-        entry.fieldsHere = store[id]?.syncFields ?? [:]
 
         // Writing there may fail. What has happened here is true all the same, and must not look like a person's change.
         guard var interim = old else { return entry }
@@ -482,8 +486,11 @@ public final class SyncEngine {
         store.flush()
         guard !store.hasUnsavedChanges else { return false }
         let (frame, layer) = place(.beside(note))
-        let other = store.create(Note(created: now(), paper: note.paper, layer: layer, frame: frame, isOpen: note.deleted == nil,
-                          fontSize: note.fontSize, pattern: note.pattern), body: RichText(otherVersion).appending(body))
+        var new = Note(created: now(), paper: note.paper, layer: layer, frame: frame, isOpen: note.deleted == nil,
+                       fontSize: note.fontSize, pattern: note.pattern)
+        // A paper that only a later version has is the paper of both.
+        new.others = note.others.filter { ["paper", "fontSize", "pattern"].contains($0.key) }
+        let other = store.create(new, body: RichText(otherVersion).appending(body))
         store.flush()
         guard store.hasUnsavedChanges else { return true }
         store.remove(other.id)

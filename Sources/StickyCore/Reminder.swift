@@ -89,13 +89,23 @@ extension Recurrence {
 }
 
 /// When a note asks for attention.
-public struct Reminder: Equatable, Sendable, Codable {
+public struct Reminder: Equatable, Sendable {
     public var due: Date
     public var recurrence: Recurrence?
+    /// What a later version wrote about this reminder and this one cannot read, as JSON text by key (ADR 0015).
+    /// It goes when somebody sets another reminder.
+    var others: [String: String] = [:]
 
     public init(due: Date, recurrence: Recurrence? = nil) {
         self.due = due
         self.recurrence = recurrence
+    }
+
+    /// The same reminder at another of its times.
+    public func moved(to due: Date) -> Reminder {
+        var reminder = self
+        reminder.due = due
+        return reminder
     }
 
     /// The first time after `date`, at the same clock time as `due`; nil when it does not repeat.
@@ -109,25 +119,23 @@ public struct Reminder: Equatable, Sendable, Codable {
 
     // MARK: JSON
 
-    private enum CodingKeys: String, CodingKey { case due, recurrence = "repeat" }
-
-    /// `due` is written as ISO 8601 text whatever the encoder does with dates.
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(due.formatted(.iso8601), forKey: .due)
-        try container.encodeIfPresent(recurrence?.rawValue, forKey: .recurrence)
+    /// `nil` without a time.
+    init?(json: [String: Any]) {
+        guard let text = json["due"] as? String, let due = (try? Date(text, strategy: .iso8601))
+            ?? (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))) else { return nil }
+        self.init(due: due, recurrence: (json["repeat"] as? String).flatMap(Recurrence.init(rawValue:)))
+        var rest = json
+        // Sync keeps the snooze in here. It is a field of the note.
+        for key in ["due", "snoozed"] { rest[key] = nil }
+        if recurrence != nil || !(json["repeat"] is String) { rest["repeat"] = nil }
+        others = rest.compactMapValues(jsonText)
     }
 
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let text = try container.decode(String.self, forKey: .due)
-        guard let due = (try? Date(text, strategy: .iso8601))
-            ?? (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))) else {
-            throw DecodingError.dataCorruptedError(forKey: .due, in: container, debugDescription: "Not ISO 8601: \(text)")
-        }
-        // Unknown text, or something that is not text, reads as no repetition.
-        let known = (try? container.decodeIfPresent(String.self, forKey: .recurrence)) ?? nil
-        self.init(due: due, recurrence: known.flatMap(Recurrence.init(rawValue:)))
+    var json: [String: Any] {
+        var json = others.compactMapValues(jsonValue)
+        json["due"] = due.formatted(.iso8601)
+        if let recurrence { json["repeat"] = recurrence.rawValue }
+        return json
     }
 }
 
