@@ -77,7 +77,8 @@ final class PictureWords {
     init(store: NoteStore) { self.store = store }
 
     /// A picture that sync has not brought yet gets its turn later, instead of counting as one without words.
-    private var unread: [String] { store.unreadImages.filter { FileManager.default.fileExists(atPath: store.imageURL($0).path) } }
+    private var unread: [String] { store.unreadImages.filter(isHere) }
+    private func isHere(_ name: String) -> Bool { FileManager.default.fileExists(atPath: store.imageURL(name).path) }
 
     /// Reads what no search has seen yet, in the background, until there is no more or `stopReading`.
     func readAll() {
@@ -124,7 +125,7 @@ final class PictureWords {
     func copyText(of name: String, in id: UUID) {
         copies[id]?.task.cancel()
         let task = Task {
-            if texts[name] == nil { _ = await read([store.imageURL(name)]) { learn($1, name) } }
+            if texts[name] == nil, isHere(name) { _ = await read([store.imageURL(name)]) { learn($1, name) } }
             guard !Task.isCancelled else { return }
             let isRead = texts[name] != nil
             let text = texts[name] ?? ""

@@ -233,6 +233,15 @@ import Testing
         await settle { pictures.copy(in: id) == .failed }
         #expect((try desk.window(id).noteView.footer as? PictureBar)?.text == "This picture cannot be read")
         pictures.dismiss(id)
+
+        // Sync has not brought it yet: it is read when it is there.
+        reader.isThere = true
+        let file = desk.store.imageURL(name), away = file.appendingPathExtension("away")
+        try FileManager.default.moveItem(at: file, to: away)
+        pictures.copyText(of: name, in: id)
+        await settle { pictures.copy(in: id) == .failed }
+        #expect(pictures.copy(in: id) == .failed && reader.asked.count == 1 && desk.store.unreadImages == [name])
+        pictures.dismiss(id)
     }
 
     @Test func aPictureThatComesDuringASearchIsReadToo() async throws {
