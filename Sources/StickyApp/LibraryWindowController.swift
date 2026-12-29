@@ -132,6 +132,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
 
     private func storeChanged(_ change: NoteStore.Change) {
         guard isActive else { return }
+        // A picture that came while somebody looks for something.
+        if !query.isEmpty { notes.pictures.readAll() }
         switch change {
         case .created, .removed: refresh()
         case .state(let id), .body(let id):

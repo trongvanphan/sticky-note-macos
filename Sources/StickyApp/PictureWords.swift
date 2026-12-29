@@ -56,7 +56,7 @@ private func readPieces(of file: FileHandle) -> (AsyncStream<Data>, any Dispatch
 /// The words in the pictures of notes (F-55): for the search in the Library, and to be copied. Only in memory, and only when asked for.
 @MainActor
 final class PictureWords {
-    enum Copy: Equatable { case reading, copied, nothing }
+    enum Copy: Equatable { case reading, copied, nothing, failed }
 
     var read: @MainActor ([URL], (Int, String) -> Void) async -> Bool = { await readPictures($0, each: $1) }
     var pasteboard = NSPasteboard.general
@@ -76,14 +76,17 @@ final class PictureWords {
 
     init(store: NoteStore) { self.store = store }
 
+    /// A picture that sync has not brought yet gets its turn later, instead of counting as one without words.
+    private var unread: [String] { store.unreadImages.filter { FileManager.default.fileExists(atPath: store.imageURL($0).path) } }
+
     /// Reads what no search has seen yet, in the background, until there is no more or `stopReading`.
     func readAll() {
-        guard !isReading, !isBroken, !store.unreadImages.isEmpty else { return }
+        guard !isReading, !isBroken, !unread.isEmpty else { return }
         reading = Task {
             // Two pictures in a row without an answer: it is not the pictures.
             var failures = 0
             while failures < 2 {
-                let names = Array(store.unreadImages.prefix(30))
+                let names = Array(unread.prefix(30))
                 guard !names.isEmpty else { break }
                 var count = 0
                 let isThere = await read(names.map(store.imageURL)) { index, text in
@@ -123,12 +126,13 @@ final class PictureWords {
         let task = Task {
             if texts[name] == nil { _ = await read([store.imageURL(name)]) { learn($1, name) } }
             guard !Task.isCancelled else { return }
+            let isRead = texts[name] != nil
             let text = texts[name] ?? ""
             if !text.isEmpty {
                 pasteboard.clearContents()
                 pasteboard.setString(text, forType: .string)
             }
-            show(text.isEmpty ? .nothing : .copied, in: id)
+            show(!isRead ? .failed : text.isEmpty ? .nothing : .copied, in: id)
             // Cancelled by the next one, or by the button: then the strip is theirs.
             do { try await Task.sleep(for: rest) } catch { return }
             dismiss(id)
@@ -164,6 +168,7 @@ final class PictureBar: FooterBar {
             case .reading: show(L("Reading the picture…"), symbol: "text.viewfinder")
             case .copied: show(L("Text copied"), symbol: "checkmark")
             case .nothing: show(L("No text found"), symbol: "text.viewfinder")
+            case .failed: show(L("This picture cannot be read"), symbol: "exclamationmark.triangle")
             }
         }
     }
