@@ -148,4 +148,4 @@ dữ liệu của ứng dụng khác không, hãy cho phép.
 | Không có thông báo nhắc việc | Cài đặt hệ thống, Thông báo, Sticky Note, cho phép. Khi ứng dụng đang chạy, chính ghi chú nổi lên thay cho thông báo |
 | `sticky` báo "Sticky Note does not answer" | Mở app, rồi chọn mức cho phép trong Cài đặt, Trợ lý |
 
-Báo lỗi hoặc góp ý: <https://github.com/trongvanphan/sticky-note-macos/issues>. Đừng dán ghi chú riêng tư vào đó.
+Báo lỗi hoặc góp ý: "Báo lỗi…" trong menu của app, dưới mục Thêm, hoặc <https://github.com/trongvanphan/sticky-note-macos/issues>. Đừng dán ghi chú riêng tư vào đó.
