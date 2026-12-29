@@ -163,6 +163,11 @@ final class NoteReminders: NSObject {
     /// Whether the note's reminder has all that `new` says.
     private func isSet(_ new: Reminder) -> Bool {
         guard let old = window.note?.reminder else { return false }
+        // "Cách ngày 8h", read again on the day between: today's words do not know which days it counts.
+        if case .everyDays = new.recurrence, new.recurrence == old.recurrence, [nil, old.early].contains(new.early), old.due > new.due,
+           system.calendar().dateComponents([.hour, .minute], from: old.due) == system.calendar().dateComponents([.hour, .minute], from: new.due) {
+            return true
+        }
         return old.due == new.due && [nil, old.recurrence].contains(new.recurrence) && [nil, old.early].contains(new.early)
     }
 

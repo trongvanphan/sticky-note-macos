@@ -19,6 +19,8 @@ not be said at all (`docs/build-log.md`, 2026-12-26). Both add to the format, wh
 - **The app writes nothing on its own for this.** When nobody answers the early notice, the ring at `due` follows from the file and the
   clock (`Note.ringsAt`). An app step still only moves `due` forward and drops `snoozed`. Such a step keeps its old time stamp in the sync
   folder and wins or loses by its text; one that wrote `snoozed` would lose against the value before it, and two Macs would never be quiet.
+- A repeating reminder that nobody answered moves on when the early notice of its next time comes, not only at that time: who went to
+  Monday's meeting and never pressed Done is still told on Sunday. A notice that lies before the ring now on the screen is left out.
 - Everywhere else the note says when the thing is, not when we ask (`Note.remindsAt`): bell, Library, `sticky`.
 - The system gets both notifications, so a closed app misses neither.
 - "Trước" is an early notice only right after the word that asks: "nhắc trước 3 ngày", "báo tôi trước 30 phút", "remind me an hour before".

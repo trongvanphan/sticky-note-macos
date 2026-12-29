@@ -45,12 +45,16 @@ public enum ReminderParser {
         }
         // "nhắc trước 3 ngày" says nothing about the day itself: the rest is read without it.
         let notice = whole.earlyNotice()
-        // Longer than a notice can be. Without it, the phrase would be understood in part.
+        // Longer than a notice can be, or two lengths. Without it, the phrase would be understood in part.
         if let notice, notice.early == nil { return nil }
         if let notice, let rest = match(Reader(text, without: notice.range)), !notice.isClock || rest.phrase.time != nil {
             var found = rest.match
             found.reminder.early = notice.early
-            found.range = found.range.union(notice.range)
+            // Over already, and there is no next time that has it: nothing to promise.
+            if found.reminder.recurrence == nil, found.alternative == nil,
+               let time = found.reminder.notice(calendar: calendar), time <= now { found.reminder.early = nil }
+            // With the word that asks: without it, the same words would not mean an early notice when they are read again.
+            found.range = found.range.union(notice.asking)
             return found
         }
         return match(whole)?.match
@@ -583,8 +587,9 @@ private struct Reader {
     /// Whether "thứ 2 và thứ 4" is read as one piece: see `phrase()`.
     private var readsLists = false
     private(set) var asks = false
-    /// Positions right after the words that ask: "nhắc tôi | tối gọi mẹ".
-    private var requestEnds: Set<Int> = []
+    /// Positions right after the words that ask, "nhắc tôi | tối gọi mẹ", with where those words begin.
+    private var requests: [Int: Int] = [:]
+    private var requestEnds: Set<Int> { Set(requests.keys) }
 
     init(_ text: String) {
         tokens = Token.split(text)
@@ -601,7 +606,7 @@ private struct Reader {
             // "nhac" alone, without accents, is music.
             if let (_, next) = find(Words.requests, at: index), next > index + 1 || tokens[index].text != "nhac" {
                 asks = true
-                requestEnds.insert(next)
+                requests[next] = min(requests[next] ?? index, index)
             }
         }
     }
@@ -991,16 +996,22 @@ private struct Reader {
 
     /// "nhắc tôi trước 3 ngày", "báo trước 30 phút", "remind me 2 hours before". Only right after the word that asks: "đến trước 15 phút"
     /// is about the person. `isClock`: "nhắc trước 2h" is two hours if the text names a time of its own, else two o'clock.
-    /// `early` is nil for one that is too long.
-    func earlyNotice() -> (early: EarlyNotice?, range: NSRange, isClock: Bool)? {
-        let starts = requestEnds.union(tokens.indices.compactMap { index in
-            find(Words.tells, at: index).flatMap { $0.value || token(index - 1).map { $0.kind != .word } ?? true ? $0.next : nil }
-        }).sorted()
-        for start in starts {
+    /// `early` is nil for one that is too long, or that has two lengths. `asking` is `range` with the word that asks in front.
+    func earlyNotice() -> (early: EarlyNotice?, range: NSRange, asking: NSRange, isClock: Bool)? {
+        var starts = requests
+        for index in tokens.indices {
+            guard let (isSure, next) = find(Words.tells, at: index), isSure || token(index - 1).map({ $0.kind != .word }) ?? true else { continue }
+            starts[next] = min(starts[next] ?? index, index)
+        }
+        for (start, asking) in starts.sorted(by: { $0.key < $1.key }) {
             let isFirst = ["trước", "truoc", "sớm", "som"].contains(text(start))
             // "nghe nhac 30 phut truoc khi ngu" is music.
             if !isFirst, text(start - 1) == "nhac", !requestEnds.contains(start) { continue }
             guard let (elapsed, end, unit) = amount(at: isFirst ? start + 1 : start, afterIn: false), endsClean(end) else { continue }
+            // "1 ngày rưỡi", "1 ngày 2 tiếng", "1 day and 2 hours before"
+            if let end = secondLength(at: end), isFirst || ["trước", "truoc"].contains(text(end)) || find(Words.before, at: end) != nil {
+                return (nil, range(start..<end), range(asking..<end), false)
+            }
             var next = end
             if !isFirst {
                 if ["trước", "truoc"].contains(text(next)) { next += 1 } else if let (_, after) = find(Words.before, at: next) { next = after } else { continue }
@@ -1016,9 +1027,17 @@ private struct Reader {
             if isClock, isFirst, elapsed.seconds > 4 * 3600 || number(at: next) != nil
                 || piece(at: next).map({ $0.day != nil || $0.period != nil }) == true { continue }
             if isClock, ["đồng", "dong"].contains(text(next)), ["hồ", "ho"].contains(text(next + 1)) { next += 2 }
-            return (EarlyNotice(elapsed), range(start..<next), isClock && isFirst)
+            return (EarlyNotice(elapsed), range(start..<next), range(asking..<next), isClock && isFirst)
         }
         return nil
+    }
+
+    /// Where a length ends that goes on after `end`, or nil.
+    private func secondLength(at end: Int) -> Int? {
+        if let (_, next) = find(Words.andHalf, at: end) { return next }
+        guard let (_, next, unit) = amount(at: ["and", "và"].contains(text(end)) ? end + 1 : end, afterIn: false),
+              [.hour, .minute].contains(unit) else { return nil }
+        return next
     }
 
     // MARK: Repetition
