@@ -242,15 +242,18 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
             ?? Self.date(notes.preferences.libraryOrder == .created ? note.created : note.modified)
         // In what is coming, the time is what the card is there for.
         let isUpcoming = section == .upcoming && note.remindsAt != nil
+        var spoken = ""
         if isUpcoming, let date = note.remindsAt {
-            footer = system.text.upcoming(date, in: part(of: date), isLunar: note.reminder?.recurrence?.isLunar == true)
+            let part = part(of: date), isLunar = note.reminder?.recurrence?.isLunar == true
+            footer = system.text.upcoming(date, in: part, isLunar: isLunar)
+            spoken = system.text.upcomingInFull(date, in: part, isLunar: isLunar)
         }
         item.card.content = NoteCardView.Content(
             title: store.title(of: id), body: store.body(of: id), paper: note.paper, picture: note.picture, design: notes.preferences.textDesign,
             footer: footer,
             isOpen: note.isOpen && note.deleted == nil, isLocked: note.isLocked,
             reminder: isUpcoming ? "" : note.remindsAt.map(system.text.short) ?? "",
-            spokenReminder: isUpcoming ? note.remindsAt.map(system.text.full) ?? "" : "")
+            spokenReminder: spoken)
     }
 
     private static let dateFormatter: DateFormatter = {

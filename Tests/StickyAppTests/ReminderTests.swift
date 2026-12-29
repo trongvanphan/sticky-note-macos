@@ -817,6 +817,20 @@ final class ReminderDesk {
         #expect(desk.store[id]?.reminder == Reminder(due: at("2026-12-26 15:00"), early: .minutes(30)))
     }
 
+    /// 22:00, and "11h" is tonight or tomorrow morning.
+    @Test func aNoticeThatIsOverIsNotPromised() throws {
+        window.remindMe(nil)
+        try write("họp 11h, nhắc trước 2 tiếng")
+        func lines() throws -> [String] { try form.subviews.compactMap { ($0 as? NSTextField)?.stringValue } }
+        for _ in 0..<2 {
+            let due = try #require(try form.reading?.due), isTonight = due == at("2026-12-25 23:00")
+            #expect(isTonight || due == at("2026-12-26 11:00"))
+            #expect(try lines().contains { $0.hasPrefix("Also") } == !isTonight)
+            #expect(try form.reading?.alternative != nil)
+            try form.takeAlternative()
+        }
+    }
+
     @Test func aLineSetForEveryOtherDayIsNotOfferedForTheDayBetween() throws {
         text.type("nhắc tôi uống thuốc cách ngày 8h sáng")
         desk.chip(id)?.button.performClick(nil)
@@ -829,6 +843,9 @@ final class ReminderDesk {
         text.select("8h")
         text.type("9h")
         #expect(desk.chip(id) != nil, "another time is news")
+        text.select("9h sáng")
+        text.type("8h sáng từ ngày mai")
+        #expect(desk.chip(id) != nil, "and so is another first day")
     }
 
     @Test func severalWeekdaysAreShownSetAndShownAgain() throws {

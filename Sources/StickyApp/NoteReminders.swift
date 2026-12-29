@@ -35,6 +35,12 @@ struct ReminderReading: Equatable {
     }
 
     var reminder: Reminder { Reminder(due: due, recurrence: recurrence, early: early) }
+
+    /// What can still be promised: "họp 3h, nhắc trước 2 tiếng", said at two, has no early notice, and its other reading at night has one.
+    @MainActor func early(_ system: ReminderSystem) -> EarlyNotice? {
+        guard recurrence == nil, let notice = reminder.notice(calendar: system.calendar()) else { return early }
+        return notice > system.now() ? early : nil
+    }
 }
 
 /// Everything about reminders in one note window: the bell in the header, the chip that offers to set one, the banner of
@@ -95,7 +101,7 @@ final class NoteReminders: NSObject {
             view.footer = bar
         } else if let offer, window.isFocused, offer.line == window.textView.currentLine.range.location {
             let chip = view.footer as? ReminderChip ?? makeChip()
-            chip.show(offer.reading.due, early: offer.reading.early, text)
+            chip.show(offer.reading.due, early: offer.reading.early(system), text)
             view.footer = chip
         } else {
             view.footer = nil
@@ -156,15 +162,15 @@ final class NoteReminders: NSObject {
         var reading = ReminderReading(match)
         if reading.isPast { reading = reading.swapped }
         let phrase = Self.phrase(match, in: words)
-        guard !reading.isPast, !isSettled(phrase), !isSet(reading.reminder) else { return nil }
+        guard !reading.isPast, !isSettled(phrase), !isSet(reading.reminder, namesDay: match.namesDay) else { return nil }
         return Offer(line: line.range.location, phrase: phrase, reading: reading)
     }
 
     /// Whether the note's reminder has all that `new` says.
-    private func isSet(_ new: Reminder) -> Bool {
+    private func isSet(_ new: Reminder, namesDay: Bool) -> Bool {
         guard let old = window.note?.reminder else { return false }
         // "Cách ngày 8h", read again on the day between: today's words do not know which days it counts.
-        if case .everyDays = new.recurrence, new.recurrence == old.recurrence, [nil, old.early].contains(new.early), old.due > new.due,
+        if !namesDay, case .everyDays = new.recurrence, new.recurrence == old.recurrence, [nil, old.early].contains(new.early), old.due > new.due,
            system.calendar().dateComponents([.hour, .minute], from: old.due) == system.calendar().dateComponents([.hour, .minute], from: new.due) {
             return true
         }
@@ -224,7 +230,7 @@ final class NoteReminders: NSObject {
         let words = range.length <= 400 ? text.substring(with: range) : ""
         let match = system.parse(words)
         // The line this reminder was made from has nothing new to say.
-        let isKnown = match.map { isSet($0.reminder) } ?? true
+        let isKnown = match.map { isSet($0.reminder, namesDay: $0.namesDay) } ?? true
         openForm(phrase: isKnown ? nil : match.map { Self.phrase($0, in: words) }, reading: nil)
     }
 
