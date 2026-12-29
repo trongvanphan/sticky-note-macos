@@ -7,6 +7,8 @@
       "Edit(Resources/**)",
       "Edit(scripts/**)",
       "Edit(.github/**)",
+      "Edit(.gitattributes)",
+      "Edit(windows/**)",
       "Edit(Package.swift)",
       "Edit(VERSION)",
       "Edit(.claude/agents/**)",
