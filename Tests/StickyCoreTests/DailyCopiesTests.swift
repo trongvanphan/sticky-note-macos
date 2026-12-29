@@ -192,16 +192,21 @@ import Testing
             $0.others = ["cover": "\"\(cover)\""]
             $0.reminder = Reminder(json: ["due": past.formatted(.iso8601), "repeat": "hourly:3"])
         }
+        // Content that this version does not see, and the next time of a repetition it does know.
+        let drawing = note("") { $0.others = ["sketch": "[1,2]"] }
+        let daily = note("Mỗi ngày") { $0.reminder = Reminder(json: ["due": past.formatted(.iso8601), "repeat": "daily", "sound": "bell"]) }
         let other = note("Khác")
         try FileManager.default.createDirectory(at: store.imageURL(cover).deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data([7]).write(to: store.imageURL(cover))
         store.flush()
         await copies.finish()
         await day(other, "Khác nữa")
-        store.remove(id)
+        [id, drawing, daily].forEach(store.remove)
         store.flush()
         try FileManager.default.removeItem(at: store.imageURL(cover))
-        #expect(try await copies.bringBack(try #require(await copies.days().first)) == .init(restored: 1))
+        #expect(try await copies.bringBack(try #require(await copies.days().first)) == .init(restored: 3))
+        #expect(store[drawing]?.others["sketch"] == "[1,2]")
+        #expect(store[daily]?.reminder?.json["sound"] as? String == "bell" && store[daily]?.reminder?.due != past)
         #expect(try Data(contentsOf: store.imageURL(cover)) == Data([7]))
         #expect(store[id]?.reminder?.json["repeat"] as? String == "hourly:3")
     }

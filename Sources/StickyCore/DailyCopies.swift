@@ -396,7 +396,7 @@ public final class DailyCopies {
             guard note.deleted == nil else { continue }
             guard let data = content(of: day.folder.appendingPathComponent(name)), let markdown = NoteFiles.text(in: data) else { unreadable += 1; continue }
             // An empty one is nothing to miss.
-            guard note.picture != nil || !Markdown.read(markdown).isBlank else { continue }
+            guard note.hasMoreThanText || !Markdown.read(markdown).isBlank else { continue }
             // One that was gone already that day is missing for the note too, and does not keep it away.
             let wanted = self.names(of: present.union(missed), in: Data(([markdown, note.picture ?? "", note.unreadText].joined(separator: "\n")).utf8)).filter(Markdown.isAttachmentName)
             let isWhole = wanted.allSatisfy { file in

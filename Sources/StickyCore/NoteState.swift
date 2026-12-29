@@ -66,6 +66,9 @@ extension Note {
         self.others = others.compactMapValues(jsonText)
     }
 
+    /// A picture, or a field of a later version, which may be all that somebody put into this note. Such a note is not empty.
+    var hasMoreThanText: Bool { picture != nil || others.keys.contains { !Self.stateKeys.contains($0) } }
+
     /// Everything in here that this version cannot read, to look for the names of files in it.
     var unreadText: String { [others, reminder?.others ?? [:]].flatMap(\.values).joined(separator: "\n") }
 
