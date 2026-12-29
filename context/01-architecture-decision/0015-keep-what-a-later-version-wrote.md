@@ -15,8 +15,11 @@ A state file is written back with everything in it that this version could not r
 - a paper, layer, pattern or repetition whose name it does not have, and a size of the text outside its range. The note is shown with the
   default or the nearest size. The value stays until somebody chooses another one, also when that is what they see already.
 
-Two things are not kept, so a later version must not count on them: something new inside `frame`, and a `reminder` without a `due` that can
-be read. It can use a field of its own for either.
+A note without text that has a field we do not know is not empty: that field may be all there is in it. Closing it keeps it, deleting it
+moves it to Recently Deleted, and a daily copy brings it back.
+
+Three things are not kept, so a later version must not count on them: something new inside `frame`, a `reminder` without a `due` that can
+be read, and a `picture` that is not the name of a file in `attachments/`. It can use a field of its own for each.
 
 Sync gets the name and not the default, so a Mac that cannot read "coral" never tells the others that the note is yellow.
 An image that such a field names counts as used and does not go to the Trash.
@@ -37,5 +40,7 @@ before.
 ## Consequences
 - `version` stays 3: nothing new is written.
 - Versions up to 1.6 still drop these values from their own notes folder. Without a sync folder they are gone.
+- After going back to 1.6 with a sync folder, that version takes the default it shows for a choice, and tells the other Macs "yellow". This
+  follows from its code; nobody has tried it.
 - An answer to a reminder whose repetition cannot be read removes the reminder, because nobody here knows its next time.
 - A later version must give a new meaning a new name. Changing what a known name means would not be noticed.

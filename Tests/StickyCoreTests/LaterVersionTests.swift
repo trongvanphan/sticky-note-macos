@@ -9,9 +9,9 @@ import Testing
     private var file: URL { folder.appendingPathComponent("notes/\(id.uuidString).json") }
 
     /// A note as the later version left it.
-    private func leave(_ state: String) throws {
+    private func leave(_ state: String, text: String = "họp") throws {
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("notes"), withIntermediateDirectories: true)
-        try Data("họp".utf8).write(to: folder.appendingPathComponent("notes/\(id.uuidString).md"))
+        try Data(text.utf8).write(to: folder.appendingPathComponent("notes/\(id.uuidString).md"))
         try Data(state.utf8).write(to: file)
     }
     /// The file after a change with this version.
@@ -111,6 +111,25 @@ import Testing
         #expect(try Set(FileManager.default.contentsOfDirectory(atPath: attachments.path)) == [cover, sound])
     }
 
+    /// The note may be a drawing, of which this version sees nothing. It looks empty and is not.
+    @Test func aNoteThatOnlyLooksEmptyIsNotRemoved() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try leave(#"{"version": 9, "sketch": {"strokes": [1, 2, 3]}}"#, text: "")
+        let store = try NoteStore(home: folder)
+        #expect(!store.isUnused(id))
+        store.close(id)
+        #expect(store[id]?.isOpen == false && store[id]?.deleted == nil)
+        store.delete(id)
+        #expect(store[id]?.deleted != nil)
+        store.flush()
+        #expect(try read(file)["sketch"] as? [String: [Int]] == ["strokes": [1, 2, 3]])
+
+        // A colour we do not have is no content, and neither is a higher version.
+        try leave(#"{"version": 9, "paper": "coral", "fontSize": 48}"#, text: "")
+        let plain = Note(stateFile: try Data(contentsOf: file), fallback: Note(id: id))
+        #expect(!plain.hasMoreThanText && plain.others.count == 3)
+    }
+
     // MARK: Between two Macs
 
     /// The file there as a later version would write it, changed after what is there now.
@@ -162,13 +181,29 @@ import Testing
         let mac = try TestMac()
         let id = mac.add("một")
         await mac.sync()
-        try rewrite(mac.file(id, "json"), ["paper": "coral"])
+        try rewrite(mac.file(id, "json"), ["paper": "coral", "fontSize": 48, "pattern": "dots"])
         await mac.sync()
         try mac.forgetMemory()
         try FileManager.default.removeItem(at: mac.file(id, "json"))
         await mac.sync()
-        #expect(try read(mac.file(id, "json"))["paper"] as? String == "coral")
+        let there = try read(mac.file(id, "json"))
+        #expect(there["paper"] as? String == "coral" && there["fontSize"] as? Double == 48 && there["pattern"] as? String == "dots")
         #expect(await mac.sync() == false)
+    }
+
+    @Test func theOtherVersionOfATextHasThePaperOfBoth() async throws {
+        let a = try TestMac(), b = try TestMac(chosen: a.chosen)
+        let id = a.add("một")
+        await a.sync()
+        try rewrite(a.file(id, "json"), ["paper": "coral"])
+        for mac in [a, b] { await mac.sync() }
+        a.write("bản A", id)
+        b.write("bản B", id)
+        for mac in [a, b, a, b] { await mac.sync() }
+        let other = try #require(a.store.allIDs.first { $0 != id })
+        #expect(a.text(other)?.hasPrefix("Other version") == true)
+        a.store.flush()
+        #expect(try read(a.home.appendingPathComponent("notes/\(other.uuidString).json"))["paper"] as? String == "coral")
     }
 
     /// A Mac on 1.6 dropped the repetition from its own files. After its update it reads again what it has known all along; otherwise
