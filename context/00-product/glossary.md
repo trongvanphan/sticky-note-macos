@@ -27,6 +27,9 @@ One word per idea, used in code, documents and interface.
 | **Peek** | Temporarily lift all open notes above every window | show, focus |
 | **Reminder** | When a note asks for attention, once or repeating; at most one per note | alarm, task |
 | **Due** | The time of the reminder has come and nobody has answered: Done or Snooze | overdue, fired |
+| **Early notice** | The same reminder coming forward some time before it is due, as well | pre-alert, lead time |
+| **Upcoming** | The part of the Library with all reminders in order | agenda, calendar |
+| **Total** | The sum of the amounts above a line such as `Tổng =` | |
 | **Library** | The window that lists and searches all notes | manager |
 | **Home frame** | Where the user put a note, kept even when its display is gone | position |
 | **Tidy Up / Stack** | Lay open notes in columns / in one pile | arrange |

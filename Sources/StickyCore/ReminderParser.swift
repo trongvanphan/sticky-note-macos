@@ -9,6 +9,8 @@ public struct ReminderMatch: Equatable, Sendable {
     public var isLunar: Bool
     /// "Mùng 5" can be the fifth of either calendar.
     public var isAlternativeLunar = false
+    /// "Mai", "thứ 2": the words say from which day on, and not only how often.
+    public var namesDay = false
     /// UTF-16 range of the words that were understood.
     public var range: NSRange
 
@@ -28,16 +30,37 @@ public struct ReminderMatch: Equatable, Sendable {
 public enum ReminderParser {
     /// Whether the text asks for a reminder: "nhắc", "nhac toi", "remind" and the like.
     public static func asksToBeReminded(_ text: String) -> Bool {
-        Reader(text).asks
+        let reader = Reader(text)
+        return reader.asks || reader.earlyNotice() != nil
     }
 
     /// The first time the text speaks of, or nil. `monthFirst` is how the system region writes dates such as 5/1; it is
     /// used for English text only.
     public static func parse(_ text: String, now: Date, calendar: Calendar, monthFirst: Bool = false) -> ReminderMatch? {
-        var reader = Reader(text)
-        reader.monthFirst = monthFirst && !reader.isVietnamese
-        guard let phrase = reader.phrase() else { return nil }
-        return Resolver(now: now, clock: WallClock(calendar)).match(phrase, range: reader.range(phrase.tokens))
+        let whole = Reader(text)
+        func match(_ reader: Reader) -> (phrase: Phrase, match: ReminderMatch)? {
+            var reader = reader
+            reader.monthFirst = monthFirst && !whole.isVietnamese
+            guard let phrase = reader.phrase(), var match = Resolver(now: now, clock: WallClock(calendar))
+                .match(phrase, range: reader.range(phrase.tokens)) else { return nil }
+            match.namesDay = phrase.day != nil
+            return (phrase, match)
+        }
+        // "nhắc trước 3 ngày" says nothing about the day itself: the rest is read without it.
+        let notice = whole.earlyNotice()
+        // Longer than a notice can be, or two lengths. Without it, the phrase would be understood in part.
+        if let notice, notice.early == nil { return nil }
+        if let notice, let rest = match(Reader(text, without: notice.range)), !notice.isClock || rest.phrase.time != nil {
+            var found = rest.match
+            found.reminder.early = notice.early
+            // Over already, and there is no next time that has it: nothing to promise.
+            if found.reminder.recurrence == nil, found.alternative == nil,
+               let time = found.reminder.notice(calendar: calendar), time <= now { found.reminder.early = nil }
+            // With the word that asks: without it, the same words would not mean an early notice when they are read again.
+            found.range = found.range.union(notice.asking)
+            return found
+        }
+        return match(whole)?.match
     }
 }
 
@@ -146,9 +169,25 @@ private enum DayName: Equatable, Sendable {
 }
 
 private enum Cycle: Equatable, Sendable {
-    case day, weekdays, week(Int), month, year
+    case day, days(Int), weekdays, week(Int), month, year
     /// "every", and what it repeats follows from the rest: a weekday, a date, or a part of the day. 2 is "every other", and only of weekdays.
     case each(Int)
+
+    /// It goes from day to day, whatever day it begins on.
+    var countsDays: Bool {
+        switch self {
+        case .day, .days, .weekdays: true
+        default: false
+        }
+    }
+}
+
+private extension EarlyNotice {
+    /// A month is thirty days here, and shown as such.
+    init?(_ elapsed: Elapsed) {
+        let days = elapsed.days + 30 * elapsed.months + elapsed.seconds / 86_400
+        self.init(rawValue: elapsed.seconds % 86_400 > 0 ? "\(elapsed.seconds / 60)m" : "\(days)d")
+    }
 }
 
 private struct Elapsed: Equatable, Sendable {
@@ -363,13 +402,25 @@ private enum Words {
 
     static let cycles: Table<Cycle> = [
         "hàng ngày|hằng ngày|mỗi ngày|every day|each day|everyday|daily": .day,
+        "cách ngày|cách nhật": .days(2),
         "hàng tuần|hằng tuần|mỗi tuần|every week|each week|weekly": .week(1),
         "cách tuần|every other week|biweekly": .week(2),
         "hàng tháng|hằng tháng|mỗi tháng|every month|each month|of every month|of each month|monthly": .month,
         "hàng năm|hằng năm|mỗi năm|every year|each year|yearly|annually": .year,
         "weekdays|on weekdays|every weekday|ngày trong tuần|các ngày trong tuần": .weekdays,
     ]
-    static let each: Table<Int> = ["mỗi|hằng|every|each": 1, "every other": 2]
+    static let each: Table<Int> = ["mỗi|hằng|every|each": 1, "every other|every second": 2]
+    /// "every 2 nights"
+    static let nights: Table<Period> = ["mornings": .morning, "afternoons": .afternoon, "evenings|nights": .evening]
+    /// "cách ngày cưới hai tuần": the distance to a day, and no repetition.
+    static let namedDays: Set<String> = [
+        "cưới", "sinh", "thi", "giỗ", "lễ", "tết", "hẹn", "đám", "dự", "hết", "khởi", "khai", "ra", "về", "nhập", "nghỉ",
+    ]
+    /// They ask only when an early notice follows. `false`: not in the middle of a sentence, where a customer may "báo trước 3 ngày".
+    static let tells: Table<Bool> = [
+        "nhắc|báo tôi|báo mình|báo em|báo cho tôi|báo cho mình|báo cho em": true, "báo": false,
+    ]
+    static let before: Table<Bool> = ["before|early|earlier|ahead|ahead of time|in advance|beforehand|prior|prior to|before that": true]
     static let nightly: Table<Period> = ["hàng sáng": .morning, "hàng tối": .evening, "hàng đêm": .night]
 
     static let monthNames: Table<Int> = [
@@ -412,7 +463,11 @@ private enum Words {
         "good morning|good afternoon|good evening|good night|black friday|24 / 7|chào buổi sáng": true,
     ]
     /// Between a day and what repeats from it on.
-    static let joinsRepetition: Set<String> = [",", "and", "then", "starting", "start", "beginning", "from", "until", "till", "after", "that"]
+    static let joinsRepetition: Set<String> = [
+        ",", "and", "then", "starting", "start", "beginning", "from", "after", "that", "first", "one",
+        "bắt", "đầu", "kể", "rồi", "sau", "đó", "bat", "dau", "ke", "roi", "do",
+    ]
+    static let ends: Set<String> = ["until", "till"]
     /// Before a day that is left out of a repetition. We cannot do that.
     static let exceptions: Table<Bool> = [
         "trừ|trừ ra|ngoại trừ|không tính|không kể|except|except on|except for|excluding|but not|but not on": true,
@@ -535,8 +590,9 @@ private struct Reader {
     /// Whether "thứ 2 và thứ 4" is read as one piece: see `phrase()`.
     private var readsLists = false
     private(set) var asks = false
-    /// Positions right after the words that ask: "nhắc tôi | tối gọi mẹ".
-    private var requestEnds: Set<Int> = []
+    /// Positions right after the words that ask, "nhắc tôi | tối gọi mẹ", with where those words begin.
+    private var requests: [Int: Int] = [:]
+    private var requestEnds: Set<Int> { Set(requests.keys) }
 
     init(_ text: String) {
         tokens = Token.split(text)
@@ -553,9 +609,14 @@ private struct Reader {
             // "nhac" alone, without accents, is music.
             if let (_, next) = find(Words.requests, at: index), next > index + 1 || tokens[index].text != "nhac" {
                 asks = true
-                requestEnds.insert(next)
+                requests[next] = min(requests[next] ?? index, index)
             }
         }
+    }
+
+    /// The text with a gap, so that every position stays what it was.
+    init(_ text: String, without range: NSRange) {
+        self.init((text as NSString).replacingCharacters(in: range, with: String(repeating: " ", count: range.length)))
     }
 
     func range(_ range: Range<Int>) -> NSRange {
@@ -637,12 +698,16 @@ private struct Reader {
     private func firstPhrase() -> Phrase? {
         let found = findPieces(), pieces = supported(found.filter { !$0.isException })
         var phrase: Phrase?, count = 0, stands = false, isTold = false
+        /// Repetitions that were left out.
+        var others: [Piece] = []
         func isEnough() -> Bool { phrase != nil && (stands || count > 1 || asks) }
         for (index, piece) in pieces.enumerated() {
             var piece = piece
             let end = phrase?.tokens.upperBound ?? piece.from
             if (end..<piece.from).contains(where: endsSentence) {
-                if isEnough() { break }
+                // "I run every other day. Remind me tomorrow at 2pm": a habit, and then what is asked for.
+                let isHabit = if case .days? = phrase?.cycle { phrase?.day == nil && phrase?.time == nil } else { false }
+                if isEnough(), !(isHabit && pieces[index...].contains { $0.day != nil || $0.time != nil || $0.elapsed != nil }) { break }
                 phrase = nil
             }
             if piece.isPast {
@@ -654,6 +719,20 @@ private struct Reader {
                 }
                 (phrase, isTold) = (nil, true)
                 continue
+            }
+            // "I work every other night, remind me in 2 hours", "call Mum tomorrow, I run every other day": about something else, unless it
+            // stands right beside the day.
+            if let known = phrase, !(end..<piece.from).allSatisfy({ isLink($0) || Words.joinsRepetition.contains(text($0)) }) {
+                if case .days? = piece.cycle, known.day != nil || known.elapsed != nil {
+                    others.append(piece)
+                    continue
+                }
+                if case .days? = known.cycle, known.day == nil, piece.day != nil || piece.elapsed != nil {
+                    // A repetition that ends is none we can keep.
+                    if (end..<piece.from).contains(where: { Words.ends.contains(text($0)) }) { return nil }
+                    if known.time != nil, isEnough() { break }
+                    phrase = nil
+                }
             }
             // "remind me at 9 or 10 tomorrow morning", "at 7pm about Game 7 tomorrow": the time is known, and the day comes after.
             if piece.time?.isBare ?? false, phrase?.time != nil { continue }
@@ -681,7 +760,9 @@ private struct Reader {
             stands = stands || piece.strength != .withOther
             if piece.elapsed != nil, joined.day == nil { break }
         }
-        guard isEnough(), var phrase, !isLeftOver(around: phrase, found.filter(\.isException)) else { return nil }
+        guard isEnough(), var phrase, !isLeftOver(around: phrase, found.filter(\.isException)),
+              // "tomorrow take the pill every other day at 8am"
+              !others.contains(where: { phrase.tokens.contains($0.from) }) else { return nil }
         while let before = token(phrase.tokens.lowerBound - 1),
               Words.leadIns.contains(before.text) || !hasAccents && ["luc", "vao"].contains(before.text) {
             phrase.tokens = phrase.tokens.lowerBound - 1..<phrase.tokens.upperBound
@@ -907,17 +988,66 @@ private struct Reader {
                 }
             }
             return (Elapsed(seconds: seconds), next, unit)
-        case .day: return (halves == 1 ? Elapsed(seconds: 43_200) : Elapsed(days: halves / 2), next, unit)
+        case .day: return (halves % 2 == 1 ? Elapsed(seconds: halves * 43_200) : Elapsed(days: halves / 2), next, unit)
         case .week: return (Elapsed(days: halves * 7 / 2), next, unit)
         case .month: return (halves == 1 ? Elapsed(days: 15) : Elapsed(months: halves / 2), next, unit)
         case .year: return (Elapsed(months: halves * 6), next, unit)
         }
     }
 
+    // MARK: Early notice
+
+    /// "nhắc tôi trước 3 ngày", "báo trước 30 phút", "remind me 2 hours before". Only right after the word that asks: "đến trước 15 phút"
+    /// is about the person. `isClock`: "nhắc trước 2h" is two hours if the text names a time of its own, else two o'clock.
+    /// `early` is nil for one that is too long, or that has two lengths. `asking` is `range` with the word that asks in front.
+    func earlyNotice() -> (early: EarlyNotice?, range: NSRange, asking: NSRange, isClock: Bool)? {
+        var starts = requests
+        for index in tokens.indices {
+            guard let (isSure, next) = find(Words.tells, at: index), isSure || token(index - 1).map({ $0.kind != .word }) ?? true else { continue }
+            starts[next] = min(starts[next] ?? index, index)
+        }
+        for (start, asking) in starts.sorted(by: { $0.key < $1.key }) {
+            let isFirst = ["trước", "truoc", "sớm", "som"].contains(text(start))
+            // "nghe nhac 30 phut truoc khi ngu" is music.
+            if !isFirst, text(start - 1) == "nhac", !requestEnds.contains(start) { continue }
+            guard let (elapsed, end, unit) = amount(at: isFirst ? start + 1 : start, afterIn: false), endsClean(end) else { continue }
+            // "1 ngày rưỡi", "1 ngày 2 tiếng", "1 day and 2 hours before"
+            if let end = secondLength(at: end), isFirst || ["trước", "truoc"].contains(text(end)) || find(Words.before, at: end) != nil {
+                return (nil, range(start..<end), range(asking..<end), false)
+            }
+            var next = end
+            if !isFirst {
+                if ["trước", "truoc"].contains(text(next)) { next += 1 } else if let (_, after) = find(Words.before, at: next) { next = after } else { continue }
+            }
+            // "trước 2 ngày nữa", "trước 5 tháng 3", "trước 3 tuần tới"
+            if find(Words.fromNow, at: next) != nil || ["tới", "sau", "toi"].contains(text(next)) && isFirst { continue }
+            if unit == .month, isFirst, number(at: next) != nil || find(Words.whichMonth, at: next - 1) != nil
+                || find(Words.lunarMonths, at: next - 1) != nil { continue }
+            // "Báo trước 3 ngày cho khách"
+            if text(next) == "cho", !["tôi", "mình", "em", "toi", "minh"].contains(text(next + 1)) { continue }
+            let isClock = unit == .clockHour
+            // "trước 3 giờ chiều", "trước 9h mai", "trước 21h"
+            if isClock, isFirst, elapsed.seconds > 4 * 3600 || number(at: next) != nil
+                || piece(at: next).map({ $0.day != nil || $0.period != nil }) == true { continue }
+            if isClock, ["đồng", "dong"].contains(text(next)), ["hồ", "ho"].contains(text(next + 1)) { next += 2 }
+            return (EarlyNotice(elapsed), range(start..<next), range(asking..<next), isClock && isFirst)
+        }
+        return nil
+    }
+
+    /// Where a length ends that goes on after `end`, or nil.
+    private func secondLength(at end: Int) -> Int? {
+        if let (_, next) = find(Words.andHalf, at: end) { return next }
+        guard let (_, next, unit) = amount(at: ["and", "và"].contains(text(end)) ? end + 1 : end, afterIn: false),
+              [.hour, .minute].contains(unit) else { return nil }
+        return next
+    }
+
     // MARK: Repetition
 
     private func cycle(at index: Int) -> Piece? {
         if let (value, next) = find(Words.cycles, at: index) {
+            if case .days = value, isGoods(next) || Words.namedDays.contains(text(next)) || isDistance(from: next) { return nil }
             // "giao hàng ngày 30/12", "nhận hàng tuần sau": goods, not "every".
             if ["hàng", "hang"].contains(text(index)), isGoods(next) { return nil }
             return Piece(from: index, to: next, strength: .withOther, cycle: value)
@@ -934,23 +1064,54 @@ private struct Reader {
                 return Piece(from: index, to: end + 2, strength: .withOther, cycle: .week(count))
             }
         }
+        if let days = days(at: index, each) { return days }
         if let each, let what = piece(at: each.next), what.day?.canRepeat ?? (what.period != nil) {
             return Piece(from: index, to: each.next, cycle: .each(each.value))
         }
         return nil
     }
 
-    /// The end of "every other night", "every other day" or "every other month". A note cannot repeat like that, only every other week
-    /// or weekday, and every night would be as wrong as once.
+    /// "cách ngày | bay 2 tuần gọi hãng": an amount of days or more in the same part of the sentence. "Trong 2 tuần" is how long it goes on.
+    private func isDistance(from start: Int) -> Bool {
+        var index = start
+        while let token = token(index), !endsSentence(index), token.text != "," {
+            if token.kind == .number, !Words.howLong.contains(text(index - 1)), let (_, next) = number(at: index),
+               let (unit, _) = find(Words.units, at: next), [.day, .week, .month, .year].contains(unit) { return true }
+            index += 1
+        }
+        return false
+    }
+
+    /// "every other day", "every other night", "every 3 days", "mỗi 2 ngày", "2 ngày một lần"
+    private func days(at index: Int, _ each: (value: Int, next: Int)?) -> Piece? {
+        func piece(_ count: Int, to end: Int, _ period: Period? = nil) -> Piece? {
+            guard (1...366).contains(count) else { return nil }
+            return Piece(from: index, to: end, strength: .withOther, period: period, cycle: count == 1 ? .day : .days(count))
+        }
+        if let each, each.value == 2 {
+            if case (.day, let end)? = find(Words.units, at: each.next) { return piece(2, to: end) }
+            return find(Words.periods, at: each.next).flatMap { piece(2, to: $0.next, $0.value) }
+        }
+        guard let (count, after) = number(at: each?.next ?? index) else { return nil }
+        // "every 3rd day"
+        let next = each == nil ? after : ordinal(at: after).next
+        if each != nil, let (period, end) = find(Words.nights, at: next) { return piece(count, to: end, period) }
+        guard case (.day, var end)? = find(Words.units, at: next) else { return nil }
+        let isOnce = number(at: end)?.value == 1 && ["lần", "lan"].contains(text(end + 1))
+        if isOnce { end += 2 }
+        return each != nil || isOnce ? piece(count, to: end) : nil
+    }
+
+    /// The end of "every other month" or "every other weekday". A note cannot repeat like that, and every month would be as wrong as once.
     private func everyOther(at index: Int) -> Int? {
         guard let (count, next) = find(Words.each, at: index), count > 1, find(Words.cycles, at: index) == nil else { return nil }
-        if let (unit, end) = find(Words.units, at: next) { return unit == .week ? nil : end }
+        if let (unit, end) = find(Words.units, at: next) { return unit == .week || unit == .day ? nil : end }
         if ["weekday", "weekdays"].contains(text(next)) { return next + 1 }
         guard let what = piece(at: next) else { return nil }
         if what.cycle == .weekdays { return what.to }
         switch what.day {
         case .weekday, .weekend: return nil
-        case nil: return what.period == nil ? nil : what.to
+        case nil: return nil
         default: return what.to
         }
     }
@@ -1826,7 +1987,7 @@ private struct Resolver {
         let day = phrase.day
         /// Nothing in the phrase fixes the days, so the first time does.
         var first: Date?
-        if let day, !day.canRepeat || cycle == .day || cycle == .weekdays {
+        if let day, !day.canRepeat || cycle.countsDays {
             guard let match = onDay(day, phrase, minutes, nil, range) else { return nil }
             first = match.reminder.due
         }
@@ -1842,6 +2003,7 @@ private struct Resolver {
         // Every other Friday starts at the next Friday.
         var series = recurrence
         if case .weekly = recurrence { series = .weekly(interval: 1) }
+        if case .everyDays = recurrence { series = .daily }
         let due = first.flatMap { $0 > now ? $0 : nil }
             ?? series.next(after: now, from: seed + minutes / 1440, time: minutes %% 1440 * 60, clock: clock)
         return due.map { ReminderMatch(reminder: Reminder(due: $0, recurrence: recurrence), range: range) }
@@ -1851,6 +2013,7 @@ private struct Resolver {
         let (_, month, dayOfMonth) = JulianDay.date(start)
         switch (cycle, day) {
         case (.day, _), (.each, nil): return .daily
+        case (.days(let days), _): return .everyDays(days)
         case (.weekdays, _): return .weekdays
         case (.week(let weeks), _): return .weekly(interval: weeks)
         case (.each(let weeks), .weekday), (.each(let weeks), .weekend): return .weekly(interval: weeks)

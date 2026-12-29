@@ -139,6 +139,8 @@ scripts/install.sh</pre></div>
       <tr><td>A link</td><td>Select some text and paste a web address over it</td></tr>
       <tr><td>A link to another note</td><td><code>···</code>, Link to Note, and choose one of the 20 you edited last. For any other: right-click it in the Library, Copy Link to Note, then paste. A click opens the note, also after its title has changed</td></tr>
       <tr><td>A sum</td><td>End a line with <code>=</code> and press Return: <code>Coffee: 4.25 x 3 =</code> gives 12.75. It knows + - x * / : ( ) and %. <code>⌘Z</code> takes the result back. If the app cannot read the whole calculation, it writes nothing</td></tr>
+      <tr><td>To add up a list</td><td>Write <code>Total =</code> below it and press Return. The app adds the amounts at the end of the lines above, up to the nearest empty line: "Milk $2.50" and "Bread $3" give $5.50. They need the same unit; if a line is unclear, nothing is written</td></tr>
+      <tr><td>The text in a picture</td><td>Right-click the picture, "Copy Text from Picture". The first time after each update, macOS needs more than a minute to get ready</td></tr>
       <tr><td>An image</td><td>Paste it, or drag it into the note</td></tr>
       <tr><td>A table</td><td><code>···</code>, Insert Table. <code>Tab</code> goes to the next cell, Return adds a row, Return in an empty last row ends the table. A table copied from a web page stays a table</td></tr>
       <tr><td>A PDF</td><td>Drag the file into the note, or <code>···</code>, Attach PDF. Click its name to open it</td></tr>
@@ -211,9 +213,12 @@ scripts/install.sh</pre></div>
       <tr><td>weekdays at 8:30</td><td>Monday to Friday, 8:30</td><td>repeats</td></tr>
       <tr><td>every other Friday</td><td>every second Friday, 9:00</td><td>repeats</td></tr>
       <tr><td>5th of every month</td><td>the 5th of each month, 9:00</td><td>repeats</td></tr>
+      <tr><td>every 3 days at 8am</td><td>every third day, 8:00</td><td>repeats</td></tr>
+      <tr><td>Dad's birthday Dec 30, remind me 3 days before</td><td>30 December, 9:00, and 3 days before that</td><td>early notice</td></tr>
     </tbody>
   </table>
   <p>If you name only a part of the day, the app picks the time: morning 9:00, noon 12:00, afternoon 15:00, evening and night 20:00. When a reminder is due, choose <strong>Done</strong>, or <strong>Snooze</strong> for 10 minutes, 1 hour, or until 9:00 tomorrow.</p>
+  <p>With an early notice the note comes forward twice: first it says "Coming up" and when, then it comes at the time itself. Done or Snooze on the first one leaves the second as it is. To see all reminders in order, open the Library and choose <strong>Upcoming</strong>.</p>
   <p>A date such as 1/5 follows the region of your Mac: 5 January in the United States, 1 May in most other places. Give it at least one word, such as "on 1/5", or write "Jan 5": 1/5 with nothing else is always 1 May. Vietnamese works too, with lunar dates such as <code lang="vi">rằm</code> (the full moon) and <code lang="vi">mùng 1 Tết</code> (Lunar New Year in Vietnam).</p>
   <div class="callout warning"><strong>Always look at the date before you set it</strong><p>Some phrases can be read in two ways, and some are still read wrong: "every other Monday and Wednesday" reminds on Mondays only, "the first Monday of every month" once and next Monday, "a week from Monday" this coming Monday, and "Christmas at 10am" does not know the day. The app always shows the full date and time first.</p></div>
   <div class="callout info"><strong>The first time, macOS asks about notifications</strong><p>Allow them, so that you are reminded when the app is not running. A note has one reminder; if you need two, make two notes.</p></div>
@@ -225,6 +230,7 @@ scripts/install.sh</pre></div>
     <thead><tr><th>You want</th><th>Do this</th></tr></thead>
     <tbody>
       <tr><td>To find a note</td><td>Type in the search field. Capitals and accents do not matter: <code>cafe</code> finds "Café"</td></tr>
+      <tr><td>To find words in a picture</td><td>Type in the same field. Notes with a picture appear a little later, when your Mac has read it. The picture does not leave your Mac</td></tr>
       <tr><td>A deleted note back</td><td>Choose "Recently Deleted", right-click the note, Restore. The note says how many days are left</td></tr>
       <tr><td>To undo a deletion right away</td><td>Click Undo on the small strip that appears where the note was, within 6 seconds. Later: <code>⌘Z</code> in the Library, or Undo Delete in the menu bar, until you quit the app</td></tr>
       <tr><td>Deleted text back</td><td><code>···</code> on the note, Earlier Versions. The current text is kept before it is replaced</td></tr>
@@ -264,7 +270,7 @@ scripts/install.sh</pre></div>
   <p>The app can keep a copy of your notes in a second folder that you choose. If iCloud Drive or Dropbox carries that folder to your other Mac, the app there picks the notes up. The app does not use the network for this: it only reads and writes files. Sync is off until you choose a folder.</p>
   <ol class="steps">
     <li><strong>Choose a folder on the first Mac</strong><p>In Settings, choose a folder inside iCloud Drive or Dropbox. The app makes a folder <code>Sticky Notes</code> in it.</p></li>
-    <li><strong>Choose the same folder on the second Mac</strong><p>Both need version 1.4 or later. The notes that are already there arrive closed, in the Library.</p></li>
+    <li><strong>Choose the same folder on the second Mac</strong><p>Both should have the same version, 1.4 or later. The notes that are already there arrive closed, in the Library.</p></li>
   </ol>
   <table>
     <thead><tr><th>Question</th><th>Answer</th></tr></thead>
@@ -278,7 +284,7 @@ scripts/install.sh</pre></div>
   </table>
   <div class="callout danger"><strong>The copies are not encrypted by us</strong><p>They are the same plain files as in your notes folder. The service that carries them stores them, and whoever can open that folder can read them.</p></div>
   <div class="callout warning"><strong>Not verified yet</strong><p>Nobody has tried this with two real Macs over iCloud Drive or Dropbox. Export your notes first, as described above.</p></div>
-  <div class="callout warning"><strong>Going back to version 1.3</strong><p>It opens the notes of version 1.4, and no text is lost. But it does not know lines on the paper or a note with an app, and a reminder on several weekdays no longer repeats there. When it saves such a note, these are gone. Set them again after you update.</p></div>
+  <div class="callout warning"><strong>Going back to version 1.3</strong><p>It opens the notes of version 1.4, and no text is lost. But it does not know lines on the paper or a note with an app, and a reminder on several weekdays no longer repeats there. When it saves such a note, these are gone. Set them again after you update. The same holds for version 1.6 and earlier with "every other day" and the early notice of version 1.7. From 1.7 on, the app keeps what it does not understand.</p></div>
 </section>
 
 <section id="assistants"><h2><span class="icon">🤖</span> Assistants and the command line</h2>

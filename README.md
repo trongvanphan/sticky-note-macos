@@ -15,12 +15,13 @@ Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
 - **Your picture on the paper.** Any photo as the background, toned down just enough that the text stays readable.
 - **Ruled and squared paper**, with the text on the lines at every size.
 - **A note for one app.** It shows only while that app is in front.
-- **Links between notes**, and sums: end a line with `=`, press Return, and the result is there.
+- **Links between notes**, and sums: end a line with `=`, press Return, and the result is there. `Total =` adds the lines above.
+- **Words in pictures** are found by the search too, and can be copied. Your Mac reads them itself.
 - **Lock a note** you only want to read, so that nothing moves or changes it by accident.
-- **Reminders in plain words.** Write "remind me at 9pm tomorrow" or "remind me every Monday and Wednesday". The note shows
-  the date it understood before anything is set.
+- **Reminders in plain words.** Write "remind me at 9pm tomorrow" or "every 3 days at 8am", and add "remind me 30 minutes
+  before". The note shows the date it understood before anything is set. **Upcoming** in the Library has them all, day by day.
 - **English and Vietnamese**, following your Mac. Nothing rewrites what you type, and accents are never cut off. In
-  Vietnamese, "nhắc tôi 9h tối mai", "mỗi thứ 2, 4, 6" and lunar dates (`rằm`, `mùng 5 Tết`) work too.
+  Vietnamese, "nhắc tôi 9h tối mai", "mỗi thứ 2, 4, 6", "nhắc trước 3 ngày" and lunar dates (`rằm`, `mùng 5 Tết`) work too.
 - **Hard to lose anything.** Saved as you type. Deleted notes stay for 30 days, each note keeps earlier versions, and a copy of all notes is kept
   for the last 14 days on which something changed.
 - **Claude Code can write them for you**, if you allow it. See [Assistants](#assistants).
@@ -40,7 +41,7 @@ Measured by `scripts/measure.sh` on the Mac it was built on, an Apple Silicon on
 | New note | 23 ms | 50 ms |
 | Memory with 20 notes, 5 of them with a picture | 71 MB | 80 MB |
 | Processor while nothing happens | 0 % | 0.5 % |
-| App on disk, for one kind of processor | 4.3 MB | 5 MB |
+| App on disk, for one kind of processor (version 1.8) | 4.98 MB | 5 MB |
 
 ## Install
 
@@ -57,6 +58,8 @@ because this app is not notarized by Apple: that takes a paid developer account.
 Privacy & Security, and choose Open Anyway. Do that only for a copy from a source you trust.
 
 `scripts/build-app.sh --universal` builds a copy for Intel Macs too. It is built but has not been run on one yet.
+
+Something does not work, or you miss something? Menu bar, More, "Report a Problem…". Vietnamese is welcome, too.
 
 ## Keys
 

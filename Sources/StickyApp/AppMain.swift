@@ -230,6 +230,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AppActions, NSMenuItem
         NSApp.orderFrontStandardAboutPanel(sender)
     }
 
+    /// The browser opens the page and sends it (N-20). Of this Mac it says only the two versions.
+    func reportProblem(_ sender: Any?) { NSWorkspace.shared.open(Self.problemPage()) }
+
+    static func problemPage(
+        app: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development",
+        system: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
+    ) -> URL {
+        // An address of our own, with two numbers in it.
+        var page = URLComponents(string: "https://github.com/trongvanphan/sticky-note-macos/issues/new")!
+        page.queryItems = [
+            .init(name: "template", value: "problem.yml"), .init(name: "version", value: app),
+            .init(name: "macos", value: "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)"),
+        ]
+        return page.url!
+    }
+
     /// The end of the responder chain: Command-W reaches this in every window that is not a note.
     @objc func closeNote(_ sender: Any?) { NSApp.keyWindow?.performClose(sender) }
 
@@ -261,6 +277,7 @@ func welcomeText(_ preferences: Preferences) -> RichText {
         "☐ " + String(format: L("Press %@ for a new note, wherever you are"), keys(.newNote)),
         "☐ " + String(format: L("Press %@ to see your notes above every window"), keys(.peek)),
         "☐ " + L("Tick this line with a click"),
+        "☐ " + L("Write “remind me tomorrow at 9pm” below, and click the time that appears"),
     ].joined(separator: "\n"))
 }
 

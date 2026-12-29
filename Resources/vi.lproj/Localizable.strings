@@ -52,6 +52,14 @@
 "1 day left" = "Còn 1 ngày";
 "%d days left" = "Còn %d ngày";
 "Open on the desktop" = "Đang mở trên màn hình";
+"Upcoming" = "Sắp tới";
+"Due Now" = "Đến giờ";
+"Next 7 Days" = "7 ngày tới";
+"Later" = "Sau đó";
+"lunar %@" = "%@ âm";
+"No Reminders" = "Chưa có lời nhắc";
+"Today" = "Hôm nay";
+"Write a line such as “remind me tomorrow at 9pm” in a note." = "Viết trong ghi chú một dòng như “nhắc tôi 9h tối mai”.";
 "No Notes" = "Chưa có ghi chú";
 "Press %@ in any app to write one." = "Nhấn %@ trong bất kỳ ứng dụng nào để viết.";
 "Choose New Note in the menu bar to write one." = "Chọn Ghi chú mới trên thanh menu để viết.";
@@ -71,12 +79,24 @@
 "Cancel" = "Hủy";
 "There is no text to make a note from." = "Không có văn bản để tạo ghi chú.";
 
+/* Words in pictures */
+"Copy Text from Picture" = "Chép chữ trong ảnh";
+"Reading the picture…" = "Đang đọc ảnh…";
+"Reading pictures…" = "Đang đọc ảnh…";
+"Text copied" = "Đã chép chữ";
+"No text found" = "Không thấy chữ nào";
+"This picture cannot be read" = "Không đọc được ảnh này";
+
+/* Report */
+"Report a Problem…" = "Báo lỗi…";
+
 /* Welcome note */
 "Welcome to Sticky Note" = "Chào mừng đến với Sticky Note";
 "Open the app" = "Mở ứng dụng";
 "Press %@ for a new note, wherever you are" = "Nhấn %@ để tạo ghi chú mới, dù đang ở ứng dụng nào";
 "Press %@ to see your notes above every window" = "Nhấn %@ để xem ghi chú phía trên mọi cửa sổ";
 "Tick this line with a click" = "Nhấp để đánh dấu dòng này";
+"Write “remind me tomorrow at 9pm” below, and click the time that appears" = "Viết “nhắc tôi 9h tối mai” ở dưới, rồi nhấp vào giờ hiện ra";
 
 /* Import and export */
 "Import…" = "Nhập…";
@@ -291,6 +311,15 @@
 "%@ of the %@ lunar month" = "%@ %@";
 "%@ of the leap %@ lunar month" = "%@ %@ nhuận âm lịch";
 "Every day" = "Hàng ngày";
+"Every other day" = "Cách ngày một lần";
+"Every %ld days" = "%ld ngày một lần";
+"Also %@" = "Báo %@";
+"1 minute before" = "trước 1 phút";
+"%ld minutes before" = "trước %ld phút";
+"1 hour before" = "trước 1 tiếng";
+"%ld hours before" = "trước %ld tiếng";
+"1 day before" = "trước 1 ngày";
+"%ld days before" = "trước %ld ngày";
 "Every weekday, Monday to Friday" = "Thứ Hai đến thứ Sáu hàng tuần";
 "Every %@" = "Mỗi %@";
 "%@ and %@" = "%@ và %@";
@@ -317,6 +346,7 @@
 "1 Hour" = "Sau 1 tiếng";
 "Tomorrow, %@" = "Ngày mai, %@";
 "Late · %@" = "Trễ · %@";
+"Coming up · %@" = "Sắp đến · %@";
 "When to remind" = "Nhắc vào lúc nào";
 "When? For example: tomorrow 9pm" = "Khi nào? Ví dụ: 9h tối mai";
 "Set for" = "Đã đặt vào";

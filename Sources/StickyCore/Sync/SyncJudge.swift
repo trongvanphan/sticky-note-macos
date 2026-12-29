@@ -196,7 +196,9 @@ enum SyncJudge {
             if field == .deleted, plan.action == .take, winner == mine, mine.json != SyncValue.null, state?.fields[field] != mine {
                 winner = SyncValue(json: SyncValue.null, stamp: after(mine.stamp))
             }
-            if winner.json != mine.json { plan.applies[field] = winner.json }
+            // An earlier version of this app could not read what we know, and left a stand-in here. The mark deletes a note here only.
+            let isReadAnew = field != .deleted && winner.json != value && Note.reading(winner.json, as: field) != value
+            if winner.json != mine.json || isReadAnew { plan.applies[field] = winner.json }
             plan.record.fields[field] = winner
         }
         plan.record.fields[.removed] = removed

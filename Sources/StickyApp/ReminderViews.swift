@@ -186,9 +186,11 @@ final class ReminderChip: NSView, NoteFooter {
 
     override var isFlipped: Bool { true }
 
-    func show(_ date: Date, _ text: ReminderText) {
-        texts = [text.full(date), text.abbreviated(date), text.medium(date), text.short(date)]
-        button.setAccessibilityLabel(String(format: L("Remind me on %@"), text.fullInSentence(date)))
+    func show(_ date: Date, early: EarlyNotice?, _ text: ReminderText) {
+        // Nobody should set what they have not seen, so the notice is in every form.
+        let notice = early.map(text.before)
+        texts = [text.full(date), text.abbreviated(date), text.medium(date), text.short(date)].map { [$0, notice].compactMap(\.self).joined(separator: " · ") }
+        button.setAccessibilityLabel([String(format: L("Remind me on %@"), text.fullInSentence(date)), notice].compactMap(\.self).joined(separator: ", "))
         needsLayout = true
         needsDisplay = true
     }

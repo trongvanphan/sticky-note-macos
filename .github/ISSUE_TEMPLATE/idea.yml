@@ -1,0 +1,12 @@
+name: An idea / Góp ý
+description: Something you miss. Viết tiếng Việt cũng được.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do, and what is in the way? / Bạn muốn làm gì, và đang vướng ở đâu?
+      description: |
+        The app stays small on purpose. What was left out and why is in context/02-requirements/features.md, § Not built.
+    validations:
+      required: true

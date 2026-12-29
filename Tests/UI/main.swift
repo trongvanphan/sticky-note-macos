@@ -493,6 +493,36 @@ func centre(_ element: AXUIElement) -> CGPoint {
 func front() -> pid_t? { NSWorkspace.shared.frontmostApplication?.processIdentifier }
 activateOtherApp()
 let tested = AXUIElementCreateApplication(child.processIdentifier)
+func useSettings() {
+    let opened = wait { front() == child.processIdentifier && windows().contains { $0.layer == 0 && $0.frame.width > 300 } }
+    check("Settings opens in front", opened, "\(windows())")
+    spin(0.4); picture("12-settings")
+    if opened {
+        // F-46. Pressed through accessibility, because the list has to be scrolled to reach some of them.
+        func press(_ name: String) -> AXUIElement? {
+            guard let button = element(kAXButtonRole, name) else { return nil }
+            AXUIElementPerformAction(button, kAXPressAction as CFString); spin(0.4)
+            return button
+        }
+        func record(_ name: String, _ code: Int, _ flags: CGEventFlags) -> String? {
+            guard let field = press(name) else { return nil }
+            key(code, flags); spin(0.3)
+            return attribute(field, kAXValueAttribute) as? String
+        }
+        if press("Note Shortcuts…") != nil, wait(until: { element(kAXButtonRole, "Strikethrough") != nil }) {
+            check("a note command takes new keys", record("Strikethrough", kVK_ANSI_1, [.maskCommand, .maskShift]) == "⇧⌘1")
+            check("also with Control alone", record("Highlight", kVK_ANSI_J, .maskControl) == "⌃J")
+            check("and keys that edit text elsewhere", record("Remove Picture", kVK_ANSI_K, .maskControl) == "⌃K")
+            check("keys in use are refused", record("Underline", kVK_ANSI_B, .maskCommand) == "Type Shortcut")
+            key(kVK_Escape); spin(0.3); picture("12-note-shortcuts")
+            _ = press("Done")
+            check("Done closes the list", wait { element(kAXButtonRole, "Strikethrough") == nil })
+        } else { check("Settings offers the note shortcuts", false) }
+        key(kVK_ANSI_W, .maskCommand)
+        check("Command-W closes Settings", wait { !windows().contains { $0.layer == 0 } }, "\(windows())")
+        check("the other app is in front after Settings", wait { front() == getpid() })
+    }
+}
 if let bar = attribute(tested, kAXExtrasMenuBarAttribute), let status = children(bar as! AXUIElement).first {
     click(centre(status)); spin(0.4)
     let items = children(status).first.map(children) ?? []
@@ -501,37 +531,18 @@ if let bar = attribute(tested, kAXExtrasMenuBarAttribute), let status = children
     picture("11-menu")
     if let settings = items.first(where: { attribute($0, kAXTitleAttribute) as? String == "Settings…" }) {
         click(centre(settings))
-        let opened = wait { front() == child.processIdentifier && windows().contains { $0.layer == 0 && $0.frame.width > 300 } }
-        check("Settings opens in front", opened, "\(windows())")
-        spin(0.4); picture("12-settings")
-        if opened {
-            // F-46. Pressed through accessibility, because the list has to be scrolled to reach some of them.
-            func press(_ name: String) -> AXUIElement? {
-                guard let button = element(kAXButtonRole, name) else { return nil }
-                AXUIElementPerformAction(button, kAXPressAction as CFString); spin(0.4)
-                return button
-            }
-            func record(_ name: String, _ code: Int, _ flags: CGEventFlags) -> String? {
-                guard let field = press(name) else { return nil }
-                key(code, flags); spin(0.3)
-                return attribute(field, kAXValueAttribute) as? String
-            }
-            if press("Note Shortcuts…") != nil, wait(until: { element(kAXButtonRole, "Strikethrough") != nil }) {
-                check("a note command takes new keys", record("Strikethrough", kVK_ANSI_1, [.maskCommand, .maskShift]) == "⇧⌘1")
-                check("also with Control alone", record("Highlight", kVK_ANSI_J, .maskControl) == "⌃J")
-                check("and keys that edit text elsewhere", record("Remove Picture", kVK_ANSI_K, .maskControl) == "⌃K")
-                check("keys in use are refused", record("Underline", kVK_ANSI_B, .maskCommand) == "Type Shortcut")
-                key(kVK_Escape); spin(0.3); picture("12-note-shortcuts")
-                _ = press("Done")
-                check("Done closes the list", wait { element(kAXButtonRole, "Strikethrough") == nil })
-            } else { check("Settings offers the note shortcuts", false) }
-            key(kVK_ANSI_W, .maskCommand)
-            check("Command-W closes Settings", wait { !windows().contains { $0.layer == 0 } }, "\(windows())")
-            check("the other app is in front after Settings", wait { front() == getpid() })
-        }
+        useSettings()
     } else { key(kVK_Escape) }
 } else {
     check("the app is in the menu bar", false)
+    // Settings from the Library instead, which closes before anything is checked.
+    key(kVK_ANSI_L, hyper)
+    _ = wait { front() == child.processIdentifier }
+    key(kVK_ANSI_Comma, .maskCommand); spin(0.4)
+    for window in attribute(tested, kAXWindowsAttribute) as? [AXUIElement] ?? [] where (attribute(window, kAXTitleAttribute) as? String)?.hasPrefix("Library") == true {
+        if let close = attribute(window, kAXCloseButtonAttribute) { AXUIElementPerformAction(close as! AXUIElement, kAXPressAction as CFString) }
+    }
+    useSettings()
 }
 
 // MARK: - Pictures, locked notes and the order of the Library
@@ -804,6 +815,12 @@ if let made = windows().first(where: { !earlier.contains($0.number) })?.number {
     check("Return after = writes the result", wait { body("Đi chợ")?.hasSuffix("Cà phê: 35.000 x 3 = 105.000\nhết") == true }, "\(bodies())")
     spin(0.3); picture("19-table")
 
+    // F-54. The line it adds to is gone again afterwards, so that the next checks find the end of the text as it was.
+    type("\n\nTrứng 30.000đ\nTổng =\n")
+    check("a total adds the lines above", wait { body("Đi chợ")?.contains("Trứng 30.000đ\nTổng = 30.000đ") == true }, "\(bodies())")
+    for _ in 0..<("\n\nTrứng 30.000đ\nTổng = 30.000đ\n".count) { key(kVK_Delete) }
+    check("and the text is as before", wait { body("Đi chợ")?.hasSuffix("= 105.000\nhết") == true }, "\(bodies())")
+
     // F-46, with the keys that were recorded in Settings.
     key(kVK_ANSI_1, [.maskCommand, .maskShift]); type("bỏ"); key(kVK_ANSI_1, [.maskCommand, .maskShift])
     key(kVK_ANSI_J, .maskControl); type("nhớ"); key(kVK_ANSI_J, .maskControl)
@@ -957,9 +974,15 @@ let fields: [String: Any] = [
     "reminder": ["due": Date().addingTimeInterval(10).formatted(.iso8601)]]
 try! "Tưới cây".write(to: folder.appendingPathComponent(reminded + ".md"), atomically: true, encoding: .utf8)
 try! JSONSerialization.data(withJSONObject: fields).write(to: folder.appendingPathComponent(reminded + ".json"))
+// F-52: its early notice comes a few seconds after that.
+let announced = UUID().uuidString, inAMinute = Date().addingTimeInterval(80).formatted(.iso8601), beside = place.offsetBy(dx: 0, dy: -place.height - 20)
+let early = fields.merging(["id": announced, "paper": "mint", "reminder": ["due": inAMinute, "early": "1m"],
+                            "frame": ["x": beside.minX, "y": beside.minY, "width": beside.width, "height": beside.height]]) { $1 }
+try! "Nộp hồ sơ".write(to: folder.appendingPathComponent(announced + ".md"), atomically: true, encoding: .utf8)
+try! JSONSerialization.data(withJSONObject: early).write(to: folder.appendingPathComponent(announced + ".json"))
 activateOtherApp()
 launch()
-func remindedWindow() -> Window? {
+func remindedWindow(_ place: CGRect = place) -> Window? {
     windows().first { abs($0.frame.minX - place.minX) < 2 && abs($0.frame.minY - (screen.frame.height - place.maxY)) < 2 }
 }
 check("before its time the note is on the desktop layer", wait(6) { remindedWindow()?.layer == desktopLayer }, "\(windows())")
@@ -973,6 +996,26 @@ if let target = remindedWindow()?.frame {
 check("Done clears the reminder in the file", wait { state("Tưới cây").map { $0["reminder"] == nil } ?? false }, "\(String(describing: state("Tưới cây")))")
 check("the note goes back to the desktop", wait { remindedWindow()?.layer == desktopLayer }, "\(windows())")
 check("the other app still has the keyboard", cover.isKeyWindow)
+
+check("an early notice brings its note forward", wait(20) { remindedWindow(beside)?.layer == floatingLayer }, "\(windows())")
+spin(0.4); picture("10-reminder-early")
+if let target = remindedWindow(beside)?.frame { click(CGPoint(x: target.maxX - 35, y: target.maxY - 25)) }
+check("after Done the time itself is still to come", wait {
+    due("Nộp hồ sơ") == inAMinute && (state("Nộp hồ sơ")?["snoozed"] as? String)?.prefix(19) == inAMinute.prefix(19)
+}, "\(String(describing: state("Nộp hồ sơ")))")
+check("and the note goes back", wait { remindedWindow(beside)?.layer == desktopLayer }, "\(windows())")
+
+// F-53
+key(kVK_ANSI_L, hyper)
+_ = wait { windows().contains { $0.frame.width > 400 } }
+spin(0.6)
+if let upcoming = [kAXRadioButtonRole, kAXButtonRole, kAXCheckBoxRole].lazy.compactMap({ element($0, "Upcoming") }).first { click(centre(upcoming)) }
+check("Upcoming has the next reminder first", wait { cards() == ["Nộp hồ sơ", "nhắc tôi 9h tối mai uống thuốc"] }, "\(cards())")
+check("under the headings of their days", !elements {
+    attribute($0, kAXRoleAttribute) as? String == kAXStaticTextRole && names($0).contains { $0.hasPrefix("Tomorrow  ") }
+}.isEmpty)
+picture("21-upcoming")
+key(kVK_ANSI_W, .maskCommand); spin(0.3)
 
 // F-47: an earlier launch of today found notes, and its first change copied them.
 let copies = home.deletingLastPathComponent().appendingPathComponent(home.lastPathComponent + " Copies")

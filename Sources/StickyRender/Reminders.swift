@@ -22,6 +22,9 @@ enum Reminders {
                 scene.save("reminder-library-" + name, size: CGSize(width: 820, height: 480), dark: dark) {
                     library(isVietnamese, pictures, $0)
                 }
+                scene.save("reminder-upcoming-" + name, size: CGSize(width: 960, height: 1340), dark: dark) {
+                    upcoming(isVietnamese, pictures, $0)
+                }
             }
         }
     }
@@ -38,15 +41,15 @@ enum Reminders {
             : "**This week**\n- [x] Water the plants\n- [x] Call grandma\n- [ ] Pay the electricity\n- [ ] Dentist for Linh"
         let ask = vi ? "**Giỗ ông**\nMua hoa, trái cây, nhang\n\nnhắc tôi 9h tối mai gọi mẹ"
             : "**Mum**\nAsk about the recipe\n\nremind me to call at 9pm tomorrow"
-        let long = vi ? "Một ghi chú dài vừa đủ để chữ chạm đến đáy tờ giấy.\n\nDòng bốn\nDòng năm\nDòng sáu\nDòng bảy\nnhắc tôi 14h thứ 4 họp nhóm"
-            : "A note just long enough for its text to reach the bottom of the paper.\n\nLine five\nLine six\nLine seven\nremind me Wednesday 2pm, meeting"
+        let long = vi ? "Một ghi chú dài vừa đủ để chữ chạm đến đáy tờ giấy.\n\nDòng bốn\nDòng năm\nDòng sáu\nDòng bảy\nnhắc tôi 14h thứ 4 họp nhóm, nhắc trước 1 ngày"
+            : "A note just long enough for its text to reach the bottom of the paper.\n\nLine five\nLine six\nLine seven\nmeeting Wednesday 2pm, remind me a day before"
         let meet = vi ? "Họp với chị Lan\n- mang hợp đồng\n- hỏi về tháng Hai" : "Meeting with Lan\n- bring the contract\n- ask about February"
         draw(.mint, list, vi ? "9h tối mai" : "9pm tomorrow", .set, x: 40, y: 36)
         draw(.sky, list, vi ? "9h tối mai" : "9pm tomorrow", .set, x: 320, y: 36, controls: true)
         draw(.yellow, ask, vi ? "9h tối mai" : "9pm tomorrow", .chip, x: 600, y: 36)
-        draw(.peach, long, vi ? "14h thứ 4" : "wednesday 2pm", .chip, x: 880, y: 36, controls: true)
-        draw(.pink, meet, vi ? "22h05" : "22:05", .due, x: 40, y: 312)
-        draw(.graphite, list, vi ? "thứ 6 tuần này" : "this friday", .late, x: 320, y: 312, controls: true)
+        draw(.peach, long, vi ? "14h thứ 4, nhắc trước 1 ngày" : "wednesday 2pm, remind me a day before", .chip, x: 880, y: 36, controls: true)
+        draw(.pink, meet, vi ? "9h sáng thứ 4" : "wednesday 9am", .early, x: 40, y: 312)
+        draw(.graphite, list, vi ? "thứ 6 tuần này" : "this friday", .reading, x: 320, y: 312, controls: true)
         draw(.lilac, meet, vi ? "thứ 6 tuần này" : "this friday", .late, x: 600, y: 312, size: CGSize(width: 180, height: 190))
         draw(.sand, meet, vi ? "9h tối mai" : "9pm tomorrow", .due, x: 800, y: 312, size: CGSize(width: 160, height: 90))
         draw(.sand, ask, vi ? "9h tối mai" : "9pm tomorrow", .chip, x: 980, y: 312, size: CGSize(width: 160, height: 90))
@@ -74,10 +77,24 @@ enum Reminders {
         pictures.library(store: store, size: NSSize(width: 740, height: 400)).map { scene.draw($0, at: CGPoint(x: 40, y: 30), isActive: true) }
     }
 
+    private static func upcoming(_ vi: Bool, _ pictures: ReminderPictures, _ scene: Scene) {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("StickyRender-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        guard let store = try? NoteStore(home: home) else { return }
+        let words = vi ? ["9h tối thứ 6 tuần này", "23h", "9h sáng mai", "cách ngày 20h", "thứ 2 hàng tuần 8h30", "10/3 âm lịch hàng năm, nhắc trước 3 ngày", "20/6"]
+            : ["this friday at 9pm", "23:00", "9am tomorrow", "every other day at 8pm", "every monday at 8:30", "every year on 10/2", "20/6"]
+        for (index, word) in words.enumerated() {
+            let sample = Sample.paper(Paper.allCases[index])
+            store.create(Note(paper: sample.paper, isOpen: index % 3 != 1, reminder: pictures.reminder(word)), body: sample.body)
+        }
+        store.flush()
+        pictures.library(store: store, showsUpcoming: true, size: NSSize(width: 880, height: 1260)).map { scene.draw($0, at: CGPoint(x: 40, y: 30), isActive: true) }
+    }
+
     private static func forms(_ vi: Bool, _ pictures: ReminderPictures, _ scene: Scene) {
         let papers: [Paper] = [.yellow, .sky, .pink, .mint, .graphite, .peach, .lilac, .sand]
-        let words = vi ? ["", "mai 9h", "rằm này", "9h tối nay", "mỗi sáng thứ 2", "mua sữa", "mùng 5", ""]
-            : ["", "tomorrow at 9", "10/2/2027", "tonight at 9", "every Monday morning", "buy milk", "next Sunday", ""]
+        let words = vi ? ["", "mai 9h", "rằm này", "9h tối nay", "giỗ ông 10/3 âm hàng năm, nhắc trước 3 ngày", "mua sữa", "mùng 5", ""]
+            : ["", "tomorrow at 9", "10/2/2027", "tonight at 9", "every Monday morning, remind me 30 minutes before", "buy milk", "next Sunday", ""]
         var y: [CGFloat] = [30, 30, 30]
         for (index, text) in words.enumerated() {
             let current = index == 7 || index == 4 ? pictures.reminder(vi ? "rằm hàng tháng" : "weekdays at 8:30") : nil

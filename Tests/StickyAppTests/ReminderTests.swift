@@ -32,7 +32,7 @@ final class ReminderDesk {
             return { state.timer = nil }
         }
         system.announcer = ReminderAnnouncer(
-            schedule: { state.scheduled[$0] = "\($2) \(ReminderDesk.clock($1) ?? "")" },
+            schedule: { state.scheduled[$0] = $1.map { "\($0.title) \(ReminderDesk.clock($0.date) ?? "")" + ($0.isNotice ? " for \($0.body)" : "") }.joined(separator: " | ") },
             withdraw: { state.scheduled[$0] = nil },
             askPermission: { state.asked += 1; if state.isAllowed { $0() } },
             isDenied: { $0(!state.isAllowed) },
@@ -72,6 +72,16 @@ final class ReminderDesk {
 }
 
 @MainActor @Suite struct ReminderCenterTests {
+    /// ADR 0015: the next time is the same reminder.
+    @Test func doneKeepsWhatOnlyALaterVersionReads() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note()
+        desk.store.update(id) { $0.reminder = Reminder(json: ["due": at("2026-12-26 09:00").formatted(.iso8601), "repeat": "daily", "sound": "bell"]) }
+        desk.wait(until: "2026-12-26 09:00")
+        desk.center.done(id)
+        #expect(desk.due(id) == "2026-12-27 09:00" && desk.store[id]?.reminder?.json["sound"] as? String == "bell")
+    }
+
     private let desktopLevel = Int(CGWindowLevelForKey(.desktopIconWindow)) + 1
 
     @Test func thereIsOneTimerForTheNextTime() throws {
@@ -292,6 +302,25 @@ final class ReminderDesk {
         #expect(desk.store[id]?.reminder == nil)
     }
 
+    @Test func anEarlyNoticeAddedToALineThatIsSetIsOffered() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note(), window = try desk.desk.window(id)
+        desk.desk.click(window)
+        window.textView.selectAll(nil)
+        window.textView.insertText("nhắc tôi 9h tối mai họp", replacementRange: NSRange(location: NSNotFound, length: 0))
+        window.reminders.takeOffer()
+        #expect(desk.store[id]?.reminder?.early == nil && desk.chip(id) == nil)
+        window.textView.insertText(", nhắc trước 30 phút", replacementRange: NSRange(location: NSNotFound, length: 0))
+        let chip = try #require(desk.chip(id))
+        chip.layoutSubtreeIfNeeded()
+        #expect(chip.button.title.hasSuffix(" · 30 minutes before"), "nobody sets what they have not seen")
+        #expect(chip.button.accessibilityLabel()?.hasSuffix(", 30 minutes before") == true)
+        // What the note has already, and more, is nothing new.
+        desk.store.update(id) { $0.reminder?.early = .minutes(30); $0.reminder?.recurrence = .daily }
+        window.textView.insertText(" nhé", replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(desk.chip(id) == nil)
+    }
+
     // MARK: Missed
 
     @Test func whatWasMissedWhileTheMacSleptShowsOnceAndLate() throws {
@@ -456,14 +485,118 @@ final class ReminderDesk {
         #expect(desk.state.scheduled.count == 1)
     }
 
+    // MARK: Early notice (F-52)
+
+    private func early(_ desk: ReminderDesk, _ due: String, _ early: EarlyNotice, repeats: Recurrence? = nil) -> UUID {
+        let id = desk.note("Giỗ ông")
+        desk.center.set(Reminder(due: at(due), recurrence: repeats, early: early), for: id)
+        return id
+    }
+
+    @Test func anEarlyNoticeRingsTwice() throws {
+        let desk = try ReminderDesk()
+        let id = early(desk, "2026-12-30 09:00", .days(3))
+        #expect(desk.next == "2026-12-27 09:00")
+        #expect(desk.state.scheduled[id] == "Giỗ ông 2026-12-27 09:00 for Wednesday, 30 December, 09:00 | Giỗ ông 2026-12-30 09:00")
+        desk.wait(until: "2026-12-27 09:00")
+        #expect(desk.banner(id)?.text == "Coming up · Wed 09:00", "it stays true for as long as it stands there")
+        // If the app is quit now, the system still says it on the day.
+        #expect(desk.state.scheduled[id] == "Giỗ ông 2026-12-30 09:00")
+
+        desk.banner(id)?.doneButton.performClick(nil)
+        #expect(desk.banner(id) == nil && desk.due(id) == "2026-12-30 09:00")
+        #expect(desk.next == "2026-12-30 09:00")
+        desk.wait(until: "2026-12-30 09:00")
+        #expect(desk.banner(id)?.text == "09:00" && desk.state.sounds == 2)
+        desk.center.done(id)
+        #expect(desk.store[id]?.reminder == nil)
+    }
+
+    @Test func withoutAnAnswerTheTimeItselfRingsAndNothingIsWritten() throws {
+        let desk = try ReminderDesk()
+        let id = early(desk, "2026-12-30 09:00", .days(3)), note = desk.store[id]
+        desk.wait(until: "2026-12-27 09:00")
+        desk.wait(until: "2026-12-30 09:00")
+        #expect(desk.banner(id)?.text == "09:00" && desk.state.sounds == 2)
+        #expect(desk.store[id]?.reminder == note?.reminder && desk.store[id]?.snoozed == nil)
+    }
+
+    @Test func aSnoozedEarlyNoticeDoesNotPassItsTime() throws {
+        let desk = try ReminderDesk()
+        let id = early(desk, "2026-12-26 09:00", .minutes(30))
+        desk.wait(until: "2026-12-26 08:30")
+        desk.center.snooze(id, until: at("2026-12-26 08:40"))
+        #expect(desk.next == "2026-12-26 08:40" && desk.banner(id) == nil)
+        desk.wait(until: "2026-12-26 08:40")
+        #expect(desk.banner(id)?.text == "Coming up · 09:00")
+        desk.center.snooze(id, until: at("2026-12-27 09:00"))
+        #expect(desk.next == "2026-12-26 09:00")
+    }
+
+    @Test func theNextTimeOfARepetitionHasItsEarlyNoticeAgain() throws {
+        let desk = try ReminderDesk()
+        let id = early(desk, "2026-12-28 08:00", .days(1), repeats: .weekly(interval: 1))
+        desk.wait(until: "2026-12-28 08:00")
+        desk.center.done(id)
+        #expect(desk.due(id) == "2027-01-04 08:00" && desk.next == "2027-01-03 08:00")
+        // Every day, and a day before: that moment is over when today's is done.
+        let daily = early(desk, "2026-12-29 07:00", .days(1), repeats: .daily)
+        #expect(desk.next == "2026-12-29 07:00")
+        desk.wait(until: "2026-12-29 07:00")
+        desk.center.done(daily)
+        #expect(desk.due(daily) == "2026-12-30 07:00" && desk.next == "2026-12-30 07:00" && desk.banner(daily) == nil)
+    }
+
+    /// The meeting took place, and nobody pressed Done.
+    @Test func aRepetitionNobodyAnswersStillComesEarlyTheNextTime() throws {
+        let desk = try ReminderDesk()
+        let id = early(desk, "2026-12-28 08:00", .days(1), repeats: .weekly(interval: 1))
+        for time in ["2026-12-27 08:00", "2026-12-28 08:00"] { desk.wait(until: time) }
+        #expect(desk.state.sounds == 2 && desk.next == "2027-01-03 08:00")
+        desk.wait(until: "2027-01-03 08:00")
+        #expect(desk.banner(id)?.text == "Coming up · Mon 08:00" && desk.state.sounds == 3 && desk.due(id) == "2027-01-04 08:00")
+        #expect(desk.store[id]?.snoozed == nil, "the step wrote nothing else")
+        desk.wait(until: "2027-01-04 08:00")
+        #expect(desk.banner(id)?.text == "08:00" && desk.state.sounds == 4 && desk.due(id) == "2027-01-04 08:00")
+        // Longer than the notice asleep: the time itself is what counts then.
+        desk.sleep(until: "2027-01-11 08:30")
+        #expect(desk.banner(id)?.text.contains("08:00") == true && desk.due(id) == "2027-01-11 08:00")
+    }
+
+    /// The notice of tomorrow lies before today's time.
+    @Test func aNoticeLongerThanTheRepetitionDoesNotEndTheRingEarly() throws {
+        let desk = try ReminderDesk()
+        let id = early(desk, "2026-12-26 08:00", .days(2), repeats: .daily)
+        desk.wait(until: "2026-12-26 08:00")
+        #expect(desk.due(id) == "2026-12-26 08:00" && desk.next == "2026-12-27 08:00")
+        desk.wait(until: "2026-12-27 08:00")
+        #expect(desk.due(id) == "2026-12-27 08:00" && desk.banner(id)?.text == "08:00")
+    }
+
+    @Test func aRepetitionNobodyAnswersKeepsItsEarlyNotice() throws {
+        let desk = try ReminderDesk()
+        let id = early(desk, "2026-12-26 08:00", .minutes(60), repeats: .daily)
+        for time in ["07:00", "08:00"] { desk.wait(until: "2026-12-26 " + time) }
+        #expect(desk.state.sounds == 2)
+        desk.wait(until: "2026-12-27 08:00")
+        #expect(desk.due(id) == "2026-12-27 08:00" && desk.banner(id)?.text == "08:00" && desk.store[id]?.reminder?.early == .minutes(60))
+    }
+
+    @Test func aNoticeOfTwoKindsIsTwoNotifications() {
+        let id = UUID(), names = ReminderAnnouncer.identifiers(id)
+        let notice = ReminderAnnouncer.request(id, .init(date: Date(), title: "Giỗ ông", body: "Wednesday"))
+        #expect(notice.identifier == names[1] && notice.content.body == "Wednesday")
+        #expect(names.map(ReminderAnnouncer.note) == [id, id])
+    }
+
     @Test func outsideAnAppBundleThereAreNoNotifications() {
         // Would stop the process if it asked the system.
-        ReminderAnnouncer.system { _ in }.schedule(UUID(), Date(), "x")
+        ReminderAnnouncer.system { _ in }.schedule(UUID(), [.init(date: Date(), title: "x")])
     }
 
     @Test func theNotificationComesShortlyAfterTheNoteWould() throws {
         let id = UUID()
-        let request = ReminderAnnouncer.request(id, at("2026-12-26 21:00"), "")
+        let request = ReminderAnnouncer.request(id, .init(date: at("2026-12-26 21:00"), title: ""))
         #expect(request.identifier == "reminder.\(id.uuidString)")
         #expect(request.content.title == "Reminder" && request.content.body.isEmpty)
         let parts = try #require(request.trigger?.value(forKey: "dateComponents") as? DateComponents)
@@ -659,6 +792,60 @@ final class ReminderDesk {
         try write("mỗi sáng thứ 2")
         try form.setButton?.performClick(nil)
         #expect(desk.store[id]?.reminder == Reminder(due: at("2026-12-28 09:00"), recurrence: .weekly(interval: 1)))
+    }
+
+    @Test func anEarlyNoticeIsShownSetAndShownAgain() throws {
+        window.reminders.openForm(fromBell: true)
+        let form = try #require(window.reminders.panel?.contentView as? ReminderForm)
+        form.fill("30/12 9h sáng, nhắc trước 3 ngày")
+        func lines() -> [String] { form.subviews.compactMap { ($0 as? NSTextField)?.stringValue } }
+        #expect(lines().contains("Also 3 days before"))
+        form.confirm()
+        #expect(desk.store[id]?.reminder?.early == .days(3))
+        window.reminders.openForm(fromBell: true)
+        let again = try #require(window.reminders.panel?.contentView as? ReminderForm)
+        let shown = again.subviews.compactMap { ($0 as? NSTextField)?.stringValue }
+        #expect(shown.contains("Set for") && shown.contains("Also 3 days before"))
+    }
+
+    @Test func aLineThatBeginsWithTheEarlyNoticeKeepsItInTheForm() throws {
+        text.type("remind me 30 minutes before 3pm tomorrow")
+        desk.chip(id)?.dismissButton.performClick(nil)
+        window.remindMe(nil)
+        #expect(try form.field.stringValue == "remind me 30 minutes before 3pm tomorrow")
+        try press(#selector(NSResponder.insertNewline))
+        #expect(desk.store[id]?.reminder == Reminder(due: at("2026-12-26 15:00"), early: .minutes(30)))
+    }
+
+    /// 22:00, and "11h" is tonight or tomorrow morning.
+    @Test func aNoticeThatIsOverIsNotPromised() throws {
+        window.remindMe(nil)
+        try write("họp 11h, nhắc trước 2 tiếng")
+        func lines() throws -> [String] { try form.subviews.compactMap { ($0 as? NSTextField)?.stringValue } }
+        for _ in 0..<2 {
+            let due = try #require(try form.reading?.due), isTonight = due == at("2026-12-25 23:00")
+            #expect(isTonight || due == at("2026-12-26 11:00"))
+            #expect(try lines().contains { $0.hasPrefix("Also") } == !isTonight)
+            #expect(try form.reading?.alternative != nil)
+            try form.takeAlternative()
+        }
+    }
+
+    @Test func aLineSetForEveryOtherDayIsNotOfferedForTheDayBetween() throws {
+        text.type("nhắc tôi uống thuốc cách ngày 8h sáng")
+        desk.chip(id)?.button.performClick(nil)
+        #expect(desk.due(id) == "2026-12-26 08:00")
+        desk.wait(until: "2026-12-26 08:00")
+        desk.center.done(id)
+        #expect(desk.due(id) == "2026-12-28 08:00")
+        text.type(" nhé")
+        #expect(desk.chip(id) == nil)
+        text.select("8h")
+        text.type("9h")
+        #expect(desk.chip(id) != nil, "another time is news")
+        text.select("9h sáng")
+        text.type("8h sáng từ ngày mai")
+        #expect(desk.chip(id) != nil, "and so is another first day")
     }
 
     @Test func severalWeekdaysAreShownSetAndShownAgain() throws {

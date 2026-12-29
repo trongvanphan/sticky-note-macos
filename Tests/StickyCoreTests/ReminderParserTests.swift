@@ -35,6 +35,7 @@ private func describe(_ match: ReminderMatch?, zone: String = "Asia/Ho_Chi_Minh"
     if match.isPast { parts.append("past") }
     if match.isLunar { parts.append("lunar") }
     if let recurrence = match.reminder.recurrence { parts.append(recurrence.rawValue) }
+    if let early = match.reminder.early { parts.append(early.rawValue + " before") }
     return parts.joined(separator: " | ")
 }
 
@@ -430,11 +431,11 @@ func lunarPhrase(_ phrase: String, expected: String) {
     ("hàng ngày 7h trừ ngày lễ", "nil"),
     ("every day except Sunday at 7am", "nil"),
     ("mai 14h trừ tiền nhà", "2026-12-24 14:00"),
-    // Only weeks and weekdays can skip every second time. Every night, or once, would be wrong.
+    // Days, weeks and weekdays can skip every second time, months cannot. "Every other night" alone names no time.
     ("every other night", "nil"),
-    ("remind me every other morning to water the plants", "nil"),
-    ("eye drops every other evening at 9pm", "nil"),
-    ("take the pill every other day at 8am", "nil"),
+    ("remind me every other morning to water the plants", "2026-12-24 09:00 | daily:2"),
+    ("eye drops every other evening at 9pm", "2026-12-23 21:00 | daily:2"),
+    ("take the pill every other day at 8am", "2026-12-24 08:00 | daily:2"),
     ("the 5th of every other month", "nil"),
     ("every night", "2026-12-23 20:00 | daily"),
     ("every other Friday at 3pm", "2026-12-25 15:00 | weekly:2"),
@@ -445,8 +446,8 @@ func lunarPhrase(_ phrase: String, expected: String) {
     ("remind me to call Mum tomorrow at 9am, I work every other night", "2026-12-24 09:00"),
     ("remind me tomorrow at 9am to ask the doctor about taking it every other day", "2026-12-24 09:00"),
     ("I work every other night, remind me in 2 hours to call Mum", "2026-12-23 12:00"),
-    ("every other day starting tomorrow at 7am", "nil"),
-    ("water the plants tomorrow at 9am and then every other day", "nil"),
+    ("every other day starting tomorrow at 7am", "2026-12-24 07:00 | daily:2"),
+    ("water the plants tomorrow at 9am and then every other day", "2026-12-24 09:00 | daily:2"),
     ("tomorrow take the pill every other day at 8am", "nil"),
     ("every other weekend", "2026-12-26 09:00 | weekly:2"),
     ("remind me every other weekend at 10am", "2026-12-26 10:00 | weekly:2"),
@@ -462,6 +463,122 @@ func lunarPhrase(_ phrase: String, expected: String) {
 ])
 func understoodCompletely(_ phrase: String, expected: String) {
     #expect(describe(parse(phrase, at: "2026-12-23 10:00")) == expected, "\(phrase)")
+}
+
+/// Every few days (F-51), from Wednesday 2026-12-23 10:00.
+@Test(arguments: [
+    ("cách ngày 8h sáng", "2026-12-24 08:00 | daily:2"),
+    ("uống thuốc cách ngày 8h", "2026-12-24 08:00 | daily:2"),
+    ("mỗi 2 ngày 8h sáng", "2026-12-24 08:00 | daily:2"),
+    ("2 ngày một lần 8h sáng tưới cây", "2026-12-24 08:00 | daily:2"),
+    ("tuoi cay 3 ngay 1 lan 7h", "2026-12-24 07:00 | daily:3"),
+    ("nhắc tôi tưới cây 3 ngày một lần", "2026-12-24 09:00 | daily:3"),
+    ("every 2 days at 8am", "2026-12-24 08:00 | daily:2"),
+    ("every 3rd day at 8am", "2026-12-24 08:00 | daily:3"),
+    ("every second night at 9pm", "2026-12-23 21:00 | daily:2"),
+    ("remind me every 3 mornings to water the plants", "2026-12-24 09:00 | daily:3"),
+    ("every 10 days starting tomorrow at 7am", "2026-12-24 07:00 | daily:10"),
+    ("every 1 days at 8am", "2026-12-24 08:00 | daily"),
+    // A distance, not a repetition.
+    ("còn cách ngày thi 2 tuần", "nil"),
+    ("cách ngày cưới 2 tuần đi thử váy", "nil"),
+    ("cách ngày bay 2 tuần gọi hãng lúc 9h", "2026-12-24 09:00 | or 2026-12-23 21:00"),
+    ("cach ngay cuoi 2 tuan goi 9h", "2026-12-24 09:00 | or 2026-12-23 21:00"),
+    ("cách ngày uống 2 viên lúc 8h sáng", "2026-12-24 08:00 | daily:2"),
+    // A habit in the sentence before is not what is asked for.
+    ("I run every other day. Remind me tomorrow at 2pm to call Mum", "2026-12-24 14:00"),
+    ("I work every other night. Remind me in 2 hours", "2026-12-23 12:00"),
+    ("Tôi tập gym cách ngày. Nhắc tôi 14h mai gọi mẹ", "2026-12-24 14:00"),
+    // From which day on, after the time or before it.
+    ("uống thuốc cách ngày lúc 20h bắt đầu từ thứ 6", "2026-12-25 20:00 | daily:2"),
+    ("8h uống thuốc mỗi 2 ngày bắt đầu từ mai", "2026-12-24 08:00 | daily:2"),
+    ("take the pill at 8pm every other day, first one tomorrow", "2026-12-24 20:00 | daily:2"),
+    ("take the pill at 8pm every other day, call Mum tomorrow", "2026-12-23 20:00 | daily:2"),
+    ("every other day until January 5 at 9am", "nil"),
+    ("cách ngày mai 9h họp", "2026-12-24 09:00 | or 2026-12-24 21:00"),
+    ("2 ngày nữa 8h", "2026-12-25 08:00 | or 2026-12-25 20:00"),
+    ("mỗi ngày 2 lần 8h", "2026-12-24 08:00 | daily"),
+    ("every 3rd of the month", "2027-01-03 09:00 | monthly:3"),
+])
+func everyFewDays(_ phrase: String, expected: String) {
+    #expect(describe(parse(phrase, at: "2026-12-23 10:00")) == expected, "\(phrase)")
+}
+
+/// "Three days before" (F-52), from Wednesday 2026-12-23 10:00.
+@Test(arguments: [
+    ("giỗ ông 10/3 âm lịch, nhắc trước 3 ngày", "2027-04-16 09:00 | lunar | 3d before"),
+    ("nhắc trước 3 ngày giỗ ông 10/3 âm lịch hàng năm", "2027-04-16 09:00 | lunar | lunar-yearly:10/3 | 3d before"),
+    ("gio ong 10/3 am lich, nhac truoc 3 ngay", "2027-04-16 09:00 | lunar | 3d before"),
+    ("giỗ ông 10/3 âm nhắc 3 ngày trước đó", "2027-04-16 09:00 | lunar | 3d before"),
+    ("giỗ ông 10/3 âm nhắc sớm 3 ngày", "2027-04-16 09:00 | lunar | 3d before"),
+    ("9h sáng mai họp, báo trước 30 phút", "2026-12-24 09:00 | 30m before"),
+    ("9h sáng mai họp, nhắc trước nửa tiếng", "2026-12-24 09:00 | 30m before"),
+    ("9h sáng mai họp, nhắc trước 2h", "2026-12-24 09:00 | 120m before"),
+    ("báo mình trước 1 ngày, thứ 6 nộp bài", "2026-12-25 09:00 | 1d before"),
+    ("thứ 2 hàng tuần 8h họp, nhắc trước 1 ngày", "2026-12-28 08:00 | weekly | 1d before"),
+    ("cách ngày 7h, nhắc trước 1 tiếng", "2026-12-24 07:00 | daily:2 | 60m before"),
+    ("hết hạn bảo hiểm 20/6, nhắc trước một tuần", "2027-06-20 09:00 | 7d before"),
+    ("remind me 3 days before Dec 30", "2026-12-30 09:00 | 3d before"),
+    ("meeting tomorrow at 9am, remind me 30 minutes early", "2026-12-24 09:00 | 30m before"),
+    ("meeting tomorrow at 9am, remind me an hour before", "2026-12-24 09:00 | 60m before"),
+    ("remind me a day in advance: rent due on the 5th", "2027-01-05 09:00 | 1d before"),
+    // A clock time or a date after "trước" and "before", as before.
+    ("nhắc tôi trước 3 giờ chiều mai", "2026-12-24 15:00"),
+    ("nhắc tôi trước 5h", "2026-12-23 17:00 | or 2026-12-24 05:00"),
+    ("nhắc tôi trước 5 tháng 3", "2027-03-05 09:00"),
+    ("nhắc tôi gọi mẹ trước 9h tối mai", "2026-12-24 21:00"),
+    ("remind me before 3pm tomorrow", "2026-12-24 15:00"),
+    ("nhắc trước 2 ngày nữa", "2026-12-25 09:00 | or 2026-12-25 10:00"),
+    ("nhắc tôi trước 10 tháng chạp lúc 9h", "2027-01-17 09:00 | lunar"),
+    ("nhắc tôi trước 21h, họp 8h mai", "2026-12-23 21:00"),
+    // But these are lengths of time.
+    ("họp 9h sáng mai, nhắc trước 2h để chuẩn bị", "2026-12-24 09:00 | 120m before"),
+    ("họp 9h sáng mai, nhắc trước 1 giờ nhé", "2026-12-24 09:00 | 60m before"),
+    ("họp 9h sáng mai, nhắc trước 1 giờ đồng hồ", "2026-12-24 09:00 | 60m before"),
+    ("meeting Dec 30 at 9am, remind me 72 hours before", "2026-12-30 09:00 | 3d before"),
+    ("hop 9h sang mai, nhac truoc 30 phut", "2026-12-24 09:00 | 30m before"),
+    // Longer than an early notice can be: nothing, and not a part of it.
+    ("giỗ ông 10/3 âm lịch, nhắc trước 2 năm", "nil"),
+    // Nor two lengths, of which one would be left out.
+    ("họp 9h sáng 30/12, nhắc trước 1 ngày rưỡi", "nil"),
+    ("họp 9h sáng 30/12, nhắc trước 1 ngày 2 tiếng", "nil"),
+    ("meeting Dec 30 at 9am, remind me 1 day and 2 hours before", "nil"),
+    // That moment is over: it is not promised. The next year has it.
+    ("họp 11h sáng nay, nhắc trước 2 tiếng", "2026-12-23 11:00"),
+    ("họp 11h sáng nay, nhắc trước 30 phút", "2026-12-23 11:00 | 30m before"),
+    ("remind me 3 days before Dec 24 every year", "2026-12-24 09:00 | yearly:24/12 | 3d before"),
+    // Somebody else is early, or it is music.
+    ("Báo trước 3 ngày cho khách, giao hàng 9h sáng mai", "2026-12-24 09:00"),
+    ("nghe nhac 30 phut truoc khi ngu luc 22h", "2026-12-23 22:00"),
+    ("9h sáng mai họp nhắc mọi người đến trước 15 phút", "2026-12-24 09:00"),
+    ("khách báo trước 3 ngày, 9h sáng mai giao", "2026-12-24 09:00"),
+    // Not read yet: without the early notice, and with the first one only.
+    ("trước 3 ngày nhắc tôi giỗ ông 10/3 âm", "2027-04-16 09:00 | lunar"),
+    ("giỗ ông 10/3 âm, nhắc trước 3 ngày và 1 ngày", "2027-04-16 09:00 | lunar | 3d before"),
+    // Before what?
+    ("nhắc trước 5 ngày", "nil"),
+    ("remind me 2 days ago", "nil"),
+])
+func earlyNotice(_ phrase: String, expected: String) {
+    #expect(describe(parse(phrase, at: "2026-12-23 10:00")) == expected, "\(phrase)")
+}
+
+@Test func anEarlyNoticeIsPartOfWhatWasUnderstood() {
+    #expect(understood("mua hoa. Giỗ ông 10/3 âm lịch, nhắc trước 3 ngày nhé") == "10/3 âm lịch, nhắc trước 3 ngày")
+    #expect(understood("nhắc trước 3 ngày: 20/6 hết hạn") == "nhắc trước 3 ngày: 20/6")
+    #expect(ReminderParser.asksToBeReminded("mai họp 9h, báo trước 30 phút"))
+    #expect(!ReminderParser.asksToBeReminded("khách báo trước 3 ngày"))
+}
+
+/// The form is filled with what was understood, and reads it again.
+@Test(arguments: [
+    "remind me 30 minutes before 3pm tomorrow", "nhắc tôi trước 3 ngày giỗ ông 10/3 âm", "remind me 3 days before Dec 30 every year",
+    "mai nhớ nhắc tôi trước 30 phút họp 9h sáng mai", "báo trước 2 ngày: 20/6 hết hạn", "hop 9h sang mai, nhac truoc 30 phut",
+])
+func whatWasUnderstoodMeansTheSameWhenReadAgain(_ phrase: String) throws {
+    let match = try #require(parse(phrase)), again = parse(try #require(understood(phrase)))
+    #expect(match.reminder.early != nil)
+    #expect(describe(again) == describe(match), "\(phrase)")
 }
 
 @Test func aThousandNumbersAreReadQuickly() {

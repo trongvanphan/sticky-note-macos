@@ -10,3 +10,7 @@ One line per lesson, details in a file beside this one. A lesson is a lead: chec
 - [Merged branches](merged-branches-miss-new-rules.md): after a merge, look for callers a new rule applies to
 - [Open panels](panels-need-real-types.md): a test of the function behind a panel does not show what can be chosen in it
 - [New pieces in the reminder parser](parser-new-pieces.md): try them after a known time, and in the other language
+- [JSON written back](json-written-back.md): one number that JSON cannot hold stops the app
+- [Observers run inside update](observers-run-inside-update.md): read what you wrote in the closure, not after it
+- [Sums over lines](sums-over-lines.md): try headings, totals, discounts and a very long list
+- [Cancelling a pipe](cancelling-a-pipe.md): test Cancel with a real slow program, and after the note is closed

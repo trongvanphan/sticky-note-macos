@@ -21,6 +21,7 @@ import StickyCore
     /// Brings back what was deleted last.
     func undoDelete(_ sender: Any?)
     func showAbout(_ sender: Any?)
+    func reportProblem(_ sender: Any?)
     /// `representedObject` is the note's `UUID`.
     func openNote(_ sender: NSMenuItem)
 }
@@ -43,6 +44,7 @@ enum MainMenu {
     private static func app(_ target: AppActions?) -> NSMenu {
         let menu = NSMenu(title: L("Sticky Note"))
         menu.add(L("About Sticky Note"), #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        menu.add(L("Report a Problem…"), #selector(AppActions.reportProblem), target: target)
         menu.addItem(.separator())
         menu.add(L("Settings…"), #selector(AppActions.showSettings), ",", target: target)
         menu.addItem(.separator())

@@ -5,6 +5,7 @@ import StickyCore
 struct ReminderReading: Equatable {
     var due: Date
     var recurrence: Recurrence?
+    var early: EarlyNotice?
     var isLunar = false
     var isPast = false
     /// What else the words can mean.
@@ -16,6 +17,7 @@ struct ReminderReading: Equatable {
     init(_ match: ReminderMatch) {
         due = match.reminder.due
         recurrence = match.reminder.recurrence
+        early = match.reminder.early
         isLunar = match.isLunar
         isPast = match.isPast
         alternative = match.alternative
@@ -32,7 +34,13 @@ struct ReminderReading: Equatable {
         return other
     }
 
-    var reminder: Reminder { Reminder(due: due, recurrence: recurrence) }
+    var reminder: Reminder { Reminder(due: due, recurrence: recurrence, early: early) }
+
+    /// What can still be promised: "họp 3h, nhắc trước 2 tiếng", said at two, has no early notice, and its other reading at night has one.
+    @MainActor func early(_ system: ReminderSystem) -> EarlyNotice? {
+        guard recurrence == nil, let notice = reminder.notice(calendar: system.calendar()) else { return early }
+        return notice > system.now() ? early : nil
+    }
 }
 
 /// Everything about reminders in one note window: the bell in the header, the chip that offers to set one, the banner of
@@ -77,17 +85,23 @@ final class NoteReminders: NSObject {
         view.header.setReminder(note.remindsAt.map(text.short), isDue: ring != nil)
         if let activity = window.controller?.voice.activity(in: window.id) {
             let bar = view.footer as? VoiceBar ?? VoiceBar()
-            bar.stopButton.target = window
-            bar.stopButton.action = #selector(NoteWindow.stopVoice)
+            bar.button.target = window
+            bar.button.action = #selector(NoteWindow.stopVoice)
             bar.activity = activity
             view.footer = bar
         } else if let ring {
             let banner = view.footer as? ReminderBanner ?? makeBanner()
-            banner.text = ring.isLate ? String(format: L("Late · %@"), text.short(ring.moment)) : text.time(ring.moment)
+            banner.text = ring.notice.map { String(format: L("Coming up · %@"), text.short($0)) } ?? (ring.isLate ? String(format: L("Late · %@"), text.short(ring.moment)) : text.time(ring.moment))
             view.footer = banner
+        } else if let state = window.controller?.pictures.copy(in: window.id) {
+            let bar = view.footer as? PictureBar ?? PictureBar()
+            bar.button.target = window
+            bar.button.action = #selector(NoteWindow.dismissPictureCopy)
+            bar.state = state
+            view.footer = bar
         } else if let offer, window.isFocused, offer.line == window.textView.currentLine.range.location {
             let chip = view.footer as? ReminderChip ?? makeChip()
-            chip.show(offer.reading.due, text)
+            chip.show(offer.reading.due, early: offer.reading.early(system), text)
             view.footer = chip
         } else {
             view.footer = nil
@@ -148,8 +162,19 @@ final class NoteReminders: NSObject {
         var reading = ReminderReading(match)
         if reading.isPast { reading = reading.swapped }
         let phrase = Self.phrase(match, in: words)
-        guard !reading.isPast, !isSettled(phrase), window.note?.reminder?.due != reading.due else { return nil }
+        guard !reading.isPast, !isSettled(phrase), !isSet(reading.reminder, namesDay: match.namesDay) else { return nil }
         return Offer(line: line.range.location, phrase: phrase, reading: reading)
+    }
+
+    /// Whether the note's reminder has all that `new` says.
+    private func isSet(_ new: Reminder, namesDay: Bool) -> Bool {
+        guard let old = window.note?.reminder else { return false }
+        // "Cách ngày 8h", read again on the day between: today's words do not know which days it counts.
+        if !namesDay, case .everyDays = new.recurrence, new.recurrence == old.recurrence, [nil, old.early].contains(new.early), old.due > new.due,
+           system.calendar().dateComponents([.hour, .minute], from: old.due) == system.calendar().dateComponents([.hour, .minute], from: new.due) {
+            return true
+        }
+        return old.due == new.due && [nil, old.recurrence].contains(new.recurrence) && [nil, old.early].contains(new.early)
     }
 
     private static func phrase(_ match: ReminderMatch, in text: String) -> String { (text as NSString).substring(with: match.range) }
@@ -205,7 +230,7 @@ final class NoteReminders: NSObject {
         let words = range.length <= 400 ? text.substring(with: range) : ""
         let match = system.parse(words)
         // The line this reminder was made from has nothing new to say.
-        let isKnown = match.map { $0.reminder.due == window.note?.reminder?.due } ?? true
+        let isKnown = match.map { isSet($0.reminder, namesDay: $0.namesDay) } ?? true
         openForm(phrase: isKnown ? nil : match.map { Self.phrase($0, in: words) }, reading: nil)
     }
 

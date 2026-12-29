@@ -14,7 +14,7 @@ Package.swift, VERSION     targets; the version the app bundle gets
 Sources/StickyCore/        model, Markdown, list editing, store, geometry, papers, search. Never imports AppKit
 Sources/StickyApp/         windows, text view, menus, shortcuts, library, settings
 Sources/StickyNote/        main.swift of the app, nothing else
-Sources/StickyCommand/      the command `sticky` and MCP server; asks the running app (ADR 0010)
+Sources/StickyCommand/      the command `sticky` and MCP server; asks the running app, and reads pictures for it (ADR 0010)
 Sources/StickyRender/      development tool: draws sample windows to PNG files, not shipped
 Tests/                     StickyCoreTests, StickyAppTests (Swift Testing), UI (what scripts/ui-test.sh runs)
 Resources/                 Info.plist, AppIcon.icns, <language>.lproj
@@ -23,6 +23,7 @@ context/                   00-product, 01-architecture-decision (ADRs), 02-requi
 docs/build-log.md          decisions taken while building, newest first
 docs/guide.html            user guide in English, with diagrams (built by update-guide)
 docs/huong-dan.md, .html   the same in Vietnamese, and a short one
+docs/release.md            how a version is signed, notarized and published (owner only); docs/releases/ its texts
 docs/factory/              how an issue is run unattended, and the record of each one
 .claude/agents/            advisor, planner, implementer, ui-designer, reviewer, verifier (when to use which: CLAUDE.md)
 .claude/skills/            run-app, verify-change, add-string, update-guide, pr, wizard, writing-for-agents;
@@ -43,6 +44,7 @@ scripts/measure.sh                 # budgets N-01 to N-05 on that bundle; notes 
 scripts/ui-test.sh                 # drives the bundle with real mouse and keyboard for two minutes: only when nobody uses the Mac
 scripts/check.sh                   # tests, bundle and budgets
 scripts/install.sh                 # replaces the owner's app in /Applications: after each finished change of the app, see below
+scripts/release.sh --check         # what is missing for a public release; without --check the owner makes one
 swift scripts/make-icon.swift      # redraws Resources/AppIcon.icns
 ```
 

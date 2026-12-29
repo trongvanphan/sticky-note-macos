@@ -39,6 +39,8 @@ public final class NoteStore {
         var body: Body
         /// The text without case and accents, made by the first search.
         var searchText: String?
+        /// The images in the text, looked for by the same search.
+        var images: [String] = []
     }
     /// The files of a note that differ from memory. Of a note that is gone: both have to go.
     private struct Parts: OptionSet {
@@ -51,6 +53,7 @@ public final class NoteStore {
         let handler: @MainActor (Change) -> Void
     }
 
+    private var imageWords: [String: String] = [:]
     public let home: URL
     /// Files that look like notes and could not be read when the store was opened (N-12). They are not touched.
     public let unreadableFiles: [URL]
@@ -138,7 +141,7 @@ public final class NoteStore {
 
     /// Nobody ever wrote or put anything in it.
     func isUnused(_ id: UUID) -> Bool {
-        body(of: id).isBlank && entries[id]?.note.picture == nil && files.revisions(of: id) { $0.isEmpty }
+        body(of: id).isBlank && entries[id]?.note.hasMoreThanText != true && files.revisions(of: id) { $0.isEmpty }
     }
 
     /// Also those in Recently Deleted, in no order.
@@ -161,11 +164,33 @@ public final class NoteStore {
         let notes = sorted((deleted ? deletedNotes : notes).filter { paper == nil || $0.paper == paper }, by: order)
         if words.isEmpty { return notes }
         return notes.filter { note in
-            let text = entries[note.id]?.searchText ?? Self.folded(body(of: note.id).string)
-            entries[note.id]?.searchText = text
-            return words.allSatisfy { text.contains($0) }
+            prepareSearch(note.id)
+            guard let entry = entries[note.id], let text = entry.searchText else { return false }
+            return words.allSatisfy { word in text.contains(word) || entry.images.contains { imageWords[$0]?.contains(word) == true } }
         }
     }
+
+    private func prepareSearch(_ id: UUID) {
+        guard entries[id]?.searchText == nil else { return }
+        let body = body(of: id)
+        entries[id]?.searchText = Self.folded(body.string)
+        entries[id]?.images = body.spans.compactMap(\.image)
+    }
+
+    /// The images in notes, also deleted ones, whose words nobody has told yet.
+    public var unreadImages: [String] {
+        allIDs.forEach(prepareSearch)
+        return Set(entries.values.flatMap(\.images)).filter { imageWords[$0] == nil }.sorted()
+    }
+
+    /// Whether an image can bring a note into the result of this search.
+    public func image(_ name: String, hasWordOf query: String) -> Bool {
+        guard let text = imageWords[name], !text.isEmpty else { return false }
+        return Self.folded(query).split(whereSeparator: \.isWhitespace).contains { text.contains($0) }
+    }
+
+    /// What `search` finds in an image (F-55). The store does not read images itself, and does not keep this.
+    public func setWords(_ text: String, inImage name: String) { imageWords[name] = Self.folded(text) }
 
     /// `notes` come newest edit first (deleted ones: newest deletion first), and stay so where the order says nothing.
     private func sorted(_ notes: [Note], by order: NoteOrder) -> [Note] {
@@ -189,9 +214,9 @@ public final class NoteStore {
             .replacingOccurrences(of: "đ", with: "d")
     }
 
-    /// Nothing would be lost with it: no text, image or picture now, none on disk, and none earlier.
+    /// Nothing would be lost with it: no text, image, picture or field of a later version now, no text on disk, and none earlier.
     private func isWorthless(_ id: UUID) -> Bool {
-        guard body(of: id).isBlank, entries[id]?.note.picture == nil else { return false }
+        guard body(of: id).isBlank, entries[id]?.note.hasMoreThanText != true else { return false }
         // The text may have gone a moment ago. Saving makes the copy; if that fails, we do not know enough to remove it.
         flush()
         return pending[id] == nil && files.isWorthless(id)
@@ -305,9 +330,14 @@ public final class NoteStore {
     }
 
     /// Closes the note. One without text or image goes to Recently Deleted if it has earlier versions, and is removed for
-    /// good if not (F-08). With a reminder it is kept: it may be no more than "in one hour". So is one with a picture, or a locked one.
+    /// good if not (F-08). With a reminder it is kept: it may be no more than "in one hour". So is one with a picture or
+    /// with something that only a later version can read (ADR 0015), or a locked one.
     public func close(_ id: UUID) {
-        if body(of: id).isBlank, let note = entries[id]?.note, note.reminder == nil, note.picture == nil, !note.isLocked { delete(id) } else { update(id) { $0.isOpen = false } }
+        if body(of: id).isBlank, let note = entries[id]?.note, note.reminder == nil, !note.hasMoreThanText, !note.isLocked {
+            delete(id)
+        } else {
+            update(id) { $0.isOpen = false }
+        }
     }
 
     /// To Recently Deleted. A note that is empty and always was is removed for good.
@@ -356,6 +386,8 @@ public final class NoteStore {
         var texts = ""
         for entry in entries.values {
             if let picture = entry.note.picture { texts += picture.lowercased() + "\n" }
+            // A later version may name images in fields that we cannot read.
+            texts += entry.note.unreadText.lowercased() + "\n"
             let text: String
             switch entry.body {
             case .unread(let markdown): text = markdown

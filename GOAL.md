@@ -44,6 +44,8 @@ Ideas only. No code, artwork or text is copied from any of them. Tables, PDFs, r
 | M8 | Version 1.4: command and MCP server, notes with an app, links, patterns, sync folder, calculations | F-35 to F-45 hold |
 | M9 | Version 1.5: shortcuts in a note can be changed | F-46 holds |
 | M10 | Version 1.6: daily copies, text size for new notes, notes that step back, undo of a deletion | F-47 to F-50 hold |
+| M11 | Version 1.7: what a later version wrote is kept; reminders every few days, early notice, Upcoming in the Library | F-51 to F-53 hold |
+| M12 | Version 1.8: totals, words in pictures, reporting a problem | F-54 to F-56 hold |
 
 What may come later and what was decided against: `context/02-requirements/features.md` § Not built.
 

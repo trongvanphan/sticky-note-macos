@@ -1,6 +1,6 @@
 # Features of version 1
 
-Features F-01 to F-34 are built; F-35 to F-45 are version 1.4, F-46 is version 1.5, F-47 to F-50 are version 1.6, and `PROGRESS.md` says which of them are done. What is not: § Not built, at the end. What nobody has tried by hand yet:
+Features F-01 to F-34 are built; F-35 to F-45 are version 1.4, F-46 is version 1.5, F-47 to F-50 are version 1.6, F-51 to F-53 are version 1.7, F-54 to F-56 are version 1.8, and `PROGRESS.md` says which of them are done. What is not: § Not built, at the end. What nobody has tried by hand yet:
 `PROGRESS.md` § Known gaps.
 
 Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen in the running app.
@@ -15,7 +15,7 @@ Ids are stable. "Check" is how it is proven: **T** an automated test, **A** seen
 | F-05 | Collapse | Double-click the header, or Command-Shift-M. Only the header stays, with the title. | T A |
 | F-06 | Paper | Eight papers, each with a light and a dark version that follow the system. Ink contrast is at least 7:1; on a picture (F-28) 4.5:1. | T A |
 | F-07 | Translucent | Per note. The paper becomes see-through, the text does not. Only while nobody uses the note (F-49). | A |
-| F-08 | Close, delete | Closing keeps the note in the Library. Closing an empty note removes it, unless it has earlier versions (F-23), its file has text from another program, or a copy of its text failed: then it goes to Recently Deleted. One with a reminder or a picture, or a locked one, is only closed. Delete moves it to Recently Deleted; after 30 days it is removed. If another program changed its file after the deletion, it stays another 30 days. A text that another program wrote while the app runs goes to the Trash when its note is removed. | T |
+| F-08 | Close, delete | Closing keeps the note in the Library. Closing an empty note removes it, unless it has earlier versions (F-23), its file has text from another program, or a copy of its text failed: then it goes to Recently Deleted. One with a reminder, a picture or a field of a later version (ADR 0015), or a locked one, is only closed. Delete moves it to Recently Deleted; after 30 days it is removed. If another program changed its file after the deletion, it stays another 30 days. A text that another program wrote while the app runs goes to the Trash when its note is removed. | T |
 
 ## Writing
 | Id | Feature | Acceptance | Check |
@@ -94,6 +94,12 @@ A way in for assistants such as Claude Code, and what the list of open ideas sti
 | F-48 | Text size for new notes | A setting. "Normal Size" goes back to it. Notes that are there keep their size. | T |
 | F-49 | Notes step back | The paper of a translucent note is solid while the pointer is on it, it has the keyboard, or a reminder shows at its bottom. Else it is see-through. The change is soft, and at once with Reduce Motion. | T A |
 | F-50 | Undo a deletion | A note deleted from the note itself leaves a strip with Undo in its place for six seconds, which never takes the keyboard. Command-Z in the Library, and "Undo Delete" in the menus, bring back one deletion after the other until the app quits. An open note comes back open, where it was. | T A |
+| F-51 | Every few days | A reminder can come back every 2 to 366 days: "cách ngày 8h", "every 3 days at 8am". | T |
+| F-52 | Early notice | ADR 0016. "Giỗ ông 10/3 âm, nhắc trước 3 ngày", "remind me 30 minutes before". The note comes forward early, saying what is coming up, and again at the time itself. Done or Snooze on the early notice leaves the time itself as it is. The form shows it before it is set. | T A |
+| F-53 | Upcoming | In the Library, all notes with a reminder in the order of their time, under Due Now, Today, Tomorrow, Next 7 Days and Later. In Vietnamese the day and the later dates also have their lunar date. Search and the choice of paper work as elsewhere. | T A |
+| F-54 | Totals | Return at the end of `Tổng =`, `Total =` or `Sum =` adds the amounts that end the lines above, up to an empty line or the total before, with their unit: `Rau 15.000đ`, `Thịt 120.000đ` give `135.000đ`. Also results of calculations and the last column of a table. A line that can be read in two ways leaves the total out. | T A |
+| F-55 | Words in pictures | The search of the Library also finds words in the pictures of notes, and "Copy Text from Picture" in the menu of a picture copies them. macOS reads them on this Mac, in Vietnamese and English, and only when somebody searches or copies. | T A |
+| F-56 | Report a problem | "Report a Problem…" in the menus opens a form on GitHub in the browser, with the versions of the app and of macOS filled in and nothing else. | T |
 
 # Not built
 
@@ -103,7 +109,8 @@ The only list of it. The reasons in full are in the research documents of `../00
 
 | Idea | What stands in the way |
 |---|---|
-| Actions for Shortcuts of its own | App Intents need Xcode to build. "Run Shell Script" with `sticky` (F-35) does the same today |
+| Actions for Shortcuts and Siri of its own | App Intents need `appintentsmetadataprocessor`, which only Xcode has (checked on 28 December 2026). The build in CI could have them, but not a copy built with the Command Line Tools, which is the one the owner uses and we can test. "Run Shell Script" with `sticky` (F-35) does the same today |
+| Notes in Spotlight | It works: a small ad hoc signed app put a note into CoreSpotlight in 7 ms and found it with and without accents (tried on 28 December 2026). To decide first: the text of all notes would lie in an index of macOS too, so it should be a setting that is off, and leave out locked notes. The bundle has 0.02 MB left (N-04) |
 | A recording as text | Vietnamese is only in the older recognizer of macOS 26, after a download, and its quality is not measured |
 
 ## Decided against
@@ -115,5 +122,5 @@ The only list of it. The reasons in full are in the research documents of `../00
 | Currency, link previews, an updater inside the app | Need the network |
 | AI inside the app | Heavy, and hard to square with "private". An assistant the user already has can be let in (F-35 to F-37) |
 | Hiding notes from screen sharing | macOS does not keep that promise any more |
-| Opacity as a number, word count, tabs in a note, templates, drawing, text recognition, widgets | One app each has it, or a second note does the same |
+| Opacity as a number, word count, tabs in a note, templates, drawing, widgets | One app each has it, or a second note does the same |
 | Rating requests | Nobody asked to be asked |

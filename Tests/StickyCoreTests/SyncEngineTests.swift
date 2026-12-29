@@ -537,6 +537,43 @@ final class TestMac {
         #expect(a.store[id]?.reminder == nil && b.store[id]?.reminder == nil)
     }
 
+    /// The app answers a change that sync makes with a step of its own, before the change is over.
+    @Test func aStepInTheMiddleOfAChangeIsNotTakenBack() async throws {
+        let id = a.add("uống thuốc")
+        a.store.update(id) { $0.reminder = daily(0) }
+        await a.sync()
+        await b.sync()
+        a.store.update(id) { $0.paper = .mint }
+        await a.sync()
+        let app = NSObject()
+        b.store.observe(app) { [store = b.store, next = daily(1).due] _ in
+            if store[id]?.paper == .mint, store[id]?.reminder?.due != next { store.stepReminder(of: id, to: next) }
+        }
+        for _ in 0..<3 { await b.sync() }
+        #expect(b.store[id]?.paper == .mint && b.store[id]?.reminder == daily(1))
+        for mac in [a, b, a] { await mac.sync() }
+        #expect(a.store[id]?.reminder == daily(1) && b.store[id]?.reminder == daily(1))
+        _ = app
+    }
+
+    /// ADR 0016: when nobody answers an early notice, no file changes, so there is nothing to sync.
+    @Test func anEarlyNoticeWithoutAnAnswerIsQuiet() async throws {
+        let id = a.add("giỗ ông"), reminder = Reminder(due: daily(0).due, recurrence: .everyDays(3), early: .days(1))
+        a.store.update(id) { $0.reminder = reminder }
+        for mac in [a, b, a] { await mac.sync() }
+        let before = try Data(contentsOf: a.file(id, "json"))
+        for time in [daily(-1).due, daily(0).due] {
+            for mac in [a, b] { #expect(mac.store[id]?.ringsAt(now: time, calendar: .current) == time) }
+            for mac in [a, b, a, b] { await mac.sync() }
+        }
+        #expect(try Data(contentsOf: a.file(id, "json")) == before)
+        for mac in [a, b] { #expect(mac.store[id]?.reminder == reminder && mac.store[id]?.snoozed == nil) }
+        // Answered on one Mac, it is on the other, and the time itself stays.
+        b.store.update(id) { $0.snoozed = reminder.due }
+        for mac in [b, a] { await mac.sync() }
+        #expect(a.store[id]?.ringsAt(now: daily(-1).due, calendar: .current) == reminder.due)
+    }
+
     @Test func aStepReachesTheOtherMac() async throws {
         let id = a.add("uống thuốc")
         a.store.update(id) { $0.reminder = daily(0) }

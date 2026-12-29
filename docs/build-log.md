@@ -3,6 +3,36 @@
 Decisions taken while building that no ADR covers: what, and why. Newest first. A decision that is hard to reverse gets
 an ADR instead.
 
+## 2026-12-28
+
+- **A note keeps what a later version wrote** (ADR 0015). A probe on 1.6 had shown it: after collapsing a note, an unknown repetition of its reminder and
+  every unknown field were gone from the file. This had to come before anything new in the format, and before a second app reads it.
+- **An early notice rings again at the time itself** (ADR 0016). Only the early one would let the day pass, for the sake of which it was set.
+- **The second ring is computed, not written.** The first design let the app set `snoozed` when nobody answered. In the sync folder that step
+  would have lost against the value before it, on every pass and every Mac.
+- **"Every other night" is a repetition now.** It gave no reminder since 26 December, because the format had no word for it.
+- **Upcoming is a part of the Library and no calendar.** The question is "what is next", and the cards answer it with the note itself. Weeks
+  and months as a grid would need a second way to show a note.
+- **`sticky` reads the pictures, not the app** (F-55). Loaded into the app, the text recognition of macOS takes about 50 MB and keeps most
+  of it, more than half of what N-02 allows for everything. The small program reads, answers and ends.
+- **The first reading after an update takes over a minute** on the Mac this was built on (73 s), then 0.3 s a picture. macOS prepares its model
+  for every new program. On the processor or the graphics chip alone it was no faster, and found nothing. So the search shows what it has at
+  once, and copying has a strip with Cancel.
+- **What was read is kept in memory only.** A file with the words of all pictures would be one more place with private text, to save a few
+  seconds after a launch.
+- **"Text recognition" is no longer decided against.** The reason was "one app each has it". For a photo of a bill or a whiteboard in a note, the
+  search that finds everything else did not find it.
+- **No App Intents and no Spotlight yet.** Both were tried in a small way; what came out is in `context/02-requirements/features.md` § Possible later.
+- **A report goes through the browser** (F-56), with two version numbers and nothing else. A form of our own would need network code, and a mail
+  address of the owner in a public repository.
+- **`scripts/release.sh` makes a draft.** Publishing is the one step that cannot be taken back, so a person does it after opening the copy on
+  another Mac.
+- **The two programs export no names** (`-no_exported_symbols` in `scripts/build-app.sh`). The bundle was 30 KB over N-04, and nobody loads them as a
+  library. It saves 54 KB.
+- **`StickyApp` is built for size, `StickyCore` for speed** (`Package.swift`). The bundle was over N-04 again. `-Osize` for the windows and menus saves
+  180 KB, and launch, a new note and the idle CPU measure the same.
+- **A total needs one unit.** `35k` and `20.000` in one list are most likely 55.000, but a guess about money looks exactly like a result.
+
 ## 2026-12-26
 
 - **"Every other night" gives no reminder.** It was read as every night. A repetition of every second day would be a new kind in the

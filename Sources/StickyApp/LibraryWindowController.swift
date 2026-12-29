@@ -5,7 +5,7 @@ import StickyCore
 @MainActor
 final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSSearchFieldDelegate,
     NSCollectionViewDelegate, NSMenuItemValidation, NSMenuDelegate {
-    enum Section: Int { case notes, deleted }
+    enum Section: Int { case notes, upcoming, deleted }
 
     private let notes: NotesController
     private var store: NoteStore { notes.store }
@@ -32,7 +32,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
 
     init(notes: NotesController) {
         self.notes = notes
-        sectionItem = NSToolbarItemGroup(itemIdentifier: .init("section"), titles: [L("Notes"), L("Recently Deleted")],
+        sectionItem = NSToolbarItemGroup(itemIdentifier: .init("section"), titles: [L("Notes"), L("Upcoming"), L("Recently Deleted")],
                                          selectionMode: .selectOne, labels: nil, target: nil, action: nil)
         // In less than this the search field shrinks to an icon.
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 880, height: 560),
@@ -46,8 +46,14 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         makeToolbar()
         makeContent()
         store.observe(self) { [weak self] in self?.storeChanged($0) }
+        // A search of all notes for each picture would be felt while typing.
+        notes.pictures.onRead = { [weak self] name in
+            guard let self, name.map({ self.store.image($0, hasWordOf: self.query) }) ?? true else { return }
+            refresh()
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(preferencesChanged), name: Preferences.didChange,
                                                object: notes.preferences)
+        NotificationCenter.default.addObserver(self, selector: #selector(timeHasPassed), name: ReminderCenter.timeHasPassed, object: nil)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -69,10 +75,13 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     func activate() {
         isActive = true
         refresh()
+        // The search of before is still in the field, and closing the window stopped it.
+        if !query.isEmpty { notes.pictures.readAll() }
     }
 
     func windowWillClose(_ notification: Notification) {
         isActive = false
+        notes.pictures.stopReading()
         dataSource.apply(NSDiffableDataSourceSnapshot(), animatingDifferences: false)
         thumbnails.removeAllObjects()
         backdrops.removeAllObjects()
@@ -80,7 +89,13 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     }
 
     /// Dates such as "Today" may be old by now.
-    func windowDidBecomeKey(_ notification: Notification) { configureVisibleCards() }
+    func windowDidBecomeKey(_ notification: Notification) { timeHasPassed() }
+
+    @objc private func timeHasPassed() {
+        guard isActive else { return }
+        refresh()
+        configureVisibleCards()
+    }
 
     func focusSearch() { searchItem.beginSearchInteraction() }
 
@@ -94,6 +109,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     func search(_ query: String) {
         self.query = query
         if searchItem.searchField.stringValue != query { searchItem.searchField.stringValue = query }
+        // The cards come at once, and those with the words in a picture when it is read.
+        if isActive { if query.isEmpty { notes.pictures.stopReading() } else { notes.pictures.readAll() } }
         refresh()
     }
 
@@ -115,6 +132,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
 
     private func storeChanged(_ change: NoteStore.Change) {
         guard isActive else { return }
+        // A picture that came while somebody looks for something.
+        if !query.isEmpty { notes.pictures.readAll() }
         switch change {
         case .created, .removed: refresh()
         case .state(let id), .body(let id):
@@ -125,19 +144,55 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
 
     @objc private func preferencesChanged() { if isActive { configureVisibleCards() } }
 
+    private var reminders: ReminderSystem { notes.reminders?.system ?? ReminderSystem() }
+    private func part(of date: Date) -> UpcomingPart { UpcomingPart(of: date, now: reminders.now(), calendar: reminders.calendar()) }
+
     /// Puts the cards in order. Touches the grid only when a note came, went or moved.
     private func refresh() {
         guard isActive else { return }
-        let new = store.search(query, deleted: section == .deleted, paper: paper, order: notes.preferences.libraryOrder).map(\.id)
-        if new != ids {
-            var snapshot = NSDiffableDataSourceSnapshot<Int, UUID>()
-            snapshot.appendSections([0])
+        let shown = section == .upcoming ? store.upcoming(query, paper: paper)
+            : store.search(query, deleted: section == .deleted, paper: paper, order: notes.preferences.libraryOrder)
+        let new = shown.map(\.id)
+        var snapshot = NSDiffableDataSourceSnapshot<Int, UUID>()
+        if section == .upcoming {
+            for (part, notes) in Dictionary(grouping: shown, by: { part(of: $0.remindsAt!).rawValue }).sorted(by: { $0.key < $1.key }) {
+                snapshot.appendSections([part])
+                snapshot.appendItems(notes.map(\.id), toSection: part)
+            }
+        } else {
+            snapshot.appendSections([Self.plain])
             snapshot.appendItems(new)
+        }
+        let old = dataSource.snapshot()
+        if new != ids || snapshot.sectionIdentifiers != old.sectionIdentifiers
+            || snapshot.sectionIdentifiers.contains(where: { snapshot.numberOfItems(inSection: $0) != old.numberOfItems(inSection: $0) }) {
             dataSource.apply(snapshot, animatingDifferences: false)
         }
-        window?.subtitle = new.count == 1 ? L("1 note") : String(format: L("%d notes"), new.count)
+        // "Tomorrow" is another day after midnight.
+        for index in snapshot.sectionIdentifiers.indices {
+            let path = IndexPath(item: 0, section: index)
+            if let heading = grid.supplementaryView(forElementKind: LibraryHeading.kind, at: path) as? LibraryHeading { fill(heading, index) }
+        }
+        let count = new.count == 1 ? L("1 note") : String(format: L("%d notes"), new.count)
+        window?.subtitle = !query.isEmpty && notes.pictures.isReading ? count + " · " + L("Reading pictures…") : count
         emptyView.isHidden = !new.isEmpty
         if new.isEmpty { describeEmptiness() }
+    }
+
+    /// The one section of cards without headings.
+    private static let plain = -1
+
+    private func fill(_ heading: LibraryHeading, _ index: Int) {
+        let sections = dataSource.snapshot().sectionIdentifiers
+        guard sections.indices.contains(index), let part = UpcomingPart(rawValue: sections[index]) else { return heading.show("", "") }
+        let system = reminders, now = system.now()
+        switch part {
+        case .due: heading.show(L("Due Now"), "")
+        case .today: heading.show(L("Today"), system.text.day(now))
+        case .tomorrow: heading.show(L("Tomorrow"), system.calendar().date(byAdding: .day, value: 1, to: now).map(system.text.day) ?? "")
+        case .week: heading.show(L("Next 7 Days"), "")
+        case .later: heading.show(L("Later"), "")
+        }
     }
 
     private func describeEmptiness() {
@@ -149,6 +204,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
             emptyView.show("magnifyingglass", L("No Results"), String(format: L("No note contains “%@”."), query))
         } else if let paper {
             emptyView.show("paintpalette", L("No Results"), String(format: L("No note here is on “%@” paper."), paper.title))
+        } else if section == .upcoming {
+            emptyView.show("bell", L("No Reminders"), L("Write a line such as “remind me tomorrow at 9pm” in a note."))
         } else if section == .deleted {
             emptyView.show("trash", L("No Deleted Notes"), L("Notes you delete stay here for 30 days."))
         } else {
@@ -176,15 +233,27 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         item.card.backdrop = { [weak self] in self?.backdrop($0) }
         item.card.onPress = { [weak self] in
             // As a click: a deleted note is not opened by accident.
-            guard let self, section == .notes else { return false }
+            guard let self, section != .deleted else { return false }
             notes.show(id)
             return true
         }
+        let system = reminders
+        var footer = note.deleted.map { Self.timeLeft(deleted: $0) }
+            ?? Self.date(notes.preferences.libraryOrder == .created ? note.created : note.modified)
+        // In what is coming, the time is what the card is there for.
+        let isUpcoming = section == .upcoming && note.remindsAt != nil
+        var spoken = ""
+        if isUpcoming, let date = note.remindsAt {
+            let part = part(of: date), isLunar = note.reminder?.recurrence?.isLunar == true
+            footer = system.text.upcoming(date, in: part, isLunar: isLunar)
+            spoken = system.text.upcomingInFull(date, in: part, isLunar: isLunar)
+        }
         item.card.content = NoteCardView.Content(
             title: store.title(of: id), body: store.body(of: id), paper: note.paper, picture: note.picture, design: notes.preferences.textDesign,
-            footer: note.deleted.map { Self.timeLeft(deleted: $0) } ?? Self.date(notes.preferences.libraryOrder == .created ? note.created : note.modified),
+            footer: footer,
             isOpen: note.isOpen && note.deleted == nil, isLocked: note.isLocked,
-            reminder: note.remindsAt.map { (notes.reminders?.system ?? ReminderSystem()).text.short($0) } ?? "")
+            reminder: isUpcoming ? "" : note.remindsAt.map(system.text.short) ?? "",
+            spokenReminder: spoken)
     }
 
     private static let dateFormatter: DateFormatter = {
@@ -310,7 +379,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
             let ids = selectedIDs
             if ids.count == 1 { menu.add(EarlierVersionsMenu { [notes] in (notes, ids[0]) }) }
         }
-        if section == .notes {
+        if section != .deleted {
             add(L("Open"), #selector(openSelection))
             add(L("Copy Text"), #selector(copySelection))
             add(L("Export as PDF…"), #selector(exportSelection))
@@ -351,8 +420,9 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        menu.addItem(.sectionHeader(title: L("Sort By")))
-        for (index, order) in NoteOrder.allCases.enumerated() {
+        // What is coming has one order.
+        if section != .upcoming { menu.addItem(.sectionHeader(title: L("Sort By"))) }
+        for (index, order) in NoteOrder.allCases.enumerated() where section != .upcoming {
             // Recently Deleted has the newest deletion first.
             let title = order == .edited && section == .deleted ? L("Date Deleted") : order.title
             let item = menu.add(title, #selector(chooseOrder), target: self)
@@ -387,7 +457,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         else { return false }
         let first: Set = [IndexPath(item: 0, section: 0)]
         grid.selectItems(at: first, scrollPosition: .nearestHorizontalEdge)
-        if command == #selector(NSResponder.insertNewline), section == .notes { openSelection(nil) }
+        if command == #selector(NSResponder.insertNewline), section != .deleted { openSelection(nil) }
         else { window?.makeFirstResponder(grid) }
         return true
     }
@@ -439,14 +509,17 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
     }
 
     private func makeContent() {
-        grid.collectionViewLayout = NSCollectionViewCompositionalLayout { _, environment in Self.layout(environment) }
+        grid.collectionViewLayout = NSCollectionViewCompositionalLayout { [weak self] _, environment in
+            Self.layout(environment, hasHeading: self?.section == .upcoming)
+        }
+        grid.register(LibraryHeading.self, forSupplementaryViewOfKind: LibraryHeading.kind, withIdentifier: LibraryHeading.identifier)
         grid.register(NoteCardItem.self, forItemWithIdentifier: NoteCardItem.identifier)
         grid.isSelectable = true
         grid.allowsMultipleSelection = true
         grid.allowsEmptySelection = true
         grid.backgroundColors = [.clear]
         grid.setAccessibilityLabel(L("Notes"))
-        grid.onClick = { [weak self] in if self?.section == .notes { self?.openSelection(nil) } }
+        grid.onClick = { [weak self] in if self?.section != .deleted { self?.openSelection(nil) } }
         grid.onReturn = { [weak self] in self?.openSelection(nil) }
         grid.onDelete = { [weak self] in self?.deleteSelection(nil) }
         grid.onUndo = { [weak self] in self?.notes.undoDelete(lifts: false) }
@@ -457,6 +530,11 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
             let item = grid.makeItem(withIdentifier: NoteCardItem.identifier, for: path)
             if let item = item as? NoteCardItem { self?.configure(item, id) }
             return item
+        }
+        dataSource.supplementaryViewProvider = { [weak self] grid, kind, path in
+            let heading = grid.makeSupplementaryView(ofKind: kind, withIdentifier: LibraryHeading.identifier, for: path) as? LibraryHeading
+            if let heading { self?.fill(heading, path.section) }
+            return heading
         }
 
         let scroll = NSScrollView()
@@ -481,7 +559,7 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         window?.initialFirstResponder = grid
     }
 
-    private static func layout(_ environment: NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection {
+    private static func layout(_ environment: NSCollectionLayoutEnvironment, hasHeading: Bool) -> NSCollectionLayoutSection {
         let (edge, gap, narrowest): (CGFloat, CGFloat, CGFloat) = (20, 16, 200)
         let width = environment.container.effectiveContentSize.width - 2 * edge
         let columns = max(1, Int((width + gap) / (narrowest + gap)))
@@ -492,6 +570,13 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
         let section = NSCollectionLayoutSection(group: group)
         section.interGroupSpacing = gap
         section.contentInsets = .init(top: 12, leading: edge, bottom: edge, trailing: edge)
+        if hasHeading {
+            section.contentInsets.top = 6
+            section.contentInsets.bottom = 14
+            section.boundarySupplementaryItems = [NSCollectionLayoutBoundarySupplementaryItem(
+                layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .absolute(28)),
+                elementKind: LibraryHeading.kind, alignment: .top)]
+        }
         return section
     }
 }

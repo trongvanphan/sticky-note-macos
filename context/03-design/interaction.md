@@ -75,6 +75,24 @@ Settings, quit.
   - Clock times (`8:30 + 1 =`), sums of dates (`31/12 - 25/12 =`) and numbers with a zero in front (`05/12 =`) give nothing.
     `1/5 =` is a division, and `1 / 3 + 1 / 3 =` with spaces is one of fractions.
   - `200 + 10% =` is 220, as on a pocket calculator. A sum that begins with a percentage gives nothing.
+- `Tổng =`, `Tổng cộng =`, `Total =` or `Sum =` adds the lines above in the same way (F-54):
+  - What counts is the amount at the end of each line, or behind its last `=`. Lines without a number, or with only a date or time
+    (`Đi chợ 28/12`, `Thứ 2`, `December 2026`), are words. In a table it is the last column, without its heading. That has to be
+    called `Thành tiền`, `Total` or the like when another column has prices or is `SL` or `Qty`: `3 | 15.000` is not 15.000.
+  - It goes up to an empty line or the `Tổng =` before. Empty lines right above the new total do not count, or a table could have none.
+  - All amounts need the same unit, or none: `35k` and `20.000` give nothing.
+  - One line in doubt leaves the whole without a result. In doubt are: a number that stands elsewhere (`35.000 coffee`), a second
+    amount in the line (`Rau 100.000, cà 20.000`), percentages, telephone
+    numbers, unfinished calculations, `3 tr 5`, a rate (`1 USD = 25.400`), a number that is a name (`Bàn 5`, `Hotline 19001234`, `Mã đơn 123456`), nine or more digits without a sign between them, a number under 1,000 when
+    all others are 10,000 or more (`iPhone 15`, `28.12`), what takes away or is left without a minus (`Giảm giá 50.000`, `Còn lại 85.000`, `Budget 500`), earned and
+    spent in one list without a minus (`Lương`, `Tiền nhà`), and a sum that somebody wrote (`Tổng: 20.000`, `Subtotal $20`), as tax may follow it.
+  - Only words like these are known. `iPhone 15` beside `Case 29.99` is added, as `Taxi 8` would be.
+- "Copy Text from Picture" stands in the menu of a picture in the text (F-55). A strip at the bottom of the note says that it is read, with
+  Cancel, and then for a moment "Text copied", "No text found" or "This picture cannot be read". Without text the clipboard stays as it was. The first time after an
+  update macOS prepares for more than a minute; after that a picture takes under a second.
+- A search in the Library shows what it finds in the text at once. Notes with the words in a picture join them while "Reading pictures…"
+  stands beside their number. Clearing the field or closing the
+  window ends the reading. A picture that comes during a search is read too. What was read is kept until the app quits, and in no file.
 - A click on a PDF opens it, a click on a recording plays or stops it. One thing records or plays at a time.
 - Whatever ends a note while it records (closing, locking, deleting, sleep, quitting) keeps the recording in it.
 - Printing and "Export as PDF…" use dark ink on white, whatever the paper of the note, with margins of 2 cm.
@@ -100,6 +118,7 @@ Settings, quit.
 - A locked note refuses every change of its text, place and size, "Delete" and "Earlier Versions". Undo waits until it is
   unlocked. The Library can still delete it: there the note was chosen on purpose, and it comes back for 30 days.
 - "Choose Picture…" and "Remove Picture" are in the paper menu. With a picture, Translucent cannot be chosen.
+- Upcoming (F-53) has one order, so its menu offers only the papers. Cards move by themselves when a reminder comes, is answered, or a day begins.
 - The Library forgets the chosen paper when its window closes, or notes would seem lost next time.
 
 ## Reminders
@@ -110,7 +129,9 @@ Settings, quit.
   reminder, the chip opens the form instead of replacing it.
 - A due note is lifted on every space, also while the notes are hidden, and does not take the keyboard. Done and Snooze
   leave the keyboard where it is. A click into the note ends the lift; the banner stays until there is an answer.
-- A repeating reminder without an answer asks again at its next time.
+- A repeating reminder without an answer asks again at its next time, or at the early notice of that time.
+- An early notice (F-52) looks and acts as a due reminder. Its banner says "Coming up" and when. The chip that offers a reminder names its early
+  notice too, unless that moment is over and nothing repeats. Closing the note answers it, too.
 - Done and Snooze are also in the note's menus while a reminder is due, and Remove Reminder while there is one.
 - Closing a note that is due answers it, like Done: the user has seen it, and it would come back at every launch.
 - The form closes with Hide All Notes and at the end of Peek.

@@ -40,7 +40,8 @@ Vẫn mở. Chỉ làm vậy với bản lấy từ nguồn bạn tin.
 - `⌘B` đậm, `⌘I` nghiêng, `⌘U` gạch chân, `⌘⇧X` gạch ngang, `⌘⇧H` tô sáng.
 - Dán hoặc kéo ảnh vào ghi chú. Dán chữ không kèm định dạng: `⌘⇧⌥V`. Muốn `⌘V` luôn dán như vậy, bật **Dán chữ, bỏ định dạng
   gốc** trong Cài đặt.
-- Tính ngay trong ghi chú: viết `35.000 x 3 =` rồi nhấn Return, ghi chú điền `105.000`.
+- Tính ngay trong ghi chú: viết `35.000 x 3 =` rồi nhấn Return, ghi chú điền `105.000`. Viết `Tổng =` dưới một danh sách tiền để cộng các dòng ở trên.
+- Chữ trong ảnh cũng tìm được trong Thư viện. Nhấp chuột phải vào ảnh, **Chép chữ trong ảnh** để lấy chữ ra.
 - Menu `···`, **Liên kết tới ghi chú**: nối sang một ghi chú khác, nhấp vào là mở.
 - Bảng: menu `···`, **Chèn bảng**. `Tab` sang ô kế, Return thêm hàng, Return ở hàng trống cuối để thoát bảng.
 - Kéo tệp PDF vào ghi chú, hoặc menu `···`, **Đính kèm PDF…**. Nhấp vào tên tệp để mở.
@@ -65,9 +66,15 @@ Viết một dòng có chữ "nhắc" và thời gian. Ghi chú hiện giờ nó
 | mỗi thứ 2, 4, 6 | thứ Hai, thứ Tư và thứ Sáu hàng tuần, 9:00 |
 | rằm này | ngày 15 âm lịch, 9:00 |
 | mùng 5 Tết | mùng 5 tháng Giêng âm lịch |
+| cách ngày 8h sáng | hai ngày một lần, 8:00 |
+| giỗ ông 10/3 âm, nhắc trước 3 ngày | mùng 10 tháng 3 âm lịch, và báo trước 3 ngày |
 
 Đến giờ, ghi chú nổi lên trước mọi cửa sổ. Chọn **Xong** hoặc **Nhắc lại**. Lần đầu, macOS hỏi quyền gửi thông báo: hãy
 cho phép, để vẫn được nhắc khi ứng dụng đang tắt. Hãy luôn nhìn lại giờ mà ghi chú hiện ra, vì có câu hiểu được hai cách.
+
+Khi có báo trước, ghi chú nổi lên hai lần: trước đó, và đúng giờ. Nhấn Xong ở lần đầu thì lần đúng giờ vẫn còn.
+
+Muốn xem mọi lời nhắc theo thứ tự ngày, kèm ngày âm: mở Thư viện (`⌃⌥L`), chọn **Sắp tới**.
 
 ## Sắp đặt
 
@@ -102,7 +109,8 @@ App không mã hóa các tệp đó.
 
 **Chưa xác minh:** chưa ai thử với hai máy Mac thật qua iCloud. Hãy xuất ghi chú ra nơi khác trước khi bật.
 
-Bản 1.3 mở được ghi chú của bản 1.4, nhưng sẽ bỏ phần lặp lại của lời nhắc vào nhiều ngày trong tuần.
+Hãy cập nhật cả hai máy cùng lúc. Bản 1.6 trở về trước mở được ghi chú của bản 1.7, nhưng sẽ bỏ phần "cách ngày" và "báo trước" của
+lời nhắc. Từ bản 1.7, ứng dụng giữ lại những gì nó chưa hiểu.
 
 ## Trợ lý và dòng lệnh
 
@@ -136,6 +144,7 @@ dữ liệu của ứng dụng khác không, hãy cho phép.
 | Phím tắt không chạy | Có thể ứng dụng khác đang dùng phím đó. Đổi trong Cài đặt. Phím dùng trong ghi chú cũng đổi ở đó: "Phím tắt trong ghi chú…" |
 | "Trong mờ" không thấy khác gì | macOS đang bật Giảm độ trong suốt, trong Cài đặt hệ thống, Trợ năng, Màn hình |
 | Lần đầu in, macOS hỏi về "mạng nội bộ" | Đó là cửa sổ In của macOS đi tìm máy in. Cho phép nếu bạn dùng máy in qua mạng; không thì từ chối, mọi thứ khác vẫn chạy |
+| Gặp lỗi khác, hoặc muốn góp ý | Thanh menu, Thêm, **Báo lỗi…**. Trang mở ra trong trình duyệt và cần tài khoản GitHub. Viết tiếng Việt cũng được |
 | Không có thông báo nhắc việc | Cài đặt hệ thống, Thông báo, Sticky Note, cho phép. Khi ứng dụng đang chạy, chính ghi chú nổi lên thay cho thông báo |
 | `sticky` báo "Sticky Note does not answer" | Mở app, rồi chọn mức cho phép trong Cài đặt, Trợ lý |
 

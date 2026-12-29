@@ -21,6 +21,8 @@ final class NoteCardView: NSView {
         var footer = "", isOpen = false, isLocked = false
         /// When the note reminds of itself, or empty.
         var reminder = ""
+        /// For VoiceOver in place of a `footer` that says when, because the heading above gives the day.
+        var spokenReminder = ""
     }
 
     var content = Content() { didSet { if content != oldValue { contentChanged() } } }
@@ -72,8 +74,9 @@ final class NoteCardView: NSView {
         picture = content.picture.flatMap(backdrop)
         needsDisplay = true
         updateColors()
-        setAccessibilityLabel([content.title, content.footer, content.isOpen ? L("Open on the desktop") : "", content.isLocked ? L("Locked") : "",
-                               content.reminder.isEmpty ? "" : String(format: L("Reminder, %@"), content.reminder)]
+        let reminder = content.spokenReminder.isEmpty ? content.reminder : content.spokenReminder
+        setAccessibilityLabel([content.title, content.spokenReminder.isEmpty ? content.footer : "", content.isOpen ? L("Open on the desktop") : "", content.isLocked ? L("Locked") : "",
+                               reminder.isEmpty ? "" : String(format: L("Reminder, %@"), reminder)]
             .filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
