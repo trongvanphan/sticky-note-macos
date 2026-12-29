@@ -72,6 +72,16 @@ final class ReminderDesk {
 }
 
 @MainActor @Suite struct ReminderCenterTests {
+    /// ADR 0015: the next time is the same reminder.
+    @Test func doneKeepsWhatOnlyALaterVersionReads() throws {
+        let desk = try ReminderDesk()
+        let id = desk.note()
+        desk.store.update(id) { $0.reminder = Reminder(json: ["due": at("2026-12-26 09:00").formatted(.iso8601), "repeat": "daily", "sound": "bell"]) }
+        desk.wait(until: "2026-12-26 09:00")
+        desk.center.done(id)
+        #expect(desk.due(id) == "2026-12-27 09:00" && desk.store[id]?.reminder?.json["sound"] as? String == "bell")
+    }
+
     private let desktopLevel = Int(CGWindowLevelForKey(.desktopIconWindow)) + 1
 
     @Test func thereIsOneTimerForTheNextTime() throws {
