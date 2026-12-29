@@ -567,8 +567,12 @@ func elements(where matches: (AXUIElement) -> Bool) -> [AXUIElement] {
 /// The item of an open menu below or beside `point`, and where it is.
 func item(_ title: String, inMenuAt point: CGPoint, across: [CGFloat] = [30, -30], from top: CGFloat = 14) -> (element: AXUIElement, place: CGPoint)? {
     let tested = AXUIElementCreateApplication(child.processIdentifier)
-    for x in across.map({ point.x + $0 }) where x > 0 && x < screen.frame.width {
-        for y in stride(from: max(30, point.y + top), to: min(point.y + 560, screen.frame.height), by: 9) {
+    // A new note may open on another display than the main one, and its menu stays there.
+    var display = CGMainDisplayID(), count: UInt32 = 0
+    CGGetDisplaysWithPoint(point, 1, &display, &count)
+    let bounds = CGDisplayBounds(display)
+    for x in across.map({ point.x + $0 }) where x > bounds.minX && x < bounds.maxX {
+        for y in stride(from: max(bounds.minY + 30, point.y + top), to: min(point.y + 560, bounds.maxY), by: 9) {
             var hit: AXUIElement?
             AXUIElementCopyElementAtPosition(tested, Float(x), Float(y), &hit)
             if let hit, attribute(hit, kAXRoleAttribute) as? String == kAXMenuItemRole, attribute(hit, kAXTitleAttribute) as? String == title {
