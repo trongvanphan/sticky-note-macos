@@ -16,7 +16,8 @@ A state file is written back with everything in it that this version could not r
   default or the nearest size. The value stays until somebody chooses another one, also when that is what they see already.
 
 A note without text that has a field we do not know is not empty: that field may be all there is in it. Closing it keeps it, deleting it
-moves it to Recently Deleted, and a daily copy brings it back.
+moves it to Recently Deleted, and a daily copy brings it back. For that, a Mac also copies such fields from the sync folder into its own
+file. It never writes its copy back there.
 
 Three things are not kept, so a later version must not count on them: something new inside `frame`, a `reminder` without a `due` that can
 be read, and a `picture` that is not the name of a file in `attachments/`. It can use a field of its own for each.
@@ -42,5 +43,7 @@ before.
 - Versions up to 1.6 still drop these values from their own notes folder. Without a sync folder they are gone.
 - After going back to 1.6 with a sync folder, that version takes the default it shows for a choice, and tells the other Macs "yellow". This
   follows from its code; nobody has tried it.
+- After going back to an older version before sync has run, an older value of a new field in the folder replaces the newer one here.
+- A later version writes a new field without content as `null`, or not at all. `false` or `[]` would count as content.
 - An answer to a reminder whose repetition cannot be read removes the reminder, because nobody here knows its next time.
 - A later version must give a new meaning a new name. Changing what a known name means would not be noticed.
