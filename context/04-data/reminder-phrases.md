@@ -214,6 +214,8 @@ Still read wrongly:
 | nhắc tôi trước 3 giờ chiều mai | Thu 24/12 15:00 |
 | 9h sáng mai họp nhắc mọi người đến trước 15 phút | Thu 24/12 09:00 |
 | nhắc trước 5 ngày | Nothing: before what? |
+| họp 9h sáng 30/12, nhắc trước 1 ngày 2 tiếng; … trước 1 ngày rưỡi | Nothing: only one length can be kept |
+| họp 11h sáng nay, nhắc trước 2 tiếng | Wed 23/12 11:00: 09:00 is over |
 
 ## Complete or nothing (from Wednesday 2026-12-23 10:00)
 
