@@ -28,16 +28,18 @@ extension Calculation {
             let prefix = ListEditing.line(in: line, at: 0).prefixLength
             let content = (line as NSString).substring(from: prefix).trimmingCharacters(in: .whitespaces)
             // The names of the columns stand above the line of dashes.
-            if isHeader {
+            if content.hasPrefix("|"), content.contains("-"), content.allSatisfy({ "|-: ".contains($0) }) { isHeader = true; continue }
+            // Also without that line: a row of names above the rows with numbers.
+            if isHeader || content.hasPrefix("|") && !amounts.isEmpty && !content.contains(where: \.isNumber) {
                 isHeader = false
-                let names = cells(of: content).map { label($0) }
+                // "SL (kg)", "Amount ($)"
+                let names = cells(of: content).map { label($0.replacingOccurrences(of: "\\([^)]*\\)", with: "", options: .regularExpression)) }
                 let isWhole = names.last.map(wholeRows.contains) ?? false
                 // The last column is how many, or the price of one.
                 if !isWhole, hasPriceBeside || names.contains(where: quantities.contains) { return nil }
                 hasPriceBeside = false
                 continue
             }
-            if content.hasPrefix("|"), content.contains("-"), content.allSatisfy({ "|-: ".contains($0) }) { isHeader = true; continue }
             switch amount(in: content, grouping: grouping, decimal: decimal) {
             case .words: continue
             case .date: dates += 1
@@ -56,14 +58,14 @@ extension Calculation {
         // Read together, so that one amount tells what "." means in another.
         let digits = Array(amounts.map(\.digits).joined(separator: " "))
         let numbers = LineNumbers(digits, grouping: grouping, decimal: decimal)
-        var sum = Decimal(), start = 0, isGrouped = false, places = 0, hasShort = false, others: [Decimal] = []
+        var sum = Decimal(), start = 0, isGrouped = false, places = 0, hasShort = false, hasCents = amounts.filter(\.hasCents).count > 1, others: [Decimal] = []
         for amount in amounts {
             guard let number = numbers.values[start], number.end == start + amount.digits.count, let value = number.value, !value.isNaN,
                   value.magnitude < Decimal(sign: .plus, exponent: 25, significand: 1) else { return nil }
             sum += amount.isNegative ? -value : value
             isGrouped = isGrouped || number.isGrouped
             // Also "28.12", a day.
-            if amount.unit.isEmpty, value.magnitude < 1000 || amount.isPlain && isYear(amount.digits) { hasShort = true } else { others.append(value.magnitude) }
+            if amount.unit.isEmpty, value.magnitude < 1000 && !(hasCents && amount.hasCents) || amount.isPlain && isYear(amount.digits) { hasShort = true } else { others.append(value.magnitude) }
             start = number.end + 1
             let parts = amount.digits.components(separatedBy: numbers.decimal)
             if parts.count == 2 { places = max(places, parts[1].count) }
@@ -82,6 +84,8 @@ extension Calculation {
     }
 
     private struct Amount {
+        /// "15.00" beside "12,500.00".
+        var hasCents: Bool { matches(digits, "[.,][0-9]{2}$") }
         var isEarned: Bool
         var digits: String, unit: String, isUnitBefore: Bool, isNegative: Bool
         /// Nothing about it says that it is an amount.
@@ -130,9 +134,9 @@ extension Calculation {
             if minus.isEmpty, has(less, label) { return .doubt }
         }
         if isBare, minus.isEmpty, names == nil, let reading = calendar(words, digits) ?? named(words, digits) { return reading }
-        if isBare, labels.contains(where: { has(numbered, $0) }) { return .doubt }
+        if isBare, matches(digits, "^[0-9]{4}"), labels.contains(where: { has(numbered, $0) }) { return .doubt }
         // Two amounts in a line. In a table, the names of the columns say what is what.
-        if names == nil, hasAmount(words) || hasNumber(words, before: digits) { return .doubt }
+        if names == nil, hasAmount(words) || hasNumber(words, before: isBare ? digits : nil) { return .doubt }
         // "05" and a telephone number are no amounts.
         guard before.isEmpty || after.isEmpty, !matches(digits, "^0[0-9]"), !isBare || !matches(digits, "^[0-9]{9}"), mayStandBefore(words, isNegative: !minus.isEmpty) else { return .doubt }
         let name = labels.first { $0.contains(where: isWord) && !$0.allSatisfy(isDigit) } ?? ""
@@ -147,12 +151,12 @@ extension Calculation {
     }
 
     /// Names of columns, in lowercase.
-    private static let quantities: Set = ["sl", "s.l", "s.lượng", "số lượng", "so luong", "qty", "quantity", "count", "pcs"]
-    private static let wholeRows: Set = ["thành tiền", "thanh tien", "t.tiền", "tổng", "tổng tiền", "tổng cộng", "tong", "tong tien", "total", "amount", "line total", "sum"]
+    private static let quantities: Set = ["sl", "s.l", "s.lượng", "số lượng", "so luong", "lượng", "số cái", "qty", "quantity", "count", "pcs", "units", "hours"]
+    private static let wholeRows: Set = ["thành tiền", "thanh tien", "t.tiền", "số tiền", "so tien", "tổng", "tổng tiền", "tổng cộng", "tong", "tong tien", "total", "amount", "line total", "subtotal", "sum"]
 
     private static let money = pattern(
-        "[0-9]{1,3}[.,][0-9]{3}|[0-9]{4}|[$€£¥] ?[0-9]|[0-9] ?([$€£¥₫]|(k|tr|triệu|nghìn|ngàn|đ|đồng|vnđ|vnd|usd|eur)(?![\\p{L}0-9]))"
-            + "|[0-9][.,][0-9]{1,2}(?![0-9])(?! ?(kg|g|gr|gram|lít|lit|l|ml|m|m2|cm|mm|km|tấn|tạ|yến|lạng|oz|lb|lbs|gb|tb|inch|giờ|h|hours?|%)(?!\\p{L}))")
+        "[0-9]{1,3}[.,][0-9]{3}|[0-9]{4}|[$€£¥] ?[0-9]|[0-9] ?([$€£¥₫]|(k(?<!4K)|tr|triệu|nghìn|ngàn|đ|đồng|vnđ|vnd|usd|eur)(?![\\p{L}0-9]))"
+            + "|[0-9][.,][0-9]{1,2}(?![0-9])(?! ?(kg|g|gr|gram|lít|lit|l|ml|ký|kí|cân|mét|m|m2|cm|mm|km|tấn|tạ|yến|lạng|oz|lb|lbs|gb|tb|inch|giờ|h|hours?|%)(?!\\p{L}))")
     /// Whether something in the text looks like an amount: 20.000, 4500, $5, 20k, 12.50. Not "1,5 lít", a day or a time.
     private static func hasAmount(_ text: String) -> Bool {
         guard text.contains(where: \.isNumber) else { return false }
@@ -161,12 +165,13 @@ extension Calculation {
     }
 
     private static let listed = pattern("[0-9] ?([,;+&](?![0-9])|(và|and)(?!\\p{L}))")
-    /// "Coffee 5, tea 3" and "Coffee 5 tea 3", but not "2 coffee 12".
-    private static func hasNumber(_ words: String, before digits: String) -> Bool {
+    /// "Coffee 5, tea 3" and, for `digits` without a unit, "Coffee 5 tea 3". But not "2 coffee 12", "Day 1: 50" and "Thịt 2kg 300k".
+    private static func hasNumber(_ words: String, before digits: String?) -> Bool {
         guard words.contains(where: \.isNumber) else { return false }
         let rest = withoutDatesAndTimes(words)
         if listed.firstMatch(in: rest, range: NSRange(rest.startIndex..., in: rest)) != nil { return true }
-        return digits.count < 4 && rest.trimmingCharacters(in: .whitespaces).drop(while: isDigit).contains(where: isDigit)
+        guard let digits, digits.count < 4, !label(words).hasSuffix(":"), words.trimmingCharacters(in: .whitespaces).last != ":" else { return false }
+        return rest.trimmingCharacters(in: .whitespaces).drop(while: isDigit).contains(where: isDigit)
     }
 
     private static func firstWord(_ label: String) -> String { label.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? "" }
@@ -176,7 +181,7 @@ extension Calculation {
     private static let sums = ["tổng", "total", "subtotal", "tạm tính", "tam tinh", "tạm cộng"]
     /// As the first word: "cá thu" is a fish. And anywhere.
     private static let earned: Set = ["thu", "lương", "luong", "thưởng", "income", "earned", "earnings", "revenue", "salary", "wage", "wages", "paycheck", "bonus"]
-    private static let earnings = ["tiền lương", "tiền thưởng", "tiền thu", "tien luong", "nhận lương", "đã thu", "salary"]
+    private static let earnings = ["doanh thu", "khoản thu", "tiền vào", "income", "revenue", "tiền lương", "tiền thưởng", "tiền thu", "tien luong", "nhận lương", "đã thu", "salary"]
     /// A number in such a line is a name.
     private static let numbered = ["mã", "stk", "số tài khoản", "otp", "mst", "cccd", "cmnd", "sđt", "order", "account", "pin"]
     /// What takes away, or is left: adding it would be wrong, and only a minus says what is meant.
@@ -228,7 +233,7 @@ extension Calculation {
     private static func isDateOrTime(_ text: String) -> Bool { !withoutDatesAndTimes(text).contains(where: \.isNumber) }
     private static func withoutDatesAndTimes(_ text: String) -> String {
         text.replacingOccurrences(
-            of: "(?<![0-9.,/:-])([0-9]{1,2}:[0-9]{2}|[0-9]{1,2}[hH]([0-9]{2})?|[0-9]{1,2}/[0-9]{1,2}(/[0-9]{4})?|[0-9]{4}-[0-9]{2}-[0-9]{2})(?![0-9.,/:-])",
+            of: "(?<![0-9.,/:-])([0-9]{1,2}:[0-9]{2}|[0-9]{1,2}[hH]([0-9]{2})?|[0-9]{1,2}/[0-9]{1,2}(/[0-9]{4})?|[0-9]{1,2}\\.[0-9]{1,2}\\.[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})(?![0-9.,/:-])",
             with: "", options: .regularExpression)
     }
 
