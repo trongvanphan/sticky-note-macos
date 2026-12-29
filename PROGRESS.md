@@ -1,6 +1,6 @@
 # Progress
 
-All 50 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
+All 53 features are built; what is not is listed in `context/02-requirements/features.md` § Not built.
 What the milestones mean: `GOAL.md` § Build order. Update this file in the change that makes a line untrue.
 
 | Milestone | Status | Notes |
@@ -16,6 +16,7 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 | M8 Version 1.4 (F-35 to F-45) | Built, not all seen | Command and MCP server, notes with an app, links, lines on the paper, sync folder, several weekdays, calculations, several notes in one PDF, plain paste. The UI test uses the command, the lines, a link, an app and a calculation |
 | M9 Version 1.5 (F-46) | Built | The shortcuts in a note can be changed. The UI test records some in Settings and uses them in a note |
 | M10 Version 1.6 (F-47 to F-50) | Built, not all seen | Daily copies, text size for new notes, notes that step back, undo of a deletion. The UI test deletes a note, takes it back with the strip, and finds the copy of the day |
+| M11 Version 1.7 (F-51 to F-53) | Built | A note keeps what a later version wrote (ADR 0015); reminders every few days, early notice, Upcoming. The UI test answers an early notice and opens Upcoming |
 
 ## Known gaps
 
@@ -26,7 +27,7 @@ What the milestones mean: `GOAL.md` § Build order. Update this file in the chan
 - **Not notarized** (ADR 0005). A downloaded copy is stopped by Gatekeeper until the user allows it. Needs a paid Apple
   developer account, and should be solved before the app is offered to many people.
 - Nobody has seen a system notification of a reminder, its click, the permission question or the System Settings link in
-  the installed app. The note that comes forward while the app runs was seen.
+  the installed app; of an early notice there are two. The note that comes forward while the app runs was seen.
 - Nobody has typed with OpenKey or EVKey for real. The UI test sends what they send. Telex of macOS was not enabled on the
   test Mac; VNI was tested with real keys.
 - The Intel half of the universal copy is built, but has not been run on an Intel Mac.

@@ -65,9 +65,15 @@ Viết một dòng có chữ "nhắc" và thời gian. Ghi chú hiện giờ nó
 | mỗi thứ 2, 4, 6 | thứ Hai, thứ Tư và thứ Sáu hàng tuần, 9:00 |
 | rằm này | ngày 15 âm lịch, 9:00 |
 | mùng 5 Tết | mùng 5 tháng Giêng âm lịch |
+| cách ngày 8h sáng | hai ngày một lần, 8:00 |
+| giỗ ông 10/3 âm, nhắc trước 3 ngày | mùng 10 tháng 3 âm lịch, và báo trước 3 ngày |
 
 Đến giờ, ghi chú nổi lên trước mọi cửa sổ. Chọn **Xong** hoặc **Nhắc lại**. Lần đầu, macOS hỏi quyền gửi thông báo: hãy
 cho phép, để vẫn được nhắc khi ứng dụng đang tắt. Hãy luôn nhìn lại giờ mà ghi chú hiện ra, vì có câu hiểu được hai cách.
+
+Khi có báo trước, ghi chú nổi lên hai lần: trước đó, và đúng giờ. Nhấn Xong ở lần đầu thì lần đúng giờ vẫn còn.
+
+Muốn xem mọi lời nhắc theo thứ tự ngày, kèm ngày âm: mở Thư viện (`⌃⌥L`), chọn **Sắp tới**.
 
 ## Sắp đặt
 
@@ -102,7 +108,8 @@ App không mã hóa các tệp đó.
 
 **Chưa xác minh:** chưa ai thử với hai máy Mac thật qua iCloud. Hãy xuất ghi chú ra nơi khác trước khi bật.
 
-Bản 1.3 mở được ghi chú của bản 1.4, nhưng sẽ bỏ phần lặp lại của lời nhắc vào nhiều ngày trong tuần.
+Hãy cập nhật cả hai máy cùng lúc. Bản 1.6 trở về trước mở được ghi chú của bản 1.7, nhưng sẽ bỏ phần "cách ngày" và "báo trước" của
+lời nhắc. Từ bản 1.7, ứng dụng giữ lại những gì nó chưa hiểu.
 
 ## Trợ lý và dòng lệnh
 

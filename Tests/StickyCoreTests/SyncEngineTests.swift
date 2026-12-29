@@ -556,6 +556,24 @@ final class TestMac {
         _ = app
     }
 
+    /// ADR 0016: when nobody answers an early notice, no file changes, so there is nothing to sync.
+    @Test func anEarlyNoticeWithoutAnAnswerIsQuiet() async throws {
+        let id = a.add("giỗ ông"), reminder = Reminder(due: daily(0).due, recurrence: .everyDays(3), early: .days(1))
+        a.store.update(id) { $0.reminder = reminder }
+        for mac in [a, b, a] { await mac.sync() }
+        let before = try Data(contentsOf: a.file(id, "json"))
+        for time in [daily(-1).due, daily(0).due] {
+            for mac in [a, b] { #expect(mac.store[id]?.ringsAt(now: time, calendar: .current) == time) }
+            for mac in [a, b, a, b] { await mac.sync() }
+        }
+        #expect(try Data(contentsOf: a.file(id, "json")) == before)
+        for mac in [a, b] { #expect(mac.store[id]?.reminder == reminder && mac.store[id]?.snoozed == nil) }
+        // Answered on one Mac, it is on the other, and the time itself stays.
+        b.store.update(id) { $0.snoozed = reminder.due }
+        for mac in [b, a] { await mac.sync() }
+        #expect(a.store[id]?.ringsAt(now: daily(-1).due, calendar: .current) == reminder.due)
+    }
+
     @Test func aStepReachesTheOtherMac() async throws {
         let id = a.add("uống thuốc")
         a.store.update(id) { $0.reminder = daily(0) }

@@ -57,10 +57,10 @@ note or its state could not be read, or when there was no note at all, because t
 
 ## State
 ```json
-{ "version": 3, "id": "…", "created": "…", "modified": "…", "paper": "yellow", "layer": "desktop",
+{ "version": 4, "id": "…", "created": "…", "modified": "…", "paper": "yellow", "layer": "desktop",
   "frame": {"x":0,"y":0,"width":260,"height":240}, "isOpen": true, "isCollapsed": false,
   "isTranslucent": false, "fontSize": 14, "deleted": null,
-  "reminder": {"due": "…", "repeat": "weekly"}, "snoozed": "…",
+  "reminder": {"due": "…", "repeat": "weekly", "early": "3d"}, "snoozed": "…",
   "isLocked": true, "picture": "<uuid>.png", "app": "com.apple.Safari", "pattern": "ruled" }
 ```
 - Dates are ISO 8601. `frame` is the home frame when expanded, in AppKit screen coordinates.
@@ -68,15 +68,17 @@ note or its state could not be read, or when there was no note at all, because t
   file.
 - A `.md` file whose name is not an id is a note someone dropped in. It is renamed to `<new id>.md` at the next launch, with
   its text untouched. An unknown paper or layer reads as the default.
-- `reminder.repeat` is absent or one of `daily`, `weekdays`, `weekly`, `weekly:2` (every two weeks), `monthly:5`,
+- `reminder.repeat` is absent or one of `daily`, `daily:2` (every other day, up to 366; version 4), `weekdays`, `weekly`, `weekly:2` (every two weeks), `monthly:5`,
   `weekly-on:1/3` (Mondays and Wednesdays; 1 is Monday, version 3), `yearly:20/12`, `lunar-monthly:15`, `lunar-yearly:10/3`. An unknown value reads as no repetition.
+- `reminder.early` is absent or says how long before `due` the note rings as well: `30m`, 1 to 2880 minutes, or `3d`, 1 to 366 days at the
+  same time on the clock (version 4, ADR 0016). `snoozed` at `due` then means that this early notice was answered.
 - `reminder` and `snoozed` are absent when there is none. `snoozed` is when to remind again after "Snooze"; `due` stays as
   it was, because a repetition takes its clock time from it. Without a `reminder`, `snoozed` means nothing.
 - `isLocked` and `picture` are absent when the note is not locked or has no picture (version 2, ADR 0008). `picture` is a
   file name in `attachments/`; one that leads elsewhere reads as none.
 - `app` is the bundle id of the app the note shows with, `pattern` is `ruled` or `squares`. Both are absent when there is none (version 3,
   ADR 0011).
-- The state in a sync folder has no `frame`, `layer`, `isOpen` and `isCollapsed`. It adds `text` (the whole SHA-256 of its `.md`),
+- The state in a sync folder has no `frame`, `layer`, `isOpen` and `isCollapsed`. Its `version` is a number of its own, still 3: nothing reads it. It adds `text` (the whole SHA-256 of its `.md`),
   `history` (the first 16 hex digits of that of each text before, newest last, at most 1000) and `stamps` (when each field was changed;
   `reminder` counts for `snoozed` too). `absent` lists images and files that were nowhere to be found. `"removed": true` marks a note
   that was removed for good (ADR 0012).

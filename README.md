@@ -17,10 +17,10 @@ Sticky notes that live on your Mac's desktop. Native, small, quiet, and free.
 - **A note for one app.** It shows only while that app is in front.
 - **Links between notes**, and sums: end a line with `=`, press Return, and the result is there.
 - **Lock a note** you only want to read, so that nothing moves or changes it by accident.
-- **Reminders in plain words.** Write "remind me at 9pm tomorrow" or "remind me every Monday and Wednesday". The note shows
-  the date it understood before anything is set.
+- **Reminders in plain words.** Write "remind me at 9pm tomorrow" or "every 3 days at 8am", and add "remind me 30 minutes
+  before". The note shows the date it understood before anything is set. **Upcoming** in the Library has them all, day by day.
 - **English and Vietnamese**, following your Mac. Nothing rewrites what you type, and accents are never cut off. In
-  Vietnamese, "nhắc tôi 9h tối mai", "mỗi thứ 2, 4, 6" and lunar dates (`rằm`, `mùng 5 Tết`) work too.
+  Vietnamese, "nhắc tôi 9h tối mai", "mỗi thứ 2, 4, 6", "nhắc trước 3 ngày" and lunar dates (`rằm`, `mùng 5 Tết`) work too.
 - **Hard to lose anything.** Saved as you type. Deleted notes stay for 30 days, each note keeps earlier versions, and a copy of all notes is kept
   for the last 14 days on which something changed.
 - **Claude Code can write them for you**, if you allow it. See [Assistants](#assistants).

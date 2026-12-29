@@ -34,7 +34,7 @@ public struct ReminderPictures {
                 case .set: break
                 case .chip:
                     let chip = ReminderChip()
-                    chip.show(due, text)
+                    chip.show(due, early: nil, text)
                     view.footer = chip
                 case .due, .late:
                     let banner = ReminderBanner()
@@ -57,9 +57,9 @@ public struct ReminderPictures {
     }
 
     /// The Library, with some reminders in it.
-    public func library(store: NoteStore, only paper: Paper? = nil, query: String = "", size: NSSize) -> NSBitmapImageRep? {
+    public func library(store: NoteStore, showsUpcoming: Bool = false, only paper: Paper? = nil, query: String = "", size: NSSize) -> NSBitmapImageRep? {
         Localization.$current.withValue(localization) {
-            Pictures.library(store: store, only: paper, query: query, size: size, dark: dark, reminders: system)
+            Pictures.library(store: store, showsUpcoming: showsUpcoming, only: paper, query: query, size: size, dark: dark, reminders: system)
         }
     }
 

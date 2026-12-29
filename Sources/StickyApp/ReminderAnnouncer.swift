@@ -10,8 +10,16 @@ import StickyCore
 /// choice for our notifications.
 @MainActor
 struct ReminderAnnouncer {
+    /// What the system says at a time: the time itself, or the early notice of it, which names it in `body` (ADR 0016).
+    struct Announcement: Equatable {
+        var date: Date
+        var title: String
+        var body = ""
+        var isNotice: Bool { !body.isEmpty }
+    }
+
     /// Replaces what was scheduled for the note.
-    var schedule: (UUID, Date, _ title: String) -> Void
+    var schedule: (UUID, [Announcement]) -> Void
     var withdraw: (UUID) -> Void
     /// Asks the user, at most once ever. Calls back when we may.
     var askPermission: (@escaping @MainActor () -> Void) -> Void
@@ -20,7 +28,7 @@ struct ReminderAnnouncer {
     var playSound: () -> Void
 
     static let none = ReminderAnnouncer(
-        schedule: { _, _, _ in }, withdraw: { _ in }, askPermission: { _ in }, isDenied: { $0(false) }, playSound: {})
+        schedule: { _, _ in }, withdraw: { _ in }, askPermission: { _ in }, isDenied: { $0(false) }, playSound: {})
 
     /// How long the system waits for the app to bring the note forward itself: more than the tolerance of its timer.
     nonisolated static let delay: TimeInterval = 5
@@ -35,13 +43,15 @@ struct ReminderAnnouncer {
         let clicks = NotificationClicks(open: open)
         center.delegate = clicks
         return ReminderAnnouncer(
-            schedule: { id, date, title in
+            schedule: { id, all in
+                let requests = all.map { request(id, $0) }, names = Set(requests.map(\.identifier))
+                center.removePendingNotificationRequests(withIdentifiers: identifiers(id).filter { !names.contains($0) })
                 // `clicks` lives as long as this closure; the centre does not keep its delegate.
-                withExtendedLifetime(clicks) { center.add(request(id, date, title)) }
+                withExtendedLifetime(clicks) { requests.forEach { center.add($0) } }
             },
             withdraw: { id in
-                center.removePendingNotificationRequests(withIdentifiers: [identifier(id)])
-                center.removeDeliveredNotifications(withIdentifiers: [identifier(id)])
+                center.removePendingNotificationRequests(withIdentifiers: identifiers(id))
+                center.removeDeliveredNotifications(withIdentifiers: identifiers(id))
             },
             askPermission: { granted in
                 center.requestAuthorization(options: [.alert, .sound]) { @Sendable isGranted, _ in
@@ -62,20 +72,23 @@ struct ReminderAnnouncer {
             })
     }
 
-    nonisolated static func identifier(_ id: UUID) -> String { "reminder." + id.uuidString }
+    /// Of the time itself, and of its early notice.
+    nonisolated static func identifiers(_ id: UUID) -> [String] { ["reminder." + id.uuidString, "reminder." + id.uuidString + ".early"] }
+    nonisolated static func note(of identifier: String) -> UUID? { UUID(uuidString: String(identifier.dropFirst("reminder.".count).prefix(36))) }
 
     // shortcut: only the next time of a repeating reminder. If the app stays closed for days, one notification comes, not
     // one per day. Schedule several when somebody misses them.
-    static func request(_ id: UUID, _ date: Date, _ title: String) -> UNNotificationRequest {
+    static func request(_ id: UUID, _ new: Announcement) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = title.isEmpty ? L("Reminder") : title
+        content.title = new.title.isEmpty ? L("Reminder") : new.title
+        content.body = new.body
         content.sound = .default
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         // With its time zone: the moment stays the same when the Mac travels.
         let parts = calendar.dateComponents(
-            [.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second], from: date.addingTimeInterval(delay))
-        return UNNotificationRequest(identifier: identifier(id), content: content,
+            [.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second], from: new.date.addingTimeInterval(delay))
+        return UNNotificationRequest(identifier: identifiers(id)[new.isNotice ? 1 : 0], content: content,
                                      trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
     }
 
@@ -101,9 +114,8 @@ private final class NotificationClicks: NSObject, UNUserNotificationCenterDelega
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let name = response.notification.request.identifier
         if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-           let id = UUID(uuidString: String(name.dropFirst("reminder.".count))) {
+           let id = ReminderAnnouncer.note(of: response.notification.request.identifier) {
             Task { @MainActor [open] in open(id) }
         }
         completionHandler()

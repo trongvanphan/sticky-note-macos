@@ -100,6 +100,7 @@ Settings, quit.
 - A locked note refuses every change of its text, place and size, "Delete" and "Earlier Versions". Undo waits until it is
   unlocked. The Library can still delete it: there the note was chosen on purpose, and it comes back for 30 days.
 - "Choose Picture…" and "Remove Picture" are in the paper menu. With a picture, Translucent cannot be chosen.
+- Upcoming (F-53) has one order, so its menu offers only the papers. Cards move by themselves when a reminder comes, is answered, or a day begins.
 - The Library forgets the chosen paper when its window closes, or notes would seem lost next time.
 
 ## Reminders
@@ -110,7 +111,9 @@ Settings, quit.
   reminder, the chip opens the form instead of replacing it.
 - A due note is lifted on every space, also while the notes are hidden, and does not take the keyboard. Done and Snooze
   leave the keyboard where it is. A click into the note ends the lift; the banner stays until there is an answer.
-- A repeating reminder without an answer asks again at its next time.
+- A repeating reminder without an answer asks again at its next time, or at the early notice of that time.
+- An early notice (F-52) looks and acts as a due reminder. Its banner says "Coming up" and when. The chip that offers a reminder names its early
+  notice too, unless that moment is over and nothing repeats. Closing the note answers it, too.
 - Done and Snooze are also in the note's menus while a reminder is due, and Remove Reminder while there is one.
 - Closing a note that is due answers it, like Done: the user has seen it, and it would come back at every launch.
 - The form closes with Hide All Notes and at the end of Peek.

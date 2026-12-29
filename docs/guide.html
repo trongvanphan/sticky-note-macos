@@ -234,7 +234,7 @@
 <div class="layout">
 
 <nav>
-  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">User guide · v1.6.0</div></div>
+  <div class="logo"><h1>🗒️ Sticky Note</h1><div class="version">User guide · v1.7.0</div></div>
   <a href="https://trongvanphan.github.io/sticky-note-macos/" lang="vi" hreflang="vi">🌐 Tiếng Việt</a>
   <span class="nav-section">Overview</span>
   <a href="#overview">What Sticky Note is</a>
@@ -266,7 +266,7 @@
   <h1>Sticky Note for macOS</h1>
   <p>Notes that stick to the desktop of your Mac. Press a shortcut anywhere, write, done. Free and small, and the app itself sends nothing over the network.</p>
   <div class="badges">
-    <span class="badge">v1.6.0</span><span class="badge">macOS 14 or later</span><span class="badge">Free, MIT licence</span>
+    <span class="badge">v1.7.0</span><span class="badge">macOS 14 or later</span><span class="badge">Free, MIT licence</span>
     <span class="badge">English and Vietnamese</span><span class="badge">No account</span>
   </div>
 </div>
@@ -452,8 +452,8 @@
     <li><strong>Open Terminal and install Apple's tools</strong><p>Only once. Click Install in the window that appears, and wait until it has finished. If your Mac has them already, the command says so.</p><pre>xcode-select --install</pre></li>
     <li><strong>Get the source code and install the app</strong><p>The script builds the app, copies it into the Applications folder and opens it.</p><pre>git clone https://github.com/trongvanphan/sticky-note-macos.git
 cd sticky-note-macos
-scripts/install.sh</pre><p>When it is done, the last two lines are:</p><div class="prompt">Built dist/Sticky Note.app, version 1.6.0, arm64
-Installed /Applications/Sticky Note.app, version 1.6.0</div></li>
+scripts/install.sh</pre><p>When it is done, the last two lines are:</p><div class="prompt">Built dist/Sticky Note.app, version 1.7.0, arm64
+Installed /Applications/Sticky Note.app, version 1.7.0</div></li>
     <li><strong>Look at the menu bar</strong><p>A paper icon there means that the app is running. The first time, a welcome note helps you get started.</p></li>
     <li><strong>The language follows your Mac</strong><p>Vietnamese on a Mac set to Vietnamese, otherwise English. To choose it for this app alone: System Settings, General, Language &amp; Region, Applications, add Sticky Note, then open the app again.</p></li>
   </ol>
@@ -634,9 +634,12 @@ scripts/install.sh</pre></div>
       <tr><td>weekdays at 8:30</td><td>Monday to Friday, 8:30</td><td>repeats</td></tr>
       <tr><td>every other Friday</td><td>every second Friday, 9:00</td><td>repeats</td></tr>
       <tr><td>5th of every month</td><td>the 5th of each month, 9:00</td><td>repeats</td></tr>
+      <tr><td>every 3 days at 8am</td><td>every third day, 8:00</td><td>repeats</td></tr>
+      <tr><td>Dad's birthday Dec 30, remind me 3 days before</td><td>30 December, 9:00, and 3 days before that</td><td>early notice</td></tr>
     </tbody>
   </table>
   <p>If you name only a part of the day, the app picks the time: morning 9:00, noon 12:00, afternoon 15:00, evening and night 20:00. When a reminder is due, choose <strong>Done</strong>, or <strong>Snooze</strong> for 10 minutes, 1 hour, or until 9:00 tomorrow.</p>
+  <p>With an early notice the note comes forward twice: first it says "Coming up" and when, then it comes at the time itself. Done or Snooze on the first one leaves the second as it is. To see all reminders in order, open the Library and choose <strong>Upcoming</strong>.</p>
   <p>A date such as 1/5 follows the region of your Mac: 5 January in the United States, 1 May in most other places. Give it at least one word, such as "on 1/5", or write "Jan 5": 1/5 with nothing else is always 1 May. Vietnamese works too, with lunar dates such as <code lang="vi">rằm</code> (the full moon) and <code lang="vi">mùng 1 Tết</code> (Lunar New Year in Vietnam).</p>
   <div class="callout warning"><strong>Always look at the date before you set it</strong><p>Some phrases can be read in two ways, and some are still read wrong: "every other Monday and Wednesday" reminds on Mondays only, "the first Monday of every month" once and next Monday, "a week from Monday" this coming Monday, and "Christmas at 10am" does not know the day. The app always shows the full date and time first.</p></div>
   <div class="callout info"><strong>The first time, macOS asks about notifications</strong><p>Allow them, so that you are reminded when the app is not running. A note has one reminder; if you need two, make two notes.</p></div>
@@ -730,7 +733,7 @@ scripts/install.sh</pre></div>
   <p>The app can keep a copy of your notes in a second folder that you choose. If iCloud Drive or Dropbox carries that folder to your other Mac, the app there picks the notes up. The app does not use the network for this: it only reads and writes files. Sync is off until you choose a folder.</p>
   <ol class="steps">
     <li><strong>Choose a folder on the first Mac</strong><p>In Settings, choose a folder inside iCloud Drive or Dropbox. The app makes a folder <code>Sticky Notes</code> in it.</p></li>
-    <li><strong>Choose the same folder on the second Mac</strong><p>Both need version 1.4 or later. The notes that are already there arrive closed, in the Library.</p></li>
+    <li><strong>Choose the same folder on the second Mac</strong><p>Both should have the same version, 1.4 or later. The notes that are already there arrive closed, in the Library.</p></li>
   </ol>
   <table>
     <thead><tr><th>Question</th><th>Answer</th></tr></thead>
@@ -744,7 +747,7 @@ scripts/install.sh</pre></div>
   </table>
   <div class="callout danger"><strong>The copies are not encrypted by us</strong><p>They are the same plain files as in your notes folder. The service that carries them stores them, and whoever can open that folder can read them.</p></div>
   <div class="callout warning"><strong>Not verified yet</strong><p>Nobody has tried this with two real Macs over iCloud Drive or Dropbox. Export your notes first, as described above.</p></div>
-  <div class="callout warning"><strong>Going back to version 1.3</strong><p>It opens the notes of version 1.4, and no text is lost. But it does not know lines on the paper or a note with an app, and a reminder on several weekdays no longer repeats there. When it saves such a note, these are gone. Set them again after you update.</p></div>
+  <div class="callout warning"><strong>Going back to version 1.3</strong><p>It opens the notes of version 1.4, and no text is lost. But it does not know lines on the paper or a note with an app, and a reminder on several weekdays no longer repeats there. When it saves such a note, these are gone. Set them again after you update. The same holds for version 1.6 and earlier with "every other day" and the early notice of version 1.7. From 1.7 on, the app keeps what it does not understand.</p></div>
 </section>
 
 <section id="assistants"><h2><span class="icon">🤖</span> Assistants and the command line</h2>

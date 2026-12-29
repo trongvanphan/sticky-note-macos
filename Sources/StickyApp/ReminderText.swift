@@ -127,6 +127,30 @@ struct ReminderText {
         return String(format: format, lunarDay(lunar.day), lunarMonth(lunar.month, isLeap: lunar.isLeapMonth))
     }
 
+    /// "Friday, 16 April", and in Vietnamese the lunar day as well: there people live by both.
+    func day(_ date: Date) -> String {
+        let day = Self.capitalized("\(weekday(date)), \(dayAndMonth(date))")
+        return isVietnamese ? "\(day) · \(lunar(date))" : day
+    }
+
+    /// The time on a card under a heading: what the heading does not say already.
+    func upcoming(_ date: Date, in part: UpcomingPart, isLunar: Bool) -> String {
+        switch part {
+        case .today, .tomorrow: return time(date)
+        case .due, .week, .later:
+            return [medium(date), lunar(date, in: part, isLunar: isLunar)].compactMap(\.self).joined(separator: " · ")
+        }
+    }
+    /// For VoiceOver, which does not read the heading with the card.
+    func upcomingInFull(_ date: Date, in part: UpcomingPart, isLunar: Bool) -> String {
+        [full(date), lunar(date, in: part, isLunar: isLunar)].compactMap(\.self).joined(separator: ", ")
+    }
+    private func lunar(_ date: Date, in part: UpcomingPart, isLunar: Bool) -> String? {
+        guard ![.today, .tomorrow].contains(part), isLunar || isVietnamese && part == .later else { return nil }
+        let lunar = LunarCalendar.lunar(date, calendar: calendar)
+        return String(format: L("lunar %@"), "\(lunar.day)/\(lunar.month)")
+    }
+
     /// Vietnamese has words of its own for these days and months; in English a number has to do.
     private func lunarDay(_ day: Int) -> String {
         guard isVietnamese else { return ordinal(day) }
@@ -154,6 +178,8 @@ struct ReminderText {
     func repetition(_ recurrence: Recurrence, due: Date) -> String {
         let text = switch recurrence {
         case .daily: L("Every day")
+        case .everyDays(2): L("Every other day")
+        case .everyDays(let days): String(format: L("Every %ld days"), days)
         case .weekdays: L("Every weekday, Monday to Friday")
         case .weekly(1): String(format: L("Every %@"), weekday(due))
         case .weekly(2): String(format: L("Every other %@"), weekday(due))
@@ -168,5 +194,20 @@ struct ReminderText {
             String(format: L("Every year on the %@ of the %@ lunar month"), lunarDay(day), lunarMonth(month))
         }
         return Self.capitalized(text)
+    }
+
+    /// "Also 3 days before".
+    func early(_ early: EarlyNotice) -> String { String(format: L("Also %@"), before(early)) }
+
+    /// "3 days before".
+    func before(_ early: EarlyNotice) -> String {
+        switch early {
+        case .minutes(1): L("1 minute before")
+        case .minutes(60): L("1 hour before")
+        case .minutes(let count) where count % 60 == 0: String(format: L("%ld hours before"), count / 60)
+        case .minutes(let count): String(format: L("%ld minutes before"), count)
+        case .days(1): L("1 day before")
+        case .days(let count): String(format: L("%ld days before"), count)
+        }
     }
 }

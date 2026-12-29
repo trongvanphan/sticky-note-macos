@@ -59,7 +59,7 @@ import Testing
             let text = welcomeText(preferences).string
             #expect(text.hasPrefix("Welcome to Sticky Note\n☑ "))
             #expect(text.contains("⌃⌥F19"))
-            #expect(ListEditing.progress(in: text).map { [$0.done, $0.total] } == [1, 4])
+            #expect(ListEditing.progress(in: text).map { [$0.done, $0.total] } == [1, 5])
         }
     }
 
