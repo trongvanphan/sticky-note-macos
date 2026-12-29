@@ -224,6 +224,54 @@ import Testing
         pictures.dismiss(id)
     }
 
+    @Test func aPictureNobodyCanReadIsNotCalledEmpty() async throws {
+        let reader = Reader(), pictures = desk.notes.pictures
+        pictures.read = reader.read
+        reader.isThere = false
+        let (id, name) = try picture("Hóa đơn")
+        pictures.copyText(of: name, in: id)
+        await settle { pictures.copy(in: id) == .failed }
+        #expect((try desk.window(id).noteView.footer as? PictureBar)?.text == "This picture cannot be read")
+        pictures.dismiss(id)
+
+        // Sync has not brought it yet: it is read when it is there.
+        reader.isThere = true
+        let file = desk.store.imageURL(name), away = file.appendingPathExtension("away")
+        try FileManager.default.moveItem(at: file, to: away)
+        pictures.copyText(of: name, in: id)
+        await settle { pictures.copy(in: id) == .failed }
+        #expect(pictures.copy(in: id) == .failed && reader.asked.count == 1 && desk.store.unreadImages == [name])
+        pictures.dismiss(id)
+    }
+
+    @Test func aPictureThatComesDuringASearchIsReadToo() async throws {
+        let reader = Reader(), pictures = desk.notes.pictures
+        pictures.read = reader.read
+        let library = LibraryWindowController(notes: desk.notes)
+        library.activate()
+        library.search("dien luc")
+        let bill = try picture("Hóa đơn")
+        await settle { !pictures.isReading }
+        #expect(reader.asked == [[bill.name]])
+        let late = try picture("Phiếu")
+        await settle { !pictures.isReading }
+        #expect(reader.asked == [[bill.name], [late.name]])
+        library.search("")
+
+        // Sync brings the note first, and its picture later.
+        let missing = try picture("Vé").name, there = desk.store.imageURL(missing), away = there.appendingPathExtension("away")
+        try FileManager.default.moveItem(at: there, to: away)
+        library.search("ha noi")
+        await settle { !pictures.isReading }
+        #expect(reader.asked.count == 2 && desk.store.unreadImages == [missing])
+        try FileManager.default.moveItem(at: away, to: there)
+        reader.texts = [missing: "Hà Nội"]
+        library.search("ha noi 1")
+        library.search("ha noi")
+        await settle { !pictures.isReading }
+        #expect(library.ids.count == 1 && desk.store.unreadImages.isEmpty)
+    }
+
     @Test func theMenuOfAPictureOffersItsText() throws {
         let (id, name) = try picture("Hóa đơn"), window = try desk.window(id), view = window.textView
         view.layoutManager?.ensureLayout(for: try #require(view.textContainer))

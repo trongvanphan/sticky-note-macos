@@ -85,6 +85,7 @@
 "Reading pictures…" = "Đang đọc ảnh…";
 "Text copied" = "Đã chép chữ";
 "No text found" = "Không thấy chữ nào";
+"This picture cannot be read" = "Không đọc được ảnh này";
 
 /* Report */
 "Report a Problem…" = "Báo lỗi…";

@@ -141,7 +141,7 @@ public final class NoteStore {
 
     /// Nobody ever wrote or put anything in it.
     func isUnused(_ id: UUID) -> Bool {
-        body(of: id).isBlank && entries[id]?.note.picture == nil && files.revisions(of: id) { $0.isEmpty }
+        body(of: id).isBlank && entries[id]?.note.hasMoreThanText != true && files.revisions(of: id) { $0.isEmpty }
     }
 
     /// Also those in Recently Deleted, in no order.
@@ -214,9 +214,9 @@ public final class NoteStore {
             .replacingOccurrences(of: "đ", with: "d")
     }
 
-    /// Nothing would be lost with it: no text, image or picture now, none on disk, and none earlier.
+    /// Nothing would be lost with it: no text, image, picture or field of a later version now, no text on disk, and none earlier.
     private func isWorthless(_ id: UUID) -> Bool {
-        guard body(of: id).isBlank, entries[id]?.note.picture == nil else { return false }
+        guard body(of: id).isBlank, entries[id]?.note.hasMoreThanText != true else { return false }
         // The text may have gone a moment ago. Saving makes the copy; if that fails, we do not know enough to remove it.
         flush()
         return pending[id] == nil && files.isWorthless(id)
@@ -330,9 +330,14 @@ public final class NoteStore {
     }
 
     /// Closes the note. One without text or image goes to Recently Deleted if it has earlier versions, and is removed for
-    /// good if not (F-08). With a reminder it is kept: it may be no more than "in one hour". So is one with a picture, or a locked one.
+    /// good if not (F-08). With a reminder it is kept: it may be no more than "in one hour". So is one with a picture or
+    /// with something that only a later version can read (ADR 0015), or a locked one.
     public func close(_ id: UUID) {
-        if body(of: id).isBlank, let note = entries[id]?.note, note.reminder == nil, note.picture == nil, !note.isLocked { delete(id) } else { update(id) { $0.isOpen = false } }
+        if body(of: id).isBlank, let note = entries[id]?.note, note.reminder == nil, !note.hasMoreThanText, !note.isLocked {
+            delete(id)
+        } else {
+            update(id) { $0.isOpen = false }
+        }
     }
 
     /// To Recently Deleted. A note that is empty and always was is removed for good.

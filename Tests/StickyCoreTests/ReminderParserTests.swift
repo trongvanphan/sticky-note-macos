@@ -535,10 +535,18 @@ func everyFewDays(_ phrase: String, expected: String) {
     ("họp 9h sáng mai, nhắc trước 2h để chuẩn bị", "2026-12-24 09:00 | 120m before"),
     ("họp 9h sáng mai, nhắc trước 1 giờ nhé", "2026-12-24 09:00 | 60m before"),
     ("họp 9h sáng mai, nhắc trước 1 giờ đồng hồ", "2026-12-24 09:00 | 60m before"),
-    ("meeting tomorrow at 9am, remind me 72 hours before", "2026-12-24 09:00 | 3d before"),
+    ("meeting Dec 30 at 9am, remind me 72 hours before", "2026-12-30 09:00 | 3d before"),
     ("hop 9h sang mai, nhac truoc 30 phut", "2026-12-24 09:00 | 30m before"),
     // Longer than an early notice can be: nothing, and not a part of it.
     ("giỗ ông 10/3 âm lịch, nhắc trước 2 năm", "nil"),
+    // Nor two lengths, of which one would be left out.
+    ("họp 9h sáng 30/12, nhắc trước 1 ngày rưỡi", "nil"),
+    ("họp 9h sáng 30/12, nhắc trước 1 ngày 2 tiếng", "nil"),
+    ("meeting Dec 30 at 9am, remind me 1 day and 2 hours before", "nil"),
+    // That moment is over: it is not promised. The next year has it.
+    ("họp 11h sáng nay, nhắc trước 2 tiếng", "2026-12-23 11:00"),
+    ("họp 11h sáng nay, nhắc trước 30 phút", "2026-12-23 11:00 | 30m before"),
+    ("remind me 3 days before Dec 24 every year", "2026-12-24 09:00 | yearly:24/12 | 3d before"),
     // Somebody else is early, or it is music.
     ("Báo trước 3 ngày cho khách, giao hàng 9h sáng mai", "2026-12-24 09:00"),
     ("nghe nhac 30 phut truoc khi ngu luc 22h", "2026-12-23 22:00"),
@@ -557,9 +565,20 @@ func earlyNotice(_ phrase: String, expected: String) {
 
 @Test func anEarlyNoticeIsPartOfWhatWasUnderstood() {
     #expect(understood("mua hoa. Giỗ ông 10/3 âm lịch, nhắc trước 3 ngày nhé") == "10/3 âm lịch, nhắc trước 3 ngày")
-    #expect(understood("nhắc trước 3 ngày: 20/6 hết hạn") == "trước 3 ngày: 20/6")
+    #expect(understood("nhắc trước 3 ngày: 20/6 hết hạn") == "nhắc trước 3 ngày: 20/6")
     #expect(ReminderParser.asksToBeReminded("mai họp 9h, báo trước 30 phút"))
     #expect(!ReminderParser.asksToBeReminded("khách báo trước 3 ngày"))
+}
+
+/// The form is filled with what was understood, and reads it again.
+@Test(arguments: [
+    "remind me 30 minutes before 3pm tomorrow", "nhắc tôi trước 3 ngày giỗ ông 10/3 âm", "remind me 3 days before Dec 30 every year",
+    "mai nhớ nhắc tôi trước 30 phút họp 9h sáng mai", "báo trước 2 ngày: 20/6 hết hạn", "hop 9h sang mai, nhac truoc 30 phut",
+])
+func whatWasUnderstoodMeansTheSameWhenReadAgain(_ phrase: String) throws {
+    let match = try #require(parse(phrase)), again = parse(try #require(understood(phrase)))
+    #expect(match.reminder.early != nil)
+    #expect(describe(again) == describe(match), "\(phrase)")
 }
 
 @Test func aThousandNumbersAreReadQuickly() {

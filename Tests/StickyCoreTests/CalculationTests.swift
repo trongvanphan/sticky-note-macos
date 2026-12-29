@@ -190,6 +190,25 @@ import Testing
         ("Thuê xe 200.000\nChim cút 30.000\nTổng =", "230.000"), ("Income $500\nTotal =", "$500"),
         (String(repeating: "chữ ", count: 80) + "\nRau 15.000\nTổng =", "15.000"),
         ("Rau 15000\nThịt 120.000\nTổng =", "135.000"), ("Lunch 12.50\nTaxi 8\nTotal =", "20.50"), ("Rent 900\nPower 120\nTotal =", "1020"),
+        // Other numbers in a line are no amounts: how many, how much of it, when.
+        ("2 coffee 12\n3 tea 9\nTotal =", "21"), ("Nước 1,5 lít 10.000\nBún 0,5kg 15.000\nTổng =", "25.000"),
+        ("8:30 phở 50.000\n28/12/2026 rau 15.000\nTổng =", "65.000"), ("5 đĩa bánh cuốn 100.000\nCá thu 120.000\nTổng =", "220.000"),
+        ("Thịt 2kg 300k\nCoca 2 lon 20k\nTổng =", "320k"), ("Vé máy bay 2 người 3tr\nGas 2 bình 1tr\nTổng =", "4tr"),
+        ("Coffee 2 cups $12\nHotel 2 nights $300\nTotal =", "$312"), ("Tháng 1: 500k\nTháng 2: 600k\nTổng =", "1100k"), ("Day 1: $50\nDay 2: $60\nTotal =", "$110"),
+        ("Pin 200.000\nVàng mã 50.000\nTổng =", "250.000"), ("Lunch order 25\nTaxi 8\nTotal =", "33"),
+        ("Thịt 0,5 ký 80.000\nGạo 2,5 cân 50.000\nVải 2,5 mét 200.000\nTổng =", "330.000"), ("TV 4K 5.000.000\nLoa 1.000.000\nTổng =", "6.000.000"),
+        ("Day 1: 50\nDay 2: 60\nTotal =", "110"),
+        // Quantity and price stand in the row, and its last column is what they make.
+        ("| Món | SL | Đơn giá | Thành tiền |\n| --- | --- | --- | --- |\n| Phở | 3 | 15.000 | 45.000 |\n| Trà | 2 | 5.000 | 10.000 |\nTổng =", "55.000"),
+        ("| Món | SL | Đơn giá | Thành tiền (đ) |\n| --- | --- | --- | --- |\n| Phở | 3 | 15.000 | 45.000 |\nTổng =", "45.000"),
+        ("| Món | SL | Đơn giá | Số tiền |\n| --- | --- | --- | --- |\n| Phở | 3 | 15.000 | 45.000 |\nTổng =", "45.000"),
+        ("| Item | Qty | Price | Amount ($) |\n| --- | --- | --- | --- |\n| Tea | 3 | 2.50 | 7.50 |\nTotal =", "7.50"),
+        ("| Item | Qty | Price | Subtotal |\n| --- | --- | --- | --- |\n| Tea | 3 | 2.50 | 7.50 |\nTotal =", "7.50"),
+        ("| Ngày | Khoản | Số tiền |\n| --- | --- | --- |\n| 28.12.2026 | Rau | 15.000 |\n| 28/12 | Cá | 20.000 |\nTổng =", "35.000"),
+        // A row between the others names a group, or nothing.
+        ("| Món | SL | Đơn giá | Thành tiền |\n| --- | --- | --- | --- |\n| Phở | 3 | 15.000 | 45.000 |\n| Đồ uống | | | |\n| Trà | 2 | 5.000 | 10.000 |\nTổng =", "55.000"),
+        ("Doanh thu 10.000.000\nTổng =", "10.000.000"),
+        ("Lương 15.000.000\nThưởng 2.000.000\nTổng =", "17.000.000"), ("Lương 15.000.000\nTiền nhà: -5.000.000\nTổng =", "10.000.000"),
         ("Rau = 15.000\nTổng =", "15.000"), ("Áo 250.000\nGiảm giá: -50.000\nTổng =", "200.000"),
     ]) func aTotalAddsTheAmountsAbove(text: String, expected: String) {
         #expect(vietnam(text) == text + " " + expected)
@@ -216,12 +235,38 @@ import Testing
         "Mua iPhone 15\nỐp 200000\nTổng =", "Hotline 19001234\nRau 15.000\nTổng =", "Hotline: 19001234\nRau 15.000\nTổng =", "Tết 2026\nVé 900\nTổng =",
         "Áo 250.000\nƯu đãi 50.000\nTổng =", "Đã trả 100.000\nÁo 250.000\nTổng =", "Shirt $25\nPaid $5\nTotal =", "Income $500\nRent $200\nTotal =",
         "Thu nhập 500.000\nChi phí 200.000\nTổng =",
+        // Two amounts in a line: adding only the last one would look right.
+        "Rau 100.000, cà 20.000\nTổng =", "Rau 100.000; cà 20.000\nTổng =", "Rau 100.000 - cà 20.000\nTổng =", "Rau 100.000 và cà 20.000\nTổng =",
+        "Rau 100.000 cà 20.000\nTổng =", "Rau 100k, cà 20k\nTổng =", "Rau 100000 cà 20000\nTổng =", "Coffee $5, tea $3\nTotal =", "Coffee 12.50, tea 3.20\nTotal =",
+        "Coffee 5, tea 3\nTotal =", "Coffee 5 tea 3\nTotal =", "Cà phê 35.000: 2\nTổng =", "Rau 2 tr cà 1 tr\nTổng =",
+        // How many, or the price of one.
+        "| Món | Giá | SL |\n| --- | --- | --- |\n| Phở | 15.000 | 3 |\n| Trà | 5.000 | 2 |\nTổng =", "| Phở | 15.000 | 3 |\nTổng =",
+        "| Món | SL | Đơn giá |\n| --- | --- | --- |\n| Phở | 3 | 15.000 |\nTổng =", "| Item | Price | Qty |\n| --- | --- | --- |\n| Tea | 3 | 2 |\nTotal =",
+        "Lương 15.000.000\nTiền nhà 5.000.000\nTổng =", "Thu nhập 5000000\nTiền nhà 900000\nTổng =", "Salary 5000\nRent 900\nTotal =",
+        "Tiền lương 15.000.000\nTiền nhà 5.000.000\nTổng =",
+        "Doanh thu 10.000.000\nChi phí 3.000.000\nTổng =", "Khoản thu 500.000\nKhoản chi 200.000\nTổng =", "Tiền vào 500.000\nTiền ra 200.000\nTổng =",
+        "Monthly income 5000\nRent 900\nTotal =", "Net income $5000\nRent $900\nTotal =",
+        "| Món | SL (kg) | Đơn giá |\n| --- | --- | --- |\n| Phở | 3 | 15.000 |\nTổng =", "| Món | Số lượng (kg) | Đơn giá |\n| --- | --- | --- |\n| Phở | 3 | 15.000 |\nTổng =",
+        "| Món | Lượng | Giá |\n| --- | --- | --- |\n| Phở | 3 | 15.000 |\nTổng =", "| Món | Số cái | Giá |\n| --- | --- | --- |\n| Phở | 3 | 15.000 |\nTổng =",
+        "| Item | Hours | Rate |\n| --- | --- | --- |\n| Work | 3 | $15 |\nTotal =", "| Item | Units | Unit price |\n| --- | --- | --- |\n| Tea | 3 | $15 |\nTotal =",
+        "| Item | Price | Units |\n| --- | --- | --- |\n| Tea | 3 | 2 |\nTotal =", "| Món | SL | Đơn giá |\n| Rau | 3 | 15.000 |\nTổng =",
+        "28.12\nRau 15.000\n29.12\nCà 20.000\nTổng =", "Ngày 28.12\nRau 15.000\nNgày 29.12\nCà 20.000\nTổng =",
+        "Trứng 24k, sữa 30k\nBánh 15k\nTổng =", "Rau 34k, cà 20k\nTổng =", "Rau 4k, cà 20k\nTổng =",
+        "| Món | Số phần | Giá |\n| --- | --- | --- |\n| Phở | 3 | 45.000 |\nTổng =",
+        "28.12\nRau 15.000\nTổng =", "Ngày 28.12\nRau 15.000\nTổng =",
+        "Rau 15.000\nTrừ tiền cọc 5.000\nTổng =", "Budget 500\nFood 50\nTotal =", "Ngân sách 500.000\nRau 50.000\nTổng =", "Deduct 50\nHotel 100\nTotal =",
+        "STK 19001234567\nRau 15.000\nTổng =", "An 84901234567\nRau 15.000\nTổng =", "Mã đơn 123456\nRau 15.000\nTổng =", "OTP 123456\nRau 15.000\nTổng =",
     ]) func aLineInDoubtLeavesTheTotalOut(text: String) {
         #expect(vietnam(text) == nil)
     }
 
     @Test func aSmallAmountBesideAGroupedOneCounts() {
         #expect(america("Rent 1,200\nPower 120\nInternet 60\nTotal =") == "Rent 1,200\nPower 120\nInternet 60\nTotal = 1,380")
+    }
+
+    @Test func centsBesideALargeAmountCount() {
+        #expect(america("Laptop 12,500.00\nCable 15.00\nTotal =") == "Laptop 12,500.00\nCable 15.00\nTotal = 12,515")
+        #expect(america("12.28\nLaptop 12,500\nTotal =") == nil)
     }
 
     @Test func dongHaveNoDecimals() {

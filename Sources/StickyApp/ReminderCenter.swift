@@ -43,8 +43,14 @@ final class ReminderCenter {
         var isLate: Bool
         /// The early notice of this time, which comes itself later (ADR 0016).
         var notice: Date?
-        /// When it repeats, the time after this one. Without an answer until then, it asks again.
-        var again: Date?
+        /// When it repeats, the time after this one. Without an answer until `Next.from`, the reminder moves on to it.
+        var again: Next?
+
+        struct Next: Equatable {
+            var due: Date
+            /// When it asks first: at its early notice if that is still to come, else at the time itself.
+            var from: Date
+        }
     }
 
     /// Posted when a note became due, was answered, or the day changed. What the store says is not in it.
@@ -142,12 +148,12 @@ final class ReminderCenter {
         var times: [Date] = []
         for note in notes.store.notes.reversed() {
             guard var moment = note.ringsAt(now: now, calendar: calendar) else { continue }
-            if moment <= now, let again = ringing[note.id]?.again, again <= now {
-                notes.store.stepReminder(of: note.id, to: again)
-                moment = again
+            if moment <= now, let again = ringing[note.id]?.again, again.from <= now {
+                notes.store.stepReminder(of: note.id, to: again.due)
+                moment = notes.store[note.id]?.ringsAt(now: now, calendar: calendar) ?? again.due
             }
             if moment <= now { ring(note.id, moment, now) } else { times.append(moment) }
-            if let ring = ringing[note.id], let later = ring.notice ?? ring.again { times.append(later) }
+            if let ring = ringing[note.id], let later = ring.notice ?? ring.again?.from { times.append(later) }
         }
         for id in ringing.keys where notes.store[id]?.ringsAt(now: now, calendar: calendar).map({ $0 > now }) ?? true { quiet(id) }
         for id in Set(notes.store.notes.map(\.id)).union(announced.keys) { announce(id) }
@@ -165,9 +171,12 @@ final class ReminderCenter {
 
     private func ring(_ id: UUID, _ moment: Date, _ now: Date) {
         guard ringing[id]?.moment != moment, let notes, let reminder = notes.store[id]?.reminder else { return }
-        let isNotice = moment < reminder.due
-        ringing[id] = Ring(moment: moment, isLate: now.timeIntervalSince(moment) > 60, notice: isNotice ? reminder.due : nil,
-                           again: isNotice ? nil : reminder.next(after: now, calendar: system.calendar()))
+        let isNotice = moment < reminder.due, calendar = system.calendar()
+        let again = isNotice ? nil : reminder.next(after: now, calendar: calendar).map { due in
+            let notice = reminder.moved(to: due).notice(calendar: calendar)
+            return Ring.Next(due: due, from: notice.map { $0 > now ? min($0, due) : due } ?? due)
+        }
+        ringing[id] = Ring(moment: moment, isLate: now.timeIntervalSince(moment) > 60, notice: isNotice ? reminder.due : nil, again: again)
         announced[id] = nil
         system.announcer.withdraw(id)
         system.announcer.playSound()

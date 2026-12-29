@@ -132,6 +132,8 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
 
     private func storeChanged(_ change: NoteStore.Change) {
         guard isActive else { return }
+        // A picture that came while somebody looks for something.
+        if !query.isEmpty { notes.pictures.readAll() }
         switch change {
         case .created, .removed: refresh()
         case .state(let id), .body(let id):
@@ -240,14 +242,18 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate, NSToo
             ?? Self.date(notes.preferences.libraryOrder == .created ? note.created : note.modified)
         // In what is coming, the time is what the card is there for.
         let isUpcoming = section == .upcoming && note.remindsAt != nil
+        var spoken = ""
         if isUpcoming, let date = note.remindsAt {
-            footer = system.text.upcoming(date, in: part(of: date), isLunar: note.reminder?.recurrence?.isLunar == true)
+            let part = part(of: date), isLunar = note.reminder?.recurrence?.isLunar == true
+            footer = system.text.upcoming(date, in: part, isLunar: isLunar)
+            spoken = system.text.upcomingInFull(date, in: part, isLunar: isLunar)
         }
         item.card.content = NoteCardView.Content(
             title: store.title(of: id), body: store.body(of: id), paper: note.paper, picture: note.picture, design: notes.preferences.textDesign,
             footer: footer,
             isOpen: note.isOpen && note.deleted == nil, isLocked: note.isLocked,
-            reminder: isUpcoming ? "" : note.remindsAt.map(system.text.short) ?? "")
+            reminder: isUpcoming ? "" : note.remindsAt.map(system.text.short) ?? "",
+            spokenReminder: spoken)
     }
 
     private static let dateFormatter: DateFormatter = {
@@ -678,6 +684,8 @@ final class NoteCardView: NSView {
         var footer = "", isOpen = false, isLocked = false
         /// When the note reminds of itself, or empty.
         var reminder = ""
+        /// For VoiceOver in place of a `footer` that says when, because the heading above gives the day.
+        var spokenReminder = ""
     }
 
     var content = Content() { didSet { if content != oldValue { contentChanged() } } }
@@ -729,8 +737,9 @@ final class NoteCardView: NSView {
         picture = content.picture.flatMap(backdrop)
         needsDisplay = true
         updateColors()
-        setAccessibilityLabel([content.title, content.footer, content.isOpen ? L("Open on the desktop") : "", content.isLocked ? L("Locked") : "",
-                               content.reminder.isEmpty ? "" : String(format: L("Reminder, %@"), content.reminder)]
+        let reminder = content.spokenReminder.isEmpty ? content.reminder : content.spokenReminder
+        setAccessibilityLabel([content.title, content.spokenReminder.isEmpty ? content.footer : "", content.isOpen ? L("Open on the desktop") : "", content.isLocked ? L("Locked") : "",
+                               reminder.isEmpty ? "" : String(format: L("Reminder, %@"), reminder)]
             .filter { !$0.isEmpty }.joined(separator: ", "))
     }
 

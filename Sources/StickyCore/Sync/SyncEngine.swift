@@ -305,6 +305,7 @@ public final class SyncEngine {
         case .act(let plan):
             guard let here, let note = look.note, plan.action == .keep, plan.applies.isEmpty, !plan.writesText, !plan.writesState else { return false }
             return SyncMemory.Entry(plan.record, here: here.text, fieldsHere: here.fields) == look.memory
+                && note.keeping(plan.record.others) == note
                 && plan.record.created == here.created && plan.record.modified == here.modified
                 && ((look.summary?.attachments ?? []) + (note.picture.map { [$0] } ?? [])).allSatisfy { name in
                     let isHere = FileManager.default.fileExists(atPath: filesHere.appendingPathComponent(name).path)
@@ -424,6 +425,7 @@ public final class SyncEngine {
             guard let theirs else { return nil }
             var note = Note(id: id, created: Date(milliseconds: record.created), modified: modified)
             note.apply(plan.applies)
+            note = note.keeping(record.others)
             // One that is older than this Mac's sync, or was here before, is not news.
             note.isOpen = !isJoining && old == nil && note.deleted == nil && record.created > memory!.joined
             (note.frame, note.layer) = place(.new(isOpen: note.isOpen))
@@ -446,6 +448,7 @@ public final class SyncEngine {
 
         store.update(id) { note in
             if !plan.applies.isEmpty { note.apply(plan.applies) }
+            note = note.keeping(record.others)
             if plan.applies[.removed] != nil {
                 note.deleted = note.deleted ?? record.fields[.removed].map { Date(milliseconds: $0.stamp) }
             }
