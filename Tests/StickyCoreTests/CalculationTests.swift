@@ -205,6 +205,8 @@ import Testing
         ("| Item | Qty | Price | Amount ($) |\n| --- | --- | --- | --- |\n| Tea | 3 | 2.50 | 7.50 |\nTotal =", "7.50"),
         ("| Item | Qty | Price | Subtotal |\n| --- | --- | --- | --- |\n| Tea | 3 | 2.50 | 7.50 |\nTotal =", "7.50"),
         ("| Ngày | Khoản | Số tiền |\n| --- | --- | --- |\n| 28.12.2026 | Rau | 15.000 |\n| 28/12 | Cá | 20.000 |\nTổng =", "35.000"),
+        // A row between the others names a group, or nothing.
+        ("| Món | SL | Đơn giá | Thành tiền |\n| --- | --- | --- | --- |\n| Phở | 3 | 15.000 | 45.000 |\n| Đồ uống | | | |\n| Trà | 2 | 5.000 | 10.000 |\nTổng =", "55.000"),
         ("Doanh thu 10.000.000\nTổng =", "10.000.000"),
         ("Lương 15.000.000\nThưởng 2.000.000\nTổng =", "17.000.000"), ("Lương 15.000.000\nTiền nhà: -5.000.000\nTổng =", "10.000.000"),
         ("Rau = 15.000\nTổng =", "15.000"), ("Áo 250.000\nGiảm giá: -50.000\nTổng =", "200.000"),
@@ -248,6 +250,9 @@ import Testing
         "| Món | Lượng | Giá |\n| --- | --- | --- |\n| Phở | 3 | 15.000 |\nTổng =", "| Món | Số cái | Giá |\n| --- | --- | --- |\n| Phở | 3 | 15.000 |\nTổng =",
         "| Item | Hours | Rate |\n| --- | --- | --- |\n| Work | 3 | $15 |\nTotal =", "| Item | Units | Unit price |\n| --- | --- | --- |\n| Tea | 3 | $15 |\nTotal =",
         "| Item | Price | Units |\n| --- | --- | --- |\n| Tea | 3 | 2 |\nTotal =", "| Món | SL | Đơn giá |\n| Rau | 3 | 15.000 |\nTổng =",
+        "28.12\nRau 15.000\n29.12\nCà 20.000\nTổng =", "Ngày 28.12\nRau 15.000\nNgày 29.12\nCà 20.000\nTổng =",
+        "Trứng 24k, sữa 30k\nBánh 15k\nTổng =", "Rau 34k, cà 20k\nTổng =", "Rau 4k, cà 20k\nTổng =",
+        "| Món | Số phần | Giá |\n| --- | --- | --- |\n| Phở | 3 | 45.000 |\nTổng =",
         "28.12\nRau 15.000\nTổng =", "Ngày 28.12\nRau 15.000\nTổng =",
         "Rau 15.000\nTrừ tiền cọc 5.000\nTổng =", "Budget 500\nFood 50\nTotal =", "Ngân sách 500.000\nRau 50.000\nTổng =", "Deduct 50\nHotel 100\nTotal =",
         "STK 19001234567\nRau 15.000\nTổng =", "An 84901234567\nRau 15.000\nTổng =", "Mã đơn 123456\nRau 15.000\nTổng =", "OTP 123456\nRau 15.000\nTổng =",

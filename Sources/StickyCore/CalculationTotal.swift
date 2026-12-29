@@ -31,12 +31,14 @@ extension Calculation {
             if content.hasPrefix("|"), content.contains("-"), content.allSatisfy({ "|-: ".contains($0) }) { isHeader = true; continue }
             // Also without that line: a row of names above the rows with numbers.
             if isHeader || content.hasPrefix("|") && !amounts.isEmpty && !content.contains(where: \.isNumber) {
-                isHeader = false
                 // "SL (kg)", "Amount ($)"
                 let names = cells(of: content).map { label($0.replacingOccurrences(of: "\\([^)]*\\)", with: "", options: .regularExpression)) }
-                let isWhole = names.last.map(wholeRows.contains) ?? false
+                let isWhole = names.last.map(wholeRows.contains) ?? false, hasQuantity = names.contains(where: quantities.contains)
+                // The name of a group, or an empty row.
+                if !isHeader, !isWhole, !hasQuantity { continue }
+                isHeader = false
                 // The last column is how many, or the price of one.
-                if !isWhole, hasPriceBeside || names.contains(where: quantities.contains) { return nil }
+                if !isWhole, hasPriceBeside || hasQuantity { return nil }
                 hasPriceBeside = false
                 continue
             }
@@ -58,7 +60,9 @@ extension Calculation {
         // Read together, so that one amount tells what "." means in another.
         let digits = Array(amounts.map(\.digits).joined(separator: " "))
         let numbers = LineNumbers(digits, grouping: grouping, decimal: decimal)
-        var sum = Decimal(), start = 0, isGrouped = false, places = 0, hasShort = false, hasCents = amounts.filter(\.hasCents).count > 1, others: [Decimal] = []
+        var sum = Decimal(), start = 0, isGrouped = false, places = 0, hasShort = false, others: [Decimal] = []
+        /// "15.00" beside "12,500.00". Two days, "28.12" and "29.12", are none.
+        let hasCents = amounts.contains { matches($0.digits, "[.,][0-9]{3}[.,][0-9]{2}$") }
         for amount in amounts {
             guard let number = numbers.values[start], number.end == start + amount.digits.count, let value = number.value, !value.isNaN,
                   value.magnitude < Decimal(sign: .plus, exponent: 25, significand: 1) else { return nil }
@@ -84,7 +88,6 @@ extension Calculation {
     }
 
     private struct Amount {
-        /// "15.00" beside "12,500.00".
         var hasCents: Bool { matches(digits, "[.,][0-9]{2}$") }
         var isEarned: Bool
         var digits: String, unit: String, isUnitBefore: Bool, isNegative: Bool
@@ -151,11 +154,11 @@ extension Calculation {
     }
 
     /// Names of columns, in lowercase.
-    private static let quantities: Set = ["sl", "s.l", "s.lượng", "số lượng", "so luong", "lượng", "số cái", "qty", "quantity", "count", "pcs", "units", "hours"]
+    private static let quantities: Set = ["sl", "s.l", "s.lượng", "số lượng", "so luong", "lượng", "số cái", "số phần", "số suất", "qty", "quantity", "count", "pcs", "units", "hours"]
     private static let wholeRows: Set = ["thành tiền", "thanh tien", "t.tiền", "số tiền", "so tien", "tổng", "tổng tiền", "tổng cộng", "tong", "tong tien", "total", "amount", "line total", "subtotal", "sum"]
 
     private static let money = pattern(
-        "[0-9]{1,3}[.,][0-9]{3}|[0-9]{4}|[$€£¥] ?[0-9]|[0-9] ?([$€£¥₫]|(k(?<!4K)|tr|triệu|nghìn|ngàn|đ|đồng|vnđ|vnd|usd|eur)(?![\\p{L}0-9]))"
+        "[0-9]{1,3}[.,][0-9]{3}|[0-9]{4}|[$€£¥] ?[0-9]|[0-9] ?([$€£¥₫]|(k(?<!(?<![0-9])(?-i:4K))|tr|triệu|nghìn|ngàn|đ|đồng|vnđ|vnd|usd|eur)(?![\\p{L}0-9]))"
             + "|[0-9][.,][0-9]{1,2}(?![0-9])(?! ?(kg|g|gr|gram|lít|lit|l|ml|ký|kí|cân|mét|m|m2|cm|mm|km|tấn|tạ|yến|lạng|oz|lb|lbs|gb|tb|inch|giờ|h|hours?|%)(?!\\p{L}))")
     /// Whether something in the text looks like an amount: 20.000, 4500, $5, 20k, 12.50. Not "1,5 lít", a day or a time.
     private static func hasAmount(_ text: String) -> Bool {
