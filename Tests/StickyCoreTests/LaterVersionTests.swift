@@ -211,6 +211,22 @@ import Testing
         #expect(await b.sync() == false)
     }
 
+    /// The folder has `null` for a shared field without a value: no content, and no reason to forget what is here.
+    @Test func anEmptyFieldFromTheFolderIsNoContent() async throws {
+        let mac = try TestMac()
+        let empty = mac.add("nháp"), drawn = mac.add("hình")
+        await mac.sync()
+        for id in [empty, drawn] { try rewrite(mac.file(id, "json"), ["sketch": NSNull()]) }
+        mac.store.update(drawn) { $0.others["sketch"] = "[1,2]" }
+        await mac.sync()
+        #expect(mac.store[empty]?.hasMoreThanText == false && mac.store[drawn]?.others["sketch"] == "[1,2]")
+        mac.write("", empty)
+        mac.store.close(empty)
+        #expect(mac.store[empty].map { $0.deleted != nil } ?? true, "as every note without text")
+        await mac.sync()
+        #expect(await mac.sync() == false)
+    }
+
     /// The memory of sync is gone, so the note here speaks for itself. It must not say "yellow".
     @Test func aMacThatForgotTellsNoStandIn() async throws {
         let mac = try TestMac()

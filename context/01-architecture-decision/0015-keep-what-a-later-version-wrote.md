@@ -43,5 +43,7 @@ before.
 - Versions up to 1.6 still drop these values from their own notes folder. Without a sync folder they are gone.
 - After going back to 1.6 with a sync folder, that version takes the default it shows for a choice, and tells the other Macs "yellow". This
   follows from its code; nobody has tried it.
+- After going back to an older version before sync has run, an older value of a new field in the folder replaces the newer one here.
+- A later version writes a new field without content as `null`, or not at all. `false` or `[]` would count as content.
 - An answer to a reminder whose repetition cannot be read removes the reminder, because nobody here knows its next time.
 - A later version must give a new meaning a new name. Changing what a known name means would not be noticed.
